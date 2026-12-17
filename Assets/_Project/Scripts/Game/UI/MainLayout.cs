@@ -29,6 +29,7 @@ namespace FreeWarlockPacts.Game.UI
         private readonly PrayerDialog _prayer;
         private readonly JudgmentDialog _judgment;
         private readonly HeroCard _heroCard;
+        private readonly AltarPanel _altar;
 
         private GameController _game;
 
@@ -65,6 +66,8 @@ namespace FreeWarlockPacts.Game.UI
                 v.AddToClassList("view");
                 _main.Add(v);
             }
+            _altar = new AltarPanel();
+            _main.Add(_altar.Root);
             _heroCard = new HeroCard();
             _main.Add(_heroCard.Root);
 
@@ -101,6 +104,7 @@ namespace FreeWarlockPacts.Game.UI
             _prayer.Bind(game);
             _judgment.Bind(game);
             _heroCard.Bind(game);
+            _altar.Bind(game);
             BuildShopbar();
             ShowView(game.View);
             Refresh();
@@ -183,6 +187,7 @@ namespace FreeWarlockPacts.Game.UI
             _prayer.Refresh();
             _judgment.Refresh(_prayer.IsOpen);
             _heroCard.Refresh();
+            _altar.Refresh(_game.View == MainView.Mappa || _game.View == MainView.Focus);
 
             if (_toast.style.display == DisplayStyle.Flex && Time.unscaledTime > _toastUntil) Ui.SetVisible(_toast, false);
         }
@@ -193,6 +198,7 @@ namespace FreeWarlockPacts.Game.UI
             if (_game.View == MainView.Focus) _focus.Animate();
             if (_game.View == MainView.Locanda) _inn.Animate();
             _lord.Animate();
+            _altar.Animate();
         }
     }
 }

@@ -225,3 +225,7 @@
 .region-label { -unity-text-outline-width: 1px; -unity-text-outline-color: #14121c; }
 .region-sub { -unity-text-outline-width: 1px; -unity-text-outline-color: #14121c; }
 .slot-actions { margin: -2px 0 6px 12px; }
+
+/* Altare sopra la mappa, in basso a destra */
+.altar-overlay { position: absolute; right: 10px; bottom: 34px; width: 400px; max-height: 55%; background-color: rgba(29, 26, 41, 0.94); border-width: 1px; border-color: #e9c46a; border-radius: 10px; padding: 8px 10px; }
+.altar-overlay > .altar { flex-grow: 0; flex-shrink: 1; }
