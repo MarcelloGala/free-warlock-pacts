@@ -226,6 +226,17 @@
 .region-sub { -unity-text-outline-width: 1px; -unity-text-outline-color: #14121c; }
 .slot-actions { margin: -2px 0 6px 12px; }
 
-/* Altare sopra la mappa, in basso a destra */
-.altar-overlay { position: absolute; right: 10px; bottom: 34px; width: 400px; max-height: 55%; background-color: rgba(29, 26, 41, 0.94); border-width: 1px; border-color: #e9c46a; border-radius: 10px; padding: 8px 10px; }
-.altar-overlay > .altar { flex-grow: 0; flex-shrink: 1; }
+/* Altare come notifiche popup, in basso a destra */
+.notif-area { position: absolute; right: 10px; bottom: 34px; width: 360px; align-items: flex-end; }
+.notif-stack { width: 100%; flex-direction: column; }
+.notif { background-color: rgba(29, 26, 41, 0.96); border-width: 1px; border-left-width: 4px; border-color: #e9c46a; border-radius: 10px; padding: 8px 10px; margin-top: 6px; transition-property: translate, opacity; transition-duration: 0.35s; transition-timing-function: ease-out; translate: 0 0; opacity: 1; }
+.notif:hover { background-color: rgba(42, 37, 64, 0.98); }
+.notif--enter { translate: 110% 0; opacity: 0; }
+.notif--urgent { border-color: #ec5b73; }
+.notif--flash { background-color: rgba(74, 31, 42, 0.96); }
+.notif-icon { font-size: 15px; margin-right: 6px; }
+.notif-title { font-size: 14px; -unity-font-style: bold; white-space: normal; }
+.notif-text { font-size: 12px; color: #c8c4d6; white-space: normal; margin: 3px 0 5px 0; }
+.notif-close { margin: 0 0 0 6px; padding: 0 6px; }
+.notif-cta { font-size: 11px; color: #5ad1b0; }
+.notif-pill { margin-top: 6px; border-color: #e9c46a; }
