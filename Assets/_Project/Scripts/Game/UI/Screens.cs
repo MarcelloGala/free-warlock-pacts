@@ -19,6 +19,7 @@ namespace FreeWarlockPacts.Game.UI
 
         private int _selectedSlot;
         private bool _confirmOverwrite;
+        private int _confirmDelete = -1;
         private int _candidate;
         private int _introPage;
 
@@ -106,6 +107,7 @@ namespace FreeWarlockPacts.Game.UI
 
             var right = Ui.El("title-right", root);
             Ui.Text("Slot di salvataggio", "panel-title", right);
+            var actionRows = new Dictionary<int, VisualElement>();
             for (var i = 0; i < SaveSlots.Count; i++)
             {
                 var index = i;
@@ -114,6 +116,7 @@ namespace FreeWarlockPacts.Game.UI
                 {
                     _selectedSlot = index;
                     _confirmOverwrite = false;
+                    _confirmDelete = -1;
                     BuildTitle();
                 }) { text = "" };
                 Ui.AddClasses(card, "btn slot" + (i == _selectedSlot ? " slot--on" : ""));
@@ -129,8 +132,28 @@ namespace FreeWarlockPacts.Game.UI
                     Ui.Text(who, "slot-line", card);
                     Ui.Text($"Era {data.era}, giorno {data.day} · salvato il {data.savedAt}", "k", card);
                     if (data.version != SaveSlots.CurrentVersion) Ui.Text("Versione precedente del gioco: non si può continuare.", "k blood", card);
+                    // Le azioni stanno fuori dal pulsante dello slot, così un clic non seleziona anche lo slot.
+                    var actions = Ui.El("row slot-actions");
+                    actionRows[index] = actions;
+                    if (_confirmDelete == index)
+                    {
+                        Ui.Text("Eliminare questo salvataggio? Non si torna indietro.", "k blood", actions);
+                        Ui.Btn("Sì, elimina", () =>
+                        {
+                            SaveSlots.Delete(index);
+                            _confirmDelete = -1;
+                            _confirmOverwrite = false;
+                            BuildTitle();
+                        }, "btn--bad btn--small", actions);
+                        Ui.Btn("Annulla", () => { _confirmDelete = -1; BuildTitle(); }, "btn--small", actions);
+                    }
+                    else
+                    {
+                        Ui.Btn("Elimina", () => { _confirmDelete = index; BuildTitle(); }, "btn--bad btn--small", actions);
+                    }
                 }
                 right.Add(card);
+                if (actionRows.TryGetValue(index, out var row)) right.Add(row);
             }
             Ui.Text("La partita si salva da sola ogni giorno di gioco e quando esci.", "k", right);
         }

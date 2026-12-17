@@ -25,11 +25,13 @@ namespace FreeWarlockPacts.Game.UI
 
         /// <summary>Pixel di schermo per pixel della mappa disegnata (1 se la mappa non ha immagine).</summary>
         private float PixelSize => _zoom * Mathf.Max(1f, _game?.S?.Map.PixelScale ?? 1f);
-        /// <summary>Da qui in su sulla mappa si vedono i personaggi al posto dei segnalini.</summary>
-        private bool ShowCharacters => HasArt && PixelSize >= 4.5f;
+        /// <summary>Sulla mappa in pixel art le compagnie sono i loro personaggi che camminano (niente segnalini).</summary>
+        private bool ShowCharacters => HasArt;
+        /// <summary>Da qui in su gli alberi usano gli sprite grandi, alla scala dei personaggi.</summary>
+        private bool NearTrees => HasArt && PixelSize >= 4.5f;
         private bool HasArt => (_game?.S?.Map.PixelScale ?? 0) > 0 && WorldAssets.Terrain != null;
         /// <summary>Altezza a schermo di un personaggio sulla mappa.</summary>
-        private float CharacterPx => Mathf.Min(96f, PixelSize * 10f);
+        private float CharacterPx => Mathf.Clamp(PixelSize * 10f, 26f, 96f);
         private Vector2 _offset = new Vector2(20, 10);
         private bool _userMoved;
         private bool _dragging;
@@ -181,7 +183,7 @@ namespace FreeWarlockPacts.Game.UI
                 marker.EnableInClassList("party-marker--ghost", ShowCharacters);
                 if (ShowCharacters)
                 {
-                    marker.style.width = CharacterPx * 1.6f;
+                    marker.style.width = CharacterPx * (0.6f + 0.55f * System.Math.Max(1, s.Members(party).Count()));
                     marker.style.height = CharacterPx;
                 }
                 else
@@ -275,7 +277,7 @@ namespace FreeWarlockPacts.Game.UI
             _items.Clear();
 
             // Alberi.
-            var near = ShowCharacters && WorldAssets.TreesNear != null;
+            var near = NearTrees && WorldAssets.TreesNear != null;
             var treeTex = near ? WorldAssets.TreesNear : WorldAssets.TreesSmall;
             if (treeTex != null)
             {
@@ -308,7 +310,7 @@ namespace FreeWarlockPacts.Game.UI
             // Icone dei luoghi.
             if (WorldAssets.SiteIcons != null)
             {
-                var size = Mathf.Clamp(px * 5f, 16f, 64f);
+                var size = Mathf.Clamp(px * 5f, 24f, 64f);
                 foreach (var r in s.Map.Regions)
                 {
                     if (!WorldAssets.TryIcon(r, out var cell)) continue;

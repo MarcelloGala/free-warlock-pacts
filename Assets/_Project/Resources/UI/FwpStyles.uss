@@ -224,3 +224,4 @@
 .map-mode { position: absolute; right: 10px; top: 8px; }
 .region-label { -unity-text-outline-width: 1px; -unity-text-outline-color: #14121c; }
 .region-sub { -unity-text-outline-width: 1px; -unity-text-outline-color: #14121c; }
+.slot-actions { margin: -2px 0 6px 12px; }
