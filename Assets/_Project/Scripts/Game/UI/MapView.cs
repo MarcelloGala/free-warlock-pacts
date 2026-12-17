@@ -19,7 +19,7 @@ namespace FreeWarlockPacts.Game.UI
 
         private float _zoom = 0.6f;
         private Vector2 _offset = new Vector2(20, 10);
-        private bool _fitted;
+        private bool _userMoved;
         private bool _dragging;
         private bool _dragMoved;
         private Vector2 _dragStart;
@@ -80,16 +80,19 @@ namespace FreeWarlockPacts.Game.UI
                 dot.userData = new[] { label, sub, seal };
                 _regions[r.Id] = dot;
             }
-            _fitted = false;
+            _userMoved = false;
             Fit();
         }
 
+        /// <summary>
+        /// Adatta la mappa alla finestra. Il primo layout può dare una misura minuscola (o zero),
+        /// quindi si riadatta a ogni cambio di dimensione finché il giocatore non ha spostato o zoomato.
+        /// </summary>
         private void Fit()
         {
             var w = Root.contentRect.width;
             var h = Root.contentRect.height;
-            if (w <= 10 || h <= 10 || _fitted) return;
-            _fitted = true;
+            if (float.IsNaN(w) || float.IsNaN(h) || w < 100 || h < 100 || _userMoved) return;
             _zoom = Mathf.Min(w / 1700f, h / 1050f);
             _offset = new Vector2((w - 1600 * _zoom) / 2f, (h - 1000 * _zoom) / 2f + 10);
             Refresh();
@@ -208,6 +211,7 @@ namespace FreeWarlockPacts.Game.UI
             if (delta.magnitude > 4) _dragMoved = true;
             if (!_dragMoved) return;
             _offset = _offsetStart + delta;
+            _userMoved = true;
             Refresh();
         }
 
@@ -223,6 +227,7 @@ namespace FreeWarlockPacts.Game.UI
             var newZoom = Mathf.Clamp(_zoom * (e.delta.y < 0 ? 1.1f : 0.9f), 0.25f, 2.5f);
             _offset = local - (local - _offset) * (newZoom / _zoom);
             _zoom = newZoom;
+            _userMoved = true;
             Refresh();
             e.StopPropagation();
         }

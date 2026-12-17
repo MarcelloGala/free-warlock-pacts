@@ -30,6 +30,7 @@ namespace FreeWarlockPacts.Game.UI
             _subtitle = Ui.Text("", "k", titles);
             Ui.Btn("Torna alla mappa", () => _game.ShowMap(), "btn--pri", head);
             _stage = new IsoStage { Scene = SceneKind.Locanda };
+            _stage.Resized += () => { if (_game != null && _region != null) Refresh(); };
             left.Add(_stage);
             _bubble = Ui.Text("", "bubble", _stage);
             _bubble.pickingMode = PickingMode.Ignore;

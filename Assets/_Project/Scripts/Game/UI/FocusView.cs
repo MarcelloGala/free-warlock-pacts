@@ -39,6 +39,7 @@ namespace FreeWarlockPacts.Game.UI
             Ui.Btn("Torna alla mappa", () => _game.ShowMap(), "btn--pri", head);
 
             _stage = new IsoStage();
+            _stage.Resized += () => { if (_game != null && _partyId != null && _game.S.FocusPartyId == _partyId) Refresh(); };
             left.Add(_stage);
             _bubble = Ui.Text("", "bubble", _stage);
             _bubble.pickingMode = PickingMode.Ignore;

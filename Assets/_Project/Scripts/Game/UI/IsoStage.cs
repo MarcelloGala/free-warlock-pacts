@@ -36,7 +36,17 @@ namespace FreeWarlockPacts.Game.UI
         {
             AddToClassList("iso-stage");
             generateVisualContent += Draw;
+            // Gli attori vanno ripiazzati quando il palco prende la sua misura vera (il primo layout può essere 0).
+            RegisterCallback<GeometryChangedEvent>(e =>
+            {
+                if (HasSize && e.oldRect.size != e.newRect.size) Resized?.Invoke();
+            });
         }
+
+        /// <summary>Scatta quando il palco cambia dimensione: chi ci mette attori deve ripiazzarli.</summary>
+        public event System.Action Resized;
+
+        public bool HasSize => !float.IsNaN(contentRect.width) && !float.IsNaN(contentRect.height) && contentRect.width > 1 && contentRect.height > 1;
 
         public void Tick(float dt)
         {
