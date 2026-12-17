@@ -103,7 +103,7 @@ namespace FreeWarlockPacts.Game.UI
             root.RegisterCallback<ClickEvent>(_ => _game.OpenPrayer(prayerId));
 
             var head = Ui.El("row", root);
-            Ui.Text(urgent ? "⚠" : "🕯", "notif-icon", head);
+            Ui.Text(urgent ? "!" : "✦", "notif-icon", head);
             Ui.Text(title, "notif-title grow", head);
             var close = Ui.Btn("✕", () =>
             {
