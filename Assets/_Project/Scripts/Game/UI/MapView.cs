@@ -31,7 +31,7 @@ namespace FreeWarlockPacts.Game.UI
         private bool NearTrees => HasArt && PixelSize >= 4.5f;
         private bool HasArt => (_game?.S?.Map.PixelScale ?? 0) > 0 && WorldAssets.Terrain != null;
         /// <summary>Altezza a schermo di un personaggio sulla mappa.</summary>
-        private float CharacterPx => Mathf.Clamp(PixelSize * 10f, 26f, 96f);
+        private float CharacterPx => Mathf.Clamp(PixelSize * 11f, 32f, 104f);
         private Vector2 _offset = new Vector2(20, 10);
         private bool _userMoved;
         private bool _dragging;
@@ -152,6 +152,8 @@ namespace FreeWarlockPacts.Game.UI
                 var icon = HasArt && WorldAssets.TryIcon(r, out _);
                 var detail = !HasArt || PixelSize >= 3.5f;
                 dot.EnableInClassList("region--icon", icon);
+                // Con l'icona il cerchio colorato non serve: resta solo l'area cliccabile.
+                dot.style.backgroundColor = HasArt ? new StyleColor(Color.clear) : KindColor[r.Kind];
                 Ui.SetVisible(parts[0], !HasArt || r.IsCapital || PixelSize >= 2.6f);
                 Ui.SetVisible(parts[1], detail);
                 dot.EnableInClassList("region--fallen", r.Fallen);
@@ -193,7 +195,10 @@ namespace FreeWarlockPacts.Game.UI
                 }
                 var lordId = _game.Sim.Allegiance(party);
                 var lord = s.Lord(lordId);
-                marker.style.backgroundColor = lord != null ? Ui.Hex(lord.ColorHex) : new Color(0.85f, 0.85f, 0.85f);
+                // Sulla mappa in pixel art niente pallino colorato: si vedono i personaggi, col nome senza sfondo.
+                marker.style.backgroundColor = ShowCharacters ? new StyleColor(Color.clear) : (lord != null ? Ui.Hex(lord.ColorHex) : new Color(0.85f, 0.85f, 0.85f));
+                var nameLabel = marker.Q<Label>();
+                nameLabel.style.color = ShowCharacters && lord != null ? Ui.Hex(lord.ColorHex) : StyleKeyword.Null;
                 var members = s.Members(party).ToList();
                 marker.EnableInClassList("party-marker--dying", members.Any(h => h.Dying));
                 marker.EnableInClassList("party-marker--frozen", party.State == PartyState.Fermo);
@@ -284,7 +289,7 @@ namespace FreeWarlockPacts.Game.UI
                 // Lontano: alberi piccoli e radi (alti ~8 pixel di mappa). Avvicinandosi crescono e si infittiscono;
                 // da vicino diventano gli sprite grandi, alti 1,5 volte un personaggio.
                 var grow = Mathf.InverseLerp(_minZoom * s.Map.PixelScale, 4.5f, px);
-                var th = near ? CharacterPx * 1.5f : px * Mathf.Lerp(8f, 13f, grow);
+                var th = near ? CharacterPx * 0.9f : px * Mathf.Lerp(3.5f, 5f, grow);
                 var tw = th * 2f / 3f;
                 // Distanza tra alberi in pixel di mappa (la griglia fine è a passo 2).
                 var spacing = 0.65f * tw / px;
