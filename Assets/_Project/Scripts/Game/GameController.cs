@@ -168,6 +168,16 @@ namespace FreeWarlockPacts.Game
             MarkDirty();
         }
 
+        /// <summary>Salta dal personaggio: segue la sua compagnia se è in missione, altrimenti apre la locanda dove si trova.</summary>
+        public void GoToHero(string heroId)
+        {
+            var h = S.Hero(heroId);
+            if (h == null || !h.Alive) return;
+            if (h.PartyId != null && S.Party(h.PartyId) != null) FocusParty(h.PartyId);
+            else if (h.RegionId != null) ShowInn(h.RegionId);
+            SelectHero(heroId);
+        }
+
         public void OpenPrayer(string prayerId) => _layout.OpenPrayer(prayerId);
 
         public void SelectHero(string heroId)

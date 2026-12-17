@@ -81,6 +81,7 @@ namespace FreeWarlockPacts.Game.UI
             var bond = h.Pact != null ? $" · Devozione {h.Pact.Devotion}, Diffidenza {h.Pact.Distrust}{(h.Pact.Frayed ? ", sfilacciato" : "")}" : "";
             Ui.Text($"{h.Class.Name} liv. {h.Level} · {where}{(h.PartyId != null ? " · in missione" : "")}{bond}", "k", col);
             var id = h.Id;
+            Ui.Btn(h.PartyId != null ? "Segui ▶" : "Vai ▶", () => _game.GoToHero(id), "btn--small btn--gold", row);
             Ui.Btn("Scheda", () => _game.SelectHero(id), "btn--small", row);
             return row;
         }
