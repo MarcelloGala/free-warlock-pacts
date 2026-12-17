@@ -1,38 +1,67 @@
 # Free Warlock Pacts
 
-Gestionale roguelike in Unity 6. Sei un'antica entità che concede **patti** a stravaganti avventurieri: loro combattono da soli in scontri a turni generati a caso, tu controlli solo i patti e raccogli la **Fede** che ti rendono.
+Gestionale roguelike in Unity 6. Sei un antico Lord che concede **patti** a stravaganti avventurieri. Loro vivono, viaggiano e combattono da soli in un mondo che va avanti anno dopo anno; tu puoi solo **rispondere alle loro preghiere**, spendere Potere e dare ordini che li fanno diffidare di te. Altri 3 Lord fanno lo stesso, e vogliono il mondo per sé.
 
-## Stato attuale (milestone 1)
+## Come provarlo
 
-- Scheletro del progetto Unity 6 (`Assets/_Project`, assembly definition separati).
-- Modello dati: `Pact` (Dono / Prezzo / Tributo / Clausola, 5 scuole), `Follower`, `Stats`, `StatModifier`, `Party`.
-- Auto-battle a turni (`BattleSimulator`): ordine per Velocità, bersagli casuali, critici, limite di round.
-- Scontri casuali che scalano con la profondità (`EncounterGenerator`).
-- Loop di run minimale (`RunState`): scontri sempre più duri finché il party cade; ogni vittoria rende Fede.
-- ScriptableObject per creare patti e archetipi dall'editor.
-- 15 test NUnit sulla logica.
+1. Unity Hub > Add > questa cartella, editor **Unity 6**.
+2. Apri qualsiasi scena (anche quella vuota) e premi **Play**: il gioco si avvia da solo (`GameBootstrap`).
+3. Al primo avvio Unity genera `ProjectSettings/`, i `.meta` e `Library/`: committa i primi due.
 
-Senza patti un party casuale di 3 arriva in media a profondità ~4 (su 500 seed). I numeri sono provvisori.
+Non serve configurare scene, prefab o asset: la UI è costruita da codice (UI Toolkit) con il foglio di stile in `Resources/UI/FwpStyles.uss`.
+
+## Cosa c'è (milestone 2)
+
+**Layout D**, come nel prototipo HTML:
+- Finestra principale: **Mappa** (clic su una compagnia per seguirla, su una regione per la locanda; trascina e rotella), **Focus** isometrico sulla compagnia (viaggio, campo, battaglia in diagonale con nemici a sinistra e party a destra, battaglia a passi o automatica), **Locanda**, **Negozio**.
+- Barra del negozio: Patti, Benedizioni, Reliquie, Evocazioni, Sigilli (il tuo Disegno).
+- In alto a destra: Briefing delle compagnie, Cronaca degli eventi, stato dei Lord.
+- In basso a destra: il tuo Lord, la Minaccia dei 4 Lord, l'**Altare** con le preghiere e le candele.
+- Ritmo lento: 1 tick al secondo a 1x, un giorno = 12 tick. Il mondo si ferma quando osservi una compagnia, apri una preghiera, sei in locanda o nel negozio.
+
+**La Preghiera** (documento `design/la-preghiera.md`):
+- Sussurro (liv 2, 5, 7, 9, 12, 15, 18), Voto (3, 6, 10, 14), Rivelazione (11, 13, 15, 17), Supplica (in punto di morte), Tentazione (un rivale lo corteggia), Ascensione (20), Intercessione (Devozione 15+, prega per un compagno).
+- Cosa chiede lo decide la simulazione: tag delle carte contro tratti e ricordi recenti.
+- Risposte: Concedi, Concedi col Prezzo (scegli tra 2 Prezzi), Sostituisci (mini draft di 2), Rilancia (versione potenziata, sale la Brama), Taci.
+- Devozione e Diffidenza da 0 a 20 con tutte le soglie del documento; candela spenta = Taci; Voto e Rivelazione bloccano il livello.
+
+**Lord rivali e obiettivo finale** (`design/lord-rivali-obiettivo-finale.md`):
+- 4 Lord (Divoratore, Tessitrice di Sogni, Re di Cenere, Custode Immoto) con nemesi; tu sei la Tessitrice, gli altri 3 sono IA.
+- Disegno a 5 Sigilli (quest in città, da fare forzando un warlock o con un patto locale), Rito Finale, Ere, Cicatrici, Oblio, mondo persistente.
+- Minaccia con bilanciamento dinamico: Osservato (tentazioni), Ostacolato (Cacciatori della nemesi), Braccato (Patto tra Lord).
+- Presa: tetto dei patti che cresce col Potere guadagnato, i Sigilli e gli scontri vinti.
+- Incrocio: due compagnie di Lord diversi si fermano a fissarsi; lo apri e lo guardi, o si risolve da solo dopo un mese di gioco.
+
+**Narratore**: la simulazione decide i fatti e li passa come JSON; il testo lo scrivono i template (sempre disponibili) o un **LLM locale** via Ollama (pulsante "Narratore" in alto). Se Ollama non risponde si torna ai template da soli.
+
+Contenuti di regole: solo **SRD 5.1/5.2 (CC-BY 4.0)**, nomi tradotti e rinominati.
+
+## LLM locale (facoltativo)
+
+1. Installa [Ollama](https://ollama.com) e scarica un modello: `ollama pull llama3.1:8b`.
+2. Lascia Ollama aperto (ascolta su `127.0.0.1:11434`).
+3. In gioco premi "Narratore: template" per passare a "LLM locale". Il modello si cambia sul componente `GameController`.
+4. Se in Console vedi "Insecure connection not allowed": Project Settings > Player > Other Settings > **Allow downloads over HTTP** = Always allowed.
 
 ## Struttura
 
 ```
 Assets/_Project/
-  Scripts/Core/    logica pura C#, nessuna dipendenza da UnityEngine
-  Scripts/Data/    ScriptableObject (PactDefinition, FollowerArchetypeDefinition)
-  Scripts/Debug/   BattleDebugRunner: simula una run e la stampa in Console
-  Tests/EditMode/  test NUnit (Test Runner di Unity)
-tools/CoreTests/   progetto dotnet per eseguire gli stessi test fuori da Unity
+  Scripts/Core/        simulazione in C# puro, niente Unity: mondo, eroi, battaglia, preghiere, Lord, eventi, narratore a template
+  Scripts/Game/        Unity: avvio, GameController, UI Toolkit (layout D), narratore Ollama
+  Resources/UI/        foglio di stile e tema
+  Resources/Sprites/   sprite pixel art (strisce di frame, indice in sprites_index.json)
+  Editor/              importer degli sprite + menu "FWP > Genera animazioni sprite"
+  Tests/EditMode/      test NUnit della simulazione
+tools/CoreTests/       gli stessi test fuori da Unity: dotnet test tools/CoreTests
+tools/fwp_sprites.py   generatore degli sprite
 ```
-
-## Come aprirlo
-
-1. Unity Hub > Add > seleziona questa cartella, con un editor Unity 6 (LTS).
-2. Al primo avvio Unity genera `ProjectSettings/`, `.meta` e `Library/`. Committa `ProjectSettings/` e i `.meta` (non `Library/`).
-3. Crea un GameObject vuoto, aggiungi `BattleDebugRunner`, premi Play: in Console vedi la run.
-4. Per creare un patto: tasto destro in Project > Create > Free Warlock Pacts > Patto, poi trascinalo in `Pacts For Everyone` del runner.
 
 ## Test
 
 - In Unity: Window > General > Test Runner > EditMode > Run All.
-- Da terminale (serve .NET 8 SDK): `dotnet test tools/CoreTests`.
+- Da terminale (.NET 8): `dotnet test tools/CoreTests`.
+
+## Numeri
+
+Tutti i valori (costi, soglie, velocità, pericolo) sono provvisori e vanno tarati giocando.

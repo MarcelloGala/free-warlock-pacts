@@ -60,8 +60,9 @@ namespace FreeWarlockPacts.Core.Simulation
 
         private void CheckRitual(int day)
         {
-            if (State.Ritual is var (lordId, partyId, endDay))
+            if (State.Ritual.HasValue)
             {
+                var (lordId, partyId, endDay) = State.Ritual.Value;
                 var lord = State.Lord(lordId);
                 var party = State.Party(partyId);
                 var celebrant = party == null ? null : State.Standing(party).FirstOrDefault();
