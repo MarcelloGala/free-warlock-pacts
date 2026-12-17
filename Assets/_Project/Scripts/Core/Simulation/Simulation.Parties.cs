@@ -34,6 +34,13 @@ namespace FreeWarlockPacts.Core.Simulation
         private void FormParty()
         {
             var idle = State.Alive.Where(h => h.PartyId == null && !h.IsHunter && !h.Dying && h.Hp >= h.MaxHp * 0.7f).ToList();
+            if (State.Story)
+            {
+                // Racconto: partono solo le compagnie guidate da un warlock (il tuo o quello del rivale).
+                foreach (var w in idle.Where(h => h.IsWarlock).ToList())
+                    if (R.Chance(0.6)) StoryParty(w, idle);
+                return;
+            }
             if (idle.Count < 2 || !R.Chance(0.45)) return;
             R.Shuffle(idle);
             var members = idle.Take(Math.Min(idle.Count, 2 + R.Range(0, 3))).ToList();

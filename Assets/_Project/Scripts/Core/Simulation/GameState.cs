@@ -62,11 +62,16 @@ namespace FreeWarlockPacts.Core.Simulation
 
         private int _nextId = 1;
 
-        public GameState(int seed, string playerLordId = LordCatalog.Tessitrice)
+        /// <summary>Modalità Racconto: un solo warlock per Lord, solo le compagnie con un warlock partono.</summary>
+        public bool Story { get; set; }
+
+        /// <param name="activeLordIds">Se dato, solo questi Lord sono in gioco (il giocatore va incluso).</param>
+        public GameState(int seed, string playerLordId = LordCatalog.Tessitrice, ICollection<string> activeLordIds = null)
         {
             Random = new SeededRandom(seed);
             Map = WorldMap.CreateDefault();
             Lords = LordCatalog.CreateAll();
+            if (activeLordIds != null) Lords.RemoveAll(l => !activeLordIds.Contains(l.Id));
             HeroFactory = new HeroFactory(Random);
             foreach (var l in Lords) l.IsPlayer = l.Id == playerLordId;
         }

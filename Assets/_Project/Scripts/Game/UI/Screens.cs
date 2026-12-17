@@ -1,0 +1,371 @@
+using System.Collections.Generic;
+using System.Linq;
+using FreeWarlockPacts.Core.Heroes;
+using FreeWarlockPacts.Core.Simulation;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace FreeWarlockPacts.Game.UI
+{
+    /// <summary>
+    /// Le schermate a tutto schermo sopra il gioco: titolo con i 3 slot, scelta del primo patto
+    /// (carte dei candidati + anteprima grande) e introduzione a pagine.
+    /// </summary>
+    public sealed class Screens
+    {
+        private readonly VisualElement _root;
+        private readonly GameController _game;
+        private readonly List<SpriteElement> _sprites = new List<SpriteElement>();
+
+        private int _selectedSlot;
+        private bool _confirmOverwrite;
+        private int _candidate;
+        private int _introPage;
+
+        public Screens(VisualElement parent, GameController game)
+        {
+            _game = game;
+            _root = Ui.El("screen", parent);
+            Hide();
+        }
+
+        public void Hide()
+        {
+            _root.Clear();
+            _sprites.Clear();
+            Ui.SetVisible(_root, false);
+        }
+
+        public void Animate()
+        {
+            foreach (var s in _sprites) s.Animate();
+        }
+
+        private VisualElement Begin(string classes)
+        {
+            _root.Clear();
+            _sprites.Clear();
+            _root.ClearClassList();
+            Ui.AddClasses(_root, "screen " + classes);
+            Ui.SetVisible(_root, true);
+            return _root;
+        }
+
+        private SpriteElement Portrait(Hero h, string classes, VisualElement parent, string anim = "idle")
+        {
+            var sprite = new SpriteElement();
+            Ui.AddClasses(sprite, "portrait " + classes);
+            var key = SpriteLibrary.KeyForHero(h.Class.Name);
+            sprite.Set(key, anim, SpriteLibrary.FacesRight(key), SpriteLibrary.TintFor(h.Class.Name), Ui.Hex(h.Class.ColorHex));
+            parent.Add(sprite);
+            _sprites.Add(sprite);
+            return sprite;
+        }
+
+        // ================================================================ titolo
+
+        public void ShowTitle()
+        {
+            var recent = SaveSlots.MostRecent();
+            _selectedSlot = recent >= 0 ? recent : 0;
+            _confirmOverwrite = false;
+            BuildTitle();
+        }
+
+        private void BuildTitle()
+        {
+            var root = Begin("title-screen");
+            var left = Ui.El("title-left", root);
+            Ui.Text("FREE WARLOCK PACTS", "title-logo", left);
+            Ui.Text("Sei un'entità antica. Loro sono i tuoi patti.", "title-tagline", left);
+
+            var menu = Ui.El("title-menu", left);
+            var slots = Enumerable.Range(0, SaveSlots.Count).Select(SaveSlots.Load).ToArray();
+            var selected = slots[_selectedSlot];
+
+            var newLabel = selected == null ? "Nuova partita" : _confirmOverwrite ? $"Sicuro? Sovrascrivi lo slot {_selectedSlot + 1}" : "Nuova partita";
+            Ui.Btn(newLabel, () =>
+            {
+                if (selected != null && !_confirmOverwrite)
+                {
+                    _confirmOverwrite = true;
+                    BuildTitle();
+                    return;
+                }
+                _game.NewGame(_selectedSlot);
+            }, "title-btn " + (_confirmOverwrite ? "btn--bad" : "btn--pri"), menu);
+
+            var cont = Ui.Btn(selected != null ? $"Continua (slot {_selectedSlot + 1})" : "Continua", () =>
+            {
+                if (!_game.Continue(_selectedSlot)) BuildTitle();
+            }, "title-btn", menu);
+            cont.SetEnabled(selected != null);
+            Ui.Btn("Opzioni", BuildOptions, "title-btn", menu);
+            Ui.Btn("Esci", () => _game.QuitGame(), "title-btn", menu);
+
+            var right = Ui.El("title-right", root);
+            Ui.Text("Slot di salvataggio", "panel-title", right);
+            for (var i = 0; i < SaveSlots.Count; i++)
+            {
+                var index = i;
+                var data = slots[i];
+                var card = new Button(() =>
+                {
+                    _selectedSlot = index;
+                    _confirmOverwrite = false;
+                    BuildTitle();
+                }) { text = "" };
+                Ui.AddClasses(card, "btn slot" + (i == _selectedSlot ? " slot--on" : ""));
+                Ui.Text($"Slot {i + 1}", "slot-num", card);
+                if (data == null)
+                {
+                    Ui.Text("vuoto", "slot-empty", card);
+                }
+                else
+                {
+                    Ui.Text(data.lordName, "slot-lord", card);
+                    var who = string.IsNullOrEmpty(data.heroClass) ? data.heroName : $"{data.heroName} · {data.heroClass} liv. {data.heroLevel}";
+                    Ui.Text(who, "slot-line", card);
+                    Ui.Text($"Era {data.era}, giorno {data.day} · salvato il {data.savedAt}", "k", card);
+                }
+                right.Add(card);
+            }
+            Ui.Text("La partita si salva da sola ogni giorno di gioco e quando esci.", "k", right);
+        }
+
+        private void BuildOptions()
+        {
+            var root = Begin("title-screen");
+            var box = Ui.El("panel options", root);
+            Ui.Text("Opzioni", "modal-title", box);
+
+            Ui.Text("Narratore", "panel-title", box);
+            Ui.Text("Template: frasi già scritte, sempre disponibili. LLM locale: prosa generata da Ollama sul tuo PC (va avviato a parte, vedi README).", "k", box);
+            var row = Ui.El("row", box);
+            Ui.Btn("Template", () => { _game.OptUseLlm = false; BuildOptions(); }, !_game.OptUseLlm ? "btn--on" : null, row);
+            Ui.Btn("LLM locale (Ollama)", () => { _game.OptUseLlm = true; BuildOptions(); }, _game.OptUseLlm ? "btn--on" : null, row);
+
+            Ui.Text("Modello Ollama", "panel-title", box);
+            var model = new TextField { value = _game.OptModel };
+            model.AddToClassList("field");
+            model.RegisterValueChangedCallback(e => _game.OptModel = e.newValue.Trim());
+            box.Add(model);
+
+            Ui.Text("Velocità iniziale", "panel-title", box);
+            var speed = Ui.El("row", box);
+            foreach (var v in new[] { 1, 2, 4 })
+            {
+                var value = v;
+                Ui.Btn(v + "x", () => { _game.OptSpeed = value; BuildOptions(); }, _game.OptSpeed == v ? "btn--on" : null, speed);
+            }
+
+            Ui.Text("Cartella dei salvataggi", "panel-title", box);
+            Ui.Text(Application.persistentDataPath, "k", box);
+
+            var bottom = Ui.El("row", box);
+            bottom.style.marginTop = 14;
+            Ui.Btn("Indietro", BuildTitle, "btn--pri", bottom);
+        }
+
+        // ================================================================ scelta del primo patto
+
+        public void ShowSelect()
+        {
+            _candidate = 0;
+            BuildSelect();
+        }
+
+        private void BuildSelect()
+        {
+            var sim = _game.Sim;
+            var candidates = sim.Candidates;
+            var root = Begin("select-screen");
+
+            var head = Ui.El("select-head", root);
+            Ui.Text("Scegli il tuo primo patto", "select-title", head);
+            Ui.Text($"Locanda di {sim.State.Region(Simulation.StoryStartRegion)?.Name}. Quattro avventurieri bevono, litigano, contano le monete. Nessuno di loro sa ancora che lo stai guardando.", "select-sub", head);
+
+            var body = Ui.El("select-body", root);
+
+            // Le carte dei candidati, in griglia.
+            var grid = Ui.El("select-grid", body);
+            for (var i = 0; i < candidates.Count; i++)
+            {
+                var index = i;
+                var h = candidates[i];
+                var card = new Button(() => { _candidate = index; BuildSelect(); }) { text = "" };
+                Ui.AddClasses(card, "btn hero-pick" + (i == _candidate ? " hero-pick--on" : ""));
+                card.style.borderTopColor = Ui.Hex(h.Class.ColorHex);
+                var frame = Ui.El("hero-pick-frame", card);
+                Portrait(h, "portrait--card", frame);
+                Ui.Text(h.FirstName, "hero-pick-name", card);
+                Ui.Text(h.Class.Name, "hero-pick-class", card).style.color = Ui.Hex(h.Class.ColorHex);
+                grid.Add(card);
+            }
+
+            // Anteprima grande del candidato scelto.
+            var chosen = candidates[_candidate];
+            var preview = Ui.El("select-preview", body);
+            preview.style.borderLeftColor = Ui.Hex(chosen.Class.ColorHex);
+            var stage = Ui.El("preview-stage", preview);
+            Portrait(chosen, "portrait--big", stage);
+            var info = Ui.El("preview-info", preview);
+            Ui.Text(chosen.Name, "preview-name", info);
+            Ui.Text($"{chosen.Class.Name} · livello {chosen.Level}", "preview-class", info).style.color = Ui.Hex(chosen.Class.ColorHex);
+            Ui.Text($"«{HeroFactory.QuirkLine(chosen)}»", "preview-quote", info);
+            Ui.Text($"Dicono che {chosen.Quirk}.", "wrap", info);
+            Ui.Text("Indole: " + string.Join(", ", chosen.Traits.Select(t => t.ToString().ToLowerInvariant())), "k", info);
+
+            var stats = Ui.El("row-wrap", info);
+            stats.style.marginTop = 8;
+            Stat(stats, "PF", chosen.MaxHp.ToString());
+            Stat(stats, "CA", chosen.ArmorClass.ToString());
+            Stat(stats, "Colpire", "+" + chosen.AttackBonus);
+            Stat(stats, "Ruolo", RoleName(chosen.Class.Role));
+
+            Ui.Text(RoleHint(chosen.Class.Role), "k", info).style.marginTop = 6;
+
+            var foot = Ui.El("select-foot", root);
+            Ui.Btn("Indietro", () => { _game.QuitToTitle(); }, null, foot);
+            Ui.El("spacer", foot);
+            Ui.Btn($"Stringi il patto con {chosen.FirstName}", () => _game.ChooseCandidate(_candidate), "btn--gold select-go", foot);
+        }
+
+        private static void Stat(VisualElement parent, string name, string value)
+        {
+            var box = Ui.El("stat", parent);
+            Ui.Text(value, "stat-value", box);
+            Ui.Text(name, "stat-name", box);
+        }
+
+        private static string RoleName(CombatRole role) => role switch
+        {
+            CombatRole.Fighter => "prima linea",
+            CombatRole.Skirmisher => "colpi rapidi",
+            CombatRole.Healer => "cura",
+            CombatRole.Caster => "magia ad area",
+            CombatRole.Inspirer => "ispira",
+            _ => role.ToString()
+        };
+
+        private static string RoleHint(CombatRole role) => role switch
+        {
+            CombatRole.Fighter => "Resiste a lungo: muore di rado, quindi prega di rado per essere salvato.",
+            CombatRole.Skirmisher => "Fa male ma è fragile: aspettati suppliche quando le cose vanno storte.",
+            CombatRole.Healer => "Tiene in piedi la compagnia: i compagni sopravvivono più spesso.",
+            CombatRole.Caster => "Colpisce tutti i nemici insieme, ma ha pochissimi PF.",
+            CombatRole.Inspirer => "Rende più forti gli altri.",
+            _ => ""
+        };
+
+        // ================================================================ introduzione
+
+        public void ShowIntro()
+        {
+            _introPage = 0;
+            BuildIntro();
+        }
+
+        private void BuildIntro()
+        {
+            var s = _game.S;
+            var sim = _game.Sim;
+            var lord = s.Player;
+            var hero = sim.PlayerWarlock;
+            var rival = sim.Rival;
+            var rivalHero = rival == null ? null : s.WarlocksOf(rival.Id).FirstOrDefault();
+            var myParty = hero == null ? null : s.Party(hero.PartyId);
+            var rivalParty = rivalHero == null ? null : s.Party(rivalHero.PartyId);
+
+            var root = Begin("intro-screen");
+            var box = Ui.El("intro-box", root);
+            var pages = 4;
+
+            switch (_introPage)
+            {
+                case 0:
+                {
+                    var head = Ui.El("row", box);
+                    var orb = Ui.El("lord-orb-big", head);
+                    orb.style.backgroundColor = Ui.Hex(lord.ColorHex);
+                    var col = Ui.El("grow", head);
+                    Ui.Text("Il tuo Lord", "intro-kicker", col);
+                    Ui.Text(lord.Name, "intro-title", col).style.color = Ui.Hex(lord.ColorHex);
+                    Ui.Text(lord.Impulse, "k", col);
+                    Ui.Text("Prima degli dèi c'eri tu. Hai dormito per ere sotto il mondo, e il mondo si è dimenticato di te. Ora ti sei svegliata, e hai fame di qualcosa che solo i mortali possono darti: la loro fede.", "intro-text", box);
+                    Ui.Text("Il tuo Disegno: " + lord.DesignText, "intro-text gold", box);
+                    Ui.Text("Non puoi camminare tra i mortali. Puoi solo stringere patti: dai potere a un avventuriero, lui viaggia, combatte e prega. Tu ascolti, e decidi cosa rispondere.", "intro-text", box);
+                    break;
+                }
+                case 1:
+                {
+                    if (hero == null) break;
+                    var row = Ui.El("row", box);
+                    var stage = Ui.El("intro-portrait", row);
+                    Portrait(hero, "portrait--big", stage);
+                    var col = Ui.El("grow", row);
+                    Ui.Text("Il tuo primo patto", "intro-kicker", col);
+                    Ui.Text(hero.Name, "intro-title", col);
+                    Ui.Text($"{hero.Class.Name} · {hero.Quirk}", "k", col);
+                    Ui.Text($"«{HeroFactory.QuirkLine(hero)}»", "preview-quote", col);
+                    Ui.Text($"Stanotte {hero.FirstName} ha sognato una voce che non era la sua. Al risveglio aveva un marchio sul polso e una certezza: qualcuno ora guarda ogni suo passo, e può cambiarne il destino.", "intro-text", box);
+                    if (myParty != null)
+                        Ui.Text($"Con {Names(s, myParty, hero)} parte verso {s.Region(myParty.TargetRegionId)?.Name}: {myParty.MissionText}. Seguirai la compagnia passo passo.", "intro-text", box);
+                    break;
+                }
+                case 2:
+                {
+                    var head = Ui.El("row", box);
+                    var orb = Ui.El("lord-orb-big", head);
+                    if (rival != null) orb.style.backgroundColor = Ui.Hex(rival.ColorHex);
+                    var col = Ui.El("grow", head);
+                    Ui.Text("Non sei sola", "intro-kicker", col);
+                    Ui.Text(rival?.Name ?? "Nessun rivale", "intro-title", col).style.color = rival != null ? Ui.Hex(rival.ColorHex) : Ui.Dim;
+                    if (rival != null) Ui.Text(rival.Impulse, "k", col);
+                    if (rival != null)
+                    {
+                        Ui.Text("Un altro Lord si è svegliato insieme a te. Ha il suo Disegno: " + rival.DesignText, "intro-text", box);
+                        if (rivalHero != null)
+                        {
+                            var row = Ui.El("row", box);
+                            var stage = Ui.El("intro-portrait intro-portrait--small", row);
+                            Portrait(rivalHero, "portrait--card", stage);
+                            Ui.Text($"Ha scelto {rivalHero.Name}, {rivalHero.Class.Name.ToLowerInvariant()}, a {s.Region(rivalHero.RegionId)?.Name}." +
+                                    (rivalParty != null ? $" La sua compagnia ({Names(s, rivalParty, rivalHero)}) va verso {s.Region(rivalParty.TargetRegionId)?.Name}." : ""), "intro-text grow", row);
+                        }
+                        Ui.Text("Quella compagnia non la controlli: la vedi sulla mappa, e prima o poi le vostre strade si incroceranno.", "intro-text", box);
+                    }
+                    break;
+                }
+                default:
+                {
+                    Ui.Text("Come si gioca", "intro-kicker", box);
+                    Ui.Text("La prima preghiera", "intro-title", box);
+                    Ui.Text($"{hero?.FirstName ?? "Il tuo warlock"} ti sta già chiamando: chiede il Dono del Patto, il primo vero potere. Ogni preghiera accende una candela sull'Altare; quando la candela si spegne, la risposta è il silenzio.", "intro-text", box);
+                    var list = Ui.El("intro-list", box);
+                    Ui.Text("Concedi: ottiene ciò che chiede. Costa Potere, fa salire la Devozione.", "intro-text", list);
+                    Ui.Text("Col Prezzo: lo ottiene in cambio di qualcosa. Costa meno, ma il patto se lo ricorda.", "intro-text", list);
+                    Ui.Text("Sostituisci: riceve un'altra cosa, scelta da te.", "intro-text", list);
+                    Ui.Text("Rilancia: riceve più di quanto ha chiesto. La sua Brama cresce.", "intro-text", list);
+                    Ui.Text("Taci: non rispondi. È gratis, ma la Diffidenza sale.", "intro-text", list);
+                    Ui.Text("Il Potere arriva dai tuoi warlock: più sono vivi, devoti e forti, più ne hai.", "k", box);
+                    break;
+                }
+            }
+
+            var foot = Ui.El("intro-foot", box);
+            for (var i = 0; i < pages; i++) Ui.El("dot" + (i == _introPage ? " dot--on" : ""), foot);
+            Ui.El("spacer", foot);
+            if (_introPage > 0) Ui.Btn("Indietro", () => { _introPage--; BuildIntro(); }, null, foot);
+            if (_introPage < pages - 1)
+            {
+                Ui.Btn("Salta", () => _game.OpenFirstPrayer(), null, foot);
+                Ui.Btn("Avanti", () => { _introPage++; BuildIntro(); }, "btn--pri", foot);
+            }
+            else Ui.Btn("Ascolta la preghiera", () => _game.OpenFirstPrayer(), "btn--gold", foot);
+        }
+
+        private static string Names(GameState s, Party p, Hero except) =>
+            string.Join(", ", s.Members(p).Where(h => h != except).Select(h => $"{h.FirstName} ({h.Class.Name.ToLowerInvariant()})").DefaultIfEmpty("nessuno"));
+    }
+}

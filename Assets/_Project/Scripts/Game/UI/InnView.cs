@@ -1,3 +1,4 @@
+using FreeWarlockPacts.Core.Simulation;
 using System.Collections.Generic;
 using System.Linq;
 using FreeWarlockPacts.Core.Heroes;
@@ -108,7 +109,7 @@ namespace FreeWarlockPacts.Game.UI
                 var box = Ui.El("brief", _list);
                 Ui.Text("Sigillo qui: " + seal.Name, "brief-title gold", box);
                 Ui.Text($"Serve un tuo warlock nato qui{(seal.RequiredTags.Count > 0 ? " o con: " + string.Join(", ", seal.RequiredTags) : "")}. Progresso {seal.Progress}/{Core.Lords.SealQuest.DaysToComplete} giorni.", "k", box);
-                Ui.Btn("Cerca candidati per un patto locale", () => { _game.Sim.LocalCandidates(_region); _game.MarkDirty(); }, null, box);
+                Ui.Btn("Cerca candidati per un patto locale", () => _game.Act(Command.Local(_region)), null, box);
             }
 
             if (guests.Count == 0) Ui.Text("La locanda è vuota.", "k", _list);
@@ -125,7 +126,7 @@ namespace FreeWarlockPacts.Game.UI
                 Ui.Btn("Scheda", () => _game.SelectHero(id), "btn--small", row);
                 if (!h.IsWarlock && h.RenouncedLordId != player.Id)
                 {
-                    var b = Ui.Btn($"Patto ({_game.Sim.OfferCost(h)})", () => _game.Act(() => _game.Sim.OfferPact(id)), "btn--small btn--pri", row);
+                    var b = Ui.Btn($"Patto ({_game.Sim.OfferCost(h)})", () => _game.Act(Command.Offer(id)), "btn--small btn--pri", row);
                     b.SetEnabled(player.Power >= _game.Sim.OfferCost(h) && _game.Sim.FreeGrip(player) > 0);
                 }
             }

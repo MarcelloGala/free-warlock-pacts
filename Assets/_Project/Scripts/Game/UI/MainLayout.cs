@@ -46,11 +46,12 @@ namespace FreeWarlockPacts.Game.UI
             _clock = Ui.Text("", "clock", top);
             _pausedTag = Ui.Text("mondo fermo", "paused-tag", top);
             Ui.El("spacer", top);
+            Ui.Btn("Il mio warlock", () => _game.FollowMyWarlock(), "btn--gold", top);
             Ui.Btn("Mappa", () => _game.ShowMap(), null, top);
             _pauseBtn = Ui.Btn("Pausa", () => { _game.ManualPause = !_game.ManualPause; _game.MarkDirty(); }, null, top);
-            _speedBtn = Ui.Btn("1x", () => { _game.Speed = _game.Speed == 1 ? 2 : _game.Speed == 2 ? 4 : 1; _game.MarkDirty(); }, null, top);
-            _narratorBtn = Ui.Btn("Narratore: template", () => { _game.Narrator.UseLlm = !_game.Narrator.UseLlm; _game.MarkDirty(); }, null, top);
-            Ui.Btn("Nuovo mondo", () => _game.NewGame(0), "btn--bad", top);
+            _speedBtn = Ui.Btn("1x", () => { _game.OptSpeed = _game.Speed == 1 ? 2 : _game.Speed == 2 ? 4 : 1; _game.MarkDirty(); }, null, top);
+            _narratorBtn = Ui.Btn("Narratore: template", () => { _game.OptUseLlm = !_game.Narrator.UseLlm; _game.MarkDirty(); }, null, top);
+            Ui.Btn("Salva ed esci", () => _game.QuitToTitle(), "btn--bad", top);
 
             // Finestra principale.
             _main = Ui.El("panel main", left);
@@ -126,6 +127,19 @@ namespace FreeWarlockPacts.Game.UI
         }
 
         public void OpenPrayer(string prayerId) => _prayer.Open(prayerId);
+
+        /// <summary>Chiama <paramref name="action"/> una sola volta, alla prossima chiusura della preghiera.</summary>
+        public void OnPrayerClosedOnce(System.Action action)
+        {
+            void Handler()
+            {
+                _prayer.Closed -= Handler;
+                action();
+            }
+            _prayer.Closed += Handler;
+        }
+
+        public void SetVisible(bool visible) => Ui.SetVisible(_root, visible);
 
         public void Toast(string message)
         {

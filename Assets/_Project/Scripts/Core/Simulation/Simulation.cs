@@ -23,6 +23,8 @@ namespace FreeWarlockPacts.Core.Simulation
         public const int MaxHeroesInWorld = 22;
 
         public GameState State { get; }
+        /// <summary>Tick eseguiti (a mondo non in pausa). Serve a rigiocare i comandi salvati nello stesso istante.</summary>
+        public long Steps { get; set; }
         public INarrator Narrator { get; set; }
         private IRandom R => State.Random;
 
@@ -39,7 +41,8 @@ namespace FreeWarlockPacts.Core.Simulation
         public Simulation(GameState state, INarrator narrator = null)
         {
             State = state;
-            Narrator = narrator ?? new TemplateNarrator(state.Random);
+            // Il narratore ha un suo dado: la prosa non deve mai cambiare la simulazione (i salvataggi la rigiocano).
+            Narrator = narrator ?? new TemplateNarrator(new SeededRandom(state.Day + 7919));
         }
 
         /// <summary>Crea un mondo nuovo: avventurieri, warlock iniziali per ogni Lord, minacce casuali.</summary>
@@ -72,6 +75,7 @@ namespace FreeWarlockPacts.Core.Simulation
         public void Tick()
         {
             if (State.Paused) return;
+            Steps++;
 
             if (State.FocusPartyId != null)
             {
@@ -276,7 +280,7 @@ namespace FreeWarlockPacts.Core.Simulation
             }
             catch (Exception)
             {
-                e.Text = new TemplateNarrator(R).NarrateEvent(e);
+                e.Text = new TemplateNarrator(new SeededRandom(e.Id)).NarrateEvent(e);
             }
         }
 

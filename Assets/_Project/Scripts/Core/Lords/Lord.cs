@@ -139,9 +139,13 @@ namespace FreeWarlockPacts.Core.Lords
             get
             {
                 var grip = 2 + GripThresholds.Count(t => PowerEarnedThisEra >= t) + SealsCompleted + ClashWinsAlive + BonusGrip - Math.Min(Scars, MaxScarPenalty);
-                return Math.Max(1, grip);
+                grip = Math.Max(1, grip);
+                return GripCap > 0 ? Math.Min(GripCap, grip) : grip;
             }
         }
+
+        /// <summary>Tetto alla Presa (0 = nessuno). In modalità Racconto è 1: un solo warlock.</summary>
+        public int GripCap { get; set; }
 
         public int SealsCompleted => Seals.Count(s => s.Completed);
         public bool DesignComplete => Seals.Count > 0 && Seals.All(s => s.Completed);

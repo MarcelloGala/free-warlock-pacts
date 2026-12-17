@@ -54,7 +54,7 @@ namespace FreeWarlockPacts.Core.Heroes
 
         public int NextId => _nextId;
 
-        public Hero Create(string regionId, ISet<string> usedNames = null)
+        public Hero Create(string regionId, ISet<string> usedNames = null, HeroClass heroClass = null)
         {
             string name;
             var attempts = 0;
@@ -66,7 +66,7 @@ namespace FreeWarlockPacts.Core.Heroes
             var traits = Enumerable.Range(0, 6).Select(i => (Trait)i).ToList();
             _random.Shuffle(traits);
 
-            return new Hero("h" + _nextId++, name, _random.Pick(HeroClass.All), _random.Pick(Quirks),
+            return new Hero("h" + _nextId++, name, heroClass ?? _random.Pick(HeroClass.All), _random.Pick(Quirks),
                 traits.Take(2).ToList(), regionId);
         }
 

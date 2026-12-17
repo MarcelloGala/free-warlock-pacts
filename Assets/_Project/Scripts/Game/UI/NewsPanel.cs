@@ -74,7 +74,7 @@ namespace FreeWarlockPacts.Game.UI
                 Ui.Text($"{a?.Name} contro {b?.Name}. Si risolve da solo tra {Crossing.MaxWaitDays - (s.Day - x.StartDay)} giorni.", "k", box);
                 var row = Ui.El("row", box);
                 var id = x.Id;
-                Ui.Btn("Apri e guarda", () => { if (_game.Sim.OpenCrossing(id)) _game.FocusParty(s.FocusPartyId); }, "btn--bad btn--small", row);
+                Ui.Btn("Apri e guarda", () => { if (_game.Act(Command.OpenCrossing(id))) _game.FocusParty(s.FocusPartyId); }, "btn--bad btn--small", row);
             }
 
             foreach (var p in s.Parties.OrderBy(p => _game.Sim.Allegiance(p) == s.Player.Id ? 0 : 1))

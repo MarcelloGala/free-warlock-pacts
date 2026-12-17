@@ -36,6 +36,13 @@ Non serve configurare scene, prefab o asset: la UI è costruita da codice (UI To
 
 Contenuti di regole: solo **SRD 5.1/5.2 (CC-BY 4.0)**, nomi tradotti e rinominati.
 
+## Avvio: titolo, slot e Racconto
+
+- **Schermata titolo**: Nuova partita, Continua, Opzioni, Esci e 3 slot di salvataggio (`fwp_slotN.json` in `Application.persistentDataPath`, il percorso è in Opzioni).
+- **Salvataggi**: il file non contiene il mondo ma il seed e i comandi del giocatore con il tick in cui sono avvenuti. Al caricamento la simulazione (deterministica) li rigioca. Si salva da solo ogni giorno di gioco, con "Salva ed esci" e alla chiusura.
+- **Racconto** (la modalità di default): scegli il primo patto tra 4 avventurieri alla locanda di Valcorna, introduzione a pagine (il tuo Lord, il tuo warlock, il Lord rivale), poi la prima preghiera (il Dono del Patto). Poi segui solo il tuo warlock: c'è un solo Lord rivale con un solo warlock e partono solo le compagnie guidate da un warlock.
+- **Opzioni**: narratore template o Ollama, modello Ollama, velocità iniziale (salvate in PlayerPrefs).
+
 ## LLM locale (facoltativo)
 
 1. Installa [Ollama](https://ollama.com) e scarica un modello: `ollama pull llama3.1:8b`.

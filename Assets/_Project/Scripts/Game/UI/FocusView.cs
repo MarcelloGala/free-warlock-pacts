@@ -259,16 +259,16 @@ namespace FreeWarlockPacts.Game.UI
             if (p.State == PartyState.Battaglia)
             {
                 var waiting = p.Battle != null && p.Battle.WaitingOnPleas;
-                var step = Ui.Btn("Avanti", () => { _game.Sim.StepFocusedBattle(); _game.MarkDirty(); }, "btn--pri", _controls);
+                var step = Ui.Btn("Avanti", () => _game.Act(Command.BattleStep()), "btn--pri", _controls);
                 step.SetEnabled(!s.AutoBattle && !waiting);
-                Ui.Btn(s.AutoBattle ? "Automatico: sì" : "Automatico: no", () => { s.AutoBattle = !s.AutoBattle; _game.MarkDirty(); }, null, _controls);
+                Ui.Btn(s.AutoBattle ? "Automatico: sì" : "Automatico: no", () => _game.Act(Command.AutoBattle(!s.AutoBattle)), null, _controls);
                 if (waiting) Ui.Text("La battaglia è ferma: qualcuno è a terra e prega. Guarda l'Altare.", "k", _controls);
             }
             var crossing = s.Crossing(p.CrossingId);
             if (crossing != null && !crossing.Opened && !crossing.Resolved)
             {
                 var left = Crossing.MaxWaitDays - (s.Day - crossing.StartDay);
-                Ui.Btn($"Apri lo scontro ({left} giorni)", () => { _game.Sim.OpenCrossing(crossing.Id); _game.MarkDirty(); }, "btn--bad", _controls);
+                Ui.Btn($"Apri lo scontro ({left} giorni)", () => _game.Act(Command.OpenCrossing(crossing.Id)), "btn--bad", _controls);
             }
         }
 

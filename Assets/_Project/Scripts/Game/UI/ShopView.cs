@@ -55,7 +55,7 @@ namespace FreeWarlockPacts.Game.UI
             {
                 var row = HeroRow(h);
                 var id = h.Id;
-                Ui.Btn("Revoca (+3)", () => _game.Act(() => _game.Sim.Revoke(id)), "btn--bad btn--small", row);
+                Ui.Btn("Revoca (+3)", () => _game.Act(Command.Revoke(id)), "btn--bad btn--small", row);
             }
 
             Ui.Text("Avventurieri liberi", "panel-title", _content);
@@ -65,7 +65,7 @@ namespace FreeWarlockPacts.Game.UI
                 var row = HeroRow(h);
                 var id = h.Id;
                 if (h.RenouncedLordId == player.Id) { Ui.Text("ti ha rinnegato", "k blood", row); continue; }
-                var b = Ui.Btn($"Offri patto ({_game.Sim.OfferCost(h)})", () => _game.Act(() => _game.Sim.OfferPact(id)), "btn--pri btn--small", row);
+                var b = Ui.Btn($"Offri patto ({_game.Sim.OfferCost(h)})", () => _game.Act(Command.Offer(id)), "btn--pri btn--small", row);
                 b.SetEnabled(player.Power >= _game.Sim.OfferCost(h) && _game.Sim.FreeGrip(player) > 0);
             }
         }
@@ -119,7 +119,7 @@ namespace FreeWarlockPacts.Game.UI
                 Ui.Text(desc, "k", item);
                 var cost = Simulation.BlessingCost(b);
                 var target = _blessTarget;
-                var btn = Ui.Btn($"{cost} Potere", () => _game.Act(() => _game.Sim.Bless(target, b)), "btn--pri", item);
+                var btn = Ui.Btn($"{cost} Potere", () => _game.Act(Command.Bless(target, b)), "btn--pri", item);
                 btn.SetEnabled(s.Player.Power >= cost);
             }
         }
@@ -137,7 +137,7 @@ namespace FreeWarlockPacts.Game.UI
                 Ui.Text($"Livello {level}/{max}", "k", item);
                 var cost = _game.Sim.RelicCost(relic);
                 var r = relic;
-                var btn = Ui.Btn(level >= max ? "Al massimo" : $"{cost} Potere", () => _game.Act(() => _game.Sim.BuyRelic(r)), "btn--pri", item);
+                var btn = Ui.Btn(level >= max ? "Al massimo" : $"{cost} Potere", () => _game.Act(Command.Relic(r)), "btn--pri", item);
                 btn.SetEnabled(level < max && s.Player.Power >= cost);
             }
         }
@@ -149,7 +149,7 @@ namespace FreeWarlockPacts.Game.UI
             var item = Ui.El("item", items);
             Ui.Text("Richiamo", "item-title", item);
             Ui.Text("Un nuovo avventuriero risponde alla tua voce in una città, già legato da un patto. Serve Presa libera.", "k", item);
-            var btn = Ui.Btn($"{Simulation.SummonCost} Potere", () => _game.Act(() => _game.Sim.Summon()), "btn--pri", item);
+            var btn = Ui.Btn($"{Simulation.SummonCost} Potere", () => _game.Act(Command.Summon()), "btn--pri", item);
             btn.SetEnabled(s.Player.Power >= Simulation.SummonCost && _game.Sim.FreeGrip(s.Player) > 0);
         }
 
@@ -175,10 +175,10 @@ namespace FreeWarlockPacts.Game.UI
                     var hid = h.Id;
                     var sid = seal.Id;
                     var extra = h.Pact.ObeysWithoutDistrust ? "" : " (+2 Diffidenza)";
-                    Ui.Btn($"Manda {h.FirstName}{extra}", () => _game.Act(() => _game.Sim.OrderToSeal(hid, sid)), "btn--small", row);
+                    Ui.Btn($"Manda {h.FirstName}{extra}", () => _game.Act(Command.Seal(hid, sid)), "btn--small", row);
                 }
                 var rid = seal.RegionId;
-                Ui.Btn("Patto locale: vai alla locanda", () => { _game.Sim.LocalCandidates(rid); _game.ShowInn(rid); }, "btn--small btn--gold", row);
+                Ui.Btn("Patto locale: vai alla locanda", () => { _game.Act(Command.Local(rid)); _game.ShowInn(rid); }, "btn--small btn--gold", row);
             }
 
             Ui.Text("I Lord rivali", "panel-title", _content);

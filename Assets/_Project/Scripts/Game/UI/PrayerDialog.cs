@@ -43,9 +43,14 @@ namespace FreeWarlockPacts.Game.UI
             _game.MarkDirty();
         }
 
+        /// <summary>Scatta quando la preghiera si chiude (risposta data o finestra chiusa).</summary>
+        public event System.Action Closed;
+
         private void Close()
         {
+            var wasOpen = _prayerId != null;
             _prayerId = null;
+            if (wasOpen) Closed?.Invoke();
             Ui.SetVisible(Root, false);
             _game?.MarkDirty();
         }
@@ -167,10 +172,10 @@ namespace FreeWarlockPacts.Game.UI
 
         private void Answer(PrayerAnswer a)
         {
-            var result = _game.Sim.Answer(_prayerId, a, _alternative, _price);
-            if (!result.Ok)
+            var error = _game.Do(Command.Answer(_prayerId, a, _alternative, _price));
+            if (error != null)
             {
-                _error.text = result.Error;
+                _error.text = error;
                 return;
             }
             Close();
