@@ -86,7 +86,7 @@ namespace FreeWarlockPacts.Game.UI
             var region = s.Region(p.TargetRegionId);
             var lord = s.Lord(_game.Sim.Allegiance(p));
             _title.text = $"{p.MissionText} · {region.Name}";
-            _subtitle.text = $"{(lord != null ? lord.Name + " · " : "")}{StateText(p)} · rischio {_game.Sim.Risk(p)}";
+            _subtitle.text = $"{(lord != null ? lord.Name + " · " : "")}{StateText(p)} · rischio {_game.Sim.Risk(p)} · pericolo {p.Danger}, liv. consigliato {Simulation.RecommendedLevel(p.Danger)}";
 
             _stage.Kind = s.Region(members.FirstOrDefault()?.RegionId ?? p.TargetRegionId).Kind;
             _stage.Scene = p.State == PartyState.Battaglia ? SceneKind.Battaglia : p.State == PartyState.Viaggio ? SceneKind.Viaggio : SceneKind.Campo;

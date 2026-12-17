@@ -42,6 +42,7 @@ namespace FreeWarlockPacts.Core.Simulation
         {
             foreach (var r in State.Map.Regions) r.Threat = 10 + R.D(20);
             State.Region(StoryStartRegion).Threat = 10;
+            CreateRelicQuests();
             foreach (var lord in State.Lords)
             {
                 lord.GripCap = 1;

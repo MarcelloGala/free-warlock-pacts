@@ -27,11 +27,12 @@ namespace FreeWarlockPacts.Game.UI
         private readonly NewsPanel _news;
         private readonly LordPanel _lord;
         private readonly PrayerDialog _prayer;
+        private readonly JudgmentDialog _judgment;
         private readonly HeroCard _heroCard;
 
         private GameController _game;
 
-        public bool ModalOpen => _prayer.IsOpen;
+        public bool ModalOpen => _prayer.IsOpen || _judgment.IsOpen;
 
         public MainLayout(VisualElement root)
         {
@@ -77,6 +78,8 @@ namespace FreeWarlockPacts.Game.UI
 
             _prayer = new PrayerDialog();
             _root.Add(_prayer.Root);
+            _judgment = new JudgmentDialog();
+            _root.Add(_judgment.Root);
 
             _toast = Ui.Text("", "panel", _root);
             _toast.style.position = Position.Absolute;
@@ -96,6 +99,7 @@ namespace FreeWarlockPacts.Game.UI
             _news.Bind(game);
             _lord.Bind(game);
             _prayer.Bind(game);
+            _judgment.Bind(game);
             _heroCard.Bind(game);
             BuildShopbar();
             ShowView(game.View);
@@ -177,6 +181,7 @@ namespace FreeWarlockPacts.Game.UI
             _news.Refresh();
             _lord.Refresh();
             _prayer.Refresh();
+            _judgment.Refresh(_prayer.IsOpen);
             _heroCard.Refresh();
 
             if (_toast.style.display == DisplayStyle.Flex && Time.unscaledTime > _toastUntil) Ui.SetVisible(_toast, false);

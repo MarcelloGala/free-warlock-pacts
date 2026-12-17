@@ -39,9 +39,16 @@ namespace FreeWarlockPacts.Core.Heroes
 
         public bool Has(string cardId) => Cards.Any(c => c.Card.Id == cardId);
 
+        /// <summary>Marchi di corruzione: punizioni per i rifiuti.</summary>
+        public List<CorruptionMark> Marks { get; } = new List<CorruptionMark>();
+        /// <summary>Dominio 0-10: quanto il Lord lo tiene in pugno. Cresce coi rifiuti puniti; sfide imposte più economiche e meno rifiuti.</summary>
+        public int Dominion { get; private set; }
+        public void AddDominion(int delta) => Dominion = Dice.Clamp(Dominion + delta, 0, 10);
+
         public CombatEffect TotalEffect()
         {
             var total = default(CombatEffect);
+            foreach (var m in Marks) total += m.Effect;
             foreach (var c in Cards) total += c.Effect;
             foreach (var p in Prices) total += p.Malus;
             return total;

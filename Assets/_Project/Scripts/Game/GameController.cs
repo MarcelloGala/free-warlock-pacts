@@ -383,6 +383,8 @@ namespace FreeWarlockPacts.Game
             return error;
         }
 
+        public void Toast(string message) => _layout.Toast(message);
+
         /// <summary>Come <see cref="Do"/>, ma mostra l'errore. Ritorna true se è andato a buon fine.</summary>
         public bool Act(Command command)
         {

@@ -100,6 +100,9 @@ namespace FreeWarlockPacts.Game.UI
                 var riskRow = Ui.El("row", box);
                 Ui.Text("Rischio ", "k", riskRow);
                 Ui.Text(risk, "risk-" + risk, riskRow);
+                var avg = (int)System.Math.Round(members.Select(h => h.Level).DefaultIfEmpty(1).Average());
+                var rec = Simulation.RecommendedLevel(p.Danger);
+                Ui.Text($" · pericolo {p.Danger}, liv. consigliato {rec} (loro {avg})", avg < rec ? "blood" : "k", riskRow);
                 var down = members.Where(h => h.Dying).Select(h => h.FirstName).ToList();
                 if (down.Count > 0) Ui.Text(" · a terra: " + string.Join(", ", down), "blood", riskRow);
                 if (p.Talk.HasValue)

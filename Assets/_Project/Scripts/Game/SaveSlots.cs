@@ -14,7 +14,7 @@ namespace FreeWarlockPacts.Game
     [Serializable]
     public sealed class SaveData
     {
-        public int version = 1;
+        public int version = SaveSlots.CurrentVersion;
         public SessionSetup setup;
         public List<Command> log = new List<Command>();
         public long steps;
@@ -33,6 +33,8 @@ namespace FreeWarlockPacts.Game
     public static class SaveSlots
     {
         public const int Count = 3;
+        /// <summary>Cambia quando cambia la simulazione: i registri vecchi rigiocati darebbero un altro mondo.</summary>
+        public const int CurrentVersion = 2;
 
         public static string PathFor(int slot) => Path.Combine(Application.persistentDataPath, $"fwp_slot{slot + 1}.json");
 

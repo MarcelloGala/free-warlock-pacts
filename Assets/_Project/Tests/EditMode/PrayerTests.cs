@@ -67,8 +67,8 @@ namespace FreeWarlockPacts.Tests
         public void FanaticLovesSilence()
         {
             var p = new Prayer("p", PrayerType.Sussurro, "h", "l", 1, 2, CardPool.Get("vista_del_diavolo"), new Card[0], new PactPrice[0], 100);
-            var fanatic = new Hero("h", "X", HeroClass.All[0], "q", new[] { Trait.Fanatico, Trait.Avido }, "salici") { Pact = new PactBond("l", 1) };
-            var other = new Hero("h2", "Y", HeroClass.All[0], "q", new[] { Trait.Curioso, Trait.Avido }, "salici") { Pact = new PactBond("l", 1) };
+            var fanatic = new Hero("h", "X", HeroClass.All[0], "q", new[] { Trait.Fanatico, Trait.Avido }, "salici") { Pact = new PactBond("l", 1), Attitude = PowerAttitude.Calcolatore };
+            var other = new Hero("h2", "Y", HeroClass.All[0], "q", new[] { Trait.Curioso, Trait.Avido }, "salici") { Pact = new PactBond("l", 1), Attitude = PowerAttitude.Calcolatore };
             Assert.AreEqual((1, 2), PrayerRules.BondDelta(p, PrayerAnswer.Taci, fanatic));
             Assert.AreEqual((-1, 2), PrayerRules.BondDelta(p, PrayerAnswer.Taci, other));
         }

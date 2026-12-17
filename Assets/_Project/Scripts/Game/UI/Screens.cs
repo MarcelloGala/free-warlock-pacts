@@ -95,11 +95,12 @@ namespace FreeWarlockPacts.Game.UI
                 _game.NewGame(_selectedSlot);
             }, "title-btn " + (_confirmOverwrite ? "btn--bad" : "btn--pri"), menu);
 
+            var compatible = selected != null && selected.version == SaveSlots.CurrentVersion;
             var cont = Ui.Btn(selected != null ? $"Continua (slot {_selectedSlot + 1})" : "Continua", () =>
             {
                 if (!_game.Continue(_selectedSlot)) BuildTitle();
             }, "title-btn", menu);
-            cont.SetEnabled(selected != null);
+            cont.SetEnabled(compatible);
             Ui.Btn("Opzioni", BuildOptions, "title-btn", menu);
             Ui.Btn("Esci", () => _game.QuitGame(), "title-btn", menu);
 
@@ -127,6 +128,7 @@ namespace FreeWarlockPacts.Game.UI
                     var who = string.IsNullOrEmpty(data.heroClass) ? data.heroName : $"{data.heroName} · {data.heroClass} liv. {data.heroLevel}";
                     Ui.Text(who, "slot-line", card);
                     Ui.Text($"Era {data.era}, giorno {data.day} · salvato il {data.savedAt}", "k", card);
+                    if (data.version != SaveSlots.CurrentVersion) Ui.Text("Versione precedente del gioco: non si può continuare.", "k blood", card);
                 }
                 right.Add(card);
             }
@@ -200,6 +202,7 @@ namespace FreeWarlockPacts.Game.UI
                 Portrait(h, "portrait--card", frame);
                 Ui.Text(h.FirstName, "hero-pick-name", card);
                 Ui.Text(h.Class.Name, "hero-pick-class", card).style.color = Ui.Hex(h.Class.ColorHex);
+                Ui.Text(Attitudes.Label(h.Attitude), "hero-pick-class gold", card);
                 grid.Add(card);
             }
 
@@ -214,7 +217,10 @@ namespace FreeWarlockPacts.Game.UI
             Ui.Text($"{chosen.Class.Name} · livello {chosen.Level}", "preview-class", info).style.color = Ui.Hex(chosen.Class.ColorHex);
             Ui.Text($"«{HeroFactory.QuirkLine(chosen)}»", "preview-quote", info);
             Ui.Text($"Dicono che {chosen.Quirk}.", "wrap", info);
-            Ui.Text("Indole: " + string.Join(", ", chosen.Traits.Select(t => t.ToString().ToLowerInvariant())), "k", info);
+            var att = Ui.Text($"{Attitudes.Label(chosen.Attitude)}: {Attitudes.Hint(chosen.Attitude)}", "wrap gold", info);
+            att.style.marginTop = 4;
+            Ui.Text($"Vuole {chosen.Ambition}.", "wrap", info);
+            Ui.Text("Tratti: " + string.Join(", ", chosen.Traits.Select(t => t.ToString().ToLowerInvariant())), "k", info);
 
             var stats = Ui.El("row-wrap", info);
             stats.style.marginTop = 8;
@@ -233,9 +239,9 @@ namespace FreeWarlockPacts.Game.UI
 
         private static void Stat(VisualElement parent, string name, string value)
         {
-            var box = Ui.El("stat", parent);
-            Ui.Text(value, "stat-value", box);
-            Ui.Text(name, "stat-name", box);
+            var box = Ui.El("statbox", parent);
+            Ui.Text(value, "statbox-value", box);
+            Ui.Text(name, "statbox-name", box);
         }
 
         private static string RoleName(CombatRole role) => role switch
@@ -308,6 +314,7 @@ namespace FreeWarlockPacts.Game.UI
                     Ui.Text(hero.Name, "intro-title", col);
                     Ui.Text($"{hero.Class.Name} · {hero.Quirk}", "k", col);
                     Ui.Text($"«{HeroFactory.QuirkLine(hero)}»", "preview-quote", col);
+                    Ui.Text($"{Attitudes.Label(hero.Attitude)}. Vuole {hero.Ambition}. Il tuo potere è un mezzo per arrivarci.", "intro-text gold", box);
                     Ui.Text($"Stanotte {hero.FirstName} ha sognato una voce che non era la sua. Al risveglio aveva un marchio sul polso e una certezza: qualcuno ora guarda ogni suo passo, e può cambiarne il destino.", "intro-text", box);
                     if (myParty != null)
                         Ui.Text($"Con {Names(s, myParty, hero)} parte verso {s.Region(myParty.TargetRegionId)?.Name}: {myParty.MissionText}. Seguirai la compagnia passo passo.", "intro-text", box);
@@ -349,6 +356,7 @@ namespace FreeWarlockPacts.Game.UI
                     Ui.Text("Rilancia: riceve più di quanto ha chiesto. La sua Brama cresce.", "intro-text", list);
                     Ui.Text("Taci: non rispondi. È gratis, ma la Diffidenza sale.", "intro-text", list);
                     Ui.Text("Il Potere arriva dai tuoi warlock: più sono vivi, devoti e forti, più ne hai.", "k", box);
+                    Ui.Text("Poi ci sono le reliquie: sfide sparse per la mappa, ognuna con il livello consigliato. Quando il tuo warlock è sul posto puoi imporgliela. Può dire di no. A quel punto decidi tu: punirlo con un marchio (corna, un occhio nero...) che lo rende più forte e più tuo, o perdonarlo.", "k wrap", box);
                     break;
                 }
             }

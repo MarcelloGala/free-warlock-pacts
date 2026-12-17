@@ -20,7 +20,9 @@ namespace FreeWarlockPacts.Core.Simulation
         Sigillo,
         Cacciatori,
         Intercetta,
-        Rito
+        Rito,
+        /// <summary>Una sfida imposta dal Lord per conquistare una reliquia.</summary>
+        Reliquia
     }
 
     /// <summary>Una compagnia in viaggio verso una missione.</summary>
@@ -38,6 +40,8 @@ namespace FreeWarlockPacts.Core.Simulation
         public string MissionText { get; set; }
         /// <summary>Il Lord che la manda (Cacciatori, Sigillo, Intercetta, Rito). Null per le avventure libere.</summary>
         public string LordId { get; set; }
+        /// <summary>Missione Reliquia: quale.</summary>
+        public string RelicQuestId { get; set; }
         public string SealId { get; set; }
         public string TargetHeroId { get; set; }
         public string TargetPartyId { get; set; }

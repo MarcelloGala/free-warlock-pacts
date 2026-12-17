@@ -44,6 +44,9 @@ namespace FreeWarlockPacts.Core.Simulation
         public static Command Seal(string heroId, string sealId) => new Command { kind = "seal", a = heroId, b = sealId };
         public static Command Local(string regionId) => new Command { kind = "local", a = regionId };
         public static Command OpenCrossing(string crossingId) => new Command { kind = "crossing", a = crossingId };
+        public static Command Force(string questId, string heroId) => new Command { kind = "force", a = questId, b = heroId };
+        /// <summary>Giudizio su un rifiuto: indice del marchio, o -1 per perdonare.</summary>
+        public static Command Judge(string judgmentId, int option) => new Command { kind = "judge", a = judgmentId, i = option };
     }
 
     /// <summary>
@@ -56,6 +59,7 @@ namespace FreeWarlockPacts.Core.Simulation
         public Simulation Sim { get; }
         public List<Command> Log { get; } = new List<Command>();
         public AnswerResult LastAnswer { get; private set; }
+        public ForceResult LastForce { get; private set; }
         /// <summary>La prima preghiera del Racconto, appena stretto il patto.</summary>
         public Prayer FirstPrayer { get; private set; }
 
@@ -112,6 +116,10 @@ namespace FreeWarlockPacts.Core.Simulation
                 case "seal": return Sim.OrderToSeal(c.a, c.b);
                 case "local": Sim.LocalCandidates(c.a); return null;
                 case "crossing": return Sim.OpenCrossing(c.a) ? null : "Lo scontro non si può aprire.";
+                case "force":
+                    LastForce = Sim.ForceRelic(c.a, c.b);
+                    return LastForce.Error;
+                case "judge": return Sim.Judge(c.a, c.i);
                 default: return "Comando sconosciuto: " + c.kind;
             }
         }

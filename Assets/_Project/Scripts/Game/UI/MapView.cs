@@ -119,7 +119,8 @@ namespace FreeWarlockPacts.Game.UI
                 dot.EnableInClassList("region--fallen", r.Fallen);
                 dot.EnableInClassList("region--owned", r.OwnerHeroId != null);
                 var idle = s.Alive.Count(h => h.RegionId == r.Id && h.PartyId == null && !h.IsHunter);
-                parts[1].text = $"pericolo {r.Threat}{(r.Fallen ? " · caduta" : "")}{(idle > 0 ? $" · {idle} in locanda" : "")}";
+                var relic = s.RelicQuests.FirstOrDefault(q => !q.Completed && q.RegionId == r.Id);
+                parts[1].text = $"pericolo {r.Threat}{(r.Fallen ? " · caduta" : "")}{(idle > 0 ? $" · {idle} in locanda" : "")}{(relic != null ? $"\n✦ {relic.Name} (liv. {Simulation.RecommendedLevel(relic.Difficulty)})" : "")}";
                 Ui.SetVisible(parts[2], player.Seals.Any(seal => !seal.Completed && seal.RegionId == r.Id));
             }
 

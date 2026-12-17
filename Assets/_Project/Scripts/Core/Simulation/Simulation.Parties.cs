@@ -175,7 +175,8 @@ namespace FreeWarlockPacts.Core.Simulation
         private void StartBattle(Party p)
         {
             var region = State.Region(p.TargetRegionId);
-            p.Danger = Danger(State, region, State.Members(p));
+            // Le reliquie hanno un Pericolo fisso; le avventure si adattano alla compagnia.
+            if (p.Mission != MissionType.Reliquia) p.Danger = Danger(State, region, State.Members(p));
             var foes = Battle.GenerateMonsters(R, p.Danger);
             var party = State.Standing(p).Select(h => Combatant.ForHero(h, BattleSide.Party));
             StartBattle(p, new Battle(R, party, foes, p.Danger));
@@ -267,6 +268,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 region.Fallen = false;
                 Emit("liberazione", standing, region.Id);
             }
+            if (p.Mission == MissionType.Reliquia) RelicWon(p, standing);
             var ambitious = standing.FirstOrDefault(h => h.IsWarlock && h.Pact.Cards.Count >= 3 && h.Level >= 4 && region.OwnerHeroId == null && R.Chance(0.3));
             if (ambitious != null)
             {
@@ -283,6 +285,8 @@ namespace FreeWarlockPacts.Core.Simulation
             region.Threat = Dice.Clamp(region.Threat + 10, 0, 100);
             if (!State.Members(p).Any()) Emit("sterminio", null, region.Id);
             p.AddLog("La compagnia è stata sconfitta.");
+            if (p.Mission == MissionType.Reliquia)
+                foreach (var h in State.Members(p).Where(h => h.IsWarlock)) h.AddStress(3);
             // I sopravvissuti (fuggiti o a 0 PF senza essere morti) tornano a casa malconci.
             foreach (var h in State.Members(p)) h.Hp = Math.Max(1, h.Hp);
             Disband(p, "sconfitta");

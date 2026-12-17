@@ -42,6 +42,14 @@ namespace FreeWarlockPacts.Core.Heroes
         public int InspiredTicks { get; set; }
 
         public PactBond Pact { get; set; }
+
+        /// <summary>Come vive il potere: decide rifiuti e reazioni alle punizioni.</summary>
+        public PowerAttitude Attitude { get; set; } = PowerAttitude.Devoto;
+        /// <summary>Lo scopo personale per cui usa (o subisce) il patto.</summary>
+        public string Ambition { get; set; } = "";
+        /// <summary>Stress 0-20: sale con le sfide imposte, scende a riposo. Alto = mani che tremano e più rifiuti.</summary>
+        public int Stress { get; private set; }
+        public void AddStress(int delta) => Stress = Util.Dice.Clamp(Stress + delta, 0, 20);
         /// <summary>Cacciatore mandato da un Lord: temporaneo, non conta nella Presa e sparisce a caccia finita.</summary>
         public bool IsHunter { get; set; }
         public bool IsWarlock => Pact != null;
@@ -70,7 +78,7 @@ namespace FreeWarlockPacts.Core.Heroes
         public int MaxHp => Math.Max(1, BaseMaxHp + Effect.MaxHp);
         public int ProficiencyBonus => 2 + (Level - 1) / 4;
         public int ArmorClass => 10 + Level / 2 + Class.ArmorBonus + Effect.Armor + (ShieldTicks > 0 ? 3 : 0);
-        public int AttackBonus => ProficiencyBonus + Level / 2 + Effect.Attack + (FuryTicks > 0 ? 3 : 0) + (InspiredTicks > 0 ? 2 : 0);
+        public int AttackBonus => ProficiencyBonus + Level / 2 + Effect.Attack - (Stress >= 10 ? 1 : 0) - (Stress >= 16 ? 1 : 0) + (FuryTicks > 0 ? 3 : 0) + (InspiredTicks > 0 ? 2 : 0);
         public int DamageBonus => Level / 2 + Math.Max(0, Effect.Damage);
         public int AreaDamage => Effect.AreaDamage;
         public bool CanFight => Alive && !Dying && Hp > 0;

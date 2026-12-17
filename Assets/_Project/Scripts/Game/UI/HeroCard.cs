@@ -36,6 +36,9 @@ namespace FreeWarlockPacts.Game.UI
             Ui.Text($"{h.Class.Name} liv. {h.Level} · {h.Xp}/{Core.Heroes.Hero.XpForNextLevel(h.Level)} PE", "k", c);
             Ui.Text($"Stranezza: {h.Quirk}", "k", c);
             Ui.Text($"Tratti: {string.Join(", ", h.Traits)}", "k", c);
+            var att = Ui.Text($"Indole: {Core.Heroes.Attitudes.Label(h.Attitude)}. {Core.Heroes.Attitudes.Hint(h.Attitude)}", "k wrap", c);
+            att.style.color = Ui.Gold;
+            Ui.Text($"Scopo: {h.Ambition}", "k wrap", c);
             Ui.Text($"Dove: {s.Region(h.RegionId)?.Name}{(h.PartyId != null ? " (in missione)" : "")}", "k", c);
             Ui.Text($"PF {h.Hp}/{h.MaxHp} · CA {h.ArmorClass} · colpire +{h.AttackBonus} · danni d{h.Class.DamageDie}+{h.DamageBonus}", "k", c);
             Ui.Bar((float)h.Hp / h.MaxHp, Ui.Hp, null, c);
@@ -49,6 +52,14 @@ namespace FreeWarlockPacts.Game.UI
                 Row(c, "Devozione", h.Pact.Devotion, Ui.Devotion);
                 Row(c, "Diffidenza", h.Pact.Distrust, Ui.Distrust);
                 if (h.Pact.Craving > 0) Row(c, "Brama", h.Pact.Craving, Ui.Blood);
+                Row(c, "Stress", h.Stress, Ui.Hex("#d18a3a"));
+                Row(c, "Dominio", h.Pact.Dominion, Ui.Hex("#b04ad1"), 10);
+                if (h.Stress >= 10) Ui.Text(h.Stress >= 18 ? "Al limite: rifiuterà qualsiasi sfida." : "Le mani tremano: -1 a colpire" + (h.Stress >= 16 ? " (-2)" : "") + ".", "k blood", c);
+                if (h.Pact.Marks.Count > 0)
+                {
+                    Ui.Text("Marchi", "panel-title", c);
+                    foreach (var m in h.Pact.Marks) Ui.Text($"{m.Name} ({m.EffectText()}): {m.Description}", "k wrap blood", c);
+                }
                 if (lord != null && lord.IsPlayer)
                 {
                     var notes = new System.Collections.Generic.List<string>();
@@ -80,11 +91,11 @@ namespace FreeWarlockPacts.Game.UI
             }
         }
 
-        private static void Row(VisualElement parent, string name, int value, UnityEngine.Color color)
+        private static void Row(VisualElement parent, string name, int value, UnityEngine.Color color, int max = 20)
         {
             var row = Ui.El("stat-row", parent);
             Ui.Text($"{name} {value}", "stat-name", row);
-            var bar = Ui.Bar(value / 20f, color, "bar--thick", row);
+            var bar = Ui.Bar(value / (float)max, color, "bar--thick", row);
             bar.style.flexGrow = 1;
         }
     }

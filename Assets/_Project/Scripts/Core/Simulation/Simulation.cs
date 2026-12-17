@@ -57,6 +57,7 @@ namespace FreeWarlockPacts.Core.Simulation
         private void Populate()
         {
             foreach (var r in State.Map.Regions) r.Threat = 15 + R.D(25);
+            CreateRelicQuests();
             var regions = State.Map.Regions.ToList();
             for (var i = 0; i < 12; i++) SpawnHero(R.Pick(regions).Id, silent: true);
 
@@ -145,6 +146,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 Disband(hunt, "caccia fallita");
 
             FormParty();
+            RelicDay();
             DriftThreat();
             BondUpkeep(day);
             SealProgress();
@@ -293,8 +295,12 @@ namespace FreeWarlockPacts.Core.Simulation
                 ["stranezza"] = h.Quirk,
                 ["livello"] = h.Level,
                 ["pf"] = $"{Math.Max(0, h.Hp)}/{h.MaxHp}",
-                ["tratti"] = h.Traits.Select(t => t.ToString().ToLowerInvariant()).ToList()
+                ["tratti"] = h.Traits.Select(t => t.ToString().ToLowerInvariant()).ToList(),
+                ["indole"] = Attitudes.Label(h.Attitude).ToLowerInvariant(),
+                ["scopo"] = h.Ambition,
+                ["stress"] = h.Stress
             };
+            if (h.Pact != null && h.Pact.Marks.Count > 0) facts["marchi"] = h.Pact.Marks.Select(m => m.Name.ToLowerInvariant()).ToList();
             if (h.Pact != null) facts["patto"] = State.Lord(h.Pact.LordId)?.Name;
             return facts;
         }

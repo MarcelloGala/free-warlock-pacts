@@ -64,6 +64,7 @@ namespace FreeWarlockPacts.Tests
             var sim = TestUtil.NewSim();
             var hero = TestUtil.PlayerWarlock(sim);
             TestUtil.LevelTo(hero, 5);
+            hero.Attitude = PowerAttitude.Devoto; // indole neutra per Sostituisci
             var prayer = sim.CreatePrayer(hero, PrayerType.Sussurro, 5, "test");
             sim.State.Player.Power = 100;
             var dev = hero.Pact.Distrust;

@@ -190,9 +190,9 @@
 .preview-name { font-size: 30px; -unity-font-style: bold; white-space: normal; }
 .preview-class { font-size: 18px; margin-bottom: 10px; }
 .preview-quote { font-size: 17px; -unity-font-style: italic; color: #e9c46a; white-space: normal; margin: 8px 0; }
-.stat { width: 110px; height: 64px; margin: 4px; background-color: #14121c; border-radius: 10px; align-items: center; justify-content: center; }
-.stat-value { font-size: 22px; -unity-font-style: bold; color: #e8e4f0; }
-.stat-name { font-size: 12px; color: #8b8fa3; }
+.statbox { width: 110px; height: 64px; margin: 4px; background-color: #14121c; border-radius: 10px; align-items: center; justify-content: center; }
+.statbox-value { font-size: 22px; -unity-font-style: bold; color: #e8e4f0; }
+.statbox-name { font-size: 12px; color: #8b8fa3; }
 .select-foot { flex-direction: row; align-items: center; margin-top: 16px; }
 .select-go { height: 56px; font-size: 20px; padding: 0 30px; border-radius: 12px; }
 
@@ -209,3 +209,8 @@
 .intro-foot { flex-direction: row; align-items: center; margin-top: 20px; }
 .dot { width: 10px; height: 10px; border-radius: 5px; background-color: #3a3450; margin-right: 6px; }
 .dot--on { background-color: #e9c46a; }
+
+/* giudizio sui rifiuti, reliquie */
+.modal--judgment { border-color: #ec5b73; }
+.mark-card { width: 330px; flex-direction: column; align-items: flex-start; border-left-color: #ec5b73; }
+.relic-quest { border-left-width: 4px; border-color: #e9c46a; }

@@ -42,6 +42,9 @@ namespace FreeWarlockPacts.Core.Simulation
         public Altar Altar { get; } = new Altar();
         public List<GameEvent> Events { get; } = new List<GameEvent>();
         public List<Crossing> Crossings { get; } = new List<Crossing>();
+        public List<RelicQuest> RelicQuests { get; } = new List<RelicQuest>();
+        /// <summary>Rifiuti in attesa del giudizio del giocatore (punire o perdonare).</summary>
+        public List<Judgment> Judgments { get; } = new List<Judgment>();
         public Dictionary<Relic, int> Relics { get; } = new Dictionary<Relic, int> { [Relic.Altare] = 0, [Relic.Occhio] = 0, [Relic.Sussurro] = 0 };
         public HeroFactory HeroFactory { get; }
 
@@ -86,6 +89,8 @@ namespace FreeWarlockPacts.Core.Simulation
         public Party Party(string id) => id == null ? null : Parties.FirstOrDefault(p => p.Id == id);
         public Region Region(string id) => Map.Get(id);
         public Crossing Crossing(string id) => Crossings.FirstOrDefault(c => c.Id == id);
+        public RelicQuest RelicQuest(string id) => RelicQuests.FirstOrDefault(q => q.Id == id);
+        public Judgment Judgment(string id) => Judgments.FirstOrDefault(j => j.Id == id);
 
         public IEnumerable<Hero> Alive => Heroes.Where(h => h.Alive);
         public IEnumerable<Hero> WarlocksOf(string lordId) => Alive.Where(h => h.Pact != null && !h.IsHunter && h.Pact.LordId == lordId);

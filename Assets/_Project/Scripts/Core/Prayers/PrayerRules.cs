@@ -118,6 +118,33 @@ namespace FreeWarlockPacts.Core.Prayers
         /// <summary>Variazioni di Devozione e Diffidenza (tabella del documento).</summary>
         public static (int devotion, int distrust) BondDelta(Prayer prayer, PrayerAnswer answer, Hero hero)
         {
+            var (dev, dis) = BaseBondDelta(prayer, answer, hero);
+            if (prayer.Type == PrayerType.Tentazione) return (dev, dis);
+            // L'indole cambia come prende le risposte.
+            switch (hero.Attitude)
+            {
+                case PowerAttitude.Affamato:
+                    if (answer == PrayerAnswer.Rilancia) dev += 1;
+                    if (answer == PrayerAnswer.ConcediColPrezzo) dis -= 1; // i prezzi non gli pesano
+                    if (answer == PrayerAnswer.Taci) dis += 1;
+                    break;
+                case PowerAttitude.Devoto:
+                    if (answer == PrayerAnswer.Taci) dis -= 1; // "avrà le sue ragioni"
+                    break;
+                case PowerAttitude.Calcolatore:
+                    if (answer == PrayerAnswer.Concedi) dev -= 1; // se lo aspettava
+                    if (answer == PrayerAnswer.Sostituisci) dis += 1;
+                    break;
+                case PowerAttitude.Tormentato:
+                    if (answer == PrayerAnswer.Rilancia) { dev -= 3; dis += 1; } // più potere = più catene
+                    if (answer == PrayerAnswer.ConcediColPrezzo) dis += 1;
+                    break;
+            }
+            return (dev, dis);
+        }
+
+        private static (int devotion, int distrust) BaseBondDelta(Prayer prayer, PrayerAnswer answer, Hero hero)
+        {
             var fanatic = hero.Traits.Contains(Trait.Fanatico);
             var craving = hero.Pact?.Craving ?? 0;
 

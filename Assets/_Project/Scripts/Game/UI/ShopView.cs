@@ -127,18 +127,59 @@ namespace FreeWarlockPacts.Game.UI
         private void Relics()
         {
             var s = _game.S;
+            var sim = _game.Sim;
+            var hero = sim.PlayerWarlock;
+            Ui.Text("Le reliquie non si comprano: si conquistano. Quando il tuo warlock è nel posto giusto puoi imporgli la sfida. Paghi comunque, anche se rifiuta.", "k wrap", _content);
             var items = Ui.El("items", _content);
-            foreach (var (relic, name, desc, max) in Simulation.RelicInfo)
+            foreach (var q in s.RelicQuests)
             {
-                var level = s.Relics[relic];
-                var item = Ui.El("item", items);
-                Ui.Text(name, "item-title", item);
-                Ui.Text(desc, "k", item);
-                Ui.Text($"Livello {level}/{max}", "k", item);
-                var cost = _game.Sim.RelicCost(relic);
-                var r = relic;
-                var btn = Ui.Btn(level >= max ? "Al massimo" : $"{cost} Potere", () => _game.Act(Command.Relic(r)), "btn--pri", item);
-                btn.SetEnabled(level < max && s.Player.Power >= cost);
+                var item = Ui.El("item relic-quest", items);
+                Ui.Text(q.Name, "item-title", item);
+                Ui.Text(q.Flavor, "k wrap", item);
+                var rec = Simulation.RecommendedLevel(q.Difficulty);
+                Ui.Text($"{s.Region(q.RegionId)?.Name} · pericolo {q.Difficulty} · livello consigliato {rec}", "k", item);
+                var reward = Simulation.RelicInfo.First(r => r.relic == q.Reward);
+                Ui.Text($"Premio: {reward.name} ({reward.description}) Ce l'hai al livello {s.Relics[q.Reward]}/{reward.maxLevel}.", "k wrap acc", item);
+
+                if (q.Completed)
+                {
+                    var by = s.Lord(q.CompletedByLordId);
+                    Ui.Text(by != null && by.IsPlayer ? "Conquistata." : $"Presa da {by?.Name ?? "qualcun altro"}.", by != null && by.IsPlayer ? "gold" : "blood", item);
+                    continue;
+                }
+                if (hero == null)
+                {
+                    Ui.Text("Non hai un warlock.", "k", item);
+                    continue;
+                }
+
+                var why = sim.CanForce(hero, q, s.Player);
+                if (why != null)
+                {
+                    Ui.Text(why, "k", item);
+                    continue;
+                }
+                var cost = sim.ForceCost(q, hero);
+                var refuse = (int)System.Math.Round(sim.RefusalChance(hero, q) * 100);
+                Ui.Text($"{hero.FirstName} (liv. {hero.Level}, Stress {hero.Stress}) è qui. Rischio di rifiuto: {refuse}%." + (hero.Level < rec ? " È sotto il livello consigliato." : ""), refuse >= 50 ? "blood wrap" : "wrap", item);
+                var qid = q.Id;
+                var hid = hero.Id;
+                var btn = Ui.Btn($"Imponi la sfida ({cost} Potere)", () => Force(qid, hid), "btn--bad", item);
+                btn.SetEnabled(s.Player.Power >= cost);
+            }
+        }
+
+        private void Force(string questId, string heroId)
+        {
+            if (!_game.Act(Command.Force(questId, heroId))) return;
+            var r = _game.Session.LastForce;
+            var hero = _game.S.Hero(heroId);
+            if (r == null || hero == null) return;
+            if (r.Refused) _game.Toast($"{hero.FirstName} rifiuta: «{r.Line}»");
+            else
+            {
+                _game.Toast($"{hero.FirstName}: «{r.Line}»");
+                _game.GoToHero(heroId);
             }
         }
 

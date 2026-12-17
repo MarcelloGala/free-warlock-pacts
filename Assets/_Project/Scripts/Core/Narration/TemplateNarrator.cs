@@ -23,6 +23,11 @@ namespace FreeWarlockPacts.Core.Narration
             ["abbandono"] = new[] { "Nessuno risponde. {A} muore a {R} chiedendosi perché.", "Il silenzio è la tua risposta. {A} smette di pregare, e di respirare." },
             ["morte"] = new[] { "{A} cade a {R}, abbattuto da {M}. Livello {L}, molti rimpianti.", "La storia di {A} finisce a {R}. {M} non saprà mai che {q}." },
             ["sterminio"] = new[] { "Della compagnia partita per {R} non resta nessuno in piedi.", "A {R} restano solo armi spezzate." },
+            ["rifiuto"] = new[] { "Gli imponi {K}. {A} ti guarda storto: «{B}»", "{A} riceve l'ordine ({K}) e lo rimanda al mittente: «{B}»" },
+            ["sfida"] = new[] { "{A} accetta la sfida di {K}: «{B}»", "Ordine ricevuto. {A} parte per {K}. «{B}»" },
+            ["marchio"] = new[] { "La punizione arriva di notte. {A}: {X}", "{A} si sveglia diverso. {X}" },
+            ["perdono"] = new[] { "Hai perdonato {A}. Il silenzio dopo pesa più di una punizione.", "Niente punizione per {A}, stavolta. Se ne ricorderà." },
+            ["reliquia"] = new[] { "{P} tornano da {R} con {K}. Il tuo Altare ha una cosa in più.", "{K} è stata presa a {R}. {A} la tiene lontana dagli occhi, per sicurezza." },
             ["vittoria"] = new[] { "{P} tornano da {R} vittoriosi.{T}", "Missione compiuta a {R}. {A} racconta la storia, gonfiandola parecchio.{T}" },
             ["livello"] = new[] { "{A} sale al livello {L}. Continua a {q}, ma con più convinzione.", "{A} è più forte (livello {L}). Le leggende cominciano così." },
             ["offerta"] = new[] { "Nel sonno, {A} sente una voce che offre un patto. Al risveglio, accetta.", "{A} firma col proprio sangue. Ora è di {W}, almeno un po'." },
@@ -56,7 +61,8 @@ namespace FreeWarlockPacts.Core.Narration
             ["oblio"] = EventTone.Dark, ["tentazione"] = EventTone.Dark, ["incrocio"] = EventTone.Dark,
             ["dominio"] = EventTone.Gold, ["grazia"] = EventTone.Gold, ["offerta"] = EventTone.Gold, ["benedizione"] = EventTone.Gold,
             ["evocazione"] = EventTone.Gold, ["sigillo"] = EventTone.Gold, ["rito"] = EventTone.Gold, ["ascensione"] = EventTone.Gold,
-            ["preghiera"] = EventTone.Gold, ["era"] = EventTone.Gold
+            ["preghiera"] = EventTone.Gold, ["era"] = EventTone.Gold, ["reliquia"] = EventTone.Gold,
+            ["rifiuto"] = EventTone.Dark, ["marchio"] = EventTone.Dark
         };
 
         private static readonly Regex Placeholder = new Regex(@"\{(\w+)\}");
@@ -81,6 +87,8 @@ namespace FreeWarlockPacts.Core.Narration
                     case "R": return e.RegionName ?? "";
                     case "M": return e.Get("nemico") ?? "il destino";
                     case "K": return e.Get("missione") ?? e.Get("dettaglio") ?? "";
+                    case "B": return e.Get("battuta") ?? "...";
+                    case "X": return e.Get("marchio") ?? "";
                     case "T": return string.IsNullOrEmpty(tribute) || tribute == "0" ? "" : $" Ti offrono {tribute} di Potere.";
                     default: return "";
                 }
