@@ -189,6 +189,7 @@ namespace FreeWarlockPacts.Game.UI
 
         public void Animate()
         {
+            if (_game.View == MainView.Mappa) _map.Animate();
             if (_game.View == MainView.Focus) _focus.Animate();
             if (_game.View == MainView.Locanda) _inn.Animate();
             _lord.Animate();

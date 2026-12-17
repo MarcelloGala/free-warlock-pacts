@@ -214,7 +214,7 @@ namespace FreeWarlockPacts.Game.UI
             Portrait(chosen, "portrait--big", stage);
             var info = Ui.El("preview-info", preview);
             Ui.Text(chosen.Name, "preview-name", info);
-            Ui.Text($"{chosen.Class.Name} · livello {chosen.Level}", "preview-class", info).style.color = Ui.Hex(chosen.Class.ColorHex);
+            Ui.Text($"{(string.IsNullOrEmpty(chosen.Race) || chosen.Race == "nessuna" ? "" : chosen.Race + " · ")}{chosen.Class.Name} · livello {chosen.Level}", "preview-class", info).style.color = Ui.Hex(chosen.Class.ColorHex);
             Ui.Text($"«{HeroFactory.QuirkLine(chosen)}»", "preview-quote", info);
             Ui.Text($"Dicono che {chosen.Quirk}.", "wrap", info);
             var att = Ui.Text($"{Attitudes.Label(chosen.Attitude)}: {Attitudes.Hint(chosen.Attitude)}", "wrap gold", info);

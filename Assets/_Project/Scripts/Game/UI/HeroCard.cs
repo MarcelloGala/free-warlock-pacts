@@ -33,7 +33,7 @@ namespace FreeWarlockPacts.Game.UI
             var head = Ui.El("row", c);
             Ui.Text(h.Name, "panel-title grow wrap", head);
             Ui.Btn("✕", () => _game.SelectHero(null), "btn--small", head);
-            Ui.Text($"{h.Class.Name} liv. {h.Level} · {h.Xp}/{Core.Heroes.Hero.XpForNextLevel(h.Level)} PE", "k", c);
+            Ui.Text($"{(string.IsNullOrEmpty(h.Race) || h.Race == "nessuna" ? "" : h.Race + " · ")}{h.Class.Name} liv. {h.Level} · {h.Xp}/{Core.Heroes.Hero.XpForNextLevel(h.Level)} PE", "k", c);
             Ui.Text($"Stranezza: {h.Quirk}", "k", c);
             Ui.Text($"Tratti: {string.Join(", ", h.Traits)}", "k", c);
             var att = Ui.Text($"Indole: {Core.Heroes.Attitudes.Label(h.Attitude)}. {Core.Heroes.Attitudes.Hint(h.Attitude)}", "k wrap", c);

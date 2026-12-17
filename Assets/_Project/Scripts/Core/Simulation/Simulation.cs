@@ -46,9 +46,9 @@ namespace FreeWarlockPacts.Core.Simulation
         }
 
         /// <summary>Crea un mondo nuovo: avventurieri, warlock iniziali per ogni Lord, minacce casuali.</summary>
-        public static Simulation NewGame(int seed, INarrator narrator = null)
+        public static Simulation NewGame(int seed, INarrator narrator = null, WorldMap map = null)
         {
-            var state = new GameState(seed);
+            var state = new GameState(seed, map: map);
             var sim = new Simulation(state, narrator);
             sim.Populate();
             return sim;
@@ -199,6 +199,7 @@ namespace FreeWarlockPacts.Core.Simulation
         {
             var used = new HashSet<string>(State.Heroes.Select(h => h.Name));
             var hero = State.HeroFactory.Create(regionId, used);
+            hero.Race = State.Region(regionId)?.Race ?? "";
             State.Heroes.Add(hero);
             if (!silent) Emit("arrivo", new[] { hero }, regionId);
             return hero;

@@ -214,3 +214,13 @@
 .modal--judgment { border-color: #ec5b73; }
 .mark-card { width: 330px; flex-direction: column; align-items: flex-start; border-left-color: #ec5b73; }
 .relic-quest { border-left-width: 4px; border-color: #e9c46a; }
+
+/* mappa del mondo in pixel art */
+.region--icon { background-color: rgba(0, 0, 0, 0); border-width: 0; width: 30px; height: 30px; translate: -15px -15px; }
+.region--icon.region--fallen { border-width: 2px; }
+.region--icon.region--owned { border-width: 2px; }
+.party-marker--ghost { background-color: rgba(0, 0, 0, 0); border-width: 0; }
+.party-marker--ghost > .party-label { color: #f2ecdc; translate: 0 -60%; -unity-text-outline-width: 1px; -unity-text-outline-color: #14121c; }
+.map-mode { position: absolute; right: 10px; top: 8px; }
+.region-label { -unity-text-outline-width: 1px; -unity-text-outline-color: #14121c; }
+.region-sub { -unity-text-outline-width: 1px; -unity-text-outline-color: #14121c; }

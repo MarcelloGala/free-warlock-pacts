@@ -110,7 +110,10 @@ namespace FreeWarlockPacts.Game
         {
             Slot = slot;
             var actualSeed = seed != 0 ? seed : Random.Range(1, int.MaxValue);
-            Session = Session.Create(new SessionSetup { seed = actualSeed, mode = SessionSetup.ModeStory }, Narrator);
+            // La mappa del mondo se c'è (Resources/Map/world.json), altrimenti quella di prova.
+            var map = WorldAssets.CreateMap(WorldAssets.WorldId);
+            var setup = new SessionSetup { seed = actualSeed, mode = SessionSetup.ModeStory, world = map != null ? WorldAssets.WorldId : "" };
+            Session = Session.Create(setup, Narrator, map);
             AfterSessionLoaded();
             Save();
             Debug.Log($"[FWP] Nuova partita nello slot {slot + 1}, seed {actualSeed}. Rivale: {Sim.Rival?.Name}.");
@@ -123,9 +126,15 @@ namespace FreeWarlockPacts.Game
         {
             var data = SaveSlots.Load(slot);
             if (data == null) return false;
+            var map = WorldAssets.CreateMap(data.setup.world);
+            if (!string.IsNullOrEmpty(data.setup.world) && map == null)
+            {
+                Debug.LogWarning($"[FWP] Lo slot {slot + 1} usa la mappa '{data.setup.world}', che non è nel progetto.");
+                return false;
+            }
             Slot = slot;
             var started = System.Diagnostics.Stopwatch.StartNew();
-            Session = Session.Restore(data.setup, data.log, data.steps, new TemplateNarrator(new SeededRandom(data.setup.seed)));
+            Session = Session.Restore(data.setup, data.log, data.steps, new TemplateNarrator(new SeededRandom(data.setup.seed)), map);
             Sim.Narrator = Narrator;
             AfterSessionLoaded();
             Debug.Log($"[FWP] Slot {slot + 1} caricato: {data.log.Count} comandi, {data.steps} tick rigiocati in {started.ElapsedMilliseconds} ms.");

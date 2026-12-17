@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using FreeWarlockPacts.Core.Narration;
 using FreeWarlockPacts.Core.Prayers;
+using FreeWarlockPacts.Core.World;
 
 namespace FreeWarlockPacts.Core.Simulation
 {
@@ -16,6 +17,8 @@ namespace FreeWarlockPacts.Core.Simulation
         public string mode = ModeStory;
         /// <summary>Racconto: indice del candidato scelto per il primo patto (-1 = non ancora scelto).</summary>
         public int candidate = -1;
+        /// <summary>Quale mappa: "" = mappa di prova a 10 luoghi, "mondo" = mappa del mondo (Resources/Map).</summary>
+        public string world = "";
     }
 
     /// <summary>Un'azione del giocatore, con il tick in cui è avvenuta. Campi pubblici: si salva con JsonUtility.</summary>
@@ -72,9 +75,9 @@ namespace FreeWarlockPacts.Core.Simulation
         public bool Started => Setup.mode != SessionSetup.ModeStory || Setup.candidate >= 0;
 
         /// <summary>Nuova partita. In Racconto la scelta del primo patto arriva dopo, con <see cref="ChooseCandidate"/>.</summary>
-        public static Session Create(SessionSetup setup, INarrator narrator = null)
+        public static Session Create(SessionSetup setup, INarrator narrator = null, WorldMap map = null)
         {
-            var sim = setup.mode == SessionSetup.ModeSandbox ? Simulation.NewGame(setup.seed, narrator) : Simulation.NewStory(setup.seed, narrator);
+            var sim = setup.mode == SessionSetup.ModeSandbox ? Simulation.NewGame(setup.seed, narrator, map) : Simulation.NewStory(setup.seed, narrator, map);
             var session = new Session(setup, sim);
             if (setup.mode == SessionSetup.ModeStory && setup.candidate >= 0) session.FirstPrayer = sim.BeginStory(setup.candidate);
             return session;
@@ -125,9 +128,9 @@ namespace FreeWarlockPacts.Core.Simulation
         }
 
         /// <summary>Ricostruisce una partita salvata: rigioca i comandi ai loro tick, poi avanza fino a <paramref name="steps"/>.</summary>
-        public static Session Restore(SessionSetup setup, IEnumerable<Command> log, long steps, INarrator narrator = null)
+        public static Session Restore(SessionSetup setup, IEnumerable<Command> log, long steps, INarrator narrator = null, WorldMap map = null)
         {
-            var session = Create(setup, narrator);
+            var session = Create(setup, narrator, map);
             var sim = session.Sim;
             sim.State.Paused = false;
             foreach (var c in log)

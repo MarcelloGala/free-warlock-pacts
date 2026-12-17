@@ -5,6 +5,7 @@ using FreeWarlockPacts.Core.Lords;
 using FreeWarlockPacts.Core.Narration;
 using FreeWarlockPacts.Core.Prayers;
 using FreeWarlockPacts.Core.Util;
+using FreeWarlockPacts.Core.World;
 
 namespace FreeWarlockPacts.Core.Simulation
 {
@@ -27,12 +28,12 @@ namespace FreeWarlockPacts.Core.Simulation
         public Lord Rival => State.Rivals.FirstOrDefault();
 
         /// <summary>Crea il mondo del Racconto: 2 Lord, avventurieri sparsi e i candidati alla locanda di partenza.</summary>
-        public static Simulation NewStory(int seed, INarrator narrator = null)
+        public static Simulation NewStory(int seed, INarrator narrator = null, WorldMap map = null)
         {
             // Il rivale dipende dal seed, così una partita salvata lo ritrova uguale.
             var rivals = new[] { LordCatalog.Divoratore, LordCatalog.ReDiCenere, LordCatalog.Custode };
             var rivalId = rivals[(int)((uint)seed % (uint)rivals.Length)];
-            var state = new GameState(seed, LordCatalog.Tessitrice, new[] { LordCatalog.Tessitrice, rivalId }) { Story = true };
+            var state = new GameState(seed, LordCatalog.Tessitrice, new[] { LordCatalog.Tessitrice, rivalId }, map) { Story = true };
             var sim = new Simulation(state, narrator);
             sim.PopulateStory();
             return sim;
@@ -53,6 +54,7 @@ namespace FreeWarlockPacts.Core.Simulation
             foreach (var cls in CandidateClasses)
             {
                 var hero = State.HeroFactory.Create(StoryStartRegion, used, HeroClass.All.First(c => c.Name == cls));
+                hero.Race = State.Region(StoryStartRegion)?.Race ?? "";
                 used.Add(hero.Name);
                 State.Heroes.Add(hero);
                 Candidates.Add(hero);

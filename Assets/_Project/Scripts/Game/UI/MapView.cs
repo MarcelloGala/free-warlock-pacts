@@ -13,11 +13,23 @@ namespace FreeWarlockPacts.Game.UI
         public VisualElement Root { get; }
         private readonly VisualElement _canvas;
         private readonly VisualElement _layer;
+        private readonly VisualElement _scene;
+        private readonly Button _modeBtn;
+        private bool _showKingdoms;
         private readonly Dictionary<string, VisualElement> _regions = new Dictionary<string, VisualElement>();
         private readonly Dictionary<string, VisualElement> _markers = new Dictionary<string, VisualElement>();
         private GameController _game;
 
         private float _zoom = 0.6f;
+        private float _minZoom = 0.25f;
+
+        /// <summary>Pixel di schermo per pixel della mappa disegnata (1 se la mappa non ha immagine).</summary>
+        private float PixelSize => _zoom * Mathf.Max(1f, _game?.S?.Map.PixelScale ?? 1f);
+        /// <summary>Da qui in su sulla mappa si vedono i personaggi al posto dei segnalini.</summary>
+        private bool ShowCharacters => HasArt && PixelSize >= 4.5f;
+        private bool HasArt => (_game?.S?.Map.PixelScale ?? 0) > 0 && WorldAssets.Terrain != null;
+        /// <summary>Altezza a schermo di un personaggio sulla mappa.</summary>
+        private float CharacterPx => Mathf.Min(96f, PixelSize * 10f);
         private Vector2 _offset = new Vector2(20, 10);
         private bool _userMoved;
         private bool _dragging;
@@ -42,6 +54,15 @@ namespace FreeWarlockPacts.Game.UI
             _canvas.style.right = 0;
             _canvas.style.bottom = 0;
             _canvas.generateVisualContent += DrawRoads;
+            // Alberi, personaggi e icone dei luoghi: ordinati per y, crescono con lo zoom.
+            _scene = Ui.El(null, Root);
+            _scene.style.position = Position.Absolute;
+            _scene.style.left = 0;
+            _scene.style.top = 0;
+            _scene.style.right = 0;
+            _scene.style.bottom = 0;
+            _scene.pickingMode = PickingMode.Ignore;
+            _scene.generateVisualContent += DrawScene;
             _layer = Ui.El(null, Root);
             _layer.style.position = Position.Absolute;
             _layer.style.left = 0;
@@ -49,7 +70,13 @@ namespace FreeWarlockPacts.Game.UI
             _layer.style.right = 0;
             _layer.style.bottom = 0;
             _layer.pickingMode = PickingMode.Ignore;
-            Ui.Text("Clicca una compagnia per seguirla, una regione per entrare in locanda. Trascina per spostarti, rotella per lo zoom.", "map-hint", Root);
+            Ui.Text("Clicca una compagnia per seguirla, un luogo per entrare in locanda. Trascina per spostarti, rotella per lo zoom.", "map-hint", Root);
+            _modeBtn = Ui.Btn("Regni", () =>
+            {
+                _showKingdoms = !_showKingdoms;
+                _modeBtn.text = _showKingdoms ? "Terreno" : "Regni";
+                _canvas.MarkDirtyRepaint();
+            }, "btn--small map-mode", Root);
 
             Root.RegisterCallback<PointerDownEvent>(OnDown);
             Root.RegisterCallback<PointerMoveEvent>(OnMove);
@@ -93,8 +120,12 @@ namespace FreeWarlockPacts.Game.UI
             var w = Root.contentRect.width;
             var h = Root.contentRect.height;
             if (float.IsNaN(w) || float.IsNaN(h) || w < 100 || h < 100 || _userMoved) return;
-            _zoom = Mathf.Min(w / 1700f, h / 1050f);
-            _offset = new Vector2((w - 1600 * _zoom) / 2f, (h - 1000 * _zoom) / 2f + 10);
+            var map = _game?.S?.Map;
+            var mw = map?.Width ?? 1600f;
+            var mh = map?.Height ?? 1000f;
+            _zoom = Mathf.Min(w / (mw * 1.04f), h / (mh * 1.04f));
+            _minZoom = _zoom * 0.8f;
+            _offset = new Vector2((w - mw * _zoom) / 2f, (h - mh * _zoom) / 2f);
             Refresh();
         }
 
@@ -116,6 +147,11 @@ namespace FreeWarlockPacts.Game.UI
                     e.style.left = p.x;
                     e.style.top = p.y;
                 }
+                var icon = HasArt && WorldAssets.TryIcon(r, out _);
+                var detail = !HasArt || PixelSize >= 3.5f;
+                dot.EnableInClassList("region--icon", icon);
+                Ui.SetVisible(parts[0], !HasArt || r.IsCapital || PixelSize >= 2.6f);
+                Ui.SetVisible(parts[1], detail);
                 dot.EnableInClassList("region--fallen", r.Fallen);
                 dot.EnableInClassList("region--owned", r.OwnerHeroId != null);
                 var idle = s.Alive.Count(h => h.RegionId == r.Id && h.PartyId == null && !h.IsHunter);
@@ -141,6 +177,18 @@ namespace FreeWarlockPacts.Game.UI
                 var pos = ToScreen(party.X, party.Y);
                 marker.style.left = pos.x;
                 marker.style.top = pos.y;
+                // Da vicino si vedono i personaggi (disegnati nella scena): il segnalino resta come area cliccabile.
+                marker.EnableInClassList("party-marker--ghost", ShowCharacters);
+                if (ShowCharacters)
+                {
+                    marker.style.width = CharacterPx * 1.6f;
+                    marker.style.height = CharacterPx;
+                }
+                else
+                {
+                    marker.style.width = StyleKeyword.Null;
+                    marker.style.height = StyleKeyword.Null;
+                }
                 var lordId = _game.Sim.Allegiance(party);
                 var lord = s.Lord(lordId);
                 marker.style.backgroundColor = lord != null ? Ui.Hex(lord.ColorHex) : new Color(0.85f, 0.85f, 0.85f);
@@ -156,18 +204,37 @@ namespace FreeWarlockPacts.Game.UI
                 _markers.Remove(gone);
             }
             _canvas.MarkDirtyRepaint();
+            _scene.MarkDirtyRepaint();
+        }
+
+        /// <summary>Ogni frame: da vicino i personaggi camminano, quindi la scena va ridisegnata.</summary>
+        public void Animate()
+        {
+            if (ShowCharacters) _scene.MarkDirtyRepaint();
         }
 
         private void DrawRoads(MeshGenerationContext mgc)
         {
             if (_game == null) return;
             var map = _game.S.Map;
-            var color = new Color(0.32f, 0.29f, 0.42f);
+
+            // Sfondo: la mappa in pixel art (terreno o regni).
+            var bg = _showKingdoms && WorldAssets.Kingdoms != null ? WorldAssets.Kingdoms : WorldAssets.Terrain;
+            if (HasArt && bg != null)
+            {
+                var tl = ToScreen(0, 0);
+                MeshDraw.Quad(mgc, new Rect(tl.x, tl.y, map.Width * _zoom, map.Height * _zoom), Color.white, bg, new Rect(0, 0, 1, 1));
+            }
+
+            var land = HasArt ? new Color(0.45f, 0.33f, 0.2f, 0.85f) : new Color(0.32f, 0.29f, 0.42f);
+            var sea = new Color(0.75f, 0.85f, 1f, 0.45f);
             foreach (var (a, b) in map.Roads)
             {
                 var ra = map.Get(a);
                 var rb = map.Get(b);
-                Line(mgc, ToScreen(ra.X, ra.Y), ToScreen(rb.X, rb.Y), Mathf.Max(2f, 6f * _zoom), color);
+                var isSea = map.IsSeaRoad(a, b);
+                var width = HasArt ? Mathf.Clamp(PixelSize * (isSea ? 0.5f : 0.8f), 1.5f, 6f) : Mathf.Max(2f, 6f * _zoom);
+                Line(mgc, ToScreen(ra.X, ra.Y), ToScreen(rb.X, rb.Y), width, isSea ? sea : land);
             }
 
             // Percorso delle compagnie del giocatore.
@@ -181,6 +248,115 @@ namespace FreeWarlockPacts.Game.UI
                     prev = new Vector2(n.X, n.Y);
                 }
             }
+        }
+
+        private struct SceneItem
+        {
+            public float Y;
+            public Rect Rect;
+            public Texture2D Texture;
+            public Rect Uv;
+            public Color Tint;
+        }
+
+        private readonly List<SceneItem> _items = new List<SceneItem>();
+
+        /// <summary>
+        /// Alberi, icone dei luoghi e personaggi, ordinati dall'alto in basso. Gli alberi compaiono avvicinandosi
+        /// e da vicino usano gli sprite grandi, alla stessa scala dei personaggi: così si capisce che è una foresta.
+        /// </summary>
+        private void DrawScene(MeshGenerationContext mgc)
+        {
+            if (_game == null || !HasArt) return;
+            var s = _game.S;
+            var px = PixelSize;
+            var view = _scene.contentRect;
+            if (view.width <= 0) return;
+            _items.Clear();
+
+            // Alberi.
+            var near = ShowCharacters && WorldAssets.TreesNear != null;
+            var treeTex = near ? WorldAssets.TreesNear : WorldAssets.TreesSmall;
+            if (treeTex != null)
+            {
+                // Lontano: alberi piccoli e radi (alti ~8 pixel di mappa). Avvicinandosi crescono e si infittiscono;
+                // da vicino diventano gli sprite grandi, alti 1,5 volte un personaggio.
+                var grow = Mathf.InverseLerp(_minZoom * s.Map.PixelScale, 4.5f, px);
+                var th = near ? CharacterPx * 1.5f : px * Mathf.Lerp(8f, 13f, grow);
+                var tw = th * 2f / 3f;
+                // Distanza tra alberi in pixel di mappa (la griglia fine è a passo 2).
+                var spacing = 0.65f * tw / px;
+                var kx = Mathf.Max(1, Mathf.RoundToInt(spacing / 2f));
+                var ky = Mathf.Max(1, Mathf.RoundToInt(spacing * 0.75f / 2f));
+                var variants = Mathf.Max(1, treeTex.width / (near ? 32 : 16));
+                foreach (var t in WorldAssets.Trees)
+                {
+                    if (t.GX % kx != 0 || t.GY % ky != 0) continue;
+                    var p = ToScreen(t.X, t.Y);
+                    if (p.x < -tw || p.x > view.width + tw || p.y < 0 || p.y > view.height + th) continue;
+                    _items.Add(new SceneItem
+                    {
+                        Y = p.y,
+                        Rect = new Rect(p.x - tw / 2f, p.y - th, tw, th),
+                        Texture = treeTex,
+                        Uv = MeshDraw.StripUv(t.Variant % variants, variants),
+                        Tint = Color.white
+                    });
+                }
+            }
+
+            // Icone dei luoghi.
+            if (WorldAssets.SiteIcons != null)
+            {
+                var size = Mathf.Clamp(px * 5f, 16f, 64f);
+                foreach (var r in s.Map.Regions)
+                {
+                    if (!WorldAssets.TryIcon(r, out var cell)) continue;
+                    var p = ToScreen(r.X, r.Y);
+                    _items.Add(new SceneItem
+                    {
+                        Y = p.y + size / 2f,
+                        Rect = new Rect(p.x - size / 2f, p.y - size / 2f, size, size),
+                        Texture = WorldAssets.SiteIcons,
+                        Uv = MeshDraw.GridUv(WorldAssets.SiteIcons, cell.x, cell.y, 16),
+                        Tint = r.Fallen ? new Color(1f, 0.6f, 0.6f) : Color.white
+                    });
+                }
+            }
+
+            // Personaggi delle compagnie, in fila lungo la strada.
+            if (ShowCharacters)
+            {
+                var ch = CharacterPx;
+                foreach (var party in s.Parties)
+                {
+                    var members = s.Members(party).ToList();
+                    var p = ToScreen(party.X, party.Y);
+                    var anim = party.State == PartyState.Viaggio ? "walk" : "idle";
+                    for (var i = 0; i < members.Count; i++)
+                    {
+                        var h = members[i];
+                        var key = SpriteLibrary.KeyForHero(h.Class.Name);
+                        var strip = SpriteLibrary.Get(key, h.Dying ? "down" : anim);
+                        if (strip == null) continue;
+                        var frame = strip.Loop ? (int)(Time.time * strip.Fps + i * 3) % strip.Frames : 0;
+                        var w = ch * strip.Width / (float)strip.Height;
+                        var x = p.x + (i - (members.Count - 1) / 2f) * ch * 0.55f;
+                        var y = p.y + ch * 0.5f + (i % 2) * ch * 0.12f;
+                        _items.Add(new SceneItem
+                        {
+                            Y = y,
+                            Rect = new Rect(x - w / 2f, y - ch, w, ch),
+                            Texture = strip.Texture,
+                            Uv = MeshDraw.StripUv(frame, strip.Frames, !SpriteLibrary.FacesRight(key)),
+                            Tint = SpriteLibrary.TintFor(h.Class.Name)
+                        });
+                    }
+                }
+            }
+
+            _items.Sort((a, b) => a.Y.CompareTo(b.Y));
+            foreach (var it in _items) MeshDraw.Quad(mgc, it.Rect, it.Tint, it.Texture, it.Uv);
         }
 
         private static void Line(MeshGenerationContext mgc, Vector2 a, Vector2 b, float width, Color color)
@@ -225,7 +401,8 @@ namespace FreeWarlockPacts.Game.UI
         private void OnWheel(WheelEvent e)
         {
             var local = Root.WorldToLocal(e.mousePosition);
-            var newZoom = Mathf.Clamp(_zoom * (e.delta.y < 0 ? 1.1f : 0.9f), 0.25f, 2.5f);
+            var maxZoom = HasArt ? 9f / _game.S.Map.PixelScale : 2.5f;
+            var newZoom = Mathf.Clamp(_zoom * (e.delta.y < 0 ? 1.12f : 0.89f), _minZoom, Mathf.Max(_minZoom, maxZoom));
             _offset = local - (local - _offset) * (newZoom / _zoom);
             _zoom = newZoom;
             _userMoved = true;

@@ -47,6 +47,8 @@ namespace FreeWarlockPacts.Core.Heroes
         public PowerAttitude Attitude { get; set; } = PowerAttitude.Devoto;
         /// <summary>Lo scopo personale per cui usa (o subisce) il patto.</summary>
         public string Ambition { get; set; } = "";
+        /// <summary>Razza (dal regno dove è nato; vuota sulla mappa di prova).</summary>
+        public string Race { get; set; } = "";
         /// <summary>Stress 0-20: sale con le sfide imposte, scende a riposo. Alto = mani che tremano e più rifiuti.</summary>
         public int Stress { get; private set; }
         public void AddStress(int delta) => Stress = Util.Dice.Clamp(Stress + delta, 0, 20);

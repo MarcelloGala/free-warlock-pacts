@@ -25,6 +25,13 @@ namespace FreeWarlockPacts.Core.World
         public int Threat { get; set; }
         public bool Fallen { get; set; }
 
+        /// <summary>Tipo di luogo sulla mappa del mondo: capitale, citta, porto, castello, rovine, dungeon, caverna, villaggio.</summary>
+        public string SiteType { get; set; } = "";
+        /// <summary>Regno (0 = terre selvagge) e razza che ci vive.</summary>
+        public string KingdomId { get; set; } = "";
+        public string Race { get; set; } = "";
+        public bool IsCapital => SiteType == "capitale";
+
         /// <summary>Warlock che se n'è proclamato signore (rende Potere ogni giorno).</summary>
         public string OwnerHeroId { get; set; }
 

@@ -1,9 +1,28 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using FreeWarlockPacts.Core.Util;
 
 namespace FreeWarlockPacts.Core.World
 {
+    /// <summary>Un regno della mappa del mondo.</summary>
+    public sealed class Kingdom
+    {
+        public string Id { get; }
+        public string Name { get; }
+        public string Race { get; }
+        public string ColorHex { get; }
+
+        public Kingdom(string id, string name, string race, string colorHex)
+        {
+            Id = id;
+            Name = name;
+            Race = race;
+            ColorHex = colorHex;
+        }
+    }
+
     /// <summary>Regioni collegate da strade. Il percorso è il più corto per numero di tappe.</summary>
     public sealed class WorldMap
     {
@@ -12,6 +31,16 @@ namespace FreeWarlockPacts.Core.World
         private readonly List<(string a, string b)> _roads = new List<(string, string)>();
 
         public IReadOnlyCollection<Region> Regions => _regions.Values;
+
+        /// <summary>Dimensioni della mappa in unità (per inquadrarla).</summary>
+        public float Width { get; private set; } = 1600;
+        public float Height { get; private set; } = 1000;
+        /// <summary>Unità mappa per pixel dell'immagine (0 = nessuna immagine di sfondo).</summary>
+        public float PixelScale { get; private set; }
+        public List<Kingdom> Kingdoms { get; } = new List<Kingdom>();
+        private readonly HashSet<(string, string)> _seaRoads = new HashSet<(string, string)>();
+        public bool IsSeaRoad(string a, string b) => _seaRoads.Contains((a, b)) || _seaRoads.Contains((b, a));
+        public Kingdom Kingdom(string id) => Kingdoms.FirstOrDefault(k => k.Id == id);
         public IReadOnlyList<(string a, string b)> Roads => _roads;
 
         public void AddRegion(Region region)
@@ -92,6 +121,71 @@ namespace FreeWarlockPacts.Core.World
                      })
                 map.AddRoad(a, b);
             return map;
+        }
+
+        /// <summary>
+        /// La mappa del mondo dal JSON del generatore: size [w,h] in pixel, kingdoms, sites, roads.
+        /// Le coordinate vengono moltiplicate per <paramref name="scale"/> (unità per pixel) così le distanze restano quelle del gioco.
+        /// </summary>
+        public static WorldMap FromJson(string json, float scale)
+        {
+            var root = (Dictionary<string, object>)MiniJson.Parse(json);
+            var map = new WorldMap { PixelScale = scale };
+            if (root.TryGetValue("size", out var sz) && sz is List<object> size && size.Count == 2)
+            {
+                map.Width = Num(size[0]) * scale;
+                map.Height = Num(size[1]) * scale;
+            }
+            if (root.TryGetValue("kingdoms", out var ks) && ks is List<object> kingdoms)
+                foreach (Dictionary<string, object> k in kingdoms)
+                    map.Kingdoms.Add(new Kingdom(Str(k, "id"), Str(k, "name"), Str(k, "race"), Str(k, "color")));
+
+            foreach (Dictionary<string, object> site in (List<object>)root["sites"])
+            {
+                var kindText = Str(site, "kind");
+                var kind = Enum.TryParse<RegionKind>(kindText, true, out var parsed) ? parsed : KindFor(Str(site, "type"));
+                var region = new Region(Str(site, "id"), Str(site, "name"), kind, Num(site["x"]) * scale, Num(site["y"]) * scale)
+                {
+                    SiteType = Str(site, "type"),
+                    KingdomId = Str(site, "kingdom"),
+                    Race = Str(site, "race")
+                };
+                if (site.TryGetValue("danger", out var d) && d != null) region.Threat = (int)Num(d);
+                map.AddRegion(region);
+            }
+
+            foreach (List<object> road in (List<object>)root["roads"])
+            {
+                var a = (string)road[0];
+                var b = (string)road[1];
+                if (map.Get(a) == null || map.Get(b) == null) continue;
+                map.AddRoad(a, b);
+                if (road.Count > 2 && road[2] is bool sea && sea) map._seaRoads.Add((a, b));
+            }
+            return map;
+        }
+
+        private static float Num(object o) => o is double d ? (float)d : float.Parse(o.ToString(), CultureInfo.InvariantCulture);
+        private static string Str(Dictionary<string, object> o, string key) => o.TryGetValue(key, out var v) && v != null ? v.ToString() : "";
+
+        public static RegionKind KindFor(string siteType) => siteType switch
+        {
+            "capitale" => RegionKind.Citta,
+            "citta" => RegionKind.Citta,
+            "porto" => RegionKind.Porto,
+            "castello" => RegionKind.Citta,
+            "rovine" => RegionKind.Rovine,
+            "dungeon" => RegionKind.Cripta,
+            "caverna" => RegionKind.Monti,
+            _ => RegionKind.Valle
+        };
+
+        /// <summary>Vero se da ogni luogo si arriva a tutti gli altri.</summary>
+        public bool IsConnected()
+        {
+            var first = _regions.Keys.FirstOrDefault();
+            if (first == null) return true;
+            return _regions.Keys.All(k => Path(first, k).Count > 0);
         }
 
         public IEnumerable<Region> Cities => _regions.Values.Where(r => r.Kind == RegionKind.Citta || r.Kind == RegionKind.Porto);

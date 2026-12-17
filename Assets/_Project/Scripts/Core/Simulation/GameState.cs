@@ -69,10 +69,10 @@ namespace FreeWarlockPacts.Core.Simulation
         public bool Story { get; set; }
 
         /// <param name="activeLordIds">Se dato, solo questi Lord sono in gioco (il giocatore va incluso).</param>
-        public GameState(int seed, string playerLordId = LordCatalog.Tessitrice, ICollection<string> activeLordIds = null)
+        public GameState(int seed, string playerLordId = LordCatalog.Tessitrice, ICollection<string> activeLordIds = null, WorldMap map = null)
         {
             Random = new SeededRandom(seed);
-            Map = WorldMap.CreateDefault();
+            Map = map ?? WorldMap.CreateDefault();
             Lords = LordCatalog.CreateAll();
             if (activeLordIds != null) Lords.RemoveAll(l => !activeLordIds.Contains(l.Id));
             HeroFactory = new HeroFactory(Random);
