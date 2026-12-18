@@ -260,6 +260,8 @@ namespace FreeWarlockPacts.Game.UI
         private struct SceneItem
         {
             public float Y;
+            /// <summary>0 = alberi e luoghi, 1 = personaggi (sempre davanti).</summary>
+            public int Layer;
             public Rect Rect;
             public Texture2D Texture;
             public Rect Uv;
@@ -353,6 +355,7 @@ namespace FreeWarlockPacts.Game.UI
                         _items.Add(new SceneItem
                         {
                             Y = y,
+                            Layer = 1,
                             Rect = new Rect(x - w / 2f, y - ch, w, ch),
                             Texture = strip.Texture,
                             Uv = MeshDraw.StripUv(frame, strip.Frames, !SpriteLibrary.FacesRight(key)),
@@ -362,7 +365,8 @@ namespace FreeWarlockPacts.Game.UI
                 }
             }
 
-            _items.Sort((a, b) => a.Y.CompareTo(b.Y));
+            // I personaggi stanno sempre davanti agli alberi, così si vedono bene.
+            _items.Sort((a, b) => a.Layer != b.Layer ? a.Layer.CompareTo(b.Layer) : a.Y.CompareTo(b.Y));
             foreach (var it in _items) MeshDraw.Quad(mgc, it.Rect, it.Tint, it.Texture, it.Uv);
         }
 
