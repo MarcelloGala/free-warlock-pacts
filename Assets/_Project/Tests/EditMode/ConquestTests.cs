@@ -12,6 +12,7 @@ namespace FreeWarlockPacts.Tests
         {
             var s = Session.Create(new SessionSetup { seed = seed });
             s.ChooseCandidate(0);
+            TestUtil.ChooseAllLevelCards(s);
             var hero = s.Sim.PlayerWarlock;
             var party = s.Sim.State.Party(hero.PartyId);
             if (party != null) s.Sim.Disband(party, "test");
@@ -72,9 +73,12 @@ namespace FreeWarlockPacts.Tests
             Assert.IsNotNull(siege);
             Assert.IsNotNull(s.Do(Command.Assault(siege.Id)), "non è ancora arrivato");
 
-            for (var t = 0; t < 4000 && !(siege.Arrived && siege.Equipment >= 1); t++) s.Sim.Tick();
+            for (var t = 0; t < 4000 && !siege.Arrived; t++) s.Sim.Tick();
             Assert.IsTrue(siege.Arrived);
+            // Le evocazioni arrivano subito, così i difensori non osano la sortita mentre si costruiscono le macchine.
             for (var i = 0; i < 5; i++) Assert.IsNull(s.Do(Command.Summon(Index("Lich"), SummonTask.Assedio, siege.Id)));
+            for (var t = 0; t < 4000 && siege.Equipment < 1 && s.Sim.SiegeAt(city.Id) != null; t++) s.Sim.Tick();
+            Assert.IsNotNull(s.Sim.SiegeAt(city.Id));
             Assert.Greater(s.Sim.AttackForce(siege), s.Sim.Defense(city, s.Sim.State.Player.Id) * 3);
 
             Assert.IsNull(s.Do(Command.Assault(siege.Id)));

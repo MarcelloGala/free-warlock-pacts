@@ -38,3 +38,4 @@ crashlytics-buildid.txt
 /Assets/StreamingAssets/*.part
 /Assets/StreamingAssets/LlamaLib*
 /Assets/StreamingAssets/LLMManager.json*
+tools/CoreTests/TestResults/

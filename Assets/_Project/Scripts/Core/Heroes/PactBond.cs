@@ -23,14 +23,15 @@ namespace FreeWarlockPacts.Core.Heroes
         public List<OwnedCard> Cards { get; } = new List<OwnedCard>();
         public List<PactPrice> Prices { get; } = new List<PactPrice>();
 
-        public PactBond(string lordId, int day, int devotion = 3, int distrust = 0)
+        public PactBond(string lordId, int day, int devotion = 3, int distrust = 0, bool starter = true)
         {
             LordId = lordId;
             SignedOnDay = day;
             LastGiftDay = day;
             Devotion = Dice.Clamp(devotion, 0, BarMax);
             Distrust = Dice.Clamp(distrust, 0, BarMax);
-            Cards.Add(new OwnedCard(CardPool.DeflagrazioneOcculta));
+            // Chi sceglie il pacchetto di livello 1 parte vuoto; gli altri (cacciatori, apostati) hanno la Deflagrazione.
+            if (starter) Cards.Add(new OwnedCard(CardPool.DeflagrazioneOcculta));
         }
 
         public void AddDevotion(int delta) => Devotion = Dice.Clamp(Devotion + delta, 0, BarMax);

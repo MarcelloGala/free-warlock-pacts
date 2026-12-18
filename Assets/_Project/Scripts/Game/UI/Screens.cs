@@ -380,10 +380,12 @@ namespace FreeWarlockPacts.Game.UI
                 default:
                 {
                     Ui.Text("Come si gioca", "intro-kicker", box);
-                    Ui.Text("La prima preghiera", "intro-title", box);
-                    Ui.Text($"{hero?.FirstName ?? "Il tuo warlock"} ti sta già chiamando: chiede il Dono del Patto, il primo vero potere. Ogni preghiera accende una candela sull'Altare; quando la candela si spegne, la risposta è il silenzio.", "intro-text", box);
+                    Ui.Text("Che warlock diventerà", "intro-title", box);
+                    Ui.Text($"{hero?.FirstName ?? "Il tuo warlock"} ti sta già chiamando. Sulla mappa compaiono 3 carte: 3 pacchetti di livello 1 (2 trucchetti, 2 incantesimi, 1 invocazione). Ne scegli uno.", "intro-text", box);
                     var list = Ui.El("intro-list", box);
-                    Ui.Text("Ogni preghiera ti mostra 3 doni, tutti buoni: la prima carta è quella che chiede, le altre sono alternative.", "intro-text", list);
+                    Ui.Text("A ogni salita di livello torna a pregarti: ogni scelta di D&D (trucchetto, incantesimo, invocazione, talento, arcano) arriva come 3 carte, una scelta alla volta. È gratis. Se lasci scegliere a lui, prende quella che voleva.", "intro-text", list);
+                    Ui.Text("Tu sei il suo patrono: ai livelli 3, 6, 10 e 14 i tuoi doni arrivano da soli.", "intro-text", list);
+                    Ui.Text("Le altre preghiere (suppliche, tentazioni...) ti mostrano 3 doni, tutti buoni: la prima carta è quella che chiede.", "intro-text", list);
                     Ui.Text("Concedi: gli dai la carta che scegli. Costa Potere, fa salire la Devozione.", "intro-text", list);
                     Ui.Text("Rilancia: la carta scelta, potenziata. Costa di più e la sua Brama cresce.", "intro-text", list);
                     Ui.Text("Taci: non rispondi. È gratis, ma la Diffidenza sale.", "intro-text", list);
@@ -402,7 +404,7 @@ namespace FreeWarlockPacts.Game.UI
                 Ui.Btn("Salta", () => _game.OpenFirstPrayer(), null, foot);
                 Ui.Btn("Avanti", () => { _introPage++; BuildIntro(); }, "btn--pri", foot);
             }
-            else Ui.Btn("Ascolta la preghiera", () => _game.OpenFirstPrayer(), "btn--gold", foot);
+            else Ui.Btn("Scegli il pacchetto", () => _game.OpenFirstPrayer(), "btn--gold", foot);
         }
 
         private static string Names(GameState s, Party p, Hero except) =>

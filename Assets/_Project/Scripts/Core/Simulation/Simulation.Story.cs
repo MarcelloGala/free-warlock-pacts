@@ -96,8 +96,8 @@ namespace FreeWarlockPacts.Core.Simulation
                 if (rivalPick != null) Bind(rivalPick, rival);
             }
 
-            var prayer = CreatePrayer(chosen, PrayerType.Voto, 3, "ha appena stretto il patto: chiede il Dono del Patto");
-            if (rivalPick != null) CreatePrayer(rivalPick, PrayerType.Voto, 3, "ha appena stretto il patto");
+            // Bind ha già aperto la prima scelta: i 3 pacchetti di livello 1 (il rivale ha già scelto il suo).
+            var prayer = State.Altar.Open.FirstOrDefault(p => p.HeroId == chosen.Id && p.Type == PrayerType.Crescita);
 
             var idle = State.Alive.Where(h => h.PartyId == null && !h.IsHunter).ToList();
             StoryParty(chosen, idle);

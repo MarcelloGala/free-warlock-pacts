@@ -29,13 +29,14 @@ namespace FreeWarlockPacts.Game.UI
         private readonly NewsPanel _news;
         private readonly LordPanel _lord;
         private readonly PrayerDialog _prayer;
+        private readonly LevelCardsView _cards;
         private readonly JudgmentDialog _judgment;
         private readonly HeroCard _heroCard;
         private readonly AltarPanel _altar;
 
         private GameController _game;
 
-        public bool ModalOpen => _prayer.IsOpen || _judgment.IsOpen;
+        public bool ModalOpen => _prayer.IsOpen || _judgment.IsOpen || _cards.IsOpen;
 
         public MainLayout(VisualElement root)
         {
@@ -72,6 +73,9 @@ namespace FreeWarlockPacts.Game.UI
             _main.Add(_altar.Root);
             _heroCard = new HeroCard();
             _main.Add(_heroCard.Root);
+            // Le carte delle salite di livello compaiono sopra la mappa.
+            _cards = new LevelCardsView();
+            _main.Add(_cards.Root);
 
             // Barra del negozio.
             _shopbar = Ui.El("panel shopbar", left);
@@ -104,6 +108,7 @@ namespace FreeWarlockPacts.Game.UI
             _news.Bind(game);
             _lord.Bind(game);
             _prayer.Bind(game);
+            _cards.Bind(game);
             _judgment.Bind(game);
             _heroCard.Bind(game);
             _altar.Bind(game);
@@ -136,7 +141,12 @@ namespace FreeWarlockPacts.Game.UI
             if (view == MainView.Locanda) _inn.Enter();
         }
 
-        public void OpenPrayer(string prayerId) => _prayer.Open(prayerId);
+        public void OpenPrayer(string prayerId)
+        {
+            var p = _game.S.Altar.Find(prayerId);
+            if (p != null && p.Type == FreeWarlockPacts.Core.Prayers.PrayerType.Crescita) _cards.Open(prayerId);
+            else _prayer.Open(prayerId);
+        }
 
         /// <summary>Chiama <paramref name="action"/> una sola volta, alla prossima chiusura della preghiera.</summary>
         public void OnPrayerClosedOnce(System.Action action)
@@ -144,9 +154,11 @@ namespace FreeWarlockPacts.Game.UI
             void Handler()
             {
                 _prayer.Closed -= Handler;
+                _cards.Closed -= Handler;
                 action();
             }
             _prayer.Closed += Handler;
+            _cards.Closed += Handler;
         }
 
         public void SetVisible(bool visible) => Ui.SetVisible(_root, visible);
@@ -165,6 +177,7 @@ namespace FreeWarlockPacts.Game.UI
             _clock.text = $"Era {s.Era} · {s.Calendar}";
             Ui.SetVisible(_pausedTag, frozen);
             _pausedTag.text = _prayer.IsOpen ? "mondo fermo: preghiera aperta" :
+                _cards.IsOpen ? "mondo fermo: scelta di livello" :
                 _game.View == MainView.Negozio ? "mondo fermo: negozio" :
                 _game.View == MainView.Locanda ? "mondo fermo: locanda" :
                 s.FocusPartyId != null ? "mondo fermo: osservi una compagnia" : "mondo fermo";
@@ -197,6 +210,7 @@ namespace FreeWarlockPacts.Game.UI
             _news.Refresh();
             _lord.Refresh();
             _prayer.Refresh();
+            _cards.Refresh();
             _judgment.Refresh(_prayer.IsOpen);
             _heroCard.Refresh();
             _altar.Refresh(_game.View == MainView.Mappa || _game.View == MainView.Focus);

@@ -14,8 +14,20 @@ namespace FreeWarlockPacts.Tests
         {
             while (h.Level < level)
             {
+                h.LevelLocked = false;
                 h.Xp = Hero.XpForNextLevel(h.Level);
                 h.TryLevelUp();
+            }
+        }
+
+        /// <summary>Risponde a tutte le scelte di livello aperte del giocatore con la prima carta.</summary>
+        public static void ChooseAllLevelCards(Session s)
+        {
+            for (var guard = 0; guard < 50; guard++)
+            {
+                var p = s.Sim.State.Altar.Open.FirstOrDefault(x => x.Type == FreeWarlockPacts.Core.Prayers.PrayerType.Crescita);
+                if (p == null) return;
+                s.Do(Command.Answer(p.Id, FreeWarlockPacts.Core.Prayers.PrayerAnswer.Concedi, 0, 0));
             }
         }
 

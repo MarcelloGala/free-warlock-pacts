@@ -38,10 +38,16 @@ namespace FreeWarlockPacts.Core.Prayers
         public static List<Card> Eligible(Hero hero, CardKind kind, int level)
         {
             var bond = hero.Pact;
-            var cards = CardPool.OfKind(kind)
+            var source = kind == CardKind.Invocazione
+                ? CardPool.OfKind(CardKind.Invocazione).Concat(CardPool.OfKind(CardKind.DonoDelPatto))
+                : CardPool.OfKind(kind);
+            var hasPactBoon = bond != null && bond.Cards.Any(c => c.Card.Kind == CardKind.DonoDelPatto);
+            var cards = source
                 .Where(c => c.MinLevel <= level)
                 .Where(c => c.Requires == null || (bond != null && bond.Has(c.Requires)))
-                .Where(c => kind == CardKind.Aiuto || bond == null || !bond.Has(c.Id))
+                .Where(c => kind == CardKind.Aiuto || c.Repeatable || bond == null || !bond.Has(c.Id))
+                .Where(c => c.Kind != CardKind.DonoDelPatto || !hasPactBoon)
+                .Where(c => kind != CardKind.Incantesimo || (c.SpellLevel >= 1 && c.SpellLevel <= WarlockCatalog.SlotLevel(level)))
                 .ToList();
 
             // Per voti e rivelazioni preferisci le carte "di quel livello".
@@ -57,13 +63,16 @@ namespace FreeWarlockPacts.Core.Prayers
         public static double Score(Hero hero, Card card, IRandom random)
         {
             double score = 0;
+            var tags = TagsOf(card);
             foreach (var trait in hero.Traits)
             {
                 var liked = TraitInfo.LikedTags(trait);
-                score += card.Tags.Count(liked.Contains) * 2;
+                score += tags.Count(liked.Contains) * 2;
             }
             foreach (var tag in hero.RecentTags)
-                if (card.Tags.Contains(tag)) score += 1;
+                if (tags.Contains(tag)) score += 1;
+            // Gli incantesimi di livello più alto attirano di più.
+            if (card.SpellLevel > 0) score += card.SpellLevel * 0.7;
 
             var craving = hero.Pact?.Craving ?? 0;
             score += (int)card.Rarity * craving / 8.0;
@@ -80,6 +89,13 @@ namespace FreeWarlockPacts.Core.Prayers
             var rest = ranked.Skip(1).ToList();
             random.Shuffle(rest);
             return (requested, rest.Take(2).ToList());
+        }
+
+        /// <summary>I tag di una carta; per un pacchetto, quelli di tutto ciò che contiene.</summary>
+        public static List<Tag> TagsOf(Card card)
+        {
+            if (card.Bundle == null) return card.Tags.ToList();
+            return card.Bundle.Select(CardPool.Get).Where(c => c != null).SelectMany(c => c.Tags).Distinct().ToList();
         }
 
         public static List<PactPrice> ChoosePrices(IRandom random)
@@ -99,6 +115,7 @@ namespace FreeWarlockPacts.Core.Prayers
                 case PrayerType.Tentazione:
                     return answer == PrayerAnswer.Concedi ? 8 : 0;
                 case PrayerType.Ascensione:
+                case PrayerType.Crescita:
                     return 0;
                 case PrayerType.Intercessione:
                     return answer == PrayerAnswer.Concedi ? 10 : 0;
@@ -118,6 +135,8 @@ namespace FreeWarlockPacts.Core.Prayers
         /// <summary>Variazioni di Devozione e Diffidenza (tabella del documento).</summary>
         public static (int devotion, int distrust) BondDelta(Prayer prayer, PrayerAnswer answer, Hero hero)
         {
+            // Le salite di livello sono gratis: scegliere per lui lo lega un po', lasciarlo fare lo insospettisce appena.
+            if (prayer.Type == PrayerType.Crescita) return answer == PrayerAnswer.Concedi ? (1, 0) : (0, 1);
             var (dev, dis) = BaseBondDelta(prayer, answer, hero);
             if (prayer.Type == PrayerType.Tentazione) return (dev, dis);
             // L'indole cambia come prende le risposte.

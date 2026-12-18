@@ -40,6 +40,7 @@ namespace FreeWarlockPacts.Core.Narration
             ["evocazione"] = new[] { "Dal nulla, la tua voce chiama {A}, {c} che {q}. Risponde subito." },
             ["preghiera"] = new[] { "{A} prega a {R}. La candela è accesa sull'Altare.", "Una nuova preghiera sale da {R}: è {A}." },
             ["risposta"] = new[] { "Hai risposto a {A}: {K}." },
+            ["patrono"] = new[] { "Come suo patrono, doni a {A}: {K}.", "Il patto si fa più profondo: {A} riceve {K}." },
             ["sigillo"] = new[] { "{W} chiude un Sigillo a {R}: {K}.", "A {R} qualcosa si spezza per sempre. {W} ha il suo Sigillo: {K}." },
             ["rito"] = new[] { "{W} ha cinque Sigilli. Il Rito Finale comincia a {R}.", "Il cielo su {R} si apre: {W} celebra il Rito Finale." },
             ["era"] = new[] { "Si chiude un'Era. {W} ha vinto, e il mondo non sarà più lo stesso.", "Una nuova Era comincia sotto il segno di {W}." },
@@ -146,6 +147,10 @@ namespace FreeWarlockPacts.Core.Narration
                     return $"{opening}... un'altra voce mi parla, stanotte. Promette cose che tu non mi hai mai dato. Dimmi perché dovrei restare.";
                 case "ascensione":
                     return $"{opening}, ho camminato abbastanza in mezzo ai mortali. Fammi diventare qualcosa di più.";
+                case "crescita":
+                    return S("scelta") == "Pacchetto del warlock"
+                        ? $"{opening}, mi hai scelto tra tanti. Non so ancora cosa sono. Dimmi tu cosa devo diventare: io sogno {request ?? "il tuo potere"}."
+                        : $"{opening}, sento il patto crescere dentro di me.{why} Insegnami qualcosa di nuovo: io vorrei {request ?? "un segno"}.";
                 case "intercessione":
                     return $"{opening}, non chiedo per me. {S("compagno")} ha bisogno di te più di quanto sappia.";
                 default:

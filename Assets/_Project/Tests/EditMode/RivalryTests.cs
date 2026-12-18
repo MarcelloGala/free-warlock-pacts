@@ -63,7 +63,9 @@ namespace FreeWarlockPacts.Tests
                     sim.Tick();
                     Answer(s);
                     var w = sim.PlayerWarlock;
-                    var busy = w == null || sim.State.Party(w.PartyId)?.State is PartyState.Battaglia or PartyState.Fermo;
+                    var wp = w == null ? null : sim.State.Party(w.PartyId);
+                    var busy = w == null || wp?.State is PartyState.Battaglia or PartyState.Fermo
+                               || wp?.Mission is MissionType.Reliquia or MissionType.Assedio or MissionType.Consegna;
                     if (!busy) target = sim.ActiveSchemes.FirstOrDefault(x => !x.Discovered && x.ExecuteDay - sim.State.Day >= 3
                                                                           && sim.State.Map.Path(w.RegionId, x.RegionId).Count <= 2);
                 }

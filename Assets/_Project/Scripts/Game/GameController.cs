@@ -202,6 +202,9 @@ namespace FreeWarlockPacts.Game
 
         private void OnApplicationQuit() => Save();
 
+        /// <summary>L'ultima scelta di livello già mostrata: se la chiudi con "Più tardi" non si riapre da sola.</summary>
+        private string _dismissedChoice;
+
         private void AfterSessionLoaded()
         {
             Sim.PrayerAdded += _ => _dirty = true;
@@ -321,6 +324,21 @@ namespace FreeWarlockPacts.Game
 
             // La compagnia osservata si è sciolta: torna alla mappa.
             if (View == MainView.Focus && S.FocusPartyId == null) ShowMap();
+
+            // Salita di livello del tuo warlock: le 3 carte compaiono sulla mappa (dopo l'eventuale battaglia).
+            if (Phase == Phase.Partita && !_layout.ModalOpen && (View == MainView.Mappa || View == MainView.Focus))
+            {
+                var choice = S.Altar.Open.FirstOrDefault(p => p.Type == FreeWarlockPacts.Core.Prayers.PrayerType.Crescita
+                                                              && S.Hero(p.HeroId)?.Pact?.LordId == S.Player.Id
+                                                              && S.Party(S.Hero(p.HeroId)?.PartyId)?.State != PartyState.Battaglia
+                                                              && p.Id != _dismissedChoice);
+                if (choice != null)
+                {
+                    _dismissedChoice = choice.Id;
+                    if (View != MainView.Mappa) ShowMap();
+                    _layout.OpenPrayer(choice.Id);
+                }
+            }
 
             // Racconto: quando il tuo warlock riparte con una nuova compagnia, la segui.
             var mine = Phase == Phase.Partita && S.Story ? Sim.PlayerWarlock : null;

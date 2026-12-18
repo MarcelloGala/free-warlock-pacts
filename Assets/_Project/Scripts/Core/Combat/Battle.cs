@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using FreeWarlockPacts.Core.Heroes;
+using FreeWarlockPacts.Core.Prayers;
 using FreeWarlockPacts.Core.Util;
 
 namespace FreeWarlockPacts.Core.Combat
@@ -328,7 +329,7 @@ namespace FreeWarlockPacts.Core.Combat
                 c.MarkedTargetId = mark.Id;
                 Say($"{c.Name} lancia Marchio del Cacciatore su {mark.Name}.");
             }
-            if (!bonusUsed && cls == "Warlock" && c.Slots > 0 && (c.MarkedTargetId == null || Find(c.MarkedTargetId)?.Standing != true))
+            if (!bonusUsed && c.Knows("maledizione") && c.Slots > 0 && (c.MarkedTargetId == null || Find(c.MarkedTargetId)?.Standing != true))
             {
                 bonusUsed = true;
                 c.Slots--;
@@ -409,10 +410,10 @@ namespace FreeWarlockPacts.Core.Combat
                     RangedWeaponTurn(c, foes, ref move);
                     return;
                 case "Warlock":
-                    // Warlock puro: sta indietro e lascia parlare il patto.
+                    // Warlock puro: usa quello che ha scelto salendo di livello.
                     if (hero.IsWarlock)
                     {
-                        CantripOrBlast(c, foes, ref move, "");
+                        PactTurn(c, foes, ref move, bonusUsed);
                         return;
                     }
                     break;
@@ -445,7 +446,7 @@ namespace FreeWarlockPacts.Core.Combat
                 : foes.OrderBy(f => Dist(c, f)).ThenBy(f => f.Hp).First();
 
             var reachable = Dist(c, target) - 1 <= move;
-            if (!reachable && hero.IsWarlock)
+            if (!reachable && hero.IsWarlock && HasAttackCantrip(c))
             {
                 // Troppo lontano: il patto parla per lui.
                 EldritchBlast(c, target);
@@ -477,7 +478,7 @@ namespace FreeWarlockPacts.Core.Combat
                     target = StandingEnemies(c).Where(f => Dist(c, f) <= 1).OrderBy(f => f.Hp).FirstOrDefault();
                     if (target == null) break;
                 }
-                WeaponAttack(c, target, hero.Kit.Weapon, ranged: false);
+                WeaponAttack(c, target, hero.WeaponName, ranged: false);
             }
 
             // Azione Scaltra: la ladra si disimpegna e arretra.
@@ -509,7 +510,7 @@ namespace FreeWarlockPacts.Core.Combat
                     if (next.Count == 0) break;
                     target = next.OrderBy(f => f.Hp).First();
                 }
-                WeaponAttack(c, target, c.Hero.Kit.Weapon, ranged: true);
+                WeaponAttack(c, target, c.Hero.WeaponName, ranged: true);
             }
         }
 
@@ -570,7 +571,7 @@ namespace FreeWarlockPacts.Core.Combat
             if (AnyAdjacentFoe(c)) MoveAway(c, ref move);
             if (!c.Standing) return;
             var target = foes.OrderByDescending(f => f.IsHero ? f.Level : f.MaxHp).First();
-            if (c.Hero.IsWarlock)
+            if (c.Hero.IsWarlock && HasAttackCantrip(c))
             {
                 var marked = c.MarkedTargetId != null ? Find(c.MarkedTargetId) : null;
                 EldritchBlast(c, marked?.Standing == true ? marked : foes.OrderBy(f => f.Hp).First());
@@ -594,13 +595,140 @@ namespace FreeWarlockPacts.Core.Combat
             }
         }
 
-        private double ExpectedBlast(Combatant c) => DndRules.CantripDice(c.Level) * (5.5 + c.PactMod);
-        private double ExpectedWeapon(Combatant c) => (c.Hero.Kit.WeaponDie + 1) / 2.0 + c.DamageBonus;
+        private double ExpectedBlast(Combatant c)
+        {
+            if (c.Knows("deflagrazione_occulta")) return DndRules.CantripDice(c.Level) * (5.5 + (c.Knows("esplosione_agonizzante") ? c.PactMod : 0));
+            var best = c.PactSpells(SpellUse.Attacco).Where(k => k.SpellLevel == 0).Select(k => (k.Spell.Die + 1) / 2.0).DefaultIfEmpty(0).Max();
+            return DndRules.CantripDice(c.Level) * best;
+        }
+
+        private static bool HasAttackCantrip(Combatant c) => c.PactSpells(SpellUse.Attacco).Any(k => k.SpellLevel == 0);
+
+        /// <summary>
+        /// Turno di un warlock puro: maledizione già lanciata come azione bonus, poi difesa se è in pericolo,
+        /// incantesimi ad area sui gruppi, controllo sul nemico più grosso, un incantesimo forte sui duri,
+        /// altrimenti trucchetto (o l'arma del patto).
+        /// </summary>
+        private void PactTurn(Combatant c, List<Combatant> foes, ref int move, bool bonusUsed)
+        {
+            var hero = c.Hero;
+            var slot = Math.Max(1, c.MaxSlotLevel);
+            Card Best(SpellUse use) => c.PactSpells(use).Where(k => k.SpellLevel >= 1 && k.SpellLevel <= slot).OrderByDescending(k => k.SpellLevel).FirstOrDefault();
+
+            if (c.Slots > 0 && !c.UsedWard && c.Hp < c.MaxHp * 0.6)
+            {
+                var ward = Best(SpellUse.Difesa);
+                if (ward != null)
+                {
+                    c.Slots--;
+                    c.UsedWard = true;
+                    _current.Kind = ActionKind.Incantesimo;
+                    if (ward.Id == "armatura_agathys")
+                    {
+                        c.TempHp = 5 * slot;
+                        Say($"{c.Name} lancia {ward.Name}: un velo di gelo da {c.TempHp} punti ferita.");
+                    }
+                    else
+                    {
+                        c.WardArmor = 2;
+                        Say($"{c.Name} lancia {ward.Name}: è più difficile da colpire (CA +2).");
+                    }
+                    _hits.Add(new Hit(c.Id, HitKind.Buff, 0));
+                    return;
+                }
+            }
+
+            if (c.Slots > 0)
+            {
+                var cluster = foes.OrderByDescending(f => foes.Count(o => Dist(f, o) <= 1)).First();
+                var inCluster = foes.Where(o => Dist(cluster, o) <= 1).ToList();
+                var area = Best(SpellUse.Area);
+                if (area != null && inCluster.Count >= 2)
+                {
+                    c.Slots--;
+                    _current.Kind = ActionKind.Area;
+                    var dice = area.Spell.Dice + area.Spell.UpDice * (slot - area.SpellLevel);
+                    Say($"{c.Name} lancia {area.Name} su {cluster.Name} (CD {c.PactDc}, {DndRules.AbilityName(area.Spell.Save)}).");
+                    var damage = Roll(dice, area.Spell.Die);
+                    foreach (var f in inCluster) SaveForHalf(c, f, damage, area.Spell.Save, c.PactDc, area.Name.ToLowerInvariant());
+                    return;
+                }
+
+                var control = Best(SpellUse.Controllo);
+                var big = foes.Where(f => !f.Has(Condition.Paralizzato)).OrderByDescending(f => f.Hp).FirstOrDefault();
+                if (control != null && big != null && foes.Count >= 2 && big.Hp > ExpectedBlast(c) * 2)
+                {
+                    c.Slots--;
+                    _current.Kind = ActionKind.Incantesimo;
+                    Say($"{c.Name} lancia {control.Name} su {big.Name} (CD {c.PactDc}, {DndRules.AbilityName(control.Spell.Save)}).");
+                    if (!Save(big, control.Spell.Save, c.PactDc))
+                    {
+                        if (control.Id == "raggio_indebolimento" || control.Id == "paura")
+                        {
+                            big.Conditions |= Condition.Avvelenato;
+                            big.PoisonedUntilRound = Round + 2;
+                            Say($"{big.Name} trema: i suoi colpi vanno a vuoto.");
+                        }
+                        else
+                        {
+                            big.Conditions |= Condition.Paralizzato;
+                            big.ParalyzedUntilRound = Round + 1;
+                            Say($"{big.Name} resta bloccato!");
+                        }
+                        _hits.Add(new Hit(big.Id, HitKind.Buff, 0));
+                    }
+                    return;
+                }
+
+                var strong = foes.OrderByDescending(f => f.Hp).First();
+                var nuke = c.PactSpells(SpellUse.Salvezza).Concat(c.PactSpells(SpellUse.Attacco))
+                    .Where(k => k.SpellLevel >= 1 && k.SpellLevel <= slot).OrderByDescending(k => k.SpellLevel).FirstOrDefault();
+                if (nuke != null && strong.Hp > ExpectedBlast(c) * 1.5)
+                {
+                    c.Slots--;
+                    var dice = nuke.Spell.Dice + nuke.Spell.UpDice * (slot - nuke.SpellLevel);
+                    _current.Kind = ActionKind.Incantesimo;
+                    if (nuke.Spell.Use == SpellUse.Salvezza)
+                    {
+                        Say($"{c.Name} lancia {nuke.Name} su {strong.Name} (CD {c.PactDc}, {DndRules.AbilityName(nuke.Spell.Save)}).");
+                        SaveForHalf(c, strong, Roll(dice, nuke.Spell.Die), nuke.Spell.Save, c.PactDc, nuke.Name.ToLowerInvariant());
+                    }
+                    else
+                    {
+                        var before = strong.Hp;
+                        SpellAttack(c, strong, nuke.Name, dice, nuke.Spell.Die, 0, usePact: true);
+                        if (nuke.Id == "tocco_vampirico" && strong.Hp < before)
+                        {
+                            var healed = c.Heal((before - Math.Max(0, strong.Hp)) / 2);
+                            if (healed > 0) _hits.Add(new Hit(c.Id, HitKind.Heal, healed));
+                        }
+                    }
+                    return;
+                }
+            }
+
+            if (hero.PactBlade || !HasAttackCantrip(c))
+            {
+                MeleeTurn(c, foes, ref move, bonusUsed);
+                return;
+            }
+            CantripOrBlast(c, foes, ref move, "");
+        }
+        private double ExpectedWeapon(Combatant c) => (c.Hero.WeaponDie + 1) / 2.0 + c.DamageBonus;
 
         /// <summary>Deflagrazione Occulta: il trucchetto di ogni warlock. Un raggio per dado di trucchetto, 1d10 + modificatore.</summary>
         private void EldritchBlast(Combatant c, Combatant target)
         {
             _current.Kind = ActionKind.Incantesimo;
+            if (!c.Knows("deflagrazione_occulta"))
+            {
+                // Senza Deflagrazione: il miglior trucchetto d'attacco che ha scelto.
+                var cantrip = c.PactSpells(SpellUse.Attacco).Where(k => k.SpellLevel == 0).OrderByDescending(k => k.Spell.Die).FirstOrDefault();
+                if (cantrip == null) return;
+                SpellAttack(c, target, cantrip.Name, DndRules.CantripDice(c.Level), cantrip.Spell.Die, 0, usePact: true);
+                return;
+            }
+            var agonizing = c.Knows("esplosione_agonizzante") ? c.PactMod : 0;
             var beams = DndRules.CantripDice(c.Level);
             for (var i = 0; i < beams; i++)
             {
@@ -610,7 +738,7 @@ namespace FreeWarlockPacts.Core.Combat
                     if (next.Count == 0) return;
                     target = next.OrderBy(f => f.Hp).First();
                 }
-                SpellAttack(c, target, "Deflagrazione Occulta", 1, 10, c.PactMod, usePact: true);
+                SpellAttack(c, target, "Deflagrazione Occulta", 1, 10, agonizing, usePact: true);
             }
         }
 
@@ -752,7 +880,7 @@ namespace FreeWarlockPacts.Core.Combat
         {
             var hero = c.Hero;
             var plus = c.DamageBonus + (c.Raging && !ranged ? 2 : 0);
-            return Attack(c, target, weapon, c.AttackBonus, 1, hero.Kit.WeaponDie, plus, ranged, allowSneak: hero.Class.Name == "Ladra");
+            return Attack(c, target, weapon, c.AttackBonus, 1, hero.WeaponDie, plus, ranged, allowSneak: hero.Class.Name == "Ladra");
         }
 
         /// <summary>Tiro per colpire D&D: d20 (vantaggio/svantaggio) + bonus contro CA. 20 naturale = critico, dadi raddoppiati.</summary>
@@ -963,7 +1091,7 @@ namespace FreeWarlockPacts.Core.Combat
                 {
                     e.ReactionUsed = true;
                     Say($"{e.Name} coglie l'occasione: attacco di opportunità!");
-                    if (e.IsHero) WeaponAttack(e, c, e.Hero.Kit.Weapon, ranged: false);
+                    if (e.IsHero) WeaponAttack(e, c, e.Hero.WeaponName, ranged: false);
                     else
                     {
                         var melee = e.Monster.Attacks.FirstOrDefault(a => !a.Ranged);

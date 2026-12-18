@@ -37,7 +37,8 @@ namespace FreeWarlockPacts.Tests
             Assert.AreEqual(1, state.WarlocksOf(state.Player.Id).Count());
             Assert.AreEqual(1, state.WarlocksOf(s.Sim.Rival.Id).Count());
             Assert.IsNotNull(prayer);
-            Assert.AreEqual(PrayerType.Voto, prayer.Type);
+            Assert.AreEqual(PrayerType.Crescita, prayer.Type);
+            Assert.AreEqual(CardKind.Pacchetto, prayer.ChoiceKind);
             Assert.IsNotNull(state.Altar.Find(prayer.Id));
             Assert.AreEqual(2, state.Parties.Count, "la tua compagnia e quella del rivale");
             Assert.IsTrue(state.Parties.All(p => state.Members(p).Any(h => h.IsWarlock)));

@@ -1,6 +1,7 @@
 using System.Linq;
 using FreeWarlockPacts.Core.Combat;
 using FreeWarlockPacts.Core.Heroes;
+using FreeWarlockPacts.Core.Prayers;
 using FreeWarlockPacts.Core.Util;
 using NUnit.Framework;
 
@@ -79,6 +80,7 @@ namespace FreeWarlockPacts.Tests
             var w = new Hero("w", "Popolano", HeroClass.Warlock, "q", new[] { Trait.Avido, Trait.Curioso }, "salici");
             Assert.IsTrue(w.IsCommoner);
             w.Pact = new PactBond("tessitrice", 1);
+            w.Pact.Cards.Add(new OwnedCard(CardPool.Get("maledizione")));
             TestUtil.LevelTo(w, 5);
             w.HealFull();
             Assert.IsFalse(w.IsCommoner);

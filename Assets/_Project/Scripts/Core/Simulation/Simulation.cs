@@ -205,9 +205,14 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>Stringe un patto tra un eroe e un Lord (senza costi: i costi li gestisce chi chiama).</summary>
         public void Bind(Hero hero, Lord lord, bool silent = false)
         {
-            hero.Pact = new PactBond(lord.Id, State.Day);
+            hero.Pact = new PactBond(lord.Id, State.Day, starter: false);
             hero.Pact.LastGiftDay = State.Day;
             if (!silent) Emit("offerta", new[] { hero }, hero.RegionId, lord.Id);
+            // Ogni patto nuovo parte dal pacchetto di livello 1: 3 carte, se ne sceglie una.
+            hero.LevelLocked = false;
+            hero.PendingChoices.Clear();
+            hero.PendingChoices.AddRange(WarlockCatalog.LevelChoices(1));
+            NextChoice(hero);
         }
 
         private void Kill(Hero hero, string cause, string enemy = null)
@@ -232,6 +237,9 @@ namespace FreeWarlockPacts.Core.Simulation
                 l.ClashWinsAlive = Math.Max(0, l.ClashWinsAlive - 1);
         }
 
+        /// <summary>Dà esperienza a un eroe (per i test e il debug); le salite di livello aprono le scelte.</summary>
+        public void GiveXp(Hero hero, int amount) => GainXp(hero, amount);
+
         private void GainXp(Hero hero, int amount)
         {
             hero.Xp += amount;
@@ -239,11 +247,15 @@ namespace FreeWarlockPacts.Core.Simulation
             {
                 Emit("livello", new[] { hero }, hero.RegionId, hero.Pact?.LordId);
                 if (!hero.IsWarlock || hero.IsHunter || hero.Pact.Frayed) continue;
-                foreach (var type in PrayerRules.PrayersForLevel(hero.Level))
+                GrantPatronGift(hero);
+                // Ogni scelta D&D del livello diventa una preghiera gratuita con 3 carte, una alla volta.
+                hero.PendingChoices.AddRange(WarlockCatalog.LevelChoices(hero.Level));
+                if (hero.Level == PrayerRules.AscensionLevel)
                 {
-                    var prayer = CreatePrayer(hero, type, hero.Level, $"è salito al livello {hero.Level}");
-                    if (prayer != null && prayer.Blocking && State.Altar.Find(prayer.Id) != null) hero.LevelLocked = true;
+                    var prayer = CreatePrayer(hero, PrayerType.Ascensione, hero.Level, $"è salito al livello {hero.Level}");
+                    if (prayer != null && State.Altar.Find(prayer.Id) != null) hero.LevelLocked = true;
                 }
+                NextChoice(hero);
                 if (hero.LevelLocked) break;
             }
         }

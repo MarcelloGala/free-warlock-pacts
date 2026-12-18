@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using FreeWarlockPacts.Core.Heroes;
 
@@ -62,6 +63,10 @@ namespace FreeWarlockPacts.Core.Combat
         public int InspirationDie { get; set; }
         public string MarkedTargetId { get; set; }
         public bool BreathReady { get; set; } = true;
+        /// <summary>Incantesimi di difesa del patto: punti ferita temporanei e CA in più per lo scontro.</summary>
+        public int TempHp { get; set; }
+        public int WardArmor { get; set; }
+        public bool UsedWard { get; set; }
 
         // Per turno.
         public bool ReactionUsed { get; set; }
@@ -105,9 +110,9 @@ namespace FreeWarlockPacts.Core.Combat
         public int Level => IsHero ? Hero.Level : 1 + _danger;
         public int Hp => IsHero ? Hero.Hp : _monsterHp;
         public int MaxHp => IsHero ? Hero.MaxHp : _monsterMaxHp;
-        public int ArmorClass => IsHero ? Hero.ArmorClass : Monster.ArmorClass;
+        public int ArmorClass => (IsHero ? Hero.ArmorClass : Monster.ArmorClass) + WardArmor;
         public int AttackBonus => IsHero ? Hero.AttackBonus : Monster.Attack;
-        public int DamageDie => IsHero ? Hero.Kit.WeaponDie : Monster.DamageDie;
+        public int DamageDie => IsHero ? Hero.WeaponDie : Monster.DamageDie;
         public int DamageBonus => IsHero ? Hero.DamageBonus : _danger / 4;
         public int CritOn => IsHero ? Hero.Class.CritOn : 20;
         public int Speed => IsHero ? Hero.Kit.Speed : Monster.Speed;
@@ -136,11 +141,27 @@ namespace FreeWarlockPacts.Core.Combat
         public int SpellAttack => Proficiency + SpellMod;
 
         /// <summary>Per la deflagrazione occulta: il warlock usa la migliore tra Carisma, Intelligenza e Saggezza.</summary>
+        public int PactDc => 8 + Proficiency + PactMod;
+
+        /// <summary>Le carte del patto che sono incantesimi con questo uso in battaglia.</summary>
+        public IEnumerable<Prayers.Card> PactSpells(Prayers.SpellUse use) =>
+            IsHero && Hero.Pact != null
+                ? Hero.Pact.Cards.Select(o => o.Card).Where(k => k.Spell != null && k.Spell.Use == use)
+                : Enumerable.Empty<Prayers.Card>();
+
+        public bool Knows(string cardId) => IsHero && Hero.Pact != null && Hero.Pact.Has(cardId);
+
         public int PactMod => IsHero ? Math.Max(Hero.Mod(Ability.Car), Math.Max(Hero.Mod(Ability.Int), Hero.Mod(Ability.Sag))) : 0;
 
         public int TakeDamage(int amount)
         {
             if (Raging) amount = (amount + 1) / 2; // resistenza della furia
+            if (TempHp > 0 && amount > 0)
+            {
+                var absorbed = Math.Min(TempHp, amount);
+                TempHp -= absorbed;
+                amount -= absorbed;
+            }
             var dealt = Math.Min(Hp, Math.Max(0, amount));
             if (IsHero) Hero.Hp -= dealt;
             else _monsterHp -= dealt;

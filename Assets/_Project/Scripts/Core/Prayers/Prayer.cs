@@ -18,7 +18,9 @@ namespace FreeWarlockPacts.Core.Prayers
         /// <summary>Liv 20: chiede di diventare qualcosa di più. Chiude la sua storia.</summary>
         Ascensione,
         /// <summary>Devozione 15+: prega per un compagno senza patto (possibile nuovo warlock).</summary>
-        Intercessione
+        Intercessione,
+        /// <summary>Salita di livello: una scelta D&D (trucchetto, incantesimo, invocazione...) tra 3 carte. Gratis.</summary>
+        Crescita
     }
 
     public enum PrayerAnswer
@@ -59,6 +61,11 @@ namespace FreeWarlockPacts.Core.Prayers
         /// <summary>Cosa è successo, per il narratore ("quasi ucciso da un orco").</summary>
         public string Reason { get; set; }
 
+        /// <summary>Crescita: che tipo di scelta è (trucchetto, incantesimo, pacchetto...).</summary>
+        public CardKind ChoiceKind { get; set; }
+        /// <summary>Crescita: quante scelte restano dopo questa, per questo livello.</summary>
+        public int ChoicesLeft { get; set; }
+
         /// <summary>Prosa scritta dal narratore. Null finché non arriva.</summary>
         public string Text { get; set; }
 
@@ -79,7 +86,7 @@ namespace FreeWarlockPacts.Core.Prayers
         }
 
         public float CandleFraction => CandleTotal <= 0 ? 0 : (float)CandleLeft / CandleTotal;
-        public bool Blocking => Type == PrayerType.Voto || Type == PrayerType.Rivelazione || Type == PrayerType.Ascensione;
+        public bool Blocking => Type == PrayerType.Voto || Type == PrayerType.Rivelazione || Type == PrayerType.Ascensione || Type == PrayerType.Crescita;
         public bool Urgent => Type == PrayerType.Supplica;
 
         public IReadOnlyList<PrayerAnswer> AllowedAnswers => Type switch
@@ -89,6 +96,7 @@ namespace FreeWarlockPacts.Core.Prayers
             PrayerType.Tentazione => new[] { PrayerAnswer.Concedi, PrayerAnswer.Taci },
             PrayerType.Ascensione => new[] { PrayerAnswer.Concedi, PrayerAnswer.Rilancia, PrayerAnswer.Taci },
             PrayerType.Intercessione => new[] { PrayerAnswer.Concedi, PrayerAnswer.Taci },
+            PrayerType.Crescita => new[] { PrayerAnswer.Concedi, PrayerAnswer.Taci },
             _ => new[] { PrayerAnswer.Concedi, PrayerAnswer.Rilancia, PrayerAnswer.Taci }
         };
 
@@ -127,6 +135,8 @@ namespace FreeWarlockPacts.Core.Prayers
             (PrayerType.Ascensione, PrayerAnswer.Rilancia) => "Liberalo dal patto",
             (PrayerType.Supplica, PrayerAnswer.Concedi) => "Concedi",
             (PrayerType.Intercessione, PrayerAnswer.Concedi) => "Concedi",
+            (PrayerType.Crescita, PrayerAnswer.Concedi) => "Scegli questa carta",
+            (PrayerType.Crescita, PrayerAnswer.Taci) => "Lascia scegliere a lui",
             (_, PrayerAnswer.Concedi) => "Concedi la carta scelta",
             (_, PrayerAnswer.ConcediColPrezzo) => "Concedi col Prezzo",
             (_, PrayerAnswer.Sostituisci) => "Sostituisci",
