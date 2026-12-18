@@ -1,0 +1,77 @@
+using System;
+
+namespace FreeWarlockPacts.Core.Simulation
+{
+    /// <summary>
+    /// Tutti i numeri del bilanciamento in un posto solo. Il gioco li legge da Resources/balance.json all'avvio
+    /// (se c'è), il simulatore di bilanciamento da un file a scelta; senza file valgono questi valori.
+    /// Campi pubblici e tipi semplici, così JsonUtility di Unity e System.Text.Json li leggono uguali.
+    /// Gli array per zona seguono l'ordine: disabitato, villaggio, città, castello, capitale.
+    /// </summary>
+    [Serializable]
+    public sealed class Balance
+    {
+        /// <summary>I numeri in uso. Si cambiano prima di creare la partita.</summary>
+        public static Balance Current = new Balance();
+
+        // ---------------------------------------------------------------- Potere: entrate
+        public int tributePerWarlock = 1;
+        public int rivalBaseIncome = 1;
+        /// <summary>Tributo di vittoria: (1 + carte / tributeCardsDivisor) × pericolo / tributeDangerDivisor.</summary>
+        public float tributeCardsDivisor = 3f;
+        public float tributeDangerDivisor = 4f;
+        public float devotionTributeBonus = 1.25f;
+        public int devotionTributeThreshold = 5;
+        public int[] zoneIncome = { 1, 2, 4, 3, 8 };
+        public int pillageDays = 5;
+        public int sealReward = 20;
+        public int relicReward = 25;
+        public int altarPerLevel = 2;
+        public int ascensionReward = 50;
+        public int revokeRefund = 3;
+
+        // ---------------------------------------------------------------- Potere: uscite
+        public int offerBase = 10;
+        public int offerPerLevel = 2;
+        public int pleaCost = 5;
+        public int temptationCost = 8;
+        public int intercessionCost = 10;
+        /// <summary>Prezzo delle carte nelle preghiere per rarità: comune, raro, epico, leggendario.</summary>
+        public int[] cardPrice = { 6, 10, 16, 26 };
+        public int raiseMultiplier = 3;
+        public int forceBase = 5;
+        public int forcePerDifficulty = 2;
+        public int forceMin = 3;
+        /// <summary>Evocazioni, nell'ordine: goblin, lupi, ghoul, troll, viverna, negromante, lich.</summary>
+        public int[] summonCost = { 6, 8, 12, 20, 30, 40, 60 };
+        public int[] summonStrength = { 8, 11, 18, 32, 50, 65, 100 };
+
+        // ---------------------------------------------------------------- livelli
+        /// <summary>Esperienza per salire: xpPerLevel × livello attuale.</summary>
+        public int xpPerLevel = 8;
+
+        // ---------------------------------------------------------------- rischio e corruzione
+        /// <summary>Rifiuto di base per indole: affamato, devoto, calcolatore, tormentato.</summary>
+        public double[] baseRefusal = { 0.05, 0.10, 0.30, 0.45 };
+        public double refusalPerStress = 0.025;
+        public double refusalPerDistrust = 0.02;
+        public double refusalPerDevotion = 0.02;
+        public double refusalPerDominion = 0.04;
+        public int stressBreakdown = 18;
+
+        // ---------------------------------------------------------------- conquista
+        public int[] garrison = { 8, 25, 60, 70, 140 };
+        public int[] walls = { 0, 0, 1, 2, 3 };
+
+        // ---------------------------------------------------------------- rivale
+        public double rivalSchemeChance = 0.25;
+        public int rivalSchemesBase = 2;
+        public int rivalSchemesPowerStep = 200;
+        public int rivalSchemesMax = 4;
+
+        public static int At(int[] values, int index) =>
+            values == null || values.Length == 0 ? 0 : values[Math.Max(0, Math.Min(values.Length - 1, index))];
+        public static double At(double[] values, int index) =>
+            values == null || values.Length == 0 ? 0 : values[Math.Max(0, Math.Min(values.Length - 1, index))];
+    }
+}

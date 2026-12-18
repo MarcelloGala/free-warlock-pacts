@@ -1,0 +1,84 @@
+{
+  "tributePerWarlock": 1,
+  "rivalBaseIncome": 1,
+  "tributeCardsDivisor": 3,
+  "tributeDangerDivisor": 4,
+  "devotionTributeBonus": 1.25,
+  "devotionTributeThreshold": 5,
+  "zoneIncome": [
+    1,
+    2,
+    4,
+    3,
+    8
+  ],
+  "pillageDays": 5,
+  "sealReward": 20,
+  "relicReward": 25,
+  "altarPerLevel": 2,
+  "ascensionReward": 50,
+  "revokeRefund": 3,
+  "offerBase": 10,
+  "offerPerLevel": 2,
+  "pleaCost": 5,
+  "temptationCost": 8,
+  "intercessionCost": 10,
+  "cardPrice": [
+    6,
+    10,
+    16,
+    26
+  ],
+  "raiseMultiplier": 3,
+  "forceBase": 5,
+  "forcePerDifficulty": 2,
+  "forceMin": 3,
+  "summonCost": [
+    6,
+    8,
+    12,
+    20,
+    30,
+    40,
+    60
+  ],
+  "summonStrength": [
+    8,
+    11,
+    18,
+    32,
+    50,
+    65,
+    100
+  ],
+  "xpPerLevel": 8,
+  "baseRefusal": [
+    0.05,
+    0.1,
+    0.3,
+    0.45
+  ],
+  "refusalPerStress": 0.025,
+  "refusalPerDistrust": 0.02,
+  "refusalPerDevotion": 0.02,
+  "refusalPerDominion": 0.04,
+  "stressBreakdown": 18,
+  "garrison": [
+    8,
+    25,
+    60,
+    70,
+    140
+  ],
+  "walls": [
+    0,
+    0,
+    1,
+    2,
+    3
+  ],
+  "rivalSchemeChance": 0.25,
+  "rivalSchemesBase": 2,
+  "rivalSchemesPowerStep": 200,
+  "rivalSchemesMax": 4
+}

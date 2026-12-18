@@ -111,14 +111,14 @@ namespace FreeWarlockPacts.Core.Prayers
             switch (prayer.Type)
             {
                 case PrayerType.Supplica:
-                    return answer == PrayerAnswer.Concedi ? 5 : answer == PrayerAnswer.ConcediColPrezzo ? 2 : 0;
+                    return answer == PrayerAnswer.Concedi ? Simulation.Balance.Current.pleaCost : answer == PrayerAnswer.ConcediColPrezzo ? Math.Max(1, Simulation.Balance.Current.pleaCost / 2) : 0;
                 case PrayerType.Tentazione:
-                    return answer == PrayerAnswer.Concedi ? 8 : 0;
+                    return answer == PrayerAnswer.Concedi ? Simulation.Balance.Current.temptationCost : 0;
                 case PrayerType.Ascensione:
                 case PrayerType.Crescita:
                     return 0;
                 case PrayerType.Intercessione:
-                    return answer == PrayerAnswer.Concedi ? 10 : 0;
+                    return answer == PrayerAnswer.Concedi ? Simulation.Balance.Current.intercessionCost : 0;
             }
 
             var p = prayer.Choice(choice)?.BasePrice ?? 6;
@@ -127,7 +127,7 @@ namespace FreeWarlockPacts.Core.Prayers
                 PrayerAnswer.Concedi => p,
                 PrayerAnswer.ConcediColPrezzo => Math.Max(1, p / 2),
                 PrayerAnswer.Sostituisci => (int)Math.Ceiling(p * 1.5),
-                PrayerAnswer.Rilancia => p * 3,
+                PrayerAnswer.Rilancia => p * Simulation.Balance.Current.raiseMultiplier,
                 _ => 0
             };
         }

@@ -105,6 +105,7 @@ namespace FreeWarlockPacts.Game
 
         private void Awake()
         {
+            LoadBalance();
             var random = new SeededRandom(Random.Range(1, int.MaxValue));
             Narrator = new SwitchableNarrator(new TemplateNarrator(random), new LocalNarrator());
             Narrator.UseLocal = OptUseLlm;
@@ -243,6 +244,20 @@ namespace FreeWarlockPacts.Game
             }
             _layout.OnPrayerClosedOnce(StartPlaying);
             _layout.OpenPrayer(prayer.Id);
+        }
+
+        /// <summary>I numeri del bilanciamento: Resources/balance.json, se c'è (si cambia senza toccare il codice).</summary>
+        private static void LoadBalance()
+        {
+            var file = Resources.Load<TextAsset>("balance");
+            if (file == null) return;
+            try
+            {
+                var b = new Balance();
+                JsonUtility.FromJsonOverwrite(file.text, b);
+                Balance.Current = b;
+            }
+            catch (System.Exception e) { Debug.LogWarning("[FWP] balance.json illeggibile, uso i valori di partenza: " + e.Message); }
         }
 
         private void StartPlaying()

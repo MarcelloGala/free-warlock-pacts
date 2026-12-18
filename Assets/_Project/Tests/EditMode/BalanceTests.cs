@@ -1,0 +1,40 @@
+using FreeWarlockPacts.Core.Heroes;
+using FreeWarlockPacts.Core.Lords;
+using FreeWarlockPacts.Core.Simulation;
+using NUnit.Framework;
+
+namespace FreeWarlockPacts.Tests
+{
+    /// <summary>I numeri del bilanciamento vengono da Balance.Current (Resources/balance.json in Unity).</summary>
+    public class BalanceTests
+    {
+        private Balance _saved;
+
+        [SetUp] public void Save() => _saved = Balance.Current;
+        [TearDown] public void Restore() => Balance.Current = _saved;
+
+        [Test]
+        public void ChangingBalanceChangesTheRules()
+        {
+            Balance.Current = new Balance { xpPerLevel = 20, sealReward = 99 };
+            Assert.AreEqual(60, Hero.XpForNextLevel(3));
+            Assert.AreEqual(99, Balance.Current.sealReward);
+            Balance.Current = new Balance();
+            Assert.AreEqual(3 * new Balance().xpPerLevel, Hero.XpForNextLevel(3));
+        }
+
+        [Test]
+        public void LedgerSplitsIncomeAndSpendingBySource()
+        {
+            var lord = new Lord("x", "X", "", "", null, "#fff", default);
+            lord.Earn(10, "zone");
+            lord.Earn(5, "zone");
+            Assert.IsTrue(lord.Spend(4, "evocazioni"));
+            Assert.IsFalse(lord.Spend(100, "conquista"));
+            Assert.AreEqual(15, lord.Income["zone"]);
+            Assert.AreEqual(4, lord.Spending["evocazioni"]);
+            Assert.IsFalse(lord.Spending.ContainsKey("conquista"));
+            Assert.AreEqual(11, lord.Power);
+        }
+    }
+}

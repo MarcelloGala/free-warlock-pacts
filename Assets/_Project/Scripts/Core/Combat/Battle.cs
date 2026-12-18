@@ -171,6 +171,14 @@ namespace FreeWarlockPacts.Core.Combat
             CheckOutcome();
             if (Outcome != BattleOutcome.Ongoing) return null;
 
+            // Nessuno più in campo (tutti fuggiti con Fuga nell'Ombra): lo scontro finisce senza vincitori in campo.
+            if (_order.Count == 0)
+            {
+                Outcome = BattleOutcome.FoesWon;
+                return null;
+            }
+            if (_turn >= _order.Count) _turn = 0;
+
             Combatant actor = null;
             for (var guard = 0; guard < _order.Count + 1; guard++)
             {

@@ -111,17 +111,27 @@ namespace FreeWarlockPacts.Core.Lords
             Personality = personality;
         }
 
-        public void Earn(int amount)
+        /// <summary>Registro del Potere guadagnato, per voce (serve al bilanciamento, non entra nei salvataggi).</summary>
+        public Dictionary<string, int> Income { get; } = new Dictionary<string, int>();
+        /// <summary>Registro del Potere speso, per voce.</summary>
+        public Dictionary<string, int> Spending { get; } = new Dictionary<string, int>();
+
+        private static void Book(Dictionary<string, int> book, string source, int amount) =>
+            book[source] = (book.TryGetValue(source, out var v) ? v : 0) + amount;
+
+        public void Earn(int amount, string source = "altro")
         {
             if (amount <= 0) return;
             Power += amount;
             PowerEarnedThisEra += amount;
+            Book(Income, source, amount);
         }
 
-        public bool Spend(int amount)
+        public bool Spend(int amount, string source = "altro")
         {
             if (amount < 0 || Power < amount) return false;
             Power -= amount;
+            if (amount > 0) Book(Spending, source, amount);
             return true;
         }
 

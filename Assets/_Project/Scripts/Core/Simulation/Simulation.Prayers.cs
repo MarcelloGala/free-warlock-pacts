@@ -206,7 +206,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 return new AnswerResult { Error = "Il warlock non c'è più." };
 
             var cost = expiredCandle ? 0 : PrayerRules.Cost(prayer, answer, alternativeIndex);
-            if (!lord.Spend(cost)) { answer = PrayerAnswer.Taci; cost = 0; }
+            if (!lord.Spend(cost, "preghiere")) { answer = PrayerAnswer.Taci; cost = 0; }
             result.Cost = cost;
 
             var bond = hero.Pact;
@@ -452,7 +452,7 @@ namespace FreeWarlockPacts.Core.Simulation
             {
                 case PrayerAnswer.Concedi:
                     lord.BonusGrip++;
-                    lord.Earn(50);
+                    lord.Earn(Balance.Current.ascensionReward, "ascensione");
                     Emit("ascensione", new[] { hero }, hero.RegionId, lord.Id, "diventa un servitore eterno del suo Lord");
                     RemoveFromWorld(hero, "asceso");
                     return "diventa un servitore eterno (+1 Presa per sempre)";
@@ -484,7 +484,7 @@ namespace FreeWarlockPacts.Core.Simulation
             if (companion == null || !companion.Alive || companion.IsWarlock) return "il compagno non c'è più";
             if (State.WarlocksOf(lord.Id).Count() >= lord.Grip)
             {
-                lord.Earn(PrayerRules.Cost(prayer, answer));
+                lord.Earn(PrayerRules.Cost(prayer, answer), "rimborso_preghiere");
                 return "non hai Presa libera: il patto non regge";
             }
             Bind(companion, lord);

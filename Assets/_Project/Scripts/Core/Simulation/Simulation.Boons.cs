@@ -105,8 +105,8 @@ namespace FreeWarlockPacts.Core.Simulation
             foreach (var lord in State.Lords.Where(l => !l.InOblivion))
             {
                 var warlocks = State.WarlocksOf(lord.Id).ToList();
-                if (Has(lord.Id, Boon.Fame)) lord.Earn(warlocks.Count);
-                if (Has(lord.Id, Boon.Stendardo)) lord.Earn(State.Map.Regions.Count(r => r.OwnerLordId == lord.Id));
+                if (Has(lord.Id, Boon.Fame)) lord.Earn(warlocks.Count, "benedizioni");
+                if (Has(lord.Id, Boon.Stendardo)) lord.Earn(State.Map.Regions.Count(r => r.OwnerLordId == lord.Id), "benedizioni");
                 if (Has(lord.Id, Boon.Mano) && day % 10 == 0) foreach (var h in warlocks) h.Pact.AddDistrust(-1);
                 if (Has(lord.Id, Boon.Sangue)) foreach (var h in warlocks) h.AddStress(-1);
             }

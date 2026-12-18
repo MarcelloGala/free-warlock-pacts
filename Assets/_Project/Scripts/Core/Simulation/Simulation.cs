@@ -120,10 +120,11 @@ namespace FreeWarlockPacts.Core.Simulation
             var day = State.Day;
 
             // Tributo quotidiano: ogni warlock vivo rende 1 al suo Lord; le regioni dominate 2.
+            var b = Balance.Current;
             foreach (var h in State.Alive.Where(h => h.IsWarlock && !h.IsHunter && !h.Pact.Frayed))
-                State.Lord(h.Pact.LordId)?.Earn(1);
-            State.Player.Earn(State.Relics[Relic.Altare] * 2);
-            foreach (var lord in State.Rivals.Where(l => !l.InOblivion)) lord.Earn(1);
+                State.Lord(h.Pact.LordId)?.Earn(b.tributePerWarlock, "tributo_giornaliero");
+            State.Player.Earn(State.Relics[Relic.Altare] * b.altarPerLevel, "negozio_reliquie");
+            foreach (var lord in State.Rivals.Where(l => !l.InOblivion)) lord.Earn(b.rivalBaseIncome, "rendita_rivale");
 
 
             // Nuovi arrivi.

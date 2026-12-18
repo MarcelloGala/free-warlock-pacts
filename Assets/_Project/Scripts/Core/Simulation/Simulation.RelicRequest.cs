@@ -94,7 +94,7 @@ namespace FreeWarlockPacts.Core.Simulation
             var need = RequiredInfluence(q);
             if (c.Influence < need) return new ForceResult { Error = $"Serve influenza {need} su di loro (ne hai {c.Influence})." };
             var cost = RequestCost(c, q);
-            if (!lord.Spend(cost)) return new ForceResult { Error = $"Servono {cost} Potere." };
+            if (!lord.Spend(cost, "reliquia_imposta")) return new ForceResult { Error = $"Servono {cost} Potere." };
 
             if (R.Chance(RequestRefusalChance(c, q)))
             {

@@ -1,0 +1,349 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using System.Threading.Tasks;
+using FreeWarlockPacts.Core.Heroes;
+using FreeWarlockPacts.Core.Lords;
+using FreeWarlockPacts.Core.Narration;
+using FreeWarlockPacts.Core.Prayers;
+using FreeWarlockPacts.Core.Simulation;
+using FreeWarlockPacts.Core.Util;
+using FreeWarlockPacts.Core.World;
+
+namespace FreeWarlockPacts.Tools.BalanceSim
+{
+    /// <summary>Come gioca il giocatore finto.</summary>
+    public enum Style { Passivo, Medio, Aggressivo }
+
+    /// <summary>
+    /// Simulatore di bilanciamento. Gioca il Racconto da solo, con tre giocatori finti, e scrive:
+    ///  - giorni.csv: una riga ogni N giorni per te e per il rivale (Potere, voci del registro, livello, stress...)
+    ///  - partite.csv: una riga per partita (primo Sigillo, prima conquista, morti...).
+    /// FWP_TRACE=1 stampa ogni 5 giorni lo stato del tuo primo warlock (per capire una partita strana).
+    /// Opzioni: --seeds 200 --days 365 --every 5 --out bilanciamento --balance file.json --world percorso/world.json --styles Passivo,Medio,Aggressivo --mode racconto|sandbox
+    /// </summary>
+    public static class Program
+    {
+        /// <summary>Voci di entrata (Lord.Earn) e di uscita (Lord.Spend): diventano colonne in_* e out_*.</summary>
+        public static readonly string[] IncomeSources =
+        {
+            "tributo_giornaliero", "tributo_vittoria", "rendita_rivale", "zone", "saccheggio", "sigillo", "reliquie", "negozio_reliquie",
+            "benedizioni", "ascensione", "rimborso_preghiere", "rimborso_patti", "altro"
+        };
+
+        public static readonly string[] SpendingSources =
+        {
+            "preghiere", "patti", "reliquia_imposta", "evocazioni", "conquista", "negozio_reliquie", "benedizioni_vecchie", "altro"
+        };
+
+        public static int Main(string[] args)
+        {
+            var opt = Options.Parse(args);
+            if (opt.BalancePath != null)
+            {
+                var b = JsonSerializer.Deserialize<Balance>(File.ReadAllText(opt.BalancePath), new JsonSerializerOptions { IncludeFields = true });
+                Balance.Current = b ?? new Balance();
+            }
+            string worldJson = opt.WorldPath != null && File.Exists(opt.WorldPath) ? File.ReadAllText(opt.WorldPath) : null;
+            Directory.CreateDirectory(opt.Out);
+            File.WriteAllText(Path.Combine(opt.Out, "balance_usato.json"),
+                JsonSerializer.Serialize(Balance.Current, new JsonSerializerOptions { IncludeFields = true, WriteIndented = true }));
+
+            var days = new ConcurrentBag<string>();
+            var games = new ConcurrentBag<string>();
+            var jobs = opt.Styles.SelectMany(st => Enumerable.Range(1, opt.Seeds).Select(seed => (st, seed))).ToList();
+            var started = DateTime.Now;
+            Parallel.ForEach(jobs, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, job =>
+            {
+                try
+                {
+                    var r = Run(job.seed, job.st, opt, worldJson);
+                    foreach (var l in r.days) days.Add(l);
+                    games.Add(r.game);
+                }
+                catch (Exception e) { Console.Error.WriteLine($"seed {job.seed} {job.st}: {e}"); }
+            });
+
+            var head = "seed,stile,giorno,lord,potere,entrate,uscite," +
+                       string.Join(",", IncomeSources.Select(x => "in_" + x)) + "," + string.Join(",", SpendingSources.Select(x => "out_" + x)) +
+                       ",warlock,livello,stress,devozione,diffidenza,dominio,marchi,zone,sigilli,trame_attive,morti";
+            File.WriteAllLines(Path.Combine(opt.Out, "giorni.csv"), new[] { head }.Concat(days.OrderBy(x => x)));
+            File.WriteAllLines(Path.Combine(opt.Out, "partite.csv"),
+                new[] { "seed,stile,giorni,primo_sigillo,prima_conquista,primo_marchio,sigilli,sigilli_rivale,zone,zone_rivale,morti,livello,rifiuti,ordini,ere_vinte,ere_perse,cicatrici,cicatrici_rivale" }
+                    .Concat(games.OrderBy(x => x)));
+            Console.WriteLine($"{jobs.Count} partite da {opt.Days} giorni in {(DateTime.Now - started).TotalSeconds:F0} s -> {opt.Out}/");
+            return 0;
+        }
+
+        private sealed class Tally
+        {
+            public int FirstSeal = -1, FirstConquest = -1, FirstMark = -1, Deaths, Refusals, Orders;
+            public int SealsTotal, RivalSealsTotal, PrevSeals, PrevRivalSeals, Era, ErasWon, ErasLost;
+        }
+
+        private static (List<string> days, string game) Run(int seed, Style style, Options opt, string worldJson)
+        {
+            var map = worldJson != null ? WorldMap.FromJson(worldJson, 1600f / 480f) : null;
+            var setup = new SessionSetup { seed = seed, mode = opt.Mode, world = map != null ? "mondo" : "" };
+            var s = Session.Create(setup, new TemplateNarrator(new SeededRandom(seed)), map);
+            var rng = new Random(seed * 31 + (int)style);
+            if (opt.Mode == SessionSetup.ModeStory) s.ChooseCandidate(rng.Next(s.Sim.Candidates.Count));
+            var sim = s.Sim;
+            var st = sim.State;
+            var rows = new List<string>();
+            var t = new Tally { Era = st.Era };
+            var knownDead = 0;
+
+            for (var day = 1; day <= opt.Days; day++)
+            {
+                st.FocusPartyId = null;
+                st.Paused = false;
+                Act(s, style, rng, t);
+                for (var k = 0; k < FreeWarlockPacts.Core.World.Calendar.TicksPerDay; k++)
+                {
+                    sim.Tick();
+                    AnswerAltar(s, style, rng);
+                }
+                var player = st.Player;
+                if (Environment.GetEnvironmentVariable("FWP_TRACE") == "1" && day % 5 == 0)
+                {
+                    var h0 = st.WarlocksOf(player.Id).FirstOrDefault();
+                    Console.Error.WriteLine($"d{day} P{player.Power} lv{h0?.Level} xp{h0?.Xp} lock{h0?.LevelLocked} pend{h0?.PendingChoices.Count} altar{st.Altar.Open.Count()} [{string.Join(";", st.Altar.Open.Select(a => a.Type + ":" + a.HeroId))}] mis{st.Party(h0?.PartyId)?.Mission}/{st.Party(h0?.PartyId)?.State}");
+                }
+                if (t.FirstSeal < 0 && player.Seals.Any(x => x.Completed)) t.FirstSeal = day;
+                // Sigilli cumulativi: un'Era chiusa o l'Oblio li azzerano, qui li contiamo tutti.
+                var ps = player.SealsCompleted;
+                var rs = sim.Rival?.SealsCompleted ?? 0;
+                t.SealsTotal += Math.Max(0, ps - t.PrevSeals);
+                t.RivalSealsTotal += Math.Max(0, rs - t.PrevRivalSeals);
+                t.PrevSeals = ps;
+                t.PrevRivalSeals = rs;
+                if (st.Era != t.Era)
+                {
+                    t.Era = st.Era;
+                    if (player.Ascendant) t.ErasWon++;
+                    else t.ErasLost++;
+                }
+                if (t.FirstConquest < 0 && st.Map.Regions.Any(r => r.OwnerLordId == player.Id)) t.FirstConquest = day;
+                if (t.FirstMark < 0 && st.WarlocksOf(player.Id).Any(h => h.Pact.Marks.Count > 0)) t.FirstMark = day;
+                var dead = st.Dead.Count(d => d.LordId == player.Id);
+                t.Deaths += Math.Max(0, dead - knownDead);
+                knownDead = dead;
+                if (day % opt.Every == 0 || day == 1) foreach (var lord in new[] { player, sim.Rival }.Where(l => l != null)) rows.Add(Row(sim, seed, style, day, lord));
+            }
+
+            var p = st.Player;
+            var rival = sim.Rival;
+            var top = st.WarlocksOf(p.Id).OrderByDescending(h => h.Level).FirstOrDefault();
+            var game = string.Join(",", seed, style, opt.Days, t.FirstSeal, t.FirstConquest, t.FirstMark,
+                t.SealsTotal, t.RivalSealsTotal,
+                st.Map.Regions.Count(r => r.OwnerLordId == p.Id), rival == null ? 0 : st.Map.Regions.Count(r => r.OwnerLordId == rival.Id),
+                t.Deaths, top?.Level ?? 0, t.Refusals, t.Orders, t.ErasWon, t.ErasLost, p.Scars, rival?.Scars ?? 0);
+            return (rows, game);
+        }
+
+        private static string Row(Simulation sim, int seed, Style style, int day, Lord lord)
+        {
+            var st = sim.State;
+            var w = st.WarlocksOf(lord.Id).Where(h => !h.IsHunter).OrderByDescending(h => h.Level).ToList();
+            var top = w.FirstOrDefault();
+            var ledger = IncomeSources.Select(src => lord.Income.TryGetValue(src, out var v) ? v : 0)
+                .Concat(SpendingSources.Select(src => lord.Spending.TryGetValue(src, out var v) ? v : 0)).ToList();
+            var cells = new List<string>
+            {
+                seed.ToString(), style.ToString(), day.ToString(), lord.IsPlayer ? "giocatore" : "rivale", lord.Power.ToString(),
+                lord.Income.Values.Sum().ToString(), lord.Spending.Values.Sum().ToString()
+            };
+            cells.AddRange(ledger.Select(v => v.ToString()));
+            cells.Add(w.Count.ToString());
+            cells.Add((top?.Level ?? 0).ToString());
+            cells.Add((top?.Stress ?? 0).ToString());
+            cells.Add((top?.Pact.Devotion ?? 0).ToString());
+            cells.Add((top?.Pact.Distrust ?? 0).ToString());
+            cells.Add((top?.Pact.Dominion ?? 0).ToString());
+            cells.Add((top?.Pact.Marks.Count ?? 0).ToString());
+            cells.Add(st.Map.Regions.Count(r => r.OwnerLordId == lord.Id).ToString());
+            cells.Add(lord.Seals.Count(x => x.Completed).ToString());
+            cells.Add(sim.ActiveSchemes.Count(x => x.LordId == lord.Id).ToString());
+            cells.Add(st.Dead.Count(d => d.LordId == lord.Id).ToString());
+            return string.Join(",", cells);
+        }
+
+        // ------------------------------------------------------------------ il giocatore finto
+
+        private static void AnswerAltar(Session s, Style style, Random rng)
+        {
+            var st = s.Sim.State;
+            foreach (var p in st.Altar.Open.ToList())
+            {
+                var power = st.Player.Power;
+                PrayerAnswer answer;
+                var choice = 0;
+                switch (p.Type)
+                {
+                    case PrayerType.Crescita:
+                        answer = PrayerAnswer.Concedi;
+                        choice = rng.Next(Math.Max(1, p.Choices.Count));
+                        break;
+                    case PrayerType.Supplica:
+                        answer = power >= PrayerRules.Cost(p, PrayerAnswer.Concedi) ? PrayerAnswer.Concedi : PrayerAnswer.Taci;
+                        break;
+                    case PrayerType.Tentazione:
+                        answer = style != Style.Passivo && power >= PrayerRules.Cost(p, PrayerAnswer.Concedi) ? PrayerAnswer.Concedi : PrayerAnswer.Taci;
+                        break;
+                    case PrayerType.Ascensione:
+                        answer = PrayerAnswer.Concedi;
+                        break;
+                    default:
+                        var cost = PrayerRules.Cost(p, PrayerAnswer.Concedi);
+                        var margin = style == Style.Aggressivo ? 1 : style == Style.Medio ? 2 : 99;
+                        answer = cost == 0 || power >= cost * margin ? PrayerAnswer.Concedi : PrayerAnswer.Taci;
+                        break;
+                }
+                s.Do(Command.Answer(p.Id, answer, choice, 0));
+            }
+        }
+
+        private static void Act(Session s, Style style, Random rng, Tally t)
+        {
+            var sim = s.Sim;
+            var st = sim.State;
+            var me = st.Player;
+
+            foreach (var o in st.BoonOffers.Where(o => o.LordId == me.Id).ToList()) s.Do(Command.ChooseBoon(o.Id, rng.Next(3)));
+            foreach (var j in st.Judgments.Where(j => j.LordId == me.Id).ToList())
+            {
+                var punish = style == Style.Aggressivo || (style == Style.Medio && st.Hero(j.HeroId)?.Attitude != PowerAttitude.Tormentato);
+                s.Do(Command.Judge(j.Id, punish ? 0 : 99));
+            }
+
+            // Senza warlock si cerca subito un nuovo patto.
+            if (!st.WarlocksOf(me.Id).Any())
+            {
+                var free = st.Alive.Where(h => !h.IsWarlock && !h.IsHunter && h.RenouncedLordId != me.Id)
+                    .OrderBy(h => sim.OfferCost(h)).FirstOrDefault();
+                if (free != null && me.Power >= sim.OfferCost(free)) s.Do(Command.Offer(free.Id));
+            }
+            if (style == Style.Passivo) return;
+
+            // Incroci: il giocatore attivo li apre subito invece di lasciarli scadere (fino a 30 giorni fermi).
+            foreach (var c in st.Crossings.Where(c => !c.Resolved && !c.Opened && (c.LordAId == me.Id || c.LordBId == me.Id)).ToList())
+                s.Do(Command.OpenCrossing(c.Id));
+
+            // Altri patti quando la Presa lo permette e avanza Potere (il doppio del costo).
+            if (st.Day % 7 == 0 && st.WarlocksOf(me.Id).Count() < me.Grip)
+            {
+                var free = st.Alive.Where(h => !h.IsWarlock && !h.IsHunter && h.RenouncedLordId != me.Id)
+                    .OrderBy(h => sim.OfferCost(h)).FirstOrDefault();
+                if (free != null && me.Power >= sim.OfferCost(free) * (style == Style.Aggressivo ? 1 : 2)) s.Do(Command.Offer(free.Id));
+            }
+
+            var hero = st.WarlocksOf(me.Id).OrderByDescending(h => h.Level).FirstOrDefault();
+            var day = st.Day;
+
+            // Sigilli: se il warlock ha quello che serve, ci va.
+            if (hero != null && st.Party(hero.PartyId)?.Mission != MissionType.Sigillo)
+            {
+                var seal = me.Seals.FirstOrDefault(x => !x.Completed && x.Qualifies(hero));
+                if (seal != null && st.Sieges.All(x => x.HeroId != hero.Id)) s.Do(Command.Seal(hero.Id, seal.Id));
+            }
+
+            // Reliquie imposte.
+            if (day % (style == Style.Aggressivo ? 5 : 10) == 0)
+            {
+                foreach (var q in st.RelicQuests.Where(q => !q.Completed))
+                {
+                    var c = sim.RelicCandidates(me.Id).FirstOrDefault(x => x.Busy == null && x.Influence >= Simulation.RequiredInfluence(q)
+                        && (style == Style.Aggressivo || (x.Warlock?.Level ?? 0) >= Simulation.RecommendedLevel(q.Difficulty)));
+                    if (c == null) continue;
+                    var cost = sim.RequestCost(c, q);
+                    if (me.Power < cost * (style == Style.Aggressivo ? 1 : 2)) continue;
+                    var before = st.Judgments.Count;
+                    if (s.Do(Command.Force(q.Id, c.TargetId)) == null)
+                    {
+                        t.Orders++;
+                        if (s.LastForce?.Refused == true) t.Refusals++;
+                    }
+                    break;
+                }
+            }
+
+            // Rovine: le prende con il mostro più economico che basta.
+            var claimAt = style == Style.Aggressivo ? 30 : 60;
+            if (me.Power >= claimAt && day % 3 == 0)
+            {
+                var ruin = st.Map.Regions.Where(r => r.Category == ZoneCategory.Disabitato && r.OwnerLordId != me.Id && sim.SiegeAt(r.Id) == null)
+                    .OrderBy(r => sim.Defense(r, me.Id)).FirstOrDefault();
+                if (ruin != null)
+                {
+                    var need = sim.Defense(ruin, me.Id) * 1.2;
+                    var kind = SummonKind.All.Where(k => k.Strength >= need && sim.SummonCost(me.Id, k) <= me.Power).OrderBy(k => sim.SummonCost(me.Id, k)).FirstOrDefault();
+                    if (kind != null) s.Do(Command.Claim(ruin.Id, kind.Index));
+                }
+            }
+
+            // Assedi: un villaggio (o di più, se aggressivo) quando c'è abbastanza Potere.
+            var mine = st.Sieges.FirstOrDefault(x => x.LordId == me.Id);
+            if (mine == null && hero != null && me.Power >= (style == Style.Aggressivo ? 120 : 200)
+                && st.Party(hero.PartyId)?.Mission != MissionType.Sigillo)
+            {
+                var target = st.Map.Regions.Where(r => r.Category != ZoneCategory.Disabitato && r.OwnerLordId != me.Id
+                        && (style == Style.Aggressivo || r.Category == ZoneCategory.Villaggio))
+                    .OrderBy(r => sim.Defense(r, me.Id)).FirstOrDefault();
+                if (target != null) s.Do(Command.Siege(hero.Id, target.Id));
+            }
+            else if (mine != null)
+            {
+                var region = st.Region(mine.RegionId);
+                var attack = sim.AttackForce(mine);
+                var defense = sim.Defense(region, me.Id);
+                if (sim.CanAssault(mine) && attack >= defense * 1.5) s.Do(Command.Assault(mine.Id));
+                else if (attack < defense * 1.5)
+                {
+                    var kind = SummonKind.All.Where(k => sim.SummonCost(me.Id, k) <= me.Power).OrderByDescending(k => k.Strength).FirstOrDefault();
+                    if (kind != null) s.Do(Command.Summon(kind.Index, SummonTask.Assedio, mine.Id));
+                }
+            }
+
+            // Influenza: il medio la usa ogni tanto su una città vicina.
+            if (style == Style.Medio && day % 10 == 0 && me.Power >= 80 && hero != null)
+            {
+                var city = st.Map.Regions.Where(r => r.Category == ZoneCategory.Citta && r.OwnerLordId != me.Id).OrderBy(r => r.Id).FirstOrDefault();
+                if (city != null) s.Do(Command.Summon(0, SummonTask.Influenza, city.Id));
+            }
+        }
+    }
+
+    public sealed class Options
+    {
+        public int Seeds = 200, Days = 365, Every = 5;
+        public string Mode = SessionSetup.ModeStory, Out = "bilanciamento", BalancePath, WorldPath = "Assets/_Project/Resources/Map/world.json";
+        public List<Style> Styles = new List<Style> { Style.Passivo, Style.Medio, Style.Aggressivo };
+
+        public static Options Parse(string[] args)
+        {
+            var o = new Options();
+            for (var i = 0; i + 1 < args.Length; i += 2)
+            {
+                var v = args[i + 1];
+                switch (args[i])
+                {
+                    case "--seeds": o.Seeds = int.Parse(v, CultureInfo.InvariantCulture); break;
+                    case "--days": o.Days = int.Parse(v, CultureInfo.InvariantCulture); break;
+                    case "--every": o.Every = int.Parse(v, CultureInfo.InvariantCulture); break;
+                    case "--out": o.Out = v; break;
+                    case "--mode": o.Mode = v; break;
+                    case "--balance": o.BalancePath = v; break;
+                    case "--world": o.WorldPath = v; break;
+                    case "--styles": o.Styles = v.Split(',').Select(x => Enum.Parse<Style>(x, true)).ToList(); break;
+                }
+            }
+            return o;
+        }
+    }
+}
