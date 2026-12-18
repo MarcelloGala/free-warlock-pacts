@@ -132,7 +132,7 @@ namespace FreeWarlockPacts.Core.Heroes
         public int AreaDamage => Effect.AreaDamage;
         public bool CanFight => Alive && !Dying && Hp > 0;
 
-        public static int XpForNextLevel(int level) => level * 8;
+        public static int XpForNextLevel(int level) => level * Simulation.Balance.Current.xpPerLevel;
 
         public bool CanLevelUp => Alive && !LevelLocked && Level < MaxLevel && Xp >= XpForNextLevel(Level);
 

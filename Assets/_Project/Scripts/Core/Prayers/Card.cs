@@ -142,13 +142,7 @@ namespace FreeWarlockPacts.Core.Prayers
         }
 
         /// <summary>Prezzo base in Potere: sale con la rarità.</summary>
-        public int BasePrice => Rarity switch
-        {
-            Rarity.Comune => 6,
-            Rarity.Raro => 10,
-            Rarity.Epico => 16,
-            _ => 26
-        };
+        public int BasePrice => Simulation.Balance.At(Simulation.Balance.Current.cardPrice, (int)Rarity);
 
         public bool HasAnyTag(IEnumerable<Tag> tags) => tags.Any(t => Tags.Contains(t));
 

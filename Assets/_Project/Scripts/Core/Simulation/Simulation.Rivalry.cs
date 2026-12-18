@@ -71,7 +71,8 @@ namespace FreeWarlockPacts.Core.Simulation
     public sealed partial class Simulation
     {
         /// <summary>Quante mosse prepara insieme: più Potere ha, più ne regge.</summary>
-        private static int MaxSchemesFor(Lord lord) => Math.Min(4, 2 + lord.Power / 200);
+        private static int MaxSchemesFor(Lord lord) =>
+            Math.Min(Balance.Current.rivalSchemesMax, Balance.Current.rivalSchemesBase + lord.Power / Math.Max(1, Balance.Current.rivalSchemesPowerStep));
         /// <summary>Se il bersaglio non è pronto, il complotto aspetta al massimo questi giorni prima di cadere.</summary>
         public const int SchemePatienceDays = 4;
         public const int HuntDays = 20;
@@ -104,7 +105,7 @@ namespace FreeWarlockPacts.Core.Simulation
             foreach (var lord in State.Rivals.Where(l => !l.InOblivion))
             {
                 if (ActiveSchemes.Count(s => s.LordId == lord.Id) >= MaxSchemesFor(lord)) continue;
-                if (!R.Chance(0.25)) continue;
+                if (!R.Chance(Balance.Current.rivalSchemeChance)) continue;
                 Plan(lord, day);
             }
 

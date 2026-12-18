@@ -168,8 +168,10 @@ namespace FreeWarlockPacts.Core.Simulation
                     {
                         // La preda si è spostata: inseguila.
                         var where = State.Members(prey).FirstOrDefault()?.RegionId ?? prey.TargetRegionId;
+                        // Un gruppo senza membri vivi è ancora dove è appena arrivato.
+                        var here = State.Members(p).FirstOrDefault()?.RegionId ?? p.TargetRegionId;
                         p.TargetRegionId = where;
-                        p.Path = State.Map.Path(State.Members(p).First().RegionId, where);
+                        p.Path = State.Map.Path(here, where);
                         p.Segment = 0;
                         if (p.Path.Count <= 1) p.State = PartyState.Presidio;
                         return;
@@ -277,10 +279,10 @@ namespace FreeWarlockPacts.Core.Simulation
             var tributeByLord = new Dictionary<string, int>();
             foreach (var h in standing.Where(h => h.IsWarlock && !h.Pact.Frayed))
             {
-                var t = (int)Math.Ceiling((1 + h.Pact.Cards.Count / 3f) * p.Danger / 4f * h.Pact.TributeMultiplier * ItemTribute(h) * (Has(h.Pact.LordId, Boon.Decima) ? 1.25f : 1f));
+                var t = (int)Math.Ceiling((1 + h.Pact.Cards.Count / Balance.Current.tributeCardsDivisor) * p.Danger / Balance.Current.tributeDangerDivisor * h.Pact.TributeMultiplier * ItemTribute(h) * (Has(h.Pact.LordId, Boon.Decima) ? 1.25f : 1f));
                 tributeByLord[h.Pact.LordId] = tributeByLord.TryGetValue(h.Pact.LordId, out var acc) ? acc + t : t;
             }
-            foreach (var kv in tributeByLord) State.Lord(kv.Key).Earn(kv.Value);
+            foreach (var kv in tributeByLord) State.Lord(kv.Key).Earn(kv.Value, "tributo_vittoria");
 
             var e = Emit("vittoria", standing, region.Id, null, p.MissionText);
             e.Extra["tributo"] = tributeByLord.TryGetValue(State.Player.Id, out var mine) ? mine : 0;

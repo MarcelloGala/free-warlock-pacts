@@ -80,15 +80,16 @@ namespace FreeWarlockPacts.Core.Simulation
             });
         }
 
-        public int ForceCost(RelicQuest q, Hero hero) => Math.Max(3, 5 + q.Difficulty * 2 - (hero?.Pact?.Dominion ?? 0) - (hero?.Pact != null && Has(hero.Pact.LordId, Boon.Occhio) ? 3 : 0));
+        public int ForceCost(RelicQuest q, Hero hero) => Math.Max(Balance.Current.forceMin, Balance.Current.forceBase + q.Difficulty * Balance.Current.forcePerDifficulty - (hero?.Pact?.Dominion ?? 0) - (hero?.Pact != null && Has(hero.Pact.LordId, Boon.Occhio) ? 3 : 0));
 
         /// <summary>Probabilità che rifiuti la sfida (0..1). Mostrata al giocatore prima di imporla.</summary>
         public double RefusalChance(Hero hero, RelicQuest q)
         {
-            if (hero.Stress >= 18) return 1.0; // crollo: non ce la fa
+            var b = Balance.Current;
+            if (hero.Stress >= b.stressBreakdown) return 1.0; // crollo: non ce la fa
             var bond = hero.Pact;
-            var p = Attitudes.BaseRefusal(hero.Attitude)
-                    + hero.Stress * 0.025 + bond.Distrust * 0.02 - bond.Devotion * 0.02 - bond.Dominion * 0.04;
+            var p = Balance.At(b.baseRefusal, (int)hero.Attitude)
+                    + hero.Stress * b.refusalPerStress + bond.Distrust * b.refusalPerDistrust - bond.Devotion * b.refusalPerDevotion - bond.Dominion * b.refusalPerDominion;
             var party = State.Party(hero.PartyId);
             if (party != null && party.Mission == MissionType.Avventura) p += 0.2; // sta facendo altro con i suoi
             if (hero.Level < RecommendedLevel(q.Difficulty)) p += 0.15; // è troppo per lui, e lo sa
@@ -122,7 +123,7 @@ namespace FreeWarlockPacts.Core.Simulation
             var why = CanForce(hero, q, lord);
             if (why != null) return new ForceResult { Error = why };
             var cost = ForceCost(q, hero);
-            if (!lord.Spend(cost)) return new ForceResult { Error = $"Servono {cost} Potere." };
+            if (!lord.Spend(cost, "reliquia_imposta")) return new ForceResult { Error = $"Servono {cost} Potere." };
 
             if (R.Chance(RefusalChance(hero, q))) return Refuse(hero, q, lord);
 

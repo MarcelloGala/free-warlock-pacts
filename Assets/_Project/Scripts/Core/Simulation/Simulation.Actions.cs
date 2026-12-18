@@ -19,7 +19,7 @@ namespace FreeWarlockPacts.Core.Simulation
     /// <summary>Le azioni del giocatore: tutto ciò che il Lord può fare oltre a rispondere alle preghiere.</summary>
     public sealed partial class Simulation
     {
-        public int OfferCost(Hero hero) => 10 + (hero?.Level ?? 1) * 2;
+        public int OfferCost(Hero hero) => Balance.Current.offerBase + (hero?.Level ?? 1) * Balance.Current.offerPerLevel;
 
         public static int BlessingCost(Blessing b) => b switch
         {
@@ -54,7 +54,7 @@ namespace FreeWarlockPacts.Core.Simulation
             if (hero.IsWarlock) return "Ha già un patto.";
             if (hero.RenouncedLordId == lord.Id) return "Ti ha rinnegato: non accetterà.";
             if (FreeGrip(lord) <= 0) return "La tua Presa è piena.";
-            if (!lord.Spend(OfferCost(hero))) return $"Servono {OfferCost(hero)} Potere.";
+            if (!lord.Spend(OfferCost(hero), "patti")) return $"Servono {OfferCost(hero)} Potere.";
             // Bind apre la prima scelta: 3 pacchetti di livello 1.
             Bind(hero, lord);
             return null;
@@ -65,7 +65,7 @@ namespace FreeWarlockPacts.Core.Simulation
         {
             var hero = State.Hero(heroId);
             if (hero?.Pact == null || hero.Pact.LordId != State.Player.Id) return "Non è un tuo warlock.";
-            State.Player.Earn(3);
+            State.Player.Earn(Balance.Current.revokeRefund, "rimborso_patti");
             var distrust = State.Relics[Relic.Sussurro] > 0 ? 1 : 2;
             foreach (var other in State.WarlocksOf(State.Player.Id).Where(h => h != hero)) other.Pact.AddDistrust(distrust);
             State.Altar.RemoveAllFor(hero.Id);
@@ -82,7 +82,7 @@ namespace FreeWarlockPacts.Core.Simulation
             var hero = State.Hero(heroId);
             if (hero?.Pact == null || hero.Pact.LordId != State.Player.Id) return "Le benedizioni funzionano solo sui tuoi warlock.";
             if (hero.Dying) return "È a terra: rispondi alla sua Supplica.";
-            if (!State.Player.Spend(BlessingCost(blessing))) return $"Servono {BlessingCost(blessing)} Potere.";
+            if (!State.Player.Spend(BlessingCost(blessing), "benedizioni_vecchie")) return $"Servono {BlessingCost(blessing)} Potere.";
             string text;
             switch (blessing)
             {
@@ -100,7 +100,7 @@ namespace FreeWarlockPacts.Core.Simulation
         {
             var max = RelicInfo.First(r => r.relic == relic).maxLevel;
             if (State.Relics[relic] >= max) return "Al massimo.";
-            if (!State.Player.Spend(RelicCost(relic))) return $"Servono {RelicCost(relic)} Potere.";
+            if (!State.Player.Spend(RelicCost(relic), "negozio_reliquie")) return $"Servono {RelicCost(relic)} Potere.";
             State.Relics[relic]++;
             return null;
         }

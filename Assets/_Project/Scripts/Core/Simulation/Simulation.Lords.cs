@@ -47,7 +47,7 @@ namespace FreeWarlockPacts.Core.Simulation
                     if (++seal.Progress < SealQuest.DaysToComplete) continue;
 
                     seal.Completed = true;
-                    lord.Earn(20);
+                    lord.Earn(Balance.Current.sealReward, "sigillo");
                     var region = State.Region(seal.RegionId);
                     region.Threat = Dice.Clamp(region.Threat + 20, 0, 100);
                     Emit("sigillo", new[] { present }, seal.RegionId, lord.Id, seal.Name);
@@ -217,7 +217,7 @@ namespace FreeWarlockPacts.Core.Simulation
             var pool = State.Alive.Where(h => !h.IsWarlock && !h.Dying && h.RenouncedLordId != lord.Id).ToList();
             var local = seal == null ? null : pool.FirstOrDefault(h => h.RegionId == seal.RegionId);
             var hero = local ?? (pool.Count > 0 ? R.Pick(pool) : null);
-            if (hero == null || !lord.Spend(OfferCost(hero))) return;
+            if (hero == null || !lord.Spend(OfferCost(hero), "patti")) return;
             Bind(hero, lord);
             CreatePrayer(hero, PrayerType.Voto, 3, "ha appena stretto il patto");
         }

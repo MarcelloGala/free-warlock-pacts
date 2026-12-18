@@ -27,8 +27,11 @@ namespace FreeWarlockPacts.Core.Simulation
     {
         public int Index { get; }
         public string Name { get; }
-        public int Cost { get; }
-        public int Strength { get; }
+        private readonly int _cost;
+        private readonly int _strength;
+        /// <summary>Costo e Forza vengono dal bilanciamento (se c'è), altrimenti dai valori di partenza.</summary>
+        public int Cost => Index < (Balance.Current.summonCost?.Length ?? 0) ? Balance.Current.summonCost[Index] : _cost;
+        public int Strength => Index < (Balance.Current.summonStrength?.Length ?? 0) ? Balance.Current.summonStrength[Index] : _strength;
         /// <summary>Indice in <see cref="MonsterTemplate.All"/> e quanti ne compaiono in battaglia.</summary>
         public int Template { get; }
         public int Count { get; }
@@ -37,8 +40,8 @@ namespace FreeWarlockPacts.Core.Simulation
         {
             Index = index;
             Name = name;
-            Cost = cost;
-            Strength = strength;
+            _cost = cost;
+            _strength = strength;
             Template = template;
             Count = count;
         }
@@ -101,36 +104,17 @@ namespace FreeWarlockPacts.Core.Simulation
     {
         public const int GuardDays = 30;
         public const int InfluenceDays = 20;
-        public const int PillageDays = 5;
+        public static int PillageDays => Balance.Current.pillageDays;
 
         // ------------------------------------------------------------------ zone
 
-        public static int Walls(Region r) => r.Category switch
-        {
-            ZoneCategory.Citta => 1,
-            ZoneCategory.Castello => 2,
-            ZoneCategory.Capitale => 3,
-            _ => 0
-        };
+        public static int Walls(Region r) => Balance.At(Balance.Current.walls, (int)r.Category);
 
-        public static int ZoneIncome(Region r) => r.Category switch
-        {
-            ZoneCategory.Disabitato => 1,
-            ZoneCategory.Villaggio => 2,
-            ZoneCategory.Citta => 4,
-            ZoneCategory.Castello => 3,
-            _ => 8
-        };
+        public static int ZoneIncome(Region r) => Balance.At(Balance.Current.zoneIncome, (int)r.Category);
 
         /// <summary>Guarnigione piena. Nei luoghi disabitati liberi sono i mostri che ci vivono: dipende dal Pericolo.</summary>
-        public static int BaseGarrison(Region r) => r.Category switch
-        {
-            ZoneCategory.Disabitato => r.OwnerLordId == null ? 8 + r.Threat / 2 : 8,
-            ZoneCategory.Villaggio => 25,
-            ZoneCategory.Citta => 60,
-            ZoneCategory.Castello => 70,
-            _ => 140
-        };
+        public static int BaseGarrison(Region r) =>
+            Balance.At(Balance.Current.garrison, (int)r.Category) + (r.Category == ZoneCategory.Disabitato && r.OwnerLordId == null ? r.Threat / 2 : 0);
 
         public static int Garrison(Region r)
         {
@@ -235,7 +219,7 @@ namespace FreeWarlockPacts.Core.Simulation
                     if (p == null) return "Quel party non c'è più.";
                     if (LordOfParty(p) == lord.Id) return "È un tuo party.";
                     if (p.State != PartyState.Viaggio && p.State != PartyState.Pausa && p.State != PartyState.Presidio) return "Ora non si può: è già impegnato.";
-                    lord.Spend(cost);
+                    lord.Spend(cost, "evocazioni");
                     var m = NewSummon(lord, kind, task, State.Members(p).FirstOrDefault()?.RegionId ?? p.TargetRegionId, 0);
                     StartSummonFight(p, new[] { m }, SpecialFight.Agguato);
                     var e = Emit("agguato", State.Members(p).ToList(), m.RegionId, lord.Id);
@@ -247,7 +231,7 @@ namespace FreeWarlockPacts.Core.Simulation
                     var r = State.Region(target);
                     if (r == null) return "Luogo sconosciuto.";
                     if (r.OwnerLordId != null && r.OwnerLordId != lord.Id) return "La zona è di un altro Lord: prima va presa.";
-                    lord.Spend(cost);
+                    lord.Spend(cost, "evocazioni");
                     NewSummon(lord, kind, task, r.Id, GuardDays);
                     if (lord.IsPlayer || r.OwnerLordId == State.Player.Id) Emit("guardia", null, r.Id, lord.Id, kind.Name.ToLowerInvariant());
                     return null;
@@ -258,7 +242,7 @@ namespace FreeWarlockPacts.Core.Simulation
                     if (r == null) return "Luogo sconosciuto.";
                     if (!r.Inhabited) return "Qui non vive nessuno da spaventare o convertire.";
                     if (r.OwnerLordId == lord.Id) return "È già tua.";
-                    lord.Spend(cost);
+                    lord.Spend(cost, "evocazioni");
                     NewSummon(lord, kind, task, r.Id, InfluenceDays);
                     if (lord.IsPlayer || r.OwnerLordId == State.Player.Id) Emit("influenza", null, r.Id, lord.Id, kind.Name.ToLowerInvariant());
                     return null;
@@ -267,7 +251,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 {
                     var s = State.Sieges.FirstOrDefault(x => x.Id == target);
                     if (s == null || s.LordId != lord.Id) return "Assedio non trovato.";
-                    lord.Spend(cost);
+                    lord.Spend(cost, "evocazioni");
                     var m = NewSummon(lord, kind, task, s.RegionId, 0);
                     m.SiegeId = s.Id;
                     return null;
@@ -289,7 +273,7 @@ namespace FreeWarlockPacts.Core.Simulation
             var defense = Defense(r, lord.Id);
             if (kind.Strength <= defense) return $"Serve una Forza superiore a {defense}.";
             var cost = SummonCost(lord.Id, kind);
-            if (!lord.Spend(cost)) return $"Servono {cost} Potere.";
+            if (!lord.Spend(cost, "conquista")) return $"Servono {cost} Potere.";
             Conquer(r, lord, "reclamata dai mostri");
             var m = NewSummon(lord, kind, SummonTask.Guardia, r.Id, GuardDays);
             m.Strength = Math.Max(1, kind.Strength - defense / 2);
@@ -456,7 +440,7 @@ namespace FreeWarlockPacts.Core.Simulation
                     m.UntilDay = State.Day + GuardDays;
                 }
                 var loot = ZoneIncome(r) * PillageDays;
-                lord.Earn(loot);
+                lord.Earn(loot, "saccheggio");
                 result.Text = $"{r.Name} è tua. Saccheggio: {loot} Potere.";
                 State.Sieges.Remove(s);
                 var p = State.Party(s.PartyId);
@@ -505,7 +489,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 {
                     var owner = State.Lord(r.OwnerLordId);
                     if (owner == null) r.OwnerLordId = null;
-                    else if (!owner.InOblivion) owner.Earn(ZoneIncome(r));
+                    else if (!owner.InOblivion) owner.Earn(ZoneIncome(r), "zone");
                 }
                 if (SiegeAt(r.Id)?.Arrived == true) continue;
                 var full = BaseGarrison(r);
