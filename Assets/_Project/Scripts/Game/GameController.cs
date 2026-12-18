@@ -70,16 +70,31 @@ namespace FreeWarlockPacts.Game
 
         // ---------------------------------------------------------------- opzioni (PlayerPrefs)
 
+        /// <summary>Narratore integrato acceso (di default sì: se il modello non c'è si resta sui template).</summary>
         public bool OptUseLlm
         {
-            get => PlayerPrefs.GetInt("fwp.llm", 0) == 1;
-            set { PlayerPrefs.SetInt("fwp.llm", value ? 1 : 0); Narrator.UseLlm = value; }
+            get => PlayerPrefs.GetInt("fwp.narratore", 1) == 1;
+            set
+            {
+                PlayerPrefs.SetInt("fwp.narratore", value ? 1 : 0);
+                Narrator.UseLocal = value;
+                if (value) Narrator.Local.Start(OptModel);
+                else Narrator.Local.Stop();
+            }
         }
 
+        /// <summary>Il file .gguf da usare, tra quelli in StreamingAssets.</summary>
         public string OptModel
         {
-            get => PlayerPrefs.GetString("fwp.model", "llama3.1:8b");
-            set { PlayerPrefs.SetString("fwp.model", value); Narrator.Llm.Model = value; }
+            get => PlayerPrefs.GetString("fwp.modello", LocalNarrator.DefaultModel);
+            set
+            {
+                if (value == OptModel) return;
+                PlayerPrefs.SetString("fwp.modello", value);
+                if (!OptUseLlm) return;
+                Narrator.Local.Stop();
+                Narrator.Local.Start(value);
+            }
         }
 
         public int OptSpeed
@@ -91,9 +106,9 @@ namespace FreeWarlockPacts.Game
         private void Awake()
         {
             var random = new SeededRandom(Random.Range(1, int.MaxValue));
-            Narrator = new SwitchableNarrator(new TemplateNarrator(random), new OllamaNarrator(new TemplateNarrator(random)));
-            Narrator.UseLlm = OptUseLlm;
-            Narrator.Llm.Model = OptModel;
+            Narrator = new SwitchableNarrator(new TemplateNarrator(random), new LocalNarrator());
+            Narrator.UseLocal = OptUseLlm;
+            if (OptUseLlm) Narrator.Local.Start(OptModel);
             Speed = OptSpeed;
             BuildUi();
             ShowTitle();
@@ -123,7 +138,7 @@ namespace FreeWarlockPacts.Game
             _screens.ShowSelect();
         }
 
-        /// <summary>Riprende lo slot: rigioca il registro dei comandi (con il narratore a template, per non intasare l'LLM).</summary>
+        /// <summary>Riprende lo slot: rigioca il registro dei comandi (con il narratore a template, per non intasare il modello).</summary>
         public bool Continue(int slot)
         {
             var data = SaveSlots.Load(slot);

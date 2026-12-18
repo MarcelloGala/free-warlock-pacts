@@ -6,10 +6,16 @@ namespace FreeWarlockPacts.Core.Narration
 {
     /// <summary>
     /// Trasforma fatti in prosa. Implementazioni: <see cref="TemplateNarrator"/> (offline, istantaneo)
-    /// e un narratore LLM locale lato Unity (Ollama) che ricade sui template se non risponde.
+    /// e il narratore integrato lato Unity (modello locale dentro il gioco), che parte dai template e li riscrive.
     /// </summary>
     public interface INarrator
     {
+        /// <summary>
+        /// True se il testo lo scrive un modello (lento): la simulazione mostra subito il template
+        /// e lo sostituisce quando arriva la prosa del modello.
+        /// </summary>
+        bool Generative { get; }
+
         /// <summary>1-2 frasi sull'evento.</summary>
         Task<string> NarrateEventAsync(GameEvent gameEvent);
 
@@ -37,7 +43,13 @@ namespace FreeWarlockPacts.Core.Narration
             "Ricevi in JSON la risposta. Scrivi in italiano 1 o 2 frasi sul segno con cui il warlock la riceve: " +
             "un sogno, una voce, un marchio che brucia. Se il Lord tace, narra il silenzio.";
 
-        public static string ForEvent(GameEvent e) => EventSystem + "\n\nEVENTO:\n" + e.ToJson(true) + "\n\nNARRAZIONE:";
+        /// <summary>Per il modello integrato: poche righe fisse, il resto lo dice ogni richiesta.</summary>
+        public const string LocalSystem =
+            "Sei il narratore di un gioco fantasy. Scrivi sempre e solo in italiano, e rispondi solo con il testo richiesto, senza titoli né commenti.";
+
+        /// <summary>Il testo del template (se c'è) fa da bozza: il modello lo riscrive senza cambiare i fatti.</summary>
+        public static string ForEvent(GameEvent e) => EventSystem + "\n\nEVENTO:\n" + e.ToJson(true)
+            + (string.IsNullOrEmpty(e.Text) ? "" : "\n\nBOZZA DA RISCRIVERE (stessi fatti, parole tue):\n" + e.Text) + "\n\nNARRAZIONE:";
 
         public static string ForPrayer(Dictionary<string, object> packet)
         {

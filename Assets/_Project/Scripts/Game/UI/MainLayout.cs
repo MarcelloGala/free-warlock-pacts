@@ -1,3 +1,4 @@
+using FreeWarlockPacts.Game.Narration;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -53,7 +54,7 @@ namespace FreeWarlockPacts.Game.UI
             Ui.Btn("Mappa", () => _game.ShowMap(), null, top);
             _pauseBtn = Ui.Btn("Pausa", () => { _game.ManualPause = !_game.ManualPause; _game.MarkDirty(); }, null, top);
             _speedBtn = Ui.Btn("1x", () => { _game.OptSpeed = _game.Speed == 1 ? 2 : _game.Speed == 2 ? 4 : 1; _game.MarkDirty(); }, null, top);
-            _narratorBtn = Ui.Btn("Narratore: template", () => { _game.OptUseLlm = !_game.Narrator.UseLlm; _game.MarkDirty(); }, null, top);
+            _narratorBtn = Ui.Btn("Narratore: template", () => { _game.OptUseLlm = !_game.Narrator.UseLocal; _game.MarkDirty(); }, null, top);
             Ui.Btn("Salva ed esci", () => _game.QuitToTitle(), "btn--bad", top);
 
             // Finestra principale.
@@ -169,8 +170,11 @@ namespace FreeWarlockPacts.Game.UI
                 s.FocusPartyId != null ? "mondo fermo: osservi una compagnia" : "mondo fermo";
             _pauseBtn.text = _game.ManualPause ? "Riprendi" : "Pausa";
             _speedBtn.text = _game.Speed + "x";
-            var llm = _game.Narrator.UseLlm;
-            _narratorBtn.text = llm ? (_game.Narrator.Llm.LastCallFailed ? "Narratore: LLM (offline!)" : "Narratore: LLM locale") : "Narratore: template";
+            var local = _game.Narrator.Local;
+            _narratorBtn.text = !_game.Narrator.UseLocal ? "Narratore: template"
+                : local.State == LocalNarrator.Status.Pronto ? (local.Pending > 0 ? $"Narratore: scrive… ({local.Pending})" : "Narratore: integrato")
+                : local.State == LocalNarrator.Status.Caricamento ? "Narratore: si sveglia…"
+                : "Narratore: template (" + local.StatusText + ")";
 
             foreach (var b in _shopbar.Query<Button>().ToList())
                 b.EnableInClassList("btn--on", _game.View == MainView.Negozio && b.name == "shop-" + _game.ShopTab);

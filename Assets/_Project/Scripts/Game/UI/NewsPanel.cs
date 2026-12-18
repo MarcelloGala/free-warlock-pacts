@@ -15,6 +15,7 @@ namespace FreeWarlockPacts.Game.UI
         private GameController _game;
         private string _tab = "briefing";
         private int _lastEventId = -1;
+        private int _lastRevision = -1;
         private string _lastTab;
 
         public NewsPanel()
@@ -150,8 +151,10 @@ namespace FreeWarlockPacts.Game.UI
             var last = s.Events.LastOrDefault();
             var lastId = last?.Id ?? -1;
             // Ricostruisci se arrivano eventi nuovi o se il narratore ha finito qualche testo.
-            if (lastId == _lastEventId && _lastTab == _tab && s.Events.Skip(s.Events.Count - 10).All(e => e.Text != null)) return;
+            var revision = _game.Sim.TextRevision;
+            if (lastId == _lastEventId && _lastTab == _tab && revision == _lastRevision && s.Events.Skip(s.Events.Count - 10).All(e => e.Text != null)) return;
             _lastEventId = lastId;
+            _lastRevision = revision;
 
             var c = _feed.contentContainer;
             c.Clear();

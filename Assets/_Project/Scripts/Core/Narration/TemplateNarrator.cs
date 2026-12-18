@@ -118,6 +118,8 @@ namespace FreeWarlockPacts.Core.Narration
         public static string JoinNames(IReadOnlyList<string> names) =>
             names.Count < 2 ? names.FirstOrDefault() ?? "" : string.Join(", ", names.Take(names.Count - 1)) + " e " + names.Last();
 
+        public bool Generative => false;
+
         public Task<string> NarrateEventAsync(GameEvent e) => Task.FromResult(NarrateEvent(e));
 
         public string NarrateEvent(GameEvent e)

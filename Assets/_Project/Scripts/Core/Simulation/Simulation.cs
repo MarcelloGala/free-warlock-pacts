@@ -273,17 +273,40 @@ namespace FreeWarlockPacts.Core.Simulation
             return e;
         }
 
+        /// <summary>Cresce ogni volta che il narratore integrato riscrive un testo già mostrato: la UI si aggiorna.</summary>
+        public int TextRevision { get; private set; }
+
+        /// <summary>Template con un caso suo, così narrare non tocca il caso della simulazione (i salvataggi restano uguali).</summary>
+        private TemplateNarrator _templates;
+        private TemplateNarrator Templates => _templates ??= new TemplateNarrator(new SeededRandom(0x5eed));
+
         private async void NarrateInto(GameEvent e)
         {
             try
             {
-                e.Text = await Narrator.NarrateEventAsync(e);
+                if (!Narrator.Generative)
+                {
+                    e.Text = await Narrator.NarrateEventAsync(e);
+                    return;
+                }
+                // Subito il template, poi la prosa del modello per quello che riguarda te.
+                e.Text = Templates.NarrateEvent(e);
+                if (e.Hidden || !WorthNarrating(e)) return;
+                var text = await Narrator.NarrateEventAsync(e);
+                if (string.IsNullOrWhiteSpace(text)) return;
+                e.Text = text;
+                TextRevision++;
             }
             catch (Exception)
             {
-                e.Text = new TemplateNarrator(new SeededRandom(e.Id)).NarrateEvent(e);
+                e.Text ??= new TemplateNarrator(new SeededRandom(e.Id)).NarrateEvent(e);
             }
         }
+
+        private static readonly HashSet<string> AlwaysNarrated = new HashSet<string> { "complotto", "furto", "incrocio", "scontro", "era", "oblio" };
+
+        /// <summary>Il modello è lento: scrive solo gli eventi del giocatore e quelli che lo toccano.</summary>
+        private bool WorthNarrating(GameEvent e) => e.LordId == State.Player.Id || AlwaysNarrated.Contains(e.Type);
 
         public Dictionary<string, object> Facts(Hero h)
         {

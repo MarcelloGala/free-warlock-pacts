@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Come UnityCompileCheck, ma compila anche il narratore integrato contro i sorgenti di "LLM for Unity".
+    Uso: git clone -b v3.0.3 https://github.com/undreamai/LLMUnity.git /tmp/LLMUnity
+         dotnet build tools/UnityCompileCheckLlm -p:LlmUnityDir=/tmp/LLMUnity
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>CS0618;CS0649;CS0414;CS0162;CS1998;CS0169;CS0067</NoWarn>
+    <DefineConstants>$(DefineConstants);FWP_LLMUNITY</DefineConstants>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LlmUnityDir Condition="'$(LlmUnityDir)' == ''">/tmp/LLMUnity</LlmUnityDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <Compile Include="../../Assets/_Project/Scripts/Core/**/*.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Game/**/*.cs" />
+    <Compile Include="$(LlmUnityDir)/Runtime/**/*.cs" Exclude="$(LlmUnityDir)/Runtime/Helpers/EventSystemAutoSetup.cs" />
+  </ItemGroup>
+</Project>

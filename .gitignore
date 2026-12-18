@@ -31,3 +31,10 @@ crashlytics-buildid.txt
 !/tools/**/*.csproj
 /tools/**/bin/
 /tools/**/obj/
+
+# Narratore integrato: modelli e librerie native scaricati (grandi, non vanno su git)
+/Assets/StreamingAssets/*.gguf
+/Assets/StreamingAssets/*.gguf.meta
+/Assets/StreamingAssets/*.part
+/Assets/StreamingAssets/LlamaLib*
+/Assets/StreamingAssets/LLMManager.json*

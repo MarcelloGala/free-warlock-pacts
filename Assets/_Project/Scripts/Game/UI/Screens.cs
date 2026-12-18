@@ -1,3 +1,4 @@
+using FreeWarlockPacts.Game.Narration;
 using System.Collections.Generic;
 using System.Linq;
 using FreeWarlockPacts.Core.Heroes;
@@ -165,16 +166,23 @@ namespace FreeWarlockPacts.Game.UI
             Ui.Text("Opzioni", "modal-title", box);
 
             Ui.Text("Narratore", "panel-title", box);
-            Ui.Text("Template: frasi già scritte, sempre disponibili. LLM locale: prosa generata da Ollama sul tuo PC (va avviato a parte, vedi README).", "k", box);
+            Ui.Text("Template: frasi già scritte, istantanee. Integrato: un piccolo modello dentro il gioco riscrive le cose che ti riguardano (preghiere, i tuoi warlock, i complotti scoperti). Gira sul tuo PC, offline; il testo arriva qualche secondo dopo.", "k wrap", box);
             var row = Ui.El("row", box);
             Ui.Btn("Template", () => { _game.OptUseLlm = false; BuildOptions(); }, !_game.OptUseLlm ? "btn--on" : null, row);
-            Ui.Btn("LLM locale (Ollama)", () => { _game.OptUseLlm = true; BuildOptions(); }, _game.OptUseLlm ? "btn--on" : null, row);
+            Ui.Btn("Integrato", () => { _game.OptUseLlm = true; BuildOptions(); }, _game.OptUseLlm ? "btn--on" : null, row);
+            Ui.Text("Stato: " + _game.Narrator.Local.StatusText, "k", box);
 
-            Ui.Text("Modello Ollama", "panel-title", box);
-            var model = new TextField { value = _game.OptModel };
-            model.AddToClassList("field");
-            model.RegisterValueChangedCallback(e => _game.OptModel = e.newValue.Trim());
-            box.Add(model);
+            var models = LocalNarrator.AvailableModels();
+            if (models.Count > 1)
+            {
+                Ui.Text("Modello", "panel-title", box);
+                var mrow = Ui.El("row-wrap", box);
+                foreach (var m in models)
+                {
+                    var name = m;
+                    Ui.Btn(m.Replace(".gguf", ""), () => { _game.OptModel = name; BuildOptions(); }, _game.Narrator.Local.ModelFile == m ? "btn--on" : null, mrow);
+                }
+            }
 
             Ui.Text("Velocità iniziale", "panel-title", box);
             var speed = Ui.El("row", box);

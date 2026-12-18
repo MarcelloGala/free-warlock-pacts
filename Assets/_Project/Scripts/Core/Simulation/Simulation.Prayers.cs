@@ -103,8 +103,21 @@ namespace FreeWarlockPacts.Core.Simulation
         private async void NarratePrayer(Prayer p, Hero hero)
         {
             var packet = PrayerPacket(p, hero);
-            try { p.Text = await Narrator.NarratePrayerAsync(packet); }
-            catch (Exception) { p.Text = new Narration.TemplateNarrator(R).NarratePrayer(packet); }
+            try
+            {
+                if (!Narrator.Generative)
+                {
+                    p.Text = await Narrator.NarratePrayerAsync(packet);
+                    return;
+                }
+                p.Text = Templates.NarratePrayer(packet);
+                if (State.Lord(p.LordId)?.IsPlayer != true) return;
+                var text = await Narrator.NarratePrayerAsync(packet);
+                if (string.IsNullOrWhiteSpace(text)) return;
+                p.Text = text;
+                TextRevision++;
+            }
+            catch (Exception) { p.Text ??= Templates.NarratePrayer(packet); }
         }
 
         private async void NarrateSign(Hero hero, PrayerAnswer answer, Narration.TemplateNarrator fallback, Events.GameEvent into)
@@ -115,8 +128,20 @@ namespace FreeWarlockPacts.Core.Simulation
                 ["risposta"] = AnswerKey(answer),
                 ["dono"] = into.Get("missione")
             };
-            try { into.Extra["segno"] = await Narrator.NarrateSignAsync(packet); }
-            catch (Exception) { into.Extra["segno"] = fallback.NarrateSign(packet); }
+            try
+            {
+                if (!Narrator.Generative)
+                {
+                    into.Extra["segno"] = await Narrator.NarrateSignAsync(packet);
+                    return;
+                }
+                into.Extra["segno"] = fallback.NarrateSign(packet);
+                var text = await Narrator.NarrateSignAsync(packet);
+                if (string.IsNullOrWhiteSpace(text)) return;
+                into.Extra["segno"] = text;
+                TextRevision++;
+            }
+            catch (Exception) { if (!into.Extra.ContainsKey("segno")) into.Extra["segno"] = fallback.NarrateSign(packet); }
         }
 
         private static string AnswerKey(PrayerAnswer a) => a switch
@@ -218,7 +243,7 @@ namespace FreeWarlockPacts.Core.Simulation
             if (lord.IsPlayer && prayer.Type != PrayerType.Supplica)
             {
                 var e = Emit("risposta", new[] { hero }, hero.RegionId, lord.Id, result.Summary);
-                NarrateSign(hero, answer, new Narration.TemplateNarrator(R), e);
+                NarrateSign(hero, answer, Templates, e);
             }
             return result;
         }
