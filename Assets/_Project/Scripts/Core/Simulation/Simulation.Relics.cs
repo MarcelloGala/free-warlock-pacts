@@ -17,18 +17,21 @@ namespace FreeWarlockPacts.Core.Simulation
         public string RegionId { get; }
         /// <summary>Pericolo della sfida (come il Pericolo delle avventure, 1-14).</summary>
         public int Difficulty { get; }
-        public Relic Reward { get; }
+        /// <summary>L'oggetto che si conquista.</summary>
+        public RelicItem Item { get; }
         public bool Completed { get; set; }
         public string CompletedByLordId { get; set; }
 
-        public RelicQuest(string id, string name, string flavor, string regionId, int difficulty, Relic reward)
+        public RelicQuest(string id, string name, string flavor, string regionId, int difficulty, RelicItem item)
         {
             Id = id;
             Name = name;
             Flavor = flavor;
             RegionId = regionId;
             Difficulty = difficulty;
-            Reward = reward;
+            Item = item;
+            item.QuestId = id;
+            item.Name = name;
         }
     }
 
@@ -62,11 +65,18 @@ namespace FreeWarlockPacts.Core.Simulation
         {
             State.RelicQuests.AddRange(new[]
             {
-                new RelicQuest("rq1", "La campana annegata", "Nel porto suona una campana che nessuno vede. Chi la tira fuori dall'acqua non dorme più.", "porto", 3, Relic.Occhio),
-                new RelicQuest("rq2", "Il calice delle offerte", "Un calice d'oro in fondo alle cripte. Si riempie da solo, di cosa non si sa.", "cripte", 4, Relic.Altare),
-                new RelicQuest("rq3", "La lingua del profeta", "Un santone del bosco è morto da cento anni ma continua a parlare. Gli serve una lingua nuova.", "bosco", 6, Relic.Sussurro),
-                new RelicQuest("rq4", "L'altare spezzato", "Metà di un altare antico, tra le rovine. L'altra metà sei tu.", "rovine", 8, Relic.Altare),
-                new RelicQuest("rq5", "L'occhio del gigante", "Lassù tra i picchi c'è un occhio grande come una porta. Ti guarda.", "picchi", 10, Relic.Occhio),
+                new RelicQuest("rq1", "La campana annegata", "Nel porto suona una campana che nessuno vede. Chi la tira fuori dall'acqua non dorme più.", "porto", 3,
+                    RelicItem.Deliver("ri1", Relic.Occhio)),
+                new RelicQuest("rq2", "Il calice delle offerte", "Un calice d'oro in fondo alle cripte. Si riempie da solo, di cosa non si sa.", "cripte", 4,
+                    RelicItem.Guard("ri2", 4)),
+                new RelicQuest("rq3", "La lingua del profeta", "Un santone del bosco è morto da cento anni ma continua a parlare. Gli serve una lingua nuova.", "bosco", 6,
+                    RelicItem.Wear("ri3", attack: 2, power: 1, tribute: 0.25f)),
+                new RelicQuest("rq4", "L'altare spezzato", "Metà di un altare antico, tra le rovine. L'altra metà sei tu.", "rovine", 8,
+                    RelicItem.Deliver("ri4", Relic.Altare)),
+                new RelicQuest("rq5", "L'occhio del gigante", "Lassù tra i picchi c'è un occhio grande come una porta. Ti guarda.", "picchi", 10,
+                    RelicItem.Wear("ri5", attack: 3, power: 2, tribute: 0.5f)),
+                new RelicQuest("rq6", "Il cuore di palude", "Batte ancora, sotto il fango di Brago. Chi lo custodisce non ha più fame di niente.", "palude", 7,
+                    RelicItem.Guard("ri6", 6)),
             });
         }
 
@@ -233,16 +243,10 @@ namespace FreeWarlockPacts.Core.Simulation
             if (q == null || q.Completed) return;
             q.Completed = true;
             q.CompletedByLordId = p.LordId;
-            var lord = State.Lord(p.LordId);
-            if (lord != null && lord.IsPlayer)
-            {
-                var max = RelicInfo.First(r => r.relic == q.Reward).maxLevel;
-                if (State.Relics[q.Reward] < max) State.Relics[q.Reward]++;
-                else lord.Earn(25);
-            }
-            else lord?.Earn(25);
             foreach (var h in standing.Where(h => h.IsWarlock)) h.AddStress(-2);
             Emit("reliquia", standing, q.RegionId, p.LordId, q.Name);
+            var holder = standing.Where(h => h.IsWarlock && h.Pact.LordId == p.LordId).OrderByDescending(h => h.Level).FirstOrDefault();
+            if (holder != null) TakeItem(q.Item, holder);
         }
 
         /// <summary>Ogni giorno: lo Stress scende a riposo; il Lord rivale a volte impone una sfida al suo.</summary>

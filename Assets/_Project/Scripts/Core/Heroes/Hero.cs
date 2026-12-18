@@ -80,7 +80,9 @@ namespace FreeWarlockPacts.Core.Heroes
         public int MaxHp => Math.Max(1, BaseMaxHp + Effect.MaxHp);
         public int ProficiencyBonus => 2 + (Level - 1) / 4;
         public int ArmorClass => 10 + Level / 2 + Class.ArmorBonus + Effect.Armor + (ShieldTicks > 0 ? 3 : 0);
-        public int AttackBonus => ProficiencyBonus + Level / 2 + Effect.Attack - (Stress >= 10 ? 1 : 0) - (Stress >= 16 ? 1 : 0) + (FuryTicks > 0 ? 3 : 0) + (InspiredTicks > 0 ? 2 : 0);
+        /// <summary>Bonus d'attacco delle reliquie indossate (lo aggiorna la simulazione).</summary>
+        public int ItemAttack { get; set; }
+        public int AttackBonus => ItemAttack + ProficiencyBonus + Level / 2 + Effect.Attack - (Stress >= 10 ? 1 : 0) - (Stress >= 16 ? 1 : 0) + (FuryTicks > 0 ? 3 : 0) + (InspiredTicks > 0 ? 2 : 0);
         public int DamageBonus => Level / 2 + Math.Max(0, Effect.Damage);
         public int AreaDamage => Effect.AreaDamage;
         public bool CanFight => Alive && !Dying && Hp > 0;

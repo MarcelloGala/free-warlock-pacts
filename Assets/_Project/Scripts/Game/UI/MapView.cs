@@ -154,13 +154,20 @@ namespace FreeWarlockPacts.Game.UI
                 dot.EnableInClassList("region--icon", icon);
                 // Con l'icona il cerchio colorato non serve: resta solo l'area cliccabile.
                 dot.style.backgroundColor = HasArt ? new StyleColor(Color.clear) : KindColor[r.Kind];
-                Ui.SetVisible(parts[0], !HasArt || r.IsCapital || PixelSize >= 2.6f);
+                var owner = s.Lord(r.OwnerLordId);
+                var siege = _game.Sim.SiegeAt(r.Id);
+                Ui.SetVisible(parts[0], !HasArt || r.IsCapital || owner != null || siege != null || PixelSize >= 2.6f);
+                // Le zone conquistate prendono il colore del loro Lord (nome e bordo).
+                parts[0].style.color = owner != null ? new StyleColor(Ui.Hex(owner.ColorHex)) : new StyleColor(StyleKeyword.Null);
+                parts[0].text = (siege != null && siege.Arrived ? "[assedio] " : "") + r.Name;
+                dot.style.borderTopColor = dot.style.borderBottomColor = dot.style.borderLeftColor = dot.style.borderRightColor =
+                    owner != null ? new StyleColor(Ui.Hex(owner.ColorHex)) : new StyleColor(StyleKeyword.Null);
                 Ui.SetVisible(parts[1], detail);
                 dot.EnableInClassList("region--fallen", r.Fallen);
-                dot.EnableInClassList("region--owned", r.OwnerHeroId != null);
+                dot.EnableInClassList("region--owned", owner != null);
                 var idle = s.Alive.Count(h => h.RegionId == r.Id && h.PartyId == null && !h.IsHunter);
                 var relic = s.RelicQuests.FirstOrDefault(q => !q.Completed && q.RegionId == r.Id);
-                parts[1].text = $"pericolo {r.Threat}{(r.Fallen ? " · caduta" : "")}{(idle > 0 ? $" · {idle} in locanda" : "")}{(relic != null ? $"\n✦ {relic.Name} (liv. {Simulation.RecommendedLevel(relic.Difficulty)})" : "")}";
+                parts[1].text = (owner != null ? $"di {owner.Name} · " : "") + $"pericolo {r.Threat}{(r.Fallen ? " · caduta" : "")}{(idle > 0 ? $" · {idle} in locanda" : "")}{(relic != null ? $"\n✦ {relic.Name} (liv. {Simulation.RecommendedLevel(relic.Difficulty)})" : "")}";
                 Ui.SetVisible(parts[2], player.Seals.Any(seal => !seal.Completed && seal.RegionId == r.Id));
             }
 

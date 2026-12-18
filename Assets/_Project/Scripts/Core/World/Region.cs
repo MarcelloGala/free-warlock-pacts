@@ -1,5 +1,17 @@
+using System.Collections.Generic;
+
 namespace FreeWarlockPacts.Core.World
 {
+    /// <summary>Quanto costa prendere un luogo: dai disabitati (poco) alle capitali (tantissimo).</summary>
+    public enum ZoneCategory
+    {
+        Disabitato,
+        Villaggio,
+        Citta,
+        Castello,
+        Capitale
+    }
+
     public enum RegionKind
     {
         Valle,
@@ -32,8 +44,42 @@ namespace FreeWarlockPacts.Core.World
         public string Race { get; set; } = "";
         public bool IsCapital => SiteType == "capitale";
 
-        /// <summary>Warlock che se n'è proclamato signore (rende Potere ogni giorno).</summary>
-        public string OwnerHeroId { get; set; }
+        /// <summary>Il Lord che controlla il luogo (null = nessuno). Rende Potere ogni giorno.</summary>
+        public string OwnerLordId { get; set; }
+        /// <summary>Guarnigione attuale (difensori). Dopo una conquista riparte bassa e ricresce.</summary>
+        public int Garrison { get; set; } = -1;
+        /// <summary>Influenza di ogni Lord sul luogo, 0-100. A 100 il luogo si ribella e passa a lui.</summary>
+        public Dictionary<string, int> Influence { get; } = new Dictionary<string, int>();
+
+        public ZoneCategory Category
+        {
+            get
+            {
+                switch (SiteType)
+                {
+                    case "capitale": return ZoneCategory.Capitale;
+                    case "castello": return ZoneCategory.Castello;
+                    case "citta": return ZoneCategory.Citta;
+                    case "villaggio":
+                    case "porto": return ZoneCategory.Villaggio;
+                    case "rovine":
+                    case "dungeon":
+                    case "caverna": return ZoneCategory.Disabitato;
+                }
+                // Mappa di prova senza tipo di luogo: si deduce dal paesaggio.
+                switch (Kind)
+                {
+                    case RegionKind.Citta: return ZoneCategory.Citta;
+                    case RegionKind.Valle:
+                    case RegionKind.Porto: return ZoneCategory.Villaggio;
+                    default: return ZoneCategory.Disabitato;
+                }
+            }
+        }
+
+        public bool Inhabited => Category != ZoneCategory.Disabitato;
+
+        public int InfluenceOf(string lordId) => lordId != null && Influence.TryGetValue(lordId, out var v) ? v : 0;
 
         public Region(string id, string name, RegionKind kind, float x, float y)
         {

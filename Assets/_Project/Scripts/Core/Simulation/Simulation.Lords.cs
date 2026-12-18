@@ -163,6 +163,7 @@ namespace FreeWarlockPacts.Core.Simulation
             foreach (var lord in State.Rivals.Where(l => !l.InOblivion).ToList())
             {
                 PursueSeal(lord);
+                RivalConquest(lord);
                 if (State.WarlocksOf(lord.Id).Count() < lord.Grip && lord.Power >= OfferCost(null) + 5 && R.Chance(0.3)) AiNewPact(lord);
             }
 

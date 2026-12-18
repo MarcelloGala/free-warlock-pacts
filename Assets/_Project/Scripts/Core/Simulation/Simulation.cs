@@ -125,12 +125,6 @@ namespace FreeWarlockPacts.Core.Simulation
             State.Player.Earn(State.Relics[Relic.Altare] * 2);
             foreach (var lord in State.Rivals.Where(l => !l.InOblivion)) lord.Earn(1);
 
-            foreach (var r in State.Map.Regions.Where(r => r.OwnerHeroId != null))
-            {
-                var owner = State.Hero(r.OwnerHeroId);
-                if (owner?.Alive == true && owner.IsWarlock) State.Lord(owner.Pact.LordId)?.Earn(2);
-                else r.OwnerHeroId = null;
-            }
 
             // Nuovi arrivi.
             var population = State.Alive.Count(h => !h.IsHunter);
@@ -147,6 +141,8 @@ namespace FreeWarlockPacts.Core.Simulation
 
             FormParty();
             RelicDay();
+            ConquestDay();
+            ItemsDay();
             DriftThreat();
             BondUpkeep(day);
             SealProgress();
@@ -162,12 +158,11 @@ namespace FreeWarlockPacts.Core.Simulation
             foreach (var r in State.Map.Regions)
             {
                 // Il pericolo sale piano (circa +1 ogni 3 giorni), più in fretta col passare degli anni.
-                var drift = (R.Chance(0.3 + Math.Min(0.4, State.Day / 2000.0)) ? 1 : 0) - (r.OwnerHeroId != null && R.Chance(0.5) ? 1 : 0);
+                var drift = (R.Chance(0.3 + Math.Min(0.4, State.Day / 2000.0)) ? 1 : 0) - (r.OwnerLordId != null && R.Chance(0.5) ? 1 : 0);
                 r.Threat = Dice.Clamp(r.Threat + drift, 0, 100);
                 if (!r.Fallen && r.Threat >= 100)
                 {
                     r.Fallen = true;
-                    r.OwnerHeroId = null;
                     Emit("caduta", null, r.Id);
                 }
             }
@@ -218,6 +213,7 @@ namespace FreeWarlockPacts.Core.Simulation
             if (!hero.Alive) return;
             var lordId = hero.Pact?.LordId;
             hero.Die();
+            DropItems(hero);
             State.Dead.Add(new DeadRecord { Name = hero.Name, Level = hero.Level, Day = State.Day, LordId = lordId, Cause = cause });
             State.Altar.RemoveAllFor(hero.Id);
             State.Heroes.Remove(hero);

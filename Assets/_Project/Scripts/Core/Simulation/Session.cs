@@ -43,7 +43,13 @@ namespace FreeWarlockPacts.Core.Simulation
         public static Command Revoke(string heroId) => new Command { kind = "revoke", a = heroId };
         public static Command Bless(string heroId, Blessing blessing) => new Command { kind = "bless", a = heroId, i = (int)blessing };
         public static Command Relic(Relic relic) => new Command { kind = "relic", i = (int)relic };
-        public static Command Summon() => new Command { kind = "summon" };
+        /// <summary>Evoca un mostro (indice in SummonKind.All) per un compito; a = party, regione o assedio.</summary>
+        public static Command Summon(int kind, SummonTask task, string target) => new Command { kind = "summon", i = kind, j = (int)task, a = target };
+        public static Command Claim(string regionId, int kind) => new Command { kind = "claim", a = regionId, i = kind };
+        public static Command Siege(string heroId, string regionId) => new Command { kind = "siege", a = heroId, b = regionId };
+        public static Command Assault(string siegeId) => new Command { kind = "assault", a = siegeId };
+        public static Command Lift(string siegeId) => new Command { kind = "lift", a = siegeId };
+        public static Command SendItem(string itemId, string regionId) => new Command { kind = "item", a = itemId, b = regionId };
         public static Command Seal(string heroId, string sealId) => new Command { kind = "seal", a = heroId, b = sealId };
         public static Command Local(string regionId) => new Command { kind = "local", a = regionId };
         public static Command OpenCrossing(string crossingId) => new Command { kind = "crossing", a = crossingId };
@@ -63,6 +69,7 @@ namespace FreeWarlockPacts.Core.Simulation
         public List<Command> Log { get; } = new List<Command>();
         public AnswerResult LastAnswer { get; private set; }
         public ForceResult LastForce { get; private set; }
+        public SiegeResult LastSiege { get; private set; }
         /// <summary>La prima preghiera del Racconto, appena stretto il patto.</summary>
         public Prayer FirstPrayer { get; private set; }
 
@@ -115,7 +122,17 @@ namespace FreeWarlockPacts.Core.Simulation
                 case "revoke": return Sim.Revoke(c.a);
                 case "bless": return Sim.Bless(c.a, (Blessing)c.i);
                 case "relic": return Sim.BuyRelic((Relic)c.i);
-                case "summon": return Sim.Summon();
+                case "summon": return Sim.SummonMonster(Sim.State.Player.Id, c.i, (SummonTask)c.j, c.a);
+                case "claim": return Sim.Claim(Sim.State.Player.Id, c.a, c.i);
+                case "siege": return Sim.StartSiege(Sim.State.Player.Id, c.a, c.b);
+                case "assault":
+                {
+                    var err = Sim.Assault(Sim.State.Player.Id, c.a, out var res);
+                    LastSiege = res;
+                    return err;
+                }
+                case "lift": return Sim.LiftSiege(Sim.State.Player.Id, c.a);
+                case "item": return Sim.SendItem(c.a, c.b);
                 case "seal": return Sim.OrderToSeal(c.a, c.b);
                 case "local": Sim.LocalCandidates(c.a); return null;
                 case "crossing": return Sim.OpenCrossing(c.a) ? null : "Lo scontro non si può aprire.";

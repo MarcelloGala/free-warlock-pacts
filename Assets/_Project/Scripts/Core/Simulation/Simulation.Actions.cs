@@ -42,8 +42,6 @@ namespace FreeWarlockPacts.Core.Simulation
             _ => 25
         };
 
-        public const int SummonCost = 12;
-
         public int FreeGrip(Lord lord) => lord.Grip - State.WarlocksOf(lord.Id).Count();
 
         /// <summary>Offri un patto a un avventuriero libero. Serve Presa libera.</summary>
@@ -69,6 +67,7 @@ namespace FreeWarlockPacts.Core.Simulation
             var distrust = State.Relics[Relic.Sussurro] > 0 ? 1 : 2;
             foreach (var other in State.WarlocksOf(State.Player.Id).Where(h => h != hero)) other.Pact.AddDistrust(distrust);
             State.Altar.RemoveAllFor(hero.Id);
+            DropItems(hero);
             hero.LevelLocked = false;
             hero.Pact = null;
             hero.RenouncedLordId = State.Player.Id;
@@ -101,19 +100,6 @@ namespace FreeWarlockPacts.Core.Simulation
             if (State.Relics[relic] >= max) return "Al massimo.";
             if (!State.Player.Spend(RelicCost(relic))) return $"Servono {RelicCost(relic)} Potere.";
             State.Relics[relic]++;
-            return null;
-        }
-
-        /// <summary>Richiamo: un nuovo avventuriero arriva già legato a te.</summary>
-        public string Summon()
-        {
-            var lord = State.Player;
-            if (FreeGrip(lord) <= 0) return "La tua Presa è piena.";
-            if (!lord.Spend(SummonCost)) return $"Servono {SummonCost} Potere.";
-            var cities = State.Map.Cities.ToList();
-            var hero = SpawnHero(R.Pick(cities).Id, silent: true);
-            hero.Pact = new PactBond(lord.Id, State.Day);
-            Emit("evocazione", new[] { hero }, hero.RegionId, lord.Id);
             return null;
         }
 
