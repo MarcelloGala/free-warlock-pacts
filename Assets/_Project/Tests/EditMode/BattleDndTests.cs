@@ -72,5 +72,31 @@ namespace FreeWarlockPacts.Tests
                 sawSave |= b.Step()?.Text.Contains("contro la morte") == true;
             Assert.IsTrue(sawSave || !hero.Alive, "a 0 PF chi non ha un patto sviene e tira contro la morte (o muore di colpo)");
         }
+
+        [Test]
+        public void PureWarlockCursesAndBlasts()
+        {
+            var w = new Hero("w", "Popolano", HeroClass.Warlock, "q", new[] { Trait.Avido, Trait.Curioso }, "salici");
+            Assert.IsTrue(w.IsCommoner);
+            w.Pact = new PactBond("tessitrice", 1);
+            TestUtil.LevelTo(w, 5);
+            w.HealFull();
+            Assert.IsFalse(w.IsCommoner);
+            Assert.AreEqual("Warlock", w.ClassName);
+            Assert.AreEqual(Ability.Car, w.Kit.Primary);
+
+            var log = new System.Text.StringBuilder();
+            for (var seed = 1; seed <= 10; seed++)
+            {
+                w.HealFull();
+                var r = new SeededRandom(seed);
+                var party = new[] { Combatant.ForHero(w, BattleSide.Party), Combatant.ForHero(Make("f", 0, 5), BattleSide.Party) }.ToList();
+                var b = new Battle(r, party, Battle.GenerateMonsters(r, 5), 5);
+                for (var i = 0; i < 200 && b.Outcome == BattleOutcome.Ongoing && !b.WaitingOnPleas; i++)
+                    log.AppendLine(b.Step()?.Text);
+            }
+            StringAssert.Contains("Maledizione", log.ToString());
+            StringAssert.Contains("Deflagrazione Occulta", log.ToString());
+        }
     }
 }

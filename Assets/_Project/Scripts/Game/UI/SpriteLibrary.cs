@@ -76,6 +76,21 @@ namespace FreeWarlockPacts.Game.UI
         /// <summary>Il Lupo è disegnato rivolto a destra, tutti gli altri a sinistra.</summary>
         public static bool FacesRight(string spriteKey) => spriteKey == "lupo";
 
+        private static readonly string[] CommonerLooks = { "guerriero", "ladra", "maga", "chierico" };
+
+        /// <summary>Sprite di un eroe. Chi è senza classe (o warlock puro) riusa un aspetto scelto dal suo id, così i quattro candidati non sono uguali.</summary>
+        public static string KeyFor(Core.Heroes.Hero h)
+        {
+            if (h.Class != Core.Heroes.HeroClass.Warlock) return KeyForHero(h.Class.Name);
+            var sum = 0;
+            foreach (var ch in h.Id) sum += ch;
+            return CommonerLooks[sum % CommonerLooks.Length];
+        }
+
+        /// <summary>Tinta di un eroe: i warlock puri prendono un riflesso viola, i popolani nessuno.</summary>
+        public static Color TintFor(Core.Heroes.Hero h) =>
+            h.Class == Core.Heroes.HeroClass.Warlock ? (h.IsWarlock ? new Color(0.85f, 0.72f, 1f) : Color.white) : TintFor(h.Class.Name);
+
         public static string KeyForHero(string className) => HeroSprite.TryGetValue(className, out var k) ? k : "guerriero";
 
         public static string KeyForMonster(string monster)

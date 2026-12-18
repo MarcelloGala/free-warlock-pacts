@@ -128,7 +128,7 @@ namespace FreeWarlockPacts.Core.Combat
                         cells.Add((x, y));
             // Davanti = più vicino al centro.
             cells = cells.OrderBy(c => Math.Abs(c.x + c.y - (Size - 1))).ThenBy(c => Math.Abs(c.x - c.y)).ToList();
-            var ordered = side.OrderBy(c => c.IsRanged || (c.IsHero && c.Hero.Kit.Caster == CasterKind.Pieno && c.Hero.Class.Name != "Chierico") ? 1 : 0).ToList();
+            var ordered = side.OrderBy(c => c.IsRanged || (c.IsHero && (c.Hero.Kit.Caster == CasterKind.Pieno || c.Hero.Kit.Caster == CasterKind.Patto) && c.Hero.Class.Name != "Chierico") ? 1 : 0).ToList();
             for (var i = 0; i < ordered.Count; i++)
             {
                 var cell = cells[Math.Min(i, cells.Count - 1)];
@@ -328,6 +328,15 @@ namespace FreeWarlockPacts.Core.Combat
                 c.MarkedTargetId = mark.Id;
                 Say($"{c.Name} lancia Marchio del Cacciatore su {mark.Name}.");
             }
+            if (!bonusUsed && cls == "Warlock" && c.Slots > 0 && (c.MarkedTargetId == null || Find(c.MarkedTargetId)?.Standing != true))
+            {
+                bonusUsed = true;
+                c.Slots--;
+                var cursed = foes.OrderByDescending(f => f.Hp).First();
+                c.MarkedTargetId = cursed.Id;
+                _hits.Add(new Hit(cursed.Id, HitKind.Buff, 0));
+                Say($"{c.Name} lancia Maledizione su {cursed.Name}: +1d6 a ogni colpo.");
+            }
             if (!bonusUsed && cls == "Bardo" && c.Inspirations > 0)
             {
                 var ally = Allies(c).Where(a => a != c && a.Standing && a.InspirationDie == 0).OrderByDescending(a => a.Level).FirstOrDefault();
@@ -399,6 +408,14 @@ namespace FreeWarlockPacts.Core.Combat
                 case "Ranger":
                     RangedWeaponTurn(c, foes, ref move);
                     return;
+                case "Warlock":
+                    // Warlock puro: sta indietro e lascia parlare il patto.
+                    if (hero.IsWarlock)
+                    {
+                        CantripOrBlast(c, foes, ref move, "");
+                        return;
+                    }
+                    break;
             }
 
             MeleeTurn(c, foes, ref move, bonusUsed);
@@ -555,7 +572,8 @@ namespace FreeWarlockPacts.Core.Combat
             var target = foes.OrderByDescending(f => f.IsHero ? f.Level : f.MaxHp).First();
             if (c.Hero.IsWarlock)
             {
-                EldritchBlast(c, foes.OrderBy(f => f.Hp).First());
+                var marked = c.MarkedTargetId != null ? Find(c.MarkedTargetId) : null;
+                EldritchBlast(c, marked?.Standing == true ? marked : foes.OrderBy(f => f.Hp).First());
                 return;
             }
             _current.Kind = ActionKind.Incantesimo;

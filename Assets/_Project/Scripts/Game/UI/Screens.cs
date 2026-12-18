@@ -56,8 +56,8 @@ namespace FreeWarlockPacts.Game.UI
         {
             var sprite = new SpriteElement();
             Ui.AddClasses(sprite, "portrait " + classes);
-            var key = SpriteLibrary.KeyForHero(h.Class.Name);
-            sprite.Set(key, anim, SpriteLibrary.FacesRight(key), SpriteLibrary.TintFor(h.Class.Name), Ui.Hex(h.Class.ColorHex));
+            var key = SpriteLibrary.KeyFor(h);
+            sprite.Set(key, anim, SpriteLibrary.FacesRight(key), SpriteLibrary.TintFor(h), Ui.Hex(h.Class.ColorHex));
             parent.Add(sprite);
             _sprites.Add(sprite);
             return sprite;
@@ -208,7 +208,7 @@ namespace FreeWarlockPacts.Game.UI
 
             var head = Ui.El("select-head", root);
             Ui.Text("Scegli il tuo primo patto", "select-title", head);
-            Ui.Text($"Locanda di {sim.State.Region(Simulation.StoryStartRegion)?.Name}. Quattro avventurieri bevono, litigano, contano le monete. Nessuno di loro sa ancora che lo stai guardando.", "select-sub", head);
+            Ui.Text($"Locanda di {sim.State.Region(Simulation.StoryStartRegion)?.Name}. Quattro sconosciuti senza mestiere d'armi bevono, litigano, contano le monete. Nessuno di loro sa ancora che lo stai guardando: chi sceglierai diventerà un warlock, e solo quello.", "select-sub", head);
 
             var body = Ui.El("select-body", root);
 
@@ -224,7 +224,7 @@ namespace FreeWarlockPacts.Game.UI
                 var frame = Ui.El("hero-pick-frame", card);
                 Portrait(h, "portrait--card", frame);
                 Ui.Text(h.FirstName, "hero-pick-name", card);
-                Ui.Text(h.Class.Name, "hero-pick-class", card).style.color = Ui.Hex(h.Class.ColorHex);
+                Ui.Text(h.ClassName, "hero-pick-class", card).style.color = Ui.Hex(h.Class.ColorHex);
                 Ui.Text(Attitudes.Label(h.Attitude), "hero-pick-class gold", card);
                 grid.Add(card);
             }
@@ -237,7 +237,7 @@ namespace FreeWarlockPacts.Game.UI
             Portrait(chosen, "portrait--big", stage);
             var info = Ui.El("preview-info", preview);
             Ui.Text(chosen.Name, "preview-name", info);
-            Ui.Text($"{(string.IsNullOrEmpty(chosen.Race) || chosen.Race == "nessuna" ? "" : chosen.Race + " · ")}{chosen.Class.Name} · livello {chosen.Level}", "preview-class", info).style.color = Ui.Hex(chosen.Class.ColorHex);
+            Ui.Text($"{(string.IsNullOrEmpty(chosen.Race) || chosen.Race == "nessuna" ? "" : chosen.Race + " · ")}{chosen.ClassName} · livello {chosen.Level}", "preview-class", info).style.color = Ui.Hex(chosen.Class.ColorHex);
             Ui.Text($"«{HeroFactory.QuirkLine(chosen)}»", "preview-quote", info);
             Ui.Text($"Dicono che {chosen.Quirk}.", "wrap", info);
             var att = Ui.Text($"{Attitudes.Label(chosen.Attitude)}: {Attitudes.Hint(chosen.Attitude)}", "wrap gold", info);
@@ -250,9 +250,11 @@ namespace FreeWarlockPacts.Game.UI
             Stat(stats, "PF", chosen.MaxHp.ToString());
             Stat(stats, "CA", chosen.ArmorClass.ToString());
             Stat(stats, "Colpire", "+" + chosen.AttackBonus);
-            Stat(stats, "Ruolo", RoleName(chosen.Class.Role));
+            Stat(stats, "Ruolo", chosen.IsCommoner ? "nessuno" : RoleName(chosen.Class.Role));
 
-            Ui.Text(RoleHint(chosen.Class.Role), "k", info).style.marginTop = 6;
+            Ui.Text(chosen.IsCommoner
+                ? "Non ha una classe: con il patto diventa un warlock puro. Deflagrazione Occulta e Maledizione, tutto il resto glielo darai tu."
+                : RoleHint(chosen.Class.Role), "k", info).style.marginTop = 6;
 
             var foot = Ui.El("select-foot", root);
             Ui.Btn("Indietro", () => { _game.QuitToTitle(); }, null, foot);
@@ -335,7 +337,7 @@ namespace FreeWarlockPacts.Game.UI
                     var col = Ui.El("grow", row);
                     Ui.Text("Il tuo primo patto", "intro-kicker", col);
                     Ui.Text(hero.Name, "intro-title", col);
-                    Ui.Text($"{hero.Class.Name} · {hero.Quirk}", "k", col);
+                    Ui.Text($"{hero.ClassName} · {hero.Quirk}", "k", col);
                     Ui.Text($"«{HeroFactory.QuirkLine(hero)}»", "preview-quote", col);
                     Ui.Text($"{Attitudes.Label(hero.Attitude)}. Vuole {hero.Ambition}. Il tuo potere è un mezzo per arrivarci.", "intro-text gold", box);
                     Ui.Text($"Stanotte {hero.FirstName} ha sognato una voce che non era la sua. Al risveglio aveva un marchio sul polso e una certezza: qualcuno ora guarda ogni suo passo, e può cambiarne il destino.", "intro-text", box);
@@ -360,7 +362,7 @@ namespace FreeWarlockPacts.Game.UI
                             var row = Ui.El("row", box);
                             var stage = Ui.El("intro-portrait intro-portrait--small", row);
                             Portrait(rivalHero, "portrait--card", stage);
-                            Ui.Text($"Ha scelto {rivalHero.Name}, {rivalHero.Class.Name.ToLowerInvariant()}, a {s.Region(rivalHero.RegionId)?.Name}." +
+                            Ui.Text($"Ha scelto {rivalHero.Name}, {rivalHero.ClassName.ToLowerInvariant()}, a {s.Region(rivalHero.RegionId)?.Name}." +
                                     (rivalParty != null ? $" La sua compagnia ({Names(s, rivalParty, rivalHero)}) va verso {s.Region(rivalParty.TargetRegionId)?.Name}." : ""), "intro-text grow", row);
                         }
                         Ui.Text("Quella compagnia non la controlli: la vedi sulla mappa, e prima o poi le vostre strade si incroceranno.", "intro-text", box);
@@ -396,6 +398,6 @@ namespace FreeWarlockPacts.Game.UI
         }
 
         private static string Names(GameState s, Party p, Hero except) =>
-            string.Join(", ", s.Members(p).Where(h => h != except).Select(h => $"{h.FirstName} ({h.Class.Name.ToLowerInvariant()})").DefaultIfEmpty("nessuno"));
+            string.Join(", ", s.Members(p).Where(h => h != except).Select(h => $"{h.FirstName} ({h.ClassName.ToLowerInvariant()})").DefaultIfEmpty("nessuno"));
     }
 }

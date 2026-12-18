@@ -3,6 +3,7 @@ using System.Text;
 using FreeWarlockPacts.Core.Prayers;
 using FreeWarlockPacts.Core.World;
 using FreeWarlockPacts.Core.Simulation;
+using FreeWarlockPacts.Core.Heroes;
 using NUnit.Framework;
 
 namespace FreeWarlockPacts.Tests
@@ -19,7 +20,7 @@ namespace FreeWarlockPacts.Tests
             Assert.AreEqual(2, state.Lords.Count);
             Assert.AreEqual(Simulation.StoryCandidates, s.Sim.Candidates.Count);
             Assert.IsTrue(s.Sim.Candidates.All(h => h.RegionId == Simulation.StoryStartRegion));
-            Assert.AreEqual(Simulation.StoryCandidates, s.Sim.Candidates.Select(h => h.Class.Name).Distinct().Count());
+            Assert.IsTrue(s.Sim.Candidates.All(h => h.IsCommoner && h.ClassName == "Senza classe"), "i candidati non hanno classe");
             Assert.IsFalse(state.Alive.Any(h => h.IsWarlock));
             Assert.IsFalse(s.Started);
         }
@@ -40,6 +41,10 @@ namespace FreeWarlockPacts.Tests
             Assert.IsNotNull(state.Altar.Find(prayer.Id));
             Assert.AreEqual(2, state.Parties.Count, "la tua compagnia e quella del rivale");
             Assert.IsTrue(state.Parties.All(p => state.Members(p).Any(h => h.IsWarlock)));
+            var pure = s.Sim.PlayerWarlock;
+            Assert.AreEqual(HeroClass.Warlock, pure.Class, "il prescelto diventa un warlock puro");
+            Assert.AreEqual("Warlock", pure.ClassName);
+            Assert.IsFalse(state.Parties.SelectMany(p => state.Members(p)).Any(h => h.IsCommoner), "chi resta senza patto non parte");
         }
 
         [Test]

@@ -18,9 +18,6 @@ namespace FreeWarlockPacts.Core.Simulation
         public const string StoryStartRegion = "valcorna";
         public const int StoryCandidates = 4;
 
-        /// <summary>Classi dei candidati iniziali: quelle che hanno già gli sprite.</summary>
-        private static readonly string[] CandidateClasses = { "Guerriero", "Ladra", "Maga", "Chierico" };
-
         /// <summary>Gli avventurieri tra cui scegliere il primo patto (stessi a ogni rigiocata dello stesso seed).</summary>
         public List<Hero> Candidates { get; } = new List<Hero>();
 
@@ -51,9 +48,10 @@ namespace FreeWarlockPacts.Core.Simulation
             }
 
             var used = new HashSet<string>();
-            foreach (var cls in CandidateClasses)
+            // I candidati sono persone senza classe: con il patto diventano warlock puri.
+            for (var i = 0; i < StoryCandidates; i++)
             {
-                var hero = State.HeroFactory.Create(StoryStartRegion, used, HeroClass.All.First(c => c.Name == cls));
+                var hero = State.HeroFactory.Create(StoryStartRegion, used, HeroClass.Warlock);
                 hero.Race = State.Region(StoryStartRegion)?.Race ?? "";
                 used.Add(hero.Name);
                 State.Heroes.Add(hero);
@@ -101,7 +99,7 @@ namespace FreeWarlockPacts.Core.Simulation
         private Party StoryParty(Hero leader, List<Hero> idle)
         {
             if (leader.PartyId != null || !leader.CanFight) return null;
-            var companions = idle.Where(h => h != leader && h.PartyId == null && !h.IsWarlock && !h.IsHunter && !h.Dying)
+            var companions = idle.Where(h => h != leader && h.PartyId == null && !h.IsWarlock && !h.IsCommoner && !h.IsHunter && !h.Dying)
                 .OrderBy(h => h.RegionId == leader.RegionId ? 0 : 1).ThenBy(_ => R.NextDouble())
                 .Take(1 + R.Range(0, 2)).ToList();
             var members = new List<Hero> { leader };

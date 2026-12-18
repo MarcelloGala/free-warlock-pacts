@@ -119,7 +119,7 @@ namespace FreeWarlockPacts.Core.Simulation
             var party = State.Party(c.TargetId);
             if (party == null)
             {
-                var locals = State.Alive.Where(h => h != c.Warlock && h.RegionId == c.RegionId && h.PartyId == null && !h.IsWarlock && !h.IsHunter && h.CanFight).Take(2).ToList();
+                var locals = State.Alive.Where(h => h != c.Warlock && h.RegionId == c.RegionId && h.PartyId == null && !h.IsWarlock && !h.IsCommoner && !h.IsHunter && h.CanFight).Take(2).ToList();
                 var members = new List<Hero> { c.Warlock };
                 members.AddRange(locals);
                 party = CreateParty(members, q.RegionId, MissionType.Reliquia, $"conquistare {q.Name}", lord.Id);

@@ -33,7 +33,7 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>Gli avventurieri liberi si mettono insieme a caso e partono per un'avventura.</summary>
         private void FormParty()
         {
-            var idle = State.Alive.Where(h => h.PartyId == null && !h.IsHunter && !h.Dying && h.Hp >= h.MaxHp * 0.7f).ToList();
+            var idle = State.Alive.Where(h => h.PartyId == null && !h.IsHunter && !h.IsCommoner && !h.Dying && h.Hp >= h.MaxHp * 0.7f).ToList();
             if (State.Story)
             {
                 // Racconto: partono solo le compagnie guidate da un warlock (il tuo o quello del rivale).
@@ -89,6 +89,7 @@ namespace FreeWarlockPacts.Core.Simulation
 
         private void StepParty(Party p, bool focus)
         {
+            if (DisbandIfLeaderless(p)) return;
             p.LocalTick++;
             TalkStep(p);
 
@@ -306,6 +307,16 @@ namespace FreeWarlockPacts.Core.Simulation
             // I sopravvissuti (fuggiti o a 0 PF senza essere morti) tornano a casa malconci.
             foreach (var h in State.Members(p)) h.Hp = Math.Max(1, h.Hp);
             Disband(p, "sconfitta");
+        }
+
+        /// <summary>Racconto: se il warlock è morto fuori dalla battaglia, la compagnia senza guida torna a casa.</summary>
+        private bool DisbandIfLeaderless(Party p)
+        {
+            if (p == null || !State.Story || p.Mission != MissionType.Avventura || p.State == PartyState.Battaglia) return false;
+            if (!State.Parties.Contains(p) || State.Members(p).Any(h => h.IsWarlock)) return false;
+            p.AddLog("Senza chi li guidava, nessuno ha più voglia di proseguire.");
+            Disband(p, "sciolta");
+            return true;
         }
 
         public void Disband(Party p, string outcome)

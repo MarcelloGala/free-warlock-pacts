@@ -20,7 +20,9 @@ namespace FreeWarlockPacts.Core.Combat
     {
         Nessuno,
         Mezzo,
-        Pieno
+        Pieno,
+        /// <summary>Magia del patto: pochi slot, tutti al livello più alto.</summary>
+        Patto
     }
 
     /// <summary>
@@ -78,6 +80,8 @@ namespace FreeWarlockPacts.Core.Combat
                 caster: CasterKind.Pieno, spell: Ability.Int),
             new ClassKit("Bardo", new[] { 8, 14, 13, 10, 12, 15 }, Ability.Car, new[] { Ability.Des, Ability.Car }, 11, 99, "stocco", 8,
                 finesse: true, caster: CasterKind.Pieno, spell: Ability.Car),
+            new ClassKit("Warlock", new[] { 8, 14, 14, 10, 12, 15 }, Ability.Car, new[] { Ability.Sag, Ability.Car }, 11, 99, "pugnale", 4,
+                finesse: true, caster: CasterKind.Patto, spell: Ability.Car),
         };
 
         public static ClassKit For(HeroClass c) => All.FirstOrDefault(k => k.ClassName == c.Name) ?? All[0];
@@ -110,6 +114,8 @@ namespace FreeWarlockPacts.Core.Combat
                     return (Math.Min(8, 1 + level), Math.Min(9, (level + 1) / 2));
                 case CasterKind.Mezzo:
                     return level < 2 ? (0, 0) : (Math.Min(6, level / 2 + 1), Math.Min(5, (level + 1) / 4 + (level >= 2 ? 1 : 0)));
+                case CasterKind.Patto:
+                    return (level >= 17 ? 4 : level >= 11 ? 3 : level >= 2 ? 2 : 1, Math.Min(5, (level + 1) / 2));
                 default:
                     return (0, 0);
             }

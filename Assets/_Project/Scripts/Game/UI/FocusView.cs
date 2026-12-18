@@ -214,8 +214,8 @@ namespace FreeWarlockPacts.Game.UI
 
         private void SetupHero(Actor a, Hero h, bool onRight)
         {
-            a.Key = SpriteLibrary.KeyForHero(h.Class.Name);
-            a.Tint = SpriteLibrary.TintFor(h.Class.Name);
+            a.Key = SpriteLibrary.KeyFor(h);
+            a.Tint = SpriteLibrary.TintFor(h);
             a.Fallback = Ui.Hex(h.Class.ColorHex);
             a.Flip = onRight ? SpriteLibrary.FacesRight(a.Key) : !SpriteLibrary.FacesRight(a.Key);
             a.Dead = !h.Alive;
@@ -294,7 +294,7 @@ namespace FreeWarlockPacts.Game.UI
                 var lord = h.Pact != null ? _game.S.Lord(h.Pact.LordId) : null;
                 var name = Ui.Text($"{h.Name}{(h.IsWarlock ? " ◆" : "")}", null, col);
                 if (lord != null) name.style.color = Ui.Hex(lord.ColorHex);
-                Ui.Text($"{h.Class.Name} liv. {h.Level} · PF {h.Hp}/{h.MaxHp}{(h.Dying ? " · a terra" : "")}", "k", col);
+                Ui.Text($"{h.ClassName} liv. {h.Level} · PF {h.Hp}/{h.MaxHp}{(h.Dying ? " · a terra" : "")}", "k", col);
                 Ui.Bar((float)h.Hp / h.MaxHp, h.Dying ? Ui.Blood : Ui.Hp, null, col);
                 var id = h.Id;
                 Ui.Btn("Scheda", () => _game.SelectHero(id), "btn--small", row);

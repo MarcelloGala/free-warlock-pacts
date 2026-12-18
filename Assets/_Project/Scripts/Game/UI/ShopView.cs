@@ -78,7 +78,7 @@ namespace FreeWarlockPacts.Game.UI
             if (lord != null) name.style.color = Ui.Hex(lord.ColorHex);
             var where = _game.S.Region(h.RegionId)?.Name;
             var bond = h.Pact != null ? $" · Devozione {h.Pact.Devotion}, Diffidenza {h.Pact.Distrust}{(h.Pact.Frayed ? ", sfilacciato" : "")}" : "";
-            Ui.Text($"{h.Class.Name} liv. {h.Level} · {where}{(h.PartyId != null ? " · in missione" : "")}{bond}", "k", col);
+            Ui.Text($"{h.ClassName} liv. {h.Level} · {where}{(h.PartyId != null ? " · in missione" : "")}{bond}", "k", col);
             var id = h.Id;
             Ui.Btn(h.PartyId != null ? "Segui ▶" : "Vai ▶", () => _game.GoToHero(id), "btn--small btn--gold", row);
             Ui.Btn("Scheda", () => _game.SelectHero(id), "btn--small", row);
@@ -174,7 +174,7 @@ namespace FreeWarlockPacts.Game.UI
             {
                 var box = Ui.El("brief", _content);
                 var enough = c.Influence >= need;
-                var names = string.Join(", ", c.Members.Select(h => $"{h.FirstName} ({h.Class.Name.ToLowerInvariant()} liv. {h.Level})"));
+                var names = string.Join(", ", c.Members.Select(h => $"{h.FirstName} ({h.ClassName.ToLowerInvariant()} liv. {h.Level})"));
                 Ui.Text(names, "brief-title" + (c.Warlock != null ? " gold" : ""), box);
                 var party = s.Party(c.TargetId);
                 Ui.Text((party != null ? $"{party.MissionText} · " : "da solo, ") + $"a {s.Region(c.RegionId)?.Name}" + (c.Warlock != null ? $" · con il tuo warlock {c.Warlock.FirstName} (Stress {c.Warlock.Stress})" : " · nessun patto con te"), "k wrap", box);

@@ -55,6 +55,12 @@ namespace FreeWarlockPacts.Core.Heroes
         /// <summary>Cacciatore mandato da un Lord: temporaneo, non conta nella Presa e sparisce a caccia finita.</summary>
         public bool IsHunter { get; set; }
         public bool IsWarlock => Pact != null;
+
+        /// <summary>Senza classe e senza patto: un popolano che può diventare solo warlock. Non parte all'avventura.</summary>
+        public bool IsCommoner => Class == HeroClass.Warlock && !IsWarlock;
+
+        /// <summary>Nome della classe da mostrare ("Senza classe" per i popolani).</summary>
+        public string ClassName => IsCommoner ? "Senza classe" : Class.Name;
         /// <summary>Ex warlock che ha rinnegato un Lord: non accetta patti da lui.</summary>
         public string RenouncedLordId { get; set; }
 
@@ -146,6 +152,6 @@ namespace FreeWarlockPacts.Core.Heroes
             if (InspiredTicks > 0) InspiredTicks--;
         }
 
-        public override string ToString() => $"{Name} ({Class.Name} liv. {Level})";
+        public override string ToString() => $"{Name} ({ClassName} liv. {Level})";
     }
 }

@@ -85,7 +85,7 @@ namespace FreeWarlockPacts.Game.UI
 
             Ui.Text($"{Simulation.PrayerTitle(p)} · {hero.Name}", "modal-title", c);
             var bond = hero.Pact;
-            Ui.Text($"{hero.Class.Name} liv. {hero.Level} · {string.Join(", ", hero.Traits)} · {hero.Quirk}", "k", c);
+            Ui.Text($"{hero.ClassName} liv. {hero.Level} · {string.Join(", ", hero.Traits)} · {hero.Quirk}", "k", c);
             var bars = Ui.El("row", c);
             Stat(bars, "Devozione", bond.Devotion, Ui.Devotion);
             Stat(bars, "Diffidenza", bond.Distrust, Ui.Distrust);

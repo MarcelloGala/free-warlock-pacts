@@ -267,6 +267,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 party?.AddLog($"{hero.Name} muore senza risposta.");
                 Kill(hero, "abbandono");
                 battle?.Recheck();
+                DisbandIfLeaderless(party);
                 return null;
             }
 
