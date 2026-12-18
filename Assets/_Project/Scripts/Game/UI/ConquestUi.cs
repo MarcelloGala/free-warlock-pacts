@@ -129,56 +129,38 @@ namespace FreeWarlockPacts.Game.UI
             Ui.Btn("Togli l'assedio", () => game.Act(Command.Lift(siege.Id)), "btn--small", row);
         }
 
-        /// <summary>Le reliquie in mano al giocatore, con le azioni per consegnarle o custodirle.</summary>
-        public static void MyRelics(GameController game, VisualElement parent)
+        /// <summary>Versione compatta per il pannello del Lord: quali reliquie hai e dove sono, con le azioni rapide.</summary>
+        public static void RelicList(GameController game, VisualElement parent)
         {
             var s = game.S;
             var sim = game.Sim;
             var player = s.Player;
             var mine = sim.ItemsOf(player.Id).ToList();
-            Ui.Text("Le tue reliquie", "panel-title", parent);
-            if (mine.Count == 0) Ui.Text("Nessuna, per ora.", "k", parent);
+            Ui.Text(mine.Count == 0 ? "Reliquie: nessuna." : "Reliquie", "k gold", parent);
             foreach (var item in mine)
             {
-                var box = Ui.El("brief", parent);
-                Ui.Text($"{item.Name} · {item.KindLabel}", "brief-title gold", box);
-                Ui.Text(item.EffectText, "k wrap", box);
                 var holder = s.Hero(item.HolderHeroId);
-                switch (item.State)
+                var at = s.Region(item.RegionId);
+                var sending = s.Parties.Any(p => p.ItemId == item.Id);
+                var where = item.State switch
                 {
-                    case RelicItemState.Consegnata:
-                        Ui.Text("Consegnata: il suo potere è tuo per sempre.", "acc", box);
-                        break;
-                    case RelicItemState.Custodita:
-                        var at = s.Region(item.RegionId);
-                        var safe = at?.OwnerLordId == player.Id;
-                        Ui.Text(safe ? $"Custodita a {at?.Name}." : $"Custodita a {at?.Name}, ma la rovina non è più tua!", safe ? "acc" : "blood", box);
-                        break;
-                    default:
-                        if (item.Kind == RelicItemKind.DaIndossare)
-                        {
-                            Ui.Text($"La indossa {holder?.FirstName}.", "acc", box);
-                            break;
-                        }
-                        var sending = s.Parties.Any(p => p.ItemId == item.Id);
-                        Ui.Text(sending ? $"{holder?.FirstName} la sta portando a destinazione." : $"Ce l'ha {holder?.FirstName}, che aspetta ordini.", "k", box);
-                        if (sending || holder == null) break;
-                        var places = s.Map.Regions
-                            .Where(r => item.Kind == RelicItemKind.DaRiportare ? sim.CanDeliverAt(player.Id, r) : Simulation.CanGuardAt(player.Id, r))
-                            .OrderBy(r => s.Map.Path(holder.RegionId, r.Id).Count).Take(4).ToList();
-                        if (places.Count == 0)
-                            Ui.Text(item.Kind == RelicItemKind.DaRiportare
-                                ? $"Serve un luogo tuo o dove hai almeno {Simulation.DeliveryInfluence} di Influenza (evoca un mostro per seminarla)."
-                                : "Serve una rovina tua: reclamane una con un'evocazione.", "k wrap", box);
-                        var row = Ui.El("row-wrap", box);
-                        foreach (var r in places)
-                        {
-                            var rid = r.Id;
-                            var iid = item.Id;
-                            Ui.Btn((item.Kind == RelicItemKind.DaRiportare ? "Consegna a " : "Custodisci a ") + r.Name, () => game.Act(Command.SendItem(iid, rid)), "btn--small btn--pri", row);
-                        }
-                        break;
-                }
+                    RelicItemState.Consegnata => "consegnata, il potere è tuo",
+                    RelicItemState.Custodita => at?.OwnerLordId == player.Id ? $"custodita a {at?.Name}" : $"a {at?.Name}, che non è più tua!",
+                    _ when item.Kind == RelicItemKind.DaIndossare => $"la indossa {holder?.FirstName} ({s.Region(holder?.RegionId)?.Name})",
+                    _ when sending => $"{holder?.FirstName} la sta portando",
+                    _ => $"ce l'ha {holder?.FirstName} a {s.Region(holder?.RegionId)?.Name}, aspetta ordini"
+                };
+                var row = Ui.El("row-wrap", parent);
+                var label = Ui.Text($"{item.Name}: {where}", "k", row);
+                label.tooltip = item.EffectText;
+                if (item.State != RelicItemState.Portata || item.Kind == RelicItemKind.DaIndossare || sending || holder == null) continue;
+                var place = s.Map.Regions
+                    .Where(r => item.Kind == RelicItemKind.DaRiportare ? sim.CanDeliverAt(player.Id, r) : Simulation.CanGuardAt(player.Id, r))
+                    .OrderBy(r => s.Map.Path(holder.RegionId, r.Id).Count).FirstOrDefault();
+                if (place == null) continue;
+                var iid = item.Id;
+                var rid = place.Id;
+                Ui.Btn((item.Kind == RelicItemKind.DaRiportare ? "Consegna a " : "Custodisci a ") + place.Name, () => game.Act(Command.SendItem(iid, rid)), "btn--small btn--pri", row);
             }
         }
     }

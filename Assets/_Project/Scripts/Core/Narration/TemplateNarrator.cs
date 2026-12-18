@@ -63,9 +63,9 @@ namespace FreeWarlockPacts.Core.Narration
             ["reliquia_persa"] = new[] { "Con {A} se ne va anche {K}: la reliquia torna dov'era.", "{K} scivola via dalle mani di {A} e torna al suo posto." },
             ["reliquia_rubata"] = new[] { "Presa {R}, {W} si porta via anche {K}.", "{K} cambia padrone: ora è di {W}." },
             ["ordine"] = new[] { "Ordini a {A}: {K}.", "{A} lascia tutto per obbedirti: {K}." },
-            ["trama"] = new[] { "Voci dall'ombra: {W} {K}. Succederà tra {G} giorni.", "{W} trama contro di te: {K}. Hai {G} giorni." },
-            ["trama_fallita"] = new[] { "La trama di {W} va a vuoto: {Y}.", "{W} rinuncia, per ora: {Y}." },
-            ["caccia"] = new[] { "{A} si mette in marcia per {K}. Lo manda {W}.", "{W} sguinzaglia {A}: deve {K}." },
+            ["complotto"] = new[] { "{A} ha scoperto un complotto: {W} {K}, {Z}.", "Origliando nel posto sbagliato, {A} scopre che {W} {K}, {Z}." },
+            ["trama_fallita"] = new[] { "Il complotto di {W} va a vuoto: {Y}.", "{W} rinuncia, per ora: {Y}." },
+            ["indagine_vuota"] = new[] { "{P} frugano {R} da cima a fondo. Niente: nessuno trama qui, o lo fa molto bene.", "A {R} solo chiacchiere da taverna. {P} tornano a mani vuote." },
             ["furto"] = new[] { "{A} strappa {K} ai vinti. Ora è di {W}.", "{K} cambia padrone: se la prende {A}, per {W}." },
         };
 
@@ -80,7 +80,7 @@ namespace FreeWarlockPacts.Core.Narration
             ["rifiuto"] = EventTone.Dark, ["marchio"] = EventTone.Dark,
             ["conquista"] = EventTone.Gold, ["consegna"] = EventTone.Gold, ["custodia"] = EventTone.Gold,
             ["agguato"] = EventTone.Dark, ["assalto_fallito"] = EventTone.Dark, ["reliquia_persa"] = EventTone.Dark, ["reliquia_rubata"] = EventTone.Dark,
-            ["trama"] = EventTone.Dark, ["caccia"] = EventTone.Dark, ["furto"] = EventTone.Dark
+            ["complotto"] = EventTone.Dark, ["furto"] = EventTone.Dark
         };
 
         private static readonly Regex Placeholder = new Regex(@"\{(\w+)\}");
@@ -106,7 +106,7 @@ namespace FreeWarlockPacts.Core.Narration
                     case "M": return e.Get("nemico") ?? "il destino";
                     case "K": return e.Get("missione") ?? e.Get("dettaglio") ?? "";
                     case "B": return e.Get("battuta") ?? "...";
-                    case "G": return e.Get("giorni") ?? "pochi";
+                    case "Z": return e.Get("scopo") ?? "";
                     case "Y": return e.Get("motivo") ?? "";
                     case "X": return e.Get("marchio") ?? "";
                     case "T": return string.IsNullOrEmpty(tribute) || tribute == "0" ? "" : $" Ti offrono {tribute} di Potere.";

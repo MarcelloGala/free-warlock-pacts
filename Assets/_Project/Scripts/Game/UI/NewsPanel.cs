@@ -63,17 +63,15 @@ namespace FreeWarlockPacts.Game.UI
             var c = _feed.contentContainer;
             c.Clear();
 
-            // Le trame del rivale: annunciate, con il tempo che resta per reagire.
-            foreach (var x in _game.Sim.ActiveSchemes)
+            // I complotti dei rivali che i tuoi hanno scoperto.
+            foreach (var x in _game.Sim.DiscoveredSchemes)
             {
                 var rival = s.Lord(x.LordId);
                 var box = Ui.El("brief", c);
                 box.style.borderLeftWidth = 3;
                 box.style.borderLeftColor = Ui.Hex(rival?.ColorHex ?? "#a33");
-                var days = x.ExecuteDay - s.Day;
-                Ui.Text($"{x.KindLabel} in arrivo · {(days > 0 ? $"tra {days} giorni" : "ora")}", "brief-title blood", box);
-                Ui.Text($"{rival?.Name} {x.Text}.", "wrap", box);
-                Ui.Text(SchemeHint(x.Kind), "k", box);
+                Ui.Text($"Complotto di {rival?.Name}: {x.KindLabel.ToLowerInvariant()}", "brief-title blood", box);
+                Ui.Text($"{x.DiscoveredBy} ha scoperto che {rival?.Name} {x.Text}, {x.Purpose}.", "wrap", box);
             }
 
             foreach (var x in s.Crossings.Where(x => !x.Resolved && !x.Opened))
@@ -142,6 +140,7 @@ namespace FreeWarlockPacts.Game.UI
             MissionType.Cacciatori => "Cacciatori",
             MissionType.Intercetta => "Intercetta",
             MissionType.Rito => "Rito Finale",
+            MissionType.Indagine => "Indagine",
             _ => p.MissionText
         };
 
@@ -167,14 +166,6 @@ namespace FreeWarlockPacts.Game.UI
                 if (!e.Hidden && e.Extra.TryGetValue("segno", out var sign) && sign != null) Ui.Text(sign.ToString(), "k", box);
             }
         }
-
-        private static string SchemeHint(SchemeKind kind) => kind switch
-        {
-            SchemeKind.Agguato => "Puoi lasciarli andare incontro ai mostri, o tenerti pronto a rispondere alle suppliche.",
-            SchemeKind.Assedio => "Lascia un guardiano nella zona (Evocazioni) per alzare la difesa.",
-            SchemeKind.Furto => "Consegna o custodisci la reliquia prima che arrivino, oppure difendila.",
-            _ => "Quando si incontrano nasce un Incrocio: potrai aprirlo e guardare lo scontro dall'alto."
-        };
 
         private void Lords()
         {

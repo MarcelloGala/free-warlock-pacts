@@ -26,7 +26,9 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>Un warlock va ad assediare un luogo abitato.</summary>
         Assedio,
         /// <summary>Un warlock porta una reliquia a un luogo del suo Lord.</summary>
-        Consegna
+        Consegna,
+        /// <summary>Un warlock va a indagare in un luogo: può scoprire i complotti dei rivali.</summary>
+        Indagine
     }
 
     /// <summary>Scontro fuori missione: un agguato di mostri evocati o i guardiani di una zona.</summary>

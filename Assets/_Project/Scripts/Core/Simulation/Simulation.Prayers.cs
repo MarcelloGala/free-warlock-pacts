@@ -149,8 +149,17 @@ namespace FreeWarlockPacts.Core.Simulation
                 .Where(a => a != PrayerAnswer.Sostituisci || prayer.Alternatives.Count > 0)
                 .SelectMany(a => Enumerable.Repeat(a, Math.Max(1, lord.Personality.Weights.TryGetValue(a, out var w) ? w : 1)))
                 .ToList();
+            // Sceglie la carta che serve al suo obiettivo: quella con i tag del prossimo Sigillo, se c'è.
+            var seal = lord.Seals.FirstOrDefault(x => !x.Completed);
+            var cards = prayer.Choices;
+            var useful = seal == null || seal.RequiredTags.Count == 0 ? -1
+                : cards.Select((c, i) => (c, i)).Where(x => x.c != null && x.c.HasAnyTag(seal.RequiredTags)).Select(x => x.i).DefaultIfEmpty(-1).First();
+            var pick = useful >= 0 ? useful : cards.Count > 1 ? R.Range(0, cards.Count) : 0;
             var choice = options.Count > 0 ? R.Pick(options) : PrayerAnswer.Taci;
-            Resolve(prayer, choice, alternativeIndex: 0, priceIndex: R.Range(0, 2));
+            // Una carta utile non la lascia cadere, se può pagarla.
+            if (useful >= 0 && choice == PrayerAnswer.Taci && prayer.AllowedAnswers.Contains(PrayerAnswer.Concedi)
+                && PrayerRules.Cost(prayer, PrayerAnswer.Concedi, pick) <= lord.Power) choice = PrayerAnswer.Concedi;
+            Resolve(prayer, choice, alternativeIndex: pick, priceIndex: R.Range(0, 2));
         }
 
         /// <summary>Applica una risposta (o il silenzio di una candela spenta).</summary>

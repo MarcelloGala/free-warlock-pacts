@@ -165,7 +165,6 @@ namespace FreeWarlockPacts.Core.Simulation
             foreach (var lord in State.Rivals.Where(l => !l.InOblivion).ToList())
             {
                 PursueSeal(lord);
-                RivalConquest(lord);
                 if (State.WarlocksOf(lord.Id).Count() < lord.Grip && lord.Power >= OfferCost(null) + 5 && R.Chance(0.3)) AiNewPact(lord);
             }
 
@@ -201,7 +200,10 @@ namespace FreeWarlockPacts.Core.Simulation
             var seal = lord.Seals.FirstOrDefault(s => !s.Completed && State.Parties.All(p => p.SealId != s.Id));
             if (seal == null) return;
             var candidate = State.WarlocksOf(lord.Id)
-                .Where(h => h.PartyId == null && h.CanFight && seal.Qualifies(h))
+                // Come il giocatore, può richiamare il warlock da un'avventura (non da uno scontro o da un'altra missione).
+                .Where(h => h.CanFight && seal.Qualifies(h)
+                            && (h.PartyId == null || State.Party(h.PartyId) is Party pp && pp.Mission == MissionType.Avventura
+                                && pp.State != PartyState.Battaglia && pp.State != PartyState.Fermo))
                 .OrderBy(h => State.Map.Path(h.RegionId, seal.RegionId).Count)
                 .FirstOrDefault();
             if (candidate == null) return;
@@ -395,6 +397,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 if (winnerLord != null) winnerLord.ClashWinsAlive++;
                 if (winnerLord?.IsPlayer == true && loser != null) AddGrudge(Allegiance(loser), 10);
                 LootItems(winner, loser);
+                if (loser != null) InterrogateAfterWin(winner, Allegiance(loser), 1.0);
             }
 
             // La preda è stata presa? I Cacciatori tornano a casa.

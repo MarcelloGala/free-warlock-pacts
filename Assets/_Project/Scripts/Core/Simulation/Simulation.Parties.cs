@@ -106,6 +106,8 @@ namespace FreeWarlockPacts.Core.Simulation
                     if (focus || p.LocalTick % 2 == 0) BattleStep(p);
                     break;
                 case PartyState.Presidio:
+                    if (p.Mission == MissionType.Indagine && --p.Wait <= 0) FinishInvestigation(p);
+                    break;
                 case PartyState.Fermo:
                     break;
             }
@@ -150,6 +152,9 @@ namespace FreeWarlockPacts.Core.Simulation
                     break;
                 case MissionType.Consegna:
                     DeliveryArrived(p);
+                    break;
+                case MissionType.Indagine:
+                    InvestigationArrived(p);
                     break;
                 case MissionType.Sigillo:
                 case MissionType.Rito:

@@ -51,6 +51,7 @@ namespace FreeWarlockPacts.Core.Simulation
         public static Command Lift(string siegeId) => new Command { kind = "lift", a = siegeId };
         public static Command ChooseBoon(string offerId, int index) => new Command { kind = "boon", a = offerId, i = index };
         public static Command SendItem(string itemId, string regionId) => new Command { kind = "item", a = itemId, b = regionId };
+        public static Command Investigate(string heroId, string regionId) => new Command { kind = "investigate", a = heroId, b = regionId };
         public static Command Seal(string heroId, string sealId) => new Command { kind = "seal", a = heroId, b = sealId };
         public static Command Local(string regionId) => new Command { kind = "local", a = regionId };
         public static Command OpenCrossing(string crossingId) => new Command { kind = "crossing", a = crossingId };
@@ -136,6 +137,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 case "item": return Sim.SendItem(c.a, c.b);
                 case "boon": return Sim.ChooseBoon(c.a, c.i);
                 case "seal": return Sim.OrderToSeal(c.a, c.b);
+                case "investigate": return Sim.OrderInvestigate(c.a, c.b);
                 case "local": Sim.LocalCandidates(c.a); return null;
                 case "crossing": return Sim.OpenCrossing(c.a) ? null : "Lo scontro non si può aprire.";
                 case "force":

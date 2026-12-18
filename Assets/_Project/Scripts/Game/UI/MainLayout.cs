@@ -114,7 +114,7 @@ namespace FreeWarlockPacts.Game.UI
         private void BuildShopbar()
         {
             _shopbar.Clear();
-            foreach (var (tab, label) in new[] { ("patti", "Patti"), ("benedizioni", "Benedizioni"), ("reliquie", "Reliquie"), ("evocazioni", "Evocazioni"), ("sigilli", "Sigilli") })
+            foreach (var (tab, label) in new[] { ("patti", "Patti"), ("benedizioni", "Benedizioni"), ("missioni", "Missioni"), ("evocazioni", "Evocazioni"), ("sigilli", "Sigilli") })
             {
                 var b = Ui.Btn(label, () => _game.ShowShop(tab), "shop-ico", _shopbar);
                 b.name = "shop-" + tab;

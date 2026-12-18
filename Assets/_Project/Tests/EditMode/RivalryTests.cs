@@ -25,9 +25,10 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void RivalAnnouncesSchemesAgainstYouAndCarriesThemOut()
+        public void RivalPursuesItsOwnGoalsInSecret()
         {
             var executed = 0;
+            var forSeal = 0;
             foreach (var seed in new[] { 1, 2, 3 })
             {
                 var s = Story(seed);
@@ -37,12 +38,44 @@ namespace FreeWarlockPacts.Tests
                     Answer(s);
                 }
                 var state = s.Sim.State;
-                Assert.IsTrue(state.Schemes.All(x => x.StartDay >= Simulation.SchemeGraceDays), "nei primi giorni il rivale osserva e basta");
-                Assert.IsTrue(state.Schemes.All(x => x.ExecuteDay - x.StartDay >= 2), "ogni trama è annunciata con almeno 2 giorni di anticipo");
-                Assert.AreEqual(state.Schemes.Count, state.Events.Count(e => e.Type == "trama"), "ogni trama finisce nella cronaca");
-                executed += state.Schemes.Count(x => x.Outcome == "eseguita");
+                Assert.IsFalse(state.Events.Any(e => e.Type == "trama"), "nessun avviso: i complotti sono segreti");
+                Assert.AreEqual(state.Schemes.Count(x => x.Discovered), state.Events.Count(e => e.Type == "complotto"), "in cronaca solo quelli scoperti");
+                Assert.IsTrue(state.Schemes.All(x => !string.IsNullOrEmpty(x.Purpose)), "ogni mossa ha uno scopo");
+                executed += state.Schemes.Count(x => x.Outcome == "eseguito");
+                forSeal += state.Schemes.Count(x => x.Purpose.StartsWith("per il Sigillo"));
             }
-            Assert.Greater(executed, 3, "il rivale si fa sentire");
+            Assert.Greater(executed, 5, "il rivale agisce");
+            Assert.Greater(forSeal, 0, "e lavora per i suoi Sigilli");
+        }
+
+        [Test]
+        public void InvestigatingWhereAPlotLeavesTracesUncoversIt()
+        {
+            var uncovered = 0;
+            var tried = 0;
+            foreach (var seed in Enumerable.Range(1, 8))
+            {
+                var s = Story(seed);
+                var sim = s.Sim;
+                RivalScheme target = null;
+                for (var t = 0; t < Calendar.TicksPerDay * 120 && target == null; t++)
+                {
+                    sim.Tick();
+                    Answer(s);
+                    var w = sim.PlayerWarlock;
+                    var busy = w == null || sim.State.Party(w.PartyId)?.State is PartyState.Battaglia or PartyState.Fermo;
+                    if (!busy) target = sim.ActiveSchemes.FirstOrDefault(x => !x.Discovered && x.ExecuteDay - sim.State.Day >= 3
+                                                                          && sim.State.Map.Path(w.RegionId, x.RegionId).Count <= 2);
+                }
+                if (target == null) continue;
+                tried++;
+                Assert.IsNull(s.Do(Command.Investigate(sim.PlayerWarlock.Id, target.RegionId)));
+                for (var t = 0; t < Calendar.TicksPerDay * 25 && !target.Discovered && sim.State.Parties.Any(p => p.Mission == MissionType.Indagine); t++)
+                    sim.Tick();
+                if (target.Discovered) uncovered++;
+            }
+            Assert.Greater(tried, 0);
+            Assert.Greater(uncovered, 0, "chi indaga sul posto trova le tracce");
         }
 
         [Test]
