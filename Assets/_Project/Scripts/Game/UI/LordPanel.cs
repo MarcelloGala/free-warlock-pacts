@@ -1,0 +1,66 @@
+using System.Linq;
+using FreeWarlockPacts.Core.Prayers;
+using FreeWarlockPacts.Core.Simulation;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace FreeWarlockPacts.Game.UI
+{
+    /// <summary>In basso a destra: il tuo Lord e la Minaccia dei Lord. L'Altare sta sulla mappa (<see cref="AltarPanel"/>).</summary>
+    public sealed class LordPanel
+    {
+        public VisualElement Root { get; }
+        private readonly VisualElement _eye;
+        private readonly Label _name;
+        private readonly Label _stats;
+        private readonly VisualElement _threats;
+        private GameController _game;
+
+        public LordPanel()
+        {
+            Root = Ui.El("panel lord");
+            var head = Ui.El("lord-head", Root);
+            _eye = Ui.El("lord-eye", head);
+            var col = Ui.El("grow", head);
+            _name = Ui.Text("", "lord-name", col);
+            _stats = Ui.Text("", "k", col);
+            _threats = Ui.El(null, Root);
+            _threats.style.marginTop = 6;
+        }
+
+        public void Bind(GameController game) => _game = game;
+
+        public void Refresh()
+        {
+            if (_game == null) return;
+            var s = _game.S;
+            var me = s.Player;
+            var mine = s.WarlocksOf(me.Id).ToList();
+            var avgDistrust = mine.Count > 0 ? mine.Average(h => h.Pact.Distrust) : 0;
+            _name.text = me.Name;
+            _name.style.color = Ui.Hex(me.ColorHex);
+            _stats.text = $"{me.Power} Potere · Presa {mine.Count}/{me.Grip} · Sigilli {me.SealsCompleted}/5 · Diffidenza media {avgDistrust:0.#} · caduti {s.Dead.Count(d => d.LordId == me.Id)}";
+
+            // Minaccia: chi è in testa diventa il bersaglio di tutti.
+            _threats.Clear();
+            var max = Mathf.Max(1, s.Lords.Max(l => _game.Sim.ThreatScore(l)));
+            foreach (var lord in s.Lords)
+            {
+                var row = Ui.El("threat-row", _threats);
+                var name = Ui.Text(lord.Name + (lord.IsPlayer ? " ★" : ""), "threat-name", row);
+                name.style.color = Ui.Hex(lord.ColorHex);
+                var bar = Ui.Bar((float)_game.Sim.ThreatScore(lord) / max, Ui.Hex(lord.ColorHex), "threat-bar", row);
+                bar.style.flexGrow = 1;
+                Ui.Text(lord.InOblivion ? "oblio" : NewsPanel.LevelText(_game.Sim.ThreatLevelOf(lord)), "threat-level k", row);
+            }
+
+            var open = s.Altar.Open.ToList();
+            var anyUrgent = open.Any(p => p.Urgent);
+            _eye.style.backgroundColor = anyUrgent ? Ui.Blood : avgDistrust > 10 ? Ui.Gold : Ui.Accent;
+        }
+
+        public void Animate()
+        {
+        }
+    }
+}

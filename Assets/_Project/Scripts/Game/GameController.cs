@@ -1,0 +1,407 @@
+using System.Linq;
+using FreeWarlockPacts.Core.Narration;
+using FreeWarlockPacts.Core.Prayers;
+using FreeWarlockPacts.Core.Simulation;
+using FreeWarlockPacts.Core.Util;
+using FreeWarlockPacts.Game.Narration;
+using FreeWarlockPacts.Game.UI;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace FreeWarlockPacts.Game
+{
+    public enum MainView
+    {
+        Mappa,
+        Focus,
+        Locanda,
+        Negozio
+    }
+
+    /// <summary>
+    /// Il ponte tra Unity e la simulazione: fa avanzare il mondo a ritmo lento (1 tick al secondo a 1x),
+    /// mette in pausa quando serve e aggiorna la UI.
+    /// </summary>
+    /// <summary>In che schermata siamo: titolo, scelta del primo patto, introduzione, partita.</summary>
+    public enum Phase
+    {
+        Titolo,
+        Scelta,
+        Intro,
+        Partita
+    }
+
+    /// <summary>
+    /// Il ponte tra Unity e la simulazione: schermata titolo e salvataggi, poi fa avanzare il mondo
+    /// a ritmo lento (1 tick al secondo a 1x), mette in pausa quando serve e aggiorna la UI.
+    /// </summary>
+    public sealed class GameController : MonoBehaviour
+    {
+        [Tooltip("Seed del mondo per le nuove partite. 0 = casuale.")]
+        [SerializeField] private int seed;
+        [Tooltip("Aggiornamenti dei pannelli al secondo.")]
+        [SerializeField] private float uiRefreshRate = 5f;
+
+        public Session Session { get; private set; }
+        public Simulation Sim => Session?.Sim;
+        public GameState S => Sim?.State;
+        public SwitchableNarrator Narrator { get; private set; }
+
+        public Phase Phase { get; private set; } = Phase.Titolo;
+        /// <summary>Slot di salvataggio della partita in corso (0..2).</summary>
+        public int Slot { get; private set; } = -1;
+
+        public int Speed { get; set; } = 1;
+        public bool ManualPause { get; set; }
+        public MainView View { get; private set; } = MainView.Mappa;
+        public string ShopTab { get; private set; } = "patti";
+        public string InnRegionId { get; private set; }
+        public string SelectedHeroId { get; set; }
+
+        private MainLayout _layout;
+        private Screens _screens;
+        private float _tickAccumulator;
+        private float _refreshAccumulator;
+        private bool _dirty = true;
+        private int _lastSavedDay;
+        private string _autoFollowed;
+
+        // ---------------------------------------------------------------- opzioni (PlayerPrefs)
+
+        public bool OptUseLlm
+        {
+            get => PlayerPrefs.GetInt("fwp.llm", 0) == 1;
+            set { PlayerPrefs.SetInt("fwp.llm", value ? 1 : 0); Narrator.UseLlm = value; }
+        }
+
+        public string OptModel
+        {
+            get => PlayerPrefs.GetString("fwp.model", "llama3.1:8b");
+            set { PlayerPrefs.SetString("fwp.model", value); Narrator.Llm.Model = value; }
+        }
+
+        public int OptSpeed
+        {
+            get => PlayerPrefs.GetInt("fwp.speed", 1);
+            set { PlayerPrefs.SetInt("fwp.speed", value); Speed = value; }
+        }
+
+        private void Awake()
+        {
+            var random = new SeededRandom(Random.Range(1, int.MaxValue));
+            Narrator = new SwitchableNarrator(new TemplateNarrator(random), new OllamaNarrator(new TemplateNarrator(random)));
+            Narrator.UseLlm = OptUseLlm;
+            Narrator.Llm.Model = OptModel;
+            Speed = OptSpeed;
+            BuildUi();
+            ShowTitle();
+        }
+
+        // ---------------------------------------------------------------- titolo, slot, salvataggi
+
+        public void ShowTitle()
+        {
+            Phase = Phase.Titolo;
+            _screens.ShowTitle();
+        }
+
+        /// <summary>Nuova partita nello slot (sovrascrive). Si passa alla scelta del primo patto.</summary>
+        public void NewGame(int slot)
+        {
+            Slot = slot;
+            var actualSeed = seed != 0 ? seed : Random.Range(1, int.MaxValue);
+            // La mappa del mondo se c'è (Resources/Map/world.json), altrimenti quella di prova.
+            var map = WorldAssets.CreateMap(WorldAssets.WorldId);
+            var setup = new SessionSetup { seed = actualSeed, mode = SessionSetup.ModeStory, world = map != null ? WorldAssets.WorldId : "" };
+            Session = Session.Create(setup, Narrator, map);
+            AfterSessionLoaded();
+            Save();
+            Debug.Log($"[FWP] Nuova partita nello slot {slot + 1}, seed {actualSeed}. Rivale: {Sim.Rival?.Name}.");
+            Phase = Phase.Scelta;
+            _screens.ShowSelect();
+        }
+
+        /// <summary>Riprende lo slot: rigioca il registro dei comandi (con il narratore a template, per non intasare l'LLM).</summary>
+        public bool Continue(int slot)
+        {
+            var data = SaveSlots.Load(slot);
+            if (data == null) return false;
+            var map = WorldAssets.CreateMap(data.setup.world);
+            if (!string.IsNullOrEmpty(data.setup.world) && map == null)
+            {
+                Debug.LogWarning($"[FWP] Lo slot {slot + 1} usa la mappa '{data.setup.world}', che non è nel progetto.");
+                return false;
+            }
+            Slot = slot;
+            var started = System.Diagnostics.Stopwatch.StartNew();
+            Session = Session.Restore(data.setup, data.log, data.steps, new TemplateNarrator(new SeededRandom(data.setup.seed)), map);
+            Sim.Narrator = Narrator;
+            AfterSessionLoaded();
+            Debug.Log($"[FWP] Slot {slot + 1} caricato: {data.log.Count} comandi, {data.steps} tick rigiocati in {started.ElapsedMilliseconds} ms.");
+            if (!Session.Started)
+            {
+                Phase = Phase.Scelta;
+                _screens.ShowSelect();
+                return true;
+            }
+            StartPlaying();
+            return true;
+        }
+
+        public void Save()
+        {
+            if (Session == null || Slot < 0) return;
+            try
+            {
+                SaveSlots.Save(Slot, Session);
+                _lastSavedDay = S.Day;
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("[FWP] Salvataggio non riuscito: " + e.Message);
+                _layout?.Toast("Salvataggio non riuscito: " + e.Message);
+            }
+        }
+
+        /// <summary>Salva e torna alla schermata titolo.</summary>
+        public void QuitToTitle()
+        {
+            Save();
+            ManualPause = false;
+            Session = null;
+            _layout.SetVisible(false);
+            ShowTitle();
+        }
+
+        public void QuitGame()
+        {
+            Save();
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
+        private void OnApplicationQuit() => Save();
+
+        private void AfterSessionLoaded()
+        {
+            Sim.PrayerAdded += _ => _dirty = true;
+            View = MainView.Mappa;
+            SelectedHeroId = null;
+            InnRegionId = null;
+            ManualPause = false;
+            _lastSavedDay = S.Day;
+            _layout.Bind(this);
+        }
+
+        // ---------------------------------------------------------------- Racconto: primo patto e introduzione
+
+        public void ChooseCandidate(int index)
+        {
+            if (Session == null || Session.Started) return;
+            Session.ChooseCandidate(index);
+            Save();
+            Phase = Phase.Intro;
+            _layout.SetVisible(true);
+            _screens.ShowIntro();
+        }
+
+        /// <summary>Ultimo passo dell'introduzione: la prima preghiera. Quando si chiude, si segue il tuo warlock.</summary>
+        public void OpenFirstPrayer()
+        {
+            _screens.Hide();
+            var prayer = Session.FirstPrayer;
+            if (prayer == null || S.Altar.Find(prayer.Id) == null)
+            {
+                StartPlaying();
+                return;
+            }
+            _layout.OnPrayerClosedOnce(StartPlaying);
+            _layout.OpenPrayer(prayer.Id);
+        }
+
+        private void StartPlaying()
+        {
+            Phase = Phase.Partita;
+            _autoFollowed = Sim.PlayerWarlock?.PartyId;
+            _screens.Hide();
+            _layout.SetVisible(true);
+            Save();
+            FollowMyWarlock();
+        }
+
+        /// <summary>In Racconto si segue un solo personaggio: salta da lui.</summary>
+        public void FollowMyWarlock()
+        {
+            var hero = Sim.PlayerWarlock;
+            if (hero == null)
+            {
+                ShowShop("patti");
+                _layout.Toast("Non hai più un warlock: offri un nuovo patto.");
+                return;
+            }
+            GoToHero(hero.Id);
+        }
+
+        private void BuildUi()
+        {
+            var panel = ScriptableObject.CreateInstance<PanelSettings>();
+            panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            panel.referenceResolution = new Vector2Int(1600, 900);
+            panel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            panel.match = 0.5f;
+            panel.clearColor = true;
+            panel.colorClearValue = new Color(0.08f, 0.07f, 0.11f);
+
+            // Tema di default di Unity (scrollbar, campi di testo); i nostri stili vanno sopra.
+            var theme = Resources.Load<ThemeStyleSheet>("UI/FwpTheme");
+            if (theme != null) panel.themeStyleSheet = theme;
+
+            var doc = gameObject.AddComponent<UIDocument>();
+            doc.panelSettings = panel;
+
+            var root = doc.rootVisualElement;
+            var sheet = Resources.Load<StyleSheet>("UI/FwpStyles");
+            if (sheet != null) root.styleSheets.Add(sheet);
+            else Debug.LogWarning("[FWP] Foglio di stile UI/FwpStyles non trovato in Resources.");
+
+            // Font di sistema: così il testo si vede anche senza tema UI Toolkit nel progetto.
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (font != null)
+            {
+                root.style.unityFont = font;
+                root.style.unityFontDefinition = FontDefinition.FromFont(font);
+            }
+
+            _layout = new MainLayout(root);
+            _layout.SetVisible(false);
+            _screens = new Screens(root, this);
+        }
+
+        private void Update()
+        {
+            if (_layout == null) return;
+            _screens.Animate();
+            if (Sim == null || (Phase != Phase.Partita && Phase != Phase.Intro)) return;
+
+            // Durante l'introduzione il mondo aspetta.
+            S.Paused = Phase == Phase.Intro || ManualPause || View == MainView.Negozio || View == MainView.Locanda || _layout.ModalOpen;
+
+            _tickAccumulator += Time.deltaTime * Speed;
+            var ticks = 0;
+            while (_tickAccumulator >= 1f && ticks < 8)
+            {
+                _tickAccumulator -= 1f;
+                Sim.Tick();
+                ticks++;
+                _dirty = true;
+            }
+            if (_tickAccumulator > 4f) _tickAccumulator = 0f;
+
+            if (S.Day != _lastSavedDay) Save(); // salvataggio automatico ogni giorno
+
+            // La compagnia osservata si è sciolta: torna alla mappa.
+            if (View == MainView.Focus && S.FocusPartyId == null) ShowMap();
+
+            // Racconto: quando il tuo warlock riparte con una nuova compagnia, la segui.
+            var mine = Phase == Phase.Partita && S.Story ? Sim.PlayerWarlock : null;
+            if (mine?.PartyId != null && mine.PartyId != _autoFollowed && View == MainView.Mappa && !_layout.ModalOpen)
+            {
+                _autoFollowed = mine.PartyId;
+                FocusParty(mine.PartyId);
+            }
+
+            _refreshAccumulator += Time.unscaledDeltaTime;
+            if (_dirty && _refreshAccumulator >= 1f / uiRefreshRate)
+            {
+                _refreshAccumulator = 0f;
+                _dirty = false;
+                _layout.Refresh();
+            }
+            _layout.Animate();
+        }
+
+        public void MarkDirty() => _dirty = true;
+
+        // ---------------------------------------------------------------- navigazione
+
+        public void ShowMap()
+        {
+            Do(Command.Unfocus());
+            View = MainView.Mappa;
+            InnRegionId = null;
+            _layout.ShowView(View);
+            MarkDirty();
+        }
+
+        public void FocusParty(string partyId)
+        {
+            if (S.Party(partyId) == null) return;
+            Do(Command.Focus(partyId));
+            View = MainView.Focus;
+            _layout.ShowView(View);
+            MarkDirty();
+        }
+
+        public void ShowInn(string regionId)
+        {
+            Do(Command.Unfocus());
+            InnRegionId = regionId;
+            View = MainView.Locanda;
+            _layout.ShowView(View);
+            MarkDirty();
+        }
+
+        public void ShowShop(string tab)
+        {
+            Do(Command.Unfocus());
+            ShopTab = tab;
+            View = MainView.Negozio;
+            _layout.ShowView(View);
+            MarkDirty();
+        }
+
+        /// <summary>Salta dal personaggio: segue la sua compagnia se è in missione, altrimenti apre la locanda dove si trova.</summary>
+        public void GoToHero(string heroId)
+        {
+            var h = S.Hero(heroId);
+            if (h == null || !h.Alive) return;
+            if (h.PartyId != null && S.Party(h.PartyId) != null) FocusParty(h.PartyId);
+            else if (h.RegionId != null) ShowInn(h.RegionId);
+            SelectHero(heroId);
+        }
+
+        public void OpenPrayer(string prayerId) => _layout.OpenPrayer(prayerId);
+
+        public void SelectHero(string heroId)
+        {
+            SelectedHeroId = heroId;
+            MarkDirty();
+        }
+
+        /// <summary>Esegue un comando del giocatore (registrato nel salvataggio). Ritorna l'errore, o null.</summary>
+        public string Do(Command command)
+        {
+            if (Session == null) return "Nessuna partita.";
+            // Lo sfocus a vuoto non serve registrarlo.
+            if (command.kind == "unfocus" && S.FocusPartyId == null) return null;
+            var error = Session.Do(command);
+            MarkDirty();
+            return error;
+        }
+
+        public void Toast(string message) => _layout.Toast(message);
+
+        /// <summary>Come <see cref="Do"/>, ma mostra l'errore. Ritorna true se è andato a buon fine.</summary>
+        public bool Act(Command command)
+        {
+            var error = Do(command);
+            if (!string.IsNullOrEmpty(error)) _layout.Toast(error);
+            return string.IsNullOrEmpty(error);
+        }
+
+        public int OpenCrossingsForPlayer => S.Crossings.Count(c => !c.Resolved && !c.Opened && c.Involves(S.Player.Id));
+    }
+}

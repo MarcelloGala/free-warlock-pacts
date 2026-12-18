@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using FreeWarlockPacts.Core.Heroes;
+using FreeWarlockPacts.Core.Prayers;
+
+namespace FreeWarlockPacts.Core.Lords
+{
+    public enum ThreatLevel
+    {
+        Normale,
+        /// <summary>+25%: i rivali tentano i suoi warlock.</summary>
+        Osservato,
+        /// <summary>+50%: la nemesi manda Cacciatori.</summary>
+        Ostacolato,
+        /// <summary>+100%: due Lord si alleano contro di lui.</summary>
+        Braccato
+    }
+
+    /// <summary>Come un Lord IA risponde alle preghiere: pesi per ogni risposta.</summary>
+    public sealed class LordPersonality
+    {
+        public IReadOnlyDictionary<PrayerAnswer, int> Weights { get; }
+
+        public LordPersonality(int concedi, int prezzo, int sostituisci, int rilancia, int taci)
+        {
+            Weights = new Dictionary<PrayerAnswer, int>
+            {
+                [PrayerAnswer.Concedi] = concedi,
+                [PrayerAnswer.ConcediColPrezzo] = prezzo,
+                [PrayerAnswer.Sostituisci] = sostituisci,
+                [PrayerAnswer.Rilancia] = rilancia,
+                [PrayerAnswer.Taci] = taci
+            };
+        }
+    }
+
+    /// <summary>Un Sigillo del Disegno: una quest in un luogo preciso.</summary>
+    public sealed class SealQuest
+    {
+        public string Id { get; }
+        public string LordId { get; }
+        public string Name { get; }
+        public string RegionId { get; }
+        public IReadOnlyList<Tag> RequiredTags { get; }
+        /// <summary>Se vero basta un warlock nato in quella città (il "patto locale").</summary>
+        public bool LocalCounts { get; }
+        public bool Completed { get; set; }
+        /// <summary>Giorni di presenza accumulati da un warlock idoneo. Servono <see cref="DaysToComplete"/>.</summary>
+        public int Progress { get; set; }
+        public const int DaysToComplete = 10;
+
+        public SealQuest(string id, string lordId, string name, string regionId, bool localCounts, params Tag[] requiredTags)
+        {
+            Id = id;
+            LordId = lordId;
+            Name = name;
+            RegionId = regionId;
+            LocalCounts = localCounts;
+            RequiredTags = requiredTags;
+        }
+
+        public bool Qualifies(Hero hero)
+        {
+            if (hero?.Pact == null || hero.Pact.LordId != LordId || !hero.CanFight) return false;
+            if (LocalCounts && hero.HomeRegionId == RegionId) return true;
+            if (RequiredTags.Count == 0) return true;
+            return hero.Pact.Cards.Any(c => c.Card.HasAnyTag(RequiredTags));
+        }
+    }
+
+    public sealed class Lord
+    {
+        public string Id { get; }
+        public string Name { get; }
+        public string Impulse { get; }
+        public string DesignText { get; }
+        public string NemesisId { get; }
+        public string ColorHex { get; }
+        public LordPersonality Personality { get; }
+        public bool IsPlayer { get; set; }
+
+        public int Power { get; set; }
+        /// <summary>Potere guadagnato nell'Era in corso: fa salire la Presa.</summary>
+        public int PowerEarnedThisEra { get; private set; }
+        public int Scars { get; set; }
+        public int ClashWinsAlive { get; set; }
+        /// <summary>Bonus permanenti (Ascensioni concesse).</summary>
+        public int BonusGrip { get; set; }
+        public bool Ascendant { get; set; }
+        public bool InOblivion { get; set; }
+        public int OblivionUntilDay { get; set; }
+        public int Essence { get; set; }
+
+        public List<SealQuest> Seals { get; } = new List<SealQuest>();
+        /// <summary>Lord con cui c'è un Patto tra Lord temporaneo, e fino a che giorno.</summary>
+        public Dictionary<string, int> Alliances { get; } = new Dictionary<string, int>();
+
+        public Lord(string id, string name, string impulse, string designText, string nemesisId, string colorHex, LordPersonality personality)
+        {
+            Id = id;
+            Name = name;
+            Impulse = impulse;
+            DesignText = designText;
+            NemesisId = nemesisId;
+            ColorHex = colorHex;
+            Personality = personality;
+        }
+
+        public void Earn(int amount)
+        {
+            if (amount <= 0) return;
+            Power += amount;
+            PowerEarnedThisEra += amount;
+        }
+
+        public bool Spend(int amount)
+        {
+            if (amount < 0 || Power < amount) return false;
+            Power -= amount;
+            return true;
+        }
+
+        public void ResetEra()
+        {
+            PowerEarnedThisEra = 0;
+            ClashWinsAlive = 0;
+            foreach (var s in Seals) { s.Completed = false; s.Progress = 0; }
+        }
+
+        /// <summary>Le Cicatrici pesano al massimo -3 sulla Presa, così un Lord sconfitto può sempre risalire.</summary>
+        public const int MaxScarPenalty = 3;
+
+        public static readonly int[] GripThresholds = { 100, 300, 700, 1500, 3000 };
+
+        /// <summary>La Presa: quanti warlock può avere insieme.</summary>
+        public int Grip
+        {
+            get
+            {
+                var grip = 2 + GripThresholds.Count(t => PowerEarnedThisEra >= t) + SealsCompleted + ClashWinsAlive + BonusGrip - Math.Min(Scars, MaxScarPenalty);
+                grip = Math.Max(1, grip);
+                return GripCap > 0 ? Math.Min(GripCap, grip) : grip;
+            }
+        }
+
+        /// <summary>Tetto alla Presa (0 = nessuno). In modalità Racconto è 1: un solo warlock.</summary>
+        public int GripCap { get; set; }
+
+        public int SealsCompleted => Seals.Count(s => s.Completed);
+        public bool DesignComplete => Seals.Count > 0 && Seals.All(s => s.Completed);
+
+        public override string ToString() => Name;
+    }
+}
