@@ -21,6 +21,9 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>Gli avventurieri tra cui scegliere il primo patto (stessi a ogni rigiocata dello stesso seed).</summary>
         public List<Hero> Candidates { get; } = new List<Hero>();
 
+        /// <summary>Il prescelto del rivale: anche lui senza classe, in un'altra regione.</summary>
+        public Hero RivalCandidate { get; private set; }
+
         /// <summary>Il Lord rivale della partita.</summary>
         public Lord Rival => State.Rivals.FirstOrDefault();
 
@@ -58,6 +61,11 @@ namespace FreeWarlockPacts.Core.Simulation
                 Candidates.Add(hero);
             }
             var regions = State.Map.Regions.Where(r => r.Id != StoryStartRegion).ToList();
+            var rivalRegion = R.Pick(regions).Id;
+            RivalCandidate = State.HeroFactory.Create(rivalRegion, used, HeroClass.Warlock);
+            RivalCandidate.Race = State.Region(rivalRegion)?.Race ?? "";
+            used.Add(RivalCandidate.Name);
+            State.Heroes.Add(RivalCandidate);
             for (var i = 0; i < 10; i++) SpawnHero(R.Pick(regions).Id, silent: true);
             // Un paio di compagni possibili anche nella locanda di partenza.
             for (var i = 0; i < 2; i++) SpawnHero(StoryStartRegion, silent: true);
@@ -73,13 +81,18 @@ namespace FreeWarlockPacts.Core.Simulation
             var chosen = Candidates[System.Math.Max(0, System.Math.Min(Candidates.Count - 1, candidateIndex))];
             Bind(chosen, player);
 
-            // Il rivale sceglie il suo: preferisce chi è lontano da te.
+            // Il rivale stringe il patto con il suo prescelto, lontano da te.
             var rival = Rival;
             Hero rivalPick = null;
             if (rival != null)
             {
-                var pool = State.Alive.Where(h => !h.IsWarlock && h.RegionId != StoryStartRegion).ToList();
-                rivalPick = pool.Count > 0 ? R.Pick(pool) : null;
+                // Anche il suo prescelto è senza classe e diventa un warlock puro.
+                if (RivalCandidate != null && RivalCandidate.Alive) rivalPick = RivalCandidate;
+                else
+                {
+                    var pool = State.Alive.Where(h => !h.IsWarlock && h.RegionId != StoryStartRegion).ToList();
+                    rivalPick = pool.Count > 0 ? R.Pick(pool) : null;
+                }
                 if (rivalPick != null) Bind(rivalPick, rival);
             }
 

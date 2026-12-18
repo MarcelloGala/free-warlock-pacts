@@ -44,6 +44,8 @@ namespace FreeWarlockPacts.Tests
             var pure = s.Sim.PlayerWarlock;
             Assert.AreEqual(HeroClass.Warlock, pure.Class, "il prescelto diventa un warlock puro");
             Assert.AreEqual("Warlock", pure.ClassName);
+            var rivalWarlock = state.WarlocksOf(s.Sim.Rival.Id).Single();
+            Assert.AreEqual(HeroClass.Warlock, rivalWarlock.Class, "anche il warlock del rivale è senza classe");
             Assert.IsFalse(state.Parties.SelectMany(p => state.Members(p)).Any(h => h.IsCommoner), "chi resta senza patto non parte");
         }
 
