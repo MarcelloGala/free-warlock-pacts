@@ -1,0 +1,378 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using FreeWarlockPacts.Core.Combat;
+using FreeWarlockPacts.Core.Heroes;
+using FreeWarlockPacts.Core.Lords;
+using FreeWarlockPacts.Core.Prayers;
+using FreeWarlockPacts.Core.Util;
+
+namespace FreeWarlockPacts.Core.Simulation
+{
+    /// <summary>Esito di una risposta, per la UI.</summary>
+    public sealed class AnswerResult
+    {
+        public bool Ok { get; set; }
+        public string Error { get; set; }
+        public string Summary { get; set; }
+        public int Cost { get; set; }
+    }
+
+    public sealed partial class Simulation
+    {
+        /// <summary>
+        /// Crea una preghiera. Se il warlock è del giocatore va all'Altare, altrimenti il Lord IA risponde subito.
+        /// Ritorna null se non c'è niente da chiedere.
+        /// </summary>
+        public Prayer CreatePrayer(Hero hero, PrayerType type, int level, string reason, string tempterLordId = null, string companionId = null)
+        {
+            if (hero?.Pact == null || !hero.Alive) return null;
+            var lord = State.Lord(hero.Pact.LordId);
+            if (lord == null) return null;
+            if (hero.Pact.Frayed && type != PrayerType.Supplica) return null;
+
+            Card requested = null;
+            var alternatives = new List<Card>();
+            if (type != PrayerType.Tentazione && type != PrayerType.Ascensione && type != PrayerType.Intercessione)
+            {
+                (requested, alternatives) = PrayerRules.ChooseRequest(hero, PrayerRules.KindFor(type, level), level, R);
+                if (requested == null) return null;
+            }
+
+            var candle = Prayer.CandleFor(type);
+            if (type == PrayerType.Supplica && lord.IsPlayer) candle *= 1 + State.Relics[Relic.Occhio];
+
+            var prayer = new Prayer(State.NewId("pr"), type, hero.Id, lord.Id, State.Day, level, requested, alternatives,
+                PrayerRules.ChoosePrices(R), candle)
+            {
+                TempterLordId = tempterLordId,
+                CompanionId = companionId,
+                Reason = reason,
+                PartyId = hero.PartyId
+            };
+
+            if (!lord.IsPlayer)
+            {
+                AiAnswer(lord, prayer);
+                return prayer;
+            }
+
+            foreach (var dropped in State.Altar.Add(prayer)) Resolve(dropped, PrayerAnswer.Taci, expiredCandle: true);
+            NarratePrayer(prayer, hero);
+            if (type != PrayerType.Supplica) Emit("preghiera", new[] { hero }, hero.RegionId, lord.Id, PrayerTitle(prayer));
+            PrayerAdded?.Invoke(prayer);
+            return prayer;
+        }
+
+        public static string PrayerTitle(Prayer p) => p.Type switch
+        {
+            PrayerType.Supplica => "Supplica",
+            PrayerType.Sussurro => $"Sussurro: chiede {p.Requested?.Name}",
+            PrayerType.Voto => $"Voto: chiede {p.Requested?.Name}",
+            PrayerType.Rivelazione => $"Rivelazione: chiede {p.Requested?.Name}",
+            PrayerType.Tentazione => "Tentazione",
+            PrayerType.Ascensione => "Ascensione",
+            _ => "Intercessione"
+        };
+
+        /// <summary>Il pacchetto JSON della preghiera, come nel documento "La Preghiera".</summary>
+        public Dictionary<string, object> PrayerPacket(Prayer p, Hero hero)
+        {
+            var packet = new Dictionary<string, object>
+            {
+                ["tipo"] = p.Type.ToString().ToLowerInvariant(),
+                ["warlock"] = new Dictionary<string, object>
+                {
+                    ["nome"] = hero.Name,
+                    ["livello"] = hero.Level,
+                    ["classe"] = hero.Class.Name,
+                    ["tratti"] = hero.Traits.Select(t => t.ToString().ToLowerInvariant()).ToList()
+                },
+                ["eventi_recenti"] = hero.Memories.Skip(Math.Max(0, hero.Memories.Count - 3)).Select(m => m.Text).Concat(p.Reason != null ? new[] { p.Reason } : new string[0]).ToList(),
+                ["legame"] = new Dictionary<string, object> { ["devozione"] = hero.Pact.Devotion, ["diffidenza"] = hero.Pact.Distrust },
+                ["tono"] = TraitInfo.PrayerTone(hero.Traits[0]),
+                ["lunghezza_max"] = p.Type == PrayerType.Supplica ? 40 : 80
+            };
+            if (p.Requested != null)
+                packet["richiesta"] = new Dictionary<string, object> { ["nome"] = p.Requested.Name, ["effetto"] = p.Requested.Description };
+            if (p.TempterLordId != null) packet["tentatore"] = State.Lord(p.TempterLordId)?.Name;
+            if (p.CompanionId != null) packet["compagno"] = State.Hero(p.CompanionId)?.Name;
+            return packet;
+        }
+
+        private async void NarratePrayer(Prayer p, Hero hero)
+        {
+            var packet = PrayerPacket(p, hero);
+            try { p.Text = await Narrator.NarratePrayerAsync(packet); }
+            catch (Exception) { p.Text = new Narration.TemplateNarrator(R).NarratePrayer(packet); }
+        }
+
+        private async void NarrateSign(Hero hero, PrayerAnswer answer, Narration.TemplateNarrator fallback, Events.GameEvent into)
+        {
+            var packet = new Dictionary<string, object>
+            {
+                ["warlock"] = hero.Name,
+                ["risposta"] = AnswerKey(answer),
+                ["dono"] = into.Get("missione")
+            };
+            try { into.Extra["segno"] = await Narrator.NarrateSignAsync(packet); }
+            catch (Exception) { into.Extra["segno"] = fallback.NarrateSign(packet); }
+        }
+
+        private static string AnswerKey(PrayerAnswer a) => a switch
+        {
+            PrayerAnswer.Concedi => "concedi",
+            PrayerAnswer.ConcediColPrezzo => "concedi col prezzo",
+            PrayerAnswer.Sostituisci => "sostituisci",
+            PrayerAnswer.Rilancia => "rilancia",
+            _ => "taci"
+        };
+
+        // ------------------------------------------------------------------ risposte
+
+        /// <summary>Il giocatore risponde a una preghiera dell'Altare.</summary>
+        public AnswerResult Answer(string prayerId, PrayerAnswer answer, int alternativeIndex = 0, int priceIndex = 0)
+        {
+            var prayer = State.Altar.Find(prayerId);
+            if (prayer == null) return new AnswerResult { Error = "La candela si è già spenta." };
+            if (!prayer.AllowedAnswers.Contains(answer)) return new AnswerResult { Error = "Risposta non possibile per questa preghiera." };
+            var cost = PrayerRules.Cost(prayer, answer);
+            if (State.Player.Power < cost) return new AnswerResult { Error = $"Servono {cost} Potere." };
+            if (answer == PrayerAnswer.Sostituisci && prayer.Alternatives.Count == 0) return new AnswerResult { Error = "Non c'è niente con cui sostituire." };
+            return Resolve(prayer, answer, alternativeIndex: alternativeIndex, priceIndex: priceIndex);
+        }
+
+        private void AiAnswer(Lord lord, Prayer prayer)
+        {
+            var options = prayer.AllowedAnswers
+                .Where(a => PrayerRules.Cost(prayer, a) <= lord.Power)
+                .Where(a => a != PrayerAnswer.Sostituisci || prayer.Alternatives.Count > 0)
+                .SelectMany(a => Enumerable.Repeat(a, Math.Max(1, lord.Personality.Weights.TryGetValue(a, out var w) ? w : 1)))
+                .ToList();
+            var choice = options.Count > 0 ? R.Pick(options) : PrayerAnswer.Taci;
+            Resolve(prayer, choice, alternativeIndex: 0, priceIndex: R.Range(0, 2));
+        }
+
+        /// <summary>Applica una risposta (o il silenzio di una candela spenta).</summary>
+        public AnswerResult Resolve(Prayer prayer, PrayerAnswer answer, bool expiredCandle = false, int alternativeIndex = 0, int priceIndex = 0)
+        {
+            State.Altar.Remove(prayer);
+            var hero = State.Hero(prayer.HeroId);
+            var lord = State.Lord(prayer.LordId);
+            var result = new AnswerResult { Ok = true };
+            if (hero == null || !hero.Alive || lord == null || hero.Pact == null || hero.Pact.LordId != lord.Id)
+                return new AnswerResult { Error = "Il warlock non c'è più." };
+
+            var cost = expiredCandle ? 0 : PrayerRules.Cost(prayer, answer);
+            if (!lord.Spend(cost)) { answer = PrayerAnswer.Taci; cost = 0; }
+            result.Cost = cost;
+
+            var bond = hero.Pact;
+            var (dev, dis) = PrayerRules.BondDelta(prayer, answer, hero);
+            string gift = null;
+
+            switch (prayer.Type)
+            {
+                case PrayerType.Supplica:
+                    gift = ResolvePlea(prayer, hero, answer, priceIndex);
+                    break;
+                case PrayerType.Tentazione:
+                    gift = ResolveTemptation(prayer, hero, answer);
+                    break;
+                case PrayerType.Ascensione:
+                    gift = ResolveAscension(hero, lord, answer);
+                    break;
+                case PrayerType.Intercessione:
+                    gift = ResolveIntercession(prayer, hero, lord, answer);
+                    break;
+                default:
+                    gift = ResolveGift(prayer, hero, answer, alternativeIndex, priceIndex);
+                    break;
+            }
+
+            // Il warlock potrebbe essere morto, asceso o passato a un altro Lord.
+            if (hero.Alive && hero.Pact == bond)
+            {
+                bond.AddDevotion(dev);
+                bond.AddDistrust(dis);
+                if (answer == PrayerAnswer.Rilancia) bond.AddCraving(1);
+                if (answer != PrayerAnswer.Taci) bond.LastGiftDay = State.Day;
+            }
+
+            if (prayer.Blocking)
+            {
+                hero.LevelLocked = false;
+                if (hero.Alive) GainXp(hero, 0);
+            }
+
+            result.Summary = gift ?? (answer == PrayerAnswer.Taci ? "silenzio" : "nessun effetto");
+            if (lord.IsPlayer && prayer.Type != PrayerType.Supplica)
+            {
+                var e = Emit("risposta", new[] { hero }, hero.RegionId, lord.Id, result.Summary);
+                NarrateSign(hero, answer, new Narration.TemplateNarrator(R), e);
+            }
+            return result;
+        }
+
+        private string ResolveGift(Prayer prayer, Hero hero, PrayerAnswer answer, int alternativeIndex, int priceIndex)
+        {
+            var bond = hero.Pact;
+            switch (answer)
+            {
+                case PrayerAnswer.Concedi:
+                    bond.Cards.Add(new OwnedCard(prayer.Requested));
+                    return $"riceve {prayer.Requested.Name}";
+                case PrayerAnswer.ConcediColPrezzo:
+                {
+                    var price = prayer.PriceOptions.Count > 0 ? prayer.PriceOptions[Dice.Clamp(priceIndex, 0, prayer.PriceOptions.Count - 1)] : PactPrice.All[0];
+                    bond.Cards.Add(new OwnedCard(prayer.Requested));
+                    ApplyPrice(hero, price);
+                    return $"riceve {prayer.Requested.Name}, al prezzo di: {price.Name.ToLowerInvariant()}";
+                }
+                case PrayerAnswer.Sostituisci:
+                {
+                    var alt = prayer.Alternatives[Dice.Clamp(alternativeIndex, 0, prayer.Alternatives.Count - 1)];
+                    bond.Cards.Add(new OwnedCard(alt));
+                    return $"chiedeva {prayer.Requested.Name}, riceve {alt.Name}";
+                }
+                case PrayerAnswer.Rilancia:
+                    bond.Cards.Add(new OwnedCard(prayer.Requested, empowered: true));
+                    return $"riceve {prayer.Requested.Name} potenziata";
+                default:
+                    return null;
+            }
+        }
+
+        private void ApplyPrice(Hero hero, PactPrice price)
+        {
+            hero.Pact.Prices.Add(price);
+            if (price.LosesMemory && hero.Memories.Count > 0) hero.Memories.RemoveAt(0);
+            hero.Hp = Math.Min(hero.Hp, hero.MaxHp);
+        }
+
+        private string ResolvePlea(Prayer prayer, Hero hero, PrayerAnswer answer, int priceIndex)
+        {
+            var party = State.Party(prayer.PartyId ?? hero.PartyId);
+            var battle = party?.Battle;
+            if (!hero.Dying) return null;
+
+            if (answer == PrayerAnswer.Taci)
+            {
+                party?.AddLog($"{hero.Name} muore senza risposta.");
+                Kill(hero, "abbandono");
+                battle?.Recheck();
+                return null;
+            }
+
+            if (answer == PrayerAnswer.ConcediColPrezzo && prayer.PriceOptions.Count > 0)
+                ApplyPrice(hero, prayer.PriceOptions[Dice.Clamp(priceIndex, 0, prayer.PriceOptions.Count - 1)]);
+
+            hero.Dying = false;
+            var help = prayer.Requested?.Id ?? "aiuto_rialzati";
+            string text;
+            switch (help)
+            {
+                case "aiuto_fuga":
+                    hero.Hp = 1;
+                    battle?.Remove(hero);
+                    if (party != null)
+                    {
+                        party.MemberIds.Remove(hero.Id);
+                        hero.PartyId = null;
+                    }
+                    text = "svanisce nell'ombra e si salva";
+                    party?.AddLog($"{hero.Name} svanisce nell'ombra!");
+                    break;
+                case "aiuto_fiamma":
+                    hero.Hp = (int)Math.Ceiling(hero.MaxHp / 2f);
+                    battle?.Rejoin(hero);
+                    var side = battle?.Find(hero.Id)?.Side == BattleSide.Party ? BattleSide.Foes : BattleSide.Party;
+                    battle?.Blast(side, R.D(6) + R.D(6) + hero.Level, hero.Id);
+                    text = "si rialza in un'esplosione di fuoco";
+                    party?.AddLog($"{hero.Name} si rialza tra le fiamme!");
+                    break;
+                default:
+                    hero.Hp = (int)Math.Ceiling(hero.MaxHp / 2f);
+                    hero.FuryTicks = 8;
+                    battle?.Rejoin(hero);
+                    text = "si rialza con una furia nuova";
+                    party?.AddLog($"Una voce antica risponde: {hero.Name} si rialza!");
+                    break;
+            }
+            Emit("grazia", new[] { hero }, hero.RegionId, hero.Pact.LordId, text);
+            return text;
+        }
+
+        private string ResolveTemptation(Prayer prayer, Hero hero, PrayerAnswer answer)
+        {
+            if (answer != PrayerAnswer.Taci) return answer == PrayerAnswer.Concedi ? "resta, comprato col Potere" : "resta, per paura";
+            if (!hero.Pact.ApostasyRisk) return "resta, ma ci pensa ancora";
+            Apostasy(hero, State.Lord(prayer.TempterLordId));
+            return "passa a un altro Lord";
+        }
+
+        /// <summary>Il warlock rinnega il suo Lord e, se c'è posto, passa al tentatore.</summary>
+        public void Apostasy(Hero hero, Lord tempter)
+        {
+            var old = hero.Pact.LordId;
+            hero.RenouncedLordId = old;
+            State.Altar.RemoveAllFor(hero.Id);
+            if (tempter != null && !tempter.InOblivion && State.WarlocksOf(tempter.Id).Count() < tempter.Grip)
+            {
+                hero.Pact = new PactBond(tempter.Id, State.Day, devotion: 4, distrust: 2);
+                Emit("apostasia", new[] { hero }, hero.RegionId, tempter.Id);
+            }
+            else
+            {
+                hero.Pact = null;
+                var e = Emit("apostasia", new[] { hero }, hero.RegionId, null);
+                e.Extra["lord"] = "nessuno";
+            }
+        }
+
+        private string ResolveAscension(Hero hero, Lord lord, PrayerAnswer answer)
+        {
+            switch (answer)
+            {
+                case PrayerAnswer.Concedi:
+                    lord.BonusGrip++;
+                    lord.Earn(50);
+                    Emit("ascensione", new[] { hero }, hero.RegionId, lord.Id, "diventa un servitore eterno del suo Lord");
+                    RemoveFromWorld(hero, "asceso");
+                    return "diventa un servitore eterno (+1 Presa per sempre)";
+                case PrayerAnswer.Rilancia:
+                    hero.Pact = null;
+                    hero.RenouncedLordId = null;
+                    Emit("ascensione", new[] { hero }, hero.RegionId, lord.Id, "libero dal patto, diventa leggenda");
+                    lord.Essence += 3;
+                    return "libero dal patto (+3 Essenza)";
+                default:
+                    return null;
+            }
+        }
+
+        private void RemoveFromWorld(Hero hero, string cause)
+        {
+            var party = State.Party(hero.PartyId);
+            party?.MemberIds.Remove(hero.Id);
+            party?.Battle?.Remove(hero);
+            State.Altar.RemoveAllFor(hero.Id);
+            hero.Die();
+            State.Dead.Add(new DeadRecord { Name = hero.Name, Level = hero.Level, Day = State.Day, LordId = hero.Pact?.LordId, Cause = cause });
+        }
+
+        private string ResolveIntercession(Prayer prayer, Hero hero, Lord lord, PrayerAnswer answer)
+        {
+            if (answer != PrayerAnswer.Concedi) return null;
+            var companion = State.Hero(prayer.CompanionId);
+            if (companion == null || !companion.Alive || companion.IsWarlock) return "il compagno non c'è più";
+            if (State.WarlocksOf(lord.Id).Count() >= lord.Grip)
+            {
+                lord.Earn(PrayerRules.Cost(prayer, answer));
+                return "non hai Presa libera: il patto non regge";
+            }
+            Bind(companion, lord);
+            return $"{companion.Name} riceve il patto";
+        }
+    }
+}

@@ -1,0 +1,175 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using FreeWarlockPacts.Core.Heroes;
+using FreeWarlockPacts.Core.Lords;
+using FreeWarlockPacts.Core.Util;
+
+namespace FreeWarlockPacts.Core.Simulation
+{
+    public enum Blessing
+    {
+        Cura,
+        Furia,
+        Scudo,
+        Calma
+    }
+
+    /// <summary>Le azioni del giocatore: tutto ciò che il Lord può fare oltre a rispondere alle preghiere.</summary>
+    public sealed partial class Simulation
+    {
+        public int OfferCost(Hero hero) => 10 + (hero?.Level ?? 1) * 2;
+
+        public static int BlessingCost(Blessing b) => b switch
+        {
+            Blessing.Cura => 4,
+            Blessing.Furia => 5,
+            Blessing.Scudo => 5,
+            _ => 3
+        };
+
+        public static readonly (Relic relic, string name, string description, int maxLevel)[] RelicInfo =
+        {
+            (Relic.Altare, "Altare delle offerte", "+2 Potere al giorno per livello.", 3),
+            (Relic.Occhio, "Occhio insonne", "Le Suppliche aspettano più a lungo.", 2),
+            (Relic.Sussurro, "Sussurro rassicurante", "Lasciar morire un warlock spaventa gli altri la metà.", 1),
+        };
+
+        public int RelicCost(Relic relic) => relic switch
+        {
+            Relic.Altare => 15 * (State.Relics[relic] + 1),
+            Relic.Occhio => 20 * (State.Relics[relic] + 1),
+            _ => 25
+        };
+
+        public const int SummonCost = 12;
+
+        public int FreeGrip(Lord lord) => lord.Grip - State.WarlocksOf(lord.Id).Count();
+
+        /// <summary>Offri un patto a un avventuriero libero. Serve Presa libera.</summary>
+        public string OfferPact(string heroId)
+        {
+            var hero = State.Hero(heroId);
+            var lord = State.Player;
+            if (hero == null || !hero.Alive) return "Non c'è più.";
+            if (hero.IsWarlock) return "Ha già un patto.";
+            if (hero.RenouncedLordId == lord.Id) return "Ti ha rinnegato: non accetterà.";
+            if (FreeGrip(lord) <= 0) return "La tua Presa è piena.";
+            if (!lord.Spend(OfferCost(hero))) return $"Servono {OfferCost(hero)} Potere.";
+            Bind(hero, lord);
+            return null;
+        }
+
+        /// <summary>Revoca un patto: +3 Potere, ma il warlock non dimentica.</summary>
+        public string Revoke(string heroId)
+        {
+            var hero = State.Hero(heroId);
+            if (hero?.Pact == null || hero.Pact.LordId != State.Player.Id) return "Non è un tuo warlock.";
+            State.Player.Earn(3);
+            var distrust = State.Relics[Relic.Sussurro] > 0 ? 1 : 2;
+            foreach (var other in State.WarlocksOf(State.Player.Id).Where(h => h != hero)) other.Pact.AddDistrust(distrust);
+            State.Altar.RemoveAllFor(hero.Id);
+            hero.LevelLocked = false;
+            hero.Pact = null;
+            hero.RenouncedLordId = State.Player.Id;
+            Emit("revoca", new[] { hero }, hero.RegionId, State.Player.Id);
+            return null;
+        }
+
+        public string Bless(string heroId, Blessing blessing)
+        {
+            var hero = State.Hero(heroId);
+            if (hero?.Pact == null || hero.Pact.LordId != State.Player.Id) return "Le benedizioni funzionano solo sui tuoi warlock.";
+            if (hero.Dying) return "È a terra: rispondi alla sua Supplica.";
+            if (!State.Player.Spend(BlessingCost(blessing))) return $"Servono {BlessingCost(blessing)} Potere.";
+            string text;
+            switch (blessing)
+            {
+                case Blessing.Cura: hero.HealFull(); text = "le ferite si chiudono"; break;
+                case Blessing.Furia: hero.FuryTicks = 30; text = "una furia sovrumana lo invade"; break;
+                case Blessing.Scudo: hero.ShieldTicks = 30; text = "un'ombra lo avvolge come uno scudo"; break;
+                default: hero.Pact.AddDistrust(-5); text = "i suoi dubbi si placano"; break;
+            }
+            hero.Pact.LastGiftDay = State.Day;
+            Emit("benedizione", new[] { hero }, hero.RegionId, State.Player.Id, text);
+            return null;
+        }
+
+        public string BuyRelic(Relic relic)
+        {
+            var max = RelicInfo.First(r => r.relic == relic).maxLevel;
+            if (State.Relics[relic] >= max) return "Al massimo.";
+            if (!State.Player.Spend(RelicCost(relic))) return $"Servono {RelicCost(relic)} Potere.";
+            State.Relics[relic]++;
+            return null;
+        }
+
+        /// <summary>Richiamo: un nuovo avventuriero arriva già legato a te.</summary>
+        public string Summon()
+        {
+            var lord = State.Player;
+            if (FreeGrip(lord) <= 0) return "La tua Presa è piena.";
+            if (!lord.Spend(SummonCost)) return $"Servono {SummonCost} Potere.";
+            var cities = State.Map.Cities.ToList();
+            var hero = SpawnHero(R.Pick(cities).Id, silent: true);
+            hero.Pact = new PactBond(lord.Id, State.Day);
+            Emit("evocazione", new[] { hero }, hero.RegionId, lord.Id);
+            return null;
+        }
+
+        /// <summary>
+        /// Patto locale: 2-3 abitanti di una città tra cui scegliere. Restano nel mondo anche se non scegli nessuno.
+        /// </summary>
+        public List<Hero> LocalCandidates(string regionId)
+        {
+            var already = State.Alive.Where(h => !h.IsWarlock && h.RegionId == regionId && h.PartyId == null).Take(3).ToList();
+            while (already.Count < 2) already.Add(SpawnHero(regionId));
+            return already;
+        }
+
+        /// <summary>Ordina a un tuo warlock di lasciare tutto e andare a compiere un Sigillo.</summary>
+        public string OrderToSeal(string heroId, string sealId)
+        {
+            var hero = State.Hero(heroId);
+            var seal = State.Player.Seals.FirstOrDefault(s => s.Id == sealId);
+            if (hero?.Pact == null || hero.Pact.LordId != State.Player.Id) return "Non è un tuo warlock.";
+            if (seal == null || seal.Completed) return "Sigillo non disponibile.";
+            if (!hero.CanFight) return "Non è in condizione di viaggiare.";
+            if (State.Party(hero.PartyId)?.State == PartyState.Battaglia) return "Sta combattendo: aspetta la fine dello scontro.";
+            Order(hero, seal.RegionId, MissionType.Sigillo, $"compiere il Sigillo: {seal.Name}", seal.Id);
+            return null;
+        }
+
+        /// <summary>Ordina a un tuo warlock di intercettare una compagnia rivale.</summary>
+        public string OrderIntercept(string heroId, string targetPartyId)
+        {
+            var hero = State.Hero(heroId);
+            var target = State.Party(targetPartyId);
+            if (hero?.Pact == null || hero.Pact.LordId != State.Player.Id) return "Non è un tuo warlock.";
+            if (target == null) return "Quella compagnia non c'è più.";
+            if (State.Party(hero.PartyId)?.State == PartyState.Battaglia) return "Sta combattendo: aspetta la fine dello scontro.";
+            var where = State.Members(target).FirstOrDefault()?.RegionId ?? target.TargetRegionId;
+            var p = Order(hero, where, MissionType.Intercetta, $"intercettare {TemplateList(State.Members(target))}", null);
+            p.TargetPartyId = target.Id;
+            return null;
+        }
+
+        /// <summary>Un ordine: lascia il party, viaggia da solo. Costa Diffidenza (non a chi ha Devozione 10+).</summary>
+        public Party Order(Hero hero, string regionId, MissionType mission, string text, string sealId)
+        {
+            var old = State.Party(hero.PartyId);
+            if (old != null)
+            {
+                old.MemberIds.Remove(hero.Id);
+                hero.PartyId = null;
+                old.AddLog($"{hero.Name} se ne va senza spiegazioni.");
+                if (!State.Members(old).Any()) Disband(old, "sciolta");
+            }
+            if (!hero.Pact.ObeysWithoutDistrust) hero.Pact.AddDistrust(mission == MissionType.Sigillo ? 2 : 3);
+            var p = CreateParty(new[] { hero }, regionId, mission, text, hero.Pact.LordId);
+            p.SealId = sealId;
+            if (State.Lord(hero.Pact.LordId)?.IsPlayer == true) Emit("ordine", new[] { hero }, regionId, hero.Pact.LordId, text);
+            return p;
+        }
+    }
+}

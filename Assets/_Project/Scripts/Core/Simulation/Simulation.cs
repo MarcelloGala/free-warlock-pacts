@@ -1,0 +1,316 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using FreeWarlockPacts.Core.Combat;
+using FreeWarlockPacts.Core.Events;
+using FreeWarlockPacts.Core.Heroes;
+using FreeWarlockPacts.Core.Lords;
+using FreeWarlockPacts.Core.Narration;
+using FreeWarlockPacts.Core.Prayers;
+using FreeWarlockPacts.Core.Util;
+using FreeWarlockPacts.Core.World;
+
+namespace FreeWarlockPacts.Core.Simulation
+{
+    /// <summary>
+    /// Il motore del mondo. Un <see cref="Tick"/> al secondo a velocità 1x: i party viaggiano, combattono,
+    /// salgono di livello e pregano. Il giocatore interviene solo tramite i metodi "Lord" (preghiere, negozio, ordini).
+    /// </summary>
+    public sealed partial class Simulation
+    {
+        public const float TravelSpeed = 9f;
+        public const float FocusTravelSpeed = 16f;
+        public const int MaxHeroesInWorld = 22;
+
+        public GameState State { get; }
+        /// <summary>Tick eseguiti (a mondo non in pausa). Serve a rigiocare i comandi salvati nello stesso istante.</summary>
+        public long Steps { get; set; }
+        public INarrator Narrator { get; set; }
+        private IRandom R => State.Random;
+
+        /// <summary>Notifica la UI quando arriva un evento o una preghiera.</summary>
+        public event Action<GameEvent> EventAdded;
+        public event Action<Prayer> PrayerAdded;
+
+        public static readonly string[] AdventureKinds =
+        {
+            "ripulire una cripta", "cacciare una bestia", "scortare una carovana", "recuperare una reliquia",
+            "spezzare una maledizione", "liberare dei prigionieri"
+        };
+
+        public Simulation(GameState state, INarrator narrator = null)
+        {
+            State = state;
+            // Il narratore ha un suo dado: la prosa non deve mai cambiare la simulazione (i salvataggi la rigiocano).
+            Narrator = narrator ?? new TemplateNarrator(new SeededRandom(state.Day + 7919));
+        }
+
+        /// <summary>Crea un mondo nuovo: avventurieri, warlock iniziali per ogni Lord, minacce casuali.</summary>
+        public static Simulation NewGame(int seed, INarrator narrator = null, WorldMap map = null)
+        {
+            var state = new GameState(seed, map: map);
+            var sim = new Simulation(state, narrator);
+            sim.Populate();
+            return sim;
+        }
+
+        private void Populate()
+        {
+            foreach (var r in State.Map.Regions) r.Threat = 15 + R.D(25);
+            CreateRelicQuests();
+            var regions = State.Map.Regions.ToList();
+            for (var i = 0; i < 12; i++) SpawnHero(R.Pick(regions).Id, silent: true);
+
+            // Ogni Lord parte con 2 warlock. Il giocatore con 15 Potere, i rivali con 20.
+            foreach (var lord in State.Lords)
+            {
+                lord.Power = lord.IsPlayer ? 15 : 20;
+                foreach (var h in State.Alive.Where(h => !h.IsWarlock).Take(2).ToList())
+                    Bind(h, lord, silent: true);
+            }
+        }
+
+        // ------------------------------------------------------------------ tick
+
+        /// <summary>Avanza di un tick. In focus si muove solo la compagnia osservata.</summary>
+        public void Tick()
+        {
+            if (State.Paused) return;
+            Steps++;
+
+            if (State.FocusPartyId != null)
+            {
+                var focused = State.Party(State.FocusPartyId);
+                if (focused == null)
+                {
+                    State.FocusPartyId = null;
+                    return;
+                }
+                if (focused.State == PartyState.Battaglia && !State.AutoBattle) return; // a passi: aspetta "Avanti"
+                StepParty(focused, focus: true);
+                return;
+            }
+
+            if (State.Calendar.Advance()) NewDay();
+
+            foreach (var h in State.Alive) h.TickBuffs();
+            foreach (var expired in State.Altar.Burn()) Resolve(expired, PrayerAnswer.Taci, expiredCandle: true);
+            foreach (var p in State.Parties.ToList()) StepParty(p, focus: false);
+        }
+
+        /// <summary>In focus: un'azione di battaglia (pulsante "Avanti").</summary>
+        public void StepFocusedBattle()
+        {
+            var p = State.Party(State.FocusPartyId);
+            if (p?.Battle == null || p.Battle.WaitingOnPleas) return;
+            BattleStep(p);
+        }
+
+        public void Focus(string partyId)
+        {
+            State.FocusPartyId = State.Party(partyId) != null ? partyId : null;
+        }
+
+        public void Unfocus() => State.FocusPartyId = null;
+
+        // ------------------------------------------------------------------ giorno
+
+        private void NewDay()
+        {
+            var day = State.Day;
+
+            // Tributo quotidiano: ogni warlock vivo rende 1 al suo Lord; le regioni dominate 2.
+            foreach (var h in State.Alive.Where(h => h.IsWarlock && !h.IsHunter && !h.Pact.Frayed))
+                State.Lord(h.Pact.LordId)?.Earn(1);
+            State.Player.Earn(State.Relics[Relic.Altare] * 2);
+            foreach (var lord in State.Rivals.Where(l => !l.InOblivion)) lord.Earn(1);
+
+            foreach (var r in State.Map.Regions.Where(r => r.OwnerHeroId != null))
+            {
+                var owner = State.Hero(r.OwnerHeroId);
+                if (owner?.Alive == true && owner.IsWarlock) State.Lord(owner.Pact.LordId)?.Earn(2);
+                else r.OwnerHeroId = null;
+            }
+
+            // Nuovi arrivi.
+            var population = State.Alive.Count(h => !h.IsHunter);
+            if (population < 14 || (population < MaxHeroesInWorld && R.Chance(0.3)))
+                SpawnHero(R.Pick(State.Map.Regions.ToList()).Id);
+
+            // Chi riposa guarisce.
+            foreach (var h in State.Alive.Where(h => h.PartyId == null && !h.Dying))
+                h.Hp = Math.Min(h.MaxHp, h.Hp + (int)Math.Ceiling(h.MaxHp / 4f));
+
+            // Le cacce non durano per sempre.
+            foreach (var hunt in State.Parties.Where(p => p.Mission == MissionType.Cacciatori && p.State != PartyState.Battaglia && p.State != PartyState.Fermo && day - p.StartDay > 20).ToList())
+                Disband(hunt, "caccia fallita");
+
+            FormParty();
+            RelicDay();
+            DriftThreat();
+            BondUpkeep(day);
+            SealProgress();
+            LordsAct(day);
+            CheckCrossings(day);
+            CheckOblivion(day);
+            CheckRitual(day);
+            FrayCheck();
+        }
+
+        private void DriftThreat()
+        {
+            foreach (var r in State.Map.Regions)
+            {
+                // Il pericolo sale piano (circa +1 ogni 3 giorni), più in fretta col passare degli anni.
+                var drift = (R.Chance(0.3 + Math.Min(0.4, State.Day / 2000.0)) ? 1 : 0) - (r.OwnerHeroId != null && R.Chance(0.5) ? 1 : 0);
+                r.Threat = Dice.Clamp(r.Threat + drift, 0, 100);
+                if (!r.Fallen && r.Threat >= 100)
+                {
+                    r.Fallen = true;
+                    r.OwnerHeroId = null;
+                    Emit("caduta", null, r.Id);
+                }
+            }
+        }
+
+        private void BondUpkeep(int day)
+        {
+            foreach (var h in State.Alive.Where(h => h.IsWarlock && !h.IsHunter))
+            {
+                var bond = h.Pact;
+                // La Devozione cala se non riceve nulla per molto tempo: ti dimentica.
+                if (day - bond.LastGiftDay >= 10 && (day - bond.LastGiftDay) % 10 == 0) bond.AddDevotion(-1);
+                foreach (var price in bond.Prices.Where(p => p.DistrustDrift > 0))
+                    if (day % 10 == 0) bond.AddDistrust(price.DistrustDrift);
+
+                // Devozione 15+: ogni tanto prega per un compagno senza patto.
+                if (bond.MayPrayForCompanion && h.PartyId != null && R.Chance(0.03))
+                {
+                    var p = State.Party(h.PartyId);
+                    var companion = p == null ? null : State.Members(p).FirstOrDefault(m => !m.IsWarlock && m.RenouncedLordId != bond.LordId);
+                    if (companion != null) CreatePrayer(h, PrayerType.Intercessione, h.Level, $"prega per {companion.Name}", companionId: companion.Id);
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------ eroi
+
+        public Hero SpawnHero(string regionId, bool silent = false)
+        {
+            var used = new HashSet<string>(State.Heroes.Select(h => h.Name));
+            var hero = State.HeroFactory.Create(regionId, used);
+            hero.Race = State.Region(regionId)?.Race ?? "";
+            State.Heroes.Add(hero);
+            if (!silent) Emit("arrivo", new[] { hero }, regionId);
+            return hero;
+        }
+
+        /// <summary>Stringe un patto tra un eroe e un Lord (senza costi: i costi li gestisce chi chiama).</summary>
+        public void Bind(Hero hero, Lord lord, bool silent = false)
+        {
+            hero.Pact = new PactBond(lord.Id, State.Day);
+            hero.Pact.LastGiftDay = State.Day;
+            if (!silent) Emit("offerta", new[] { hero }, hero.RegionId, lord.Id);
+        }
+
+        private void Kill(Hero hero, string cause, string enemy = null)
+        {
+            if (!hero.Alive) return;
+            var lordId = hero.Pact?.LordId;
+            hero.Die();
+            State.Dead.Add(new DeadRecord { Name = hero.Name, Level = hero.Level, Day = State.Day, LordId = lordId, Cause = cause });
+            State.Altar.RemoveAllFor(hero.Id);
+            State.Heroes.Remove(hero);
+            var e = Emit(cause == "abbandono" ? "abbandono" : "morte", new[] { hero }, hero.RegionId, lordId);
+            e.Extra["nemico"] = enemy ?? "il destino";
+
+            // Lasciar morire un warlock spaventa gli altri warlock dello stesso Lord.
+            if (cause == "abbandono" && lordId != null)
+            {
+                var k = lordId == State.Player.Id && State.Relics[Relic.Sussurro] > 0 ? 1 : 2;
+                foreach (var other in State.WarlocksOf(lordId)) other.Pact.AddDistrust(k);
+            }
+            if (lordId != null && State.Lord(lordId) is Lord l && l.ClashWinsAlive > 0 && hero.Kills > 0)
+                l.ClashWinsAlive = Math.Max(0, l.ClashWinsAlive - 1);
+        }
+
+        private void GainXp(Hero hero, int amount)
+        {
+            hero.Xp += amount;
+            while (hero.TryLevelUp())
+            {
+                Emit("livello", new[] { hero }, hero.RegionId, hero.Pact?.LordId);
+                if (!hero.IsWarlock || hero.IsHunter || hero.Pact.Frayed) continue;
+                foreach (var type in PrayerRules.PrayersForLevel(hero.Level))
+                {
+                    var prayer = CreatePrayer(hero, type, hero.Level, $"è salito al livello {hero.Level}");
+                    if (prayer != null && prayer.Blocking && State.Altar.Find(prayer.Id) != null) hero.LevelLocked = true;
+                }
+                if (hero.LevelLocked) break;
+            }
+        }
+
+        // ------------------------------------------------------------------ eventi
+
+        public GameEvent Emit(string type, IEnumerable<Hero> heroes, string regionId = null, string lordId = null, string detail = null)
+        {
+            var e = new GameEvent(State.NextEventId(), State.Day, type, heroes, Facts)
+            {
+                RegionId = regionId,
+                RegionName = State.Region(regionId)?.Name,
+                LordId = lordId
+            };
+            if (lordId != null) e.Extra["lord"] = State.Lord(lordId)?.Name;
+            if (detail != null) e.Extra["missione"] = detail;
+            e.Tone = TemplateNarrator.Tones.TryGetValue(type, out var tone) ? tone : EventTone.Normal;
+
+            // Diffidenza 5+: un warlock del giocatore nasconde parte di ciò che fa.
+            var hiders = (heroes ?? Enumerable.Empty<Hero>()).Where(h => h?.Pact != null && h.Pact.LordId == State.Player.Id && h.Pact.HidesEvents);
+            if (hiders.Any() && type != "supplica" && type != "preghiera" && R.Chance(0.5)) e.Hidden = true;
+
+            State.Events.Add(e);
+            if (State.Events.Count > 200) State.Events.RemoveAt(0);
+            NarrateInto(e);
+            EventAdded?.Invoke(e);
+            return e;
+        }
+
+        private async void NarrateInto(GameEvent e)
+        {
+            try
+            {
+                e.Text = await Narrator.NarrateEventAsync(e);
+            }
+            catch (Exception)
+            {
+                e.Text = new TemplateNarrator(new SeededRandom(e.Id)).NarrateEvent(e);
+            }
+        }
+
+        public Dictionary<string, object> Facts(Hero h)
+        {
+            var facts = new Dictionary<string, object>
+            {
+                ["nome"] = h.Name,
+                ["classe"] = h.Class.Name,
+                ["stranezza"] = h.Quirk,
+                ["livello"] = h.Level,
+                ["pf"] = $"{Math.Max(0, h.Hp)}/{h.MaxHp}",
+                ["tratti"] = h.Traits.Select(t => t.ToString().ToLowerInvariant()).ToList(),
+                ["indole"] = Attitudes.Label(h.Attitude).ToLowerInvariant(),
+                ["scopo"] = h.Ambition,
+                ["stress"] = h.Stress
+            };
+            if (h.Pact != null && h.Pact.Marks.Count > 0) facts["marchi"] = h.Pact.Marks.Select(m => m.Name.ToLowerInvariant()).ToList();
+            if (h.Pact != null) facts["patto"] = State.Lord(h.Pact.LordId)?.Name;
+            return facts;
+        }
+
+        public static int Danger(GameState s, Region r, IEnumerable<Hero> party)
+        {
+            var levels = party.Select(h => h.Level).DefaultIfEmpty(1).ToList();
+            var avg = (int)Math.Round(levels.Average());
+            return Dice.Clamp(avg - 1 + r.Threat / 30 + (r.Fallen ? 2 : 0) + s.Random.Range(-1, 2), 1, 14);
+        }
+    }
+}

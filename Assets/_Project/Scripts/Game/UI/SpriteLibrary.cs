@@ -1,0 +1,121 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace FreeWarlockPacts.Game.UI
+{
+    /// <summary>
+    /// Carica le strisce di sprite da Resources/Sprites (indice in sprites_index.json).
+    /// Le classi e i mostri senza sprite usano quello più simile, colorato.
+    /// </summary>
+    public static class SpriteLibrary
+    {
+        [Serializable]
+        private class Entry
+        {
+            public string file;
+            public string anim;
+            public int frames;
+            public int w;
+            public int h;
+            public int fps;
+            public bool loop;
+        }
+
+        [Serializable]
+        private class Index
+        {
+            public Entry[] items;
+        }
+
+        public sealed class Strip
+        {
+            public Texture2D Texture;
+            public int Frames;
+            public int Width;
+            public int Height;
+            public int Fps;
+            public bool Loop;
+        }
+
+        private static Dictionary<string, Strip> _strips;
+
+        private static readonly Dictionary<string, string> HeroSprite = new Dictionary<string, string>
+        {
+            ["Guerriero"] = "guerriero", ["Paladina"] = "guerriero", ["Barbara"] = "guerriero",
+            ["Ladra"] = "ladra", ["Ranger"] = "ladra", ["Bardo"] = "ladra",
+            ["Maga"] = "maga", ["Chierico"] = "chierico"
+        };
+
+        /// <summary>Tinta per le classi che riusano lo sprite di un'altra (bianco = nessuna).</summary>
+        public static Color TintFor(string className) => className switch
+        {
+            "Paladina" => new Color(1f, 0.92f, 0.65f),
+            "Barbara" => new Color(1f, 0.72f, 0.6f),
+            "Ranger" => new Color(0.7f, 1f, 0.7f),
+            "Bardo" => new Color(1f, 0.7f, 0.9f),
+            _ => Color.white
+        };
+
+        private static readonly Dictionary<string, string> MonsterSprite = new Dictionary<string, string>
+        {
+            ["Goblin"] = "goblin", ["Lupo"] = "lupo", ["Bandito"] = "bandito", ["Ghoul"] = "ghoul", ["Troll"] = "troll",
+            ["Cavaliere decaduto"] = "bandito", ["Viverna"] = "lupo", ["Negromante"] = "ghoul", ["Lich"] = "ghoul", ["Drago antico"] = "troll"
+        };
+
+        public static Color MonsterTint(string monster) => monster switch
+        {
+            "Cavaliere decaduto" => new Color(0.6f, 0.6f, 0.75f),
+            "Viverna" => new Color(1f, 0.55f, 0.5f),
+            "Negromante" => new Color(0.7f, 0.55f, 0.9f),
+            "Lich" => new Color(0.75f, 0.9f, 1f),
+            "Drago antico" => new Color(1f, 0.45f, 0.4f),
+            _ => Color.white
+        };
+
+        /// <summary>Il Lupo è disegnato rivolto a destra, tutti gli altri a sinistra.</summary>
+        public static bool FacesRight(string spriteKey) => spriteKey == "lupo";
+
+        public static string KeyForHero(string className) => HeroSprite.TryGetValue(className, out var k) ? k : "guerriero";
+
+        public static string KeyForMonster(string monster)
+        {
+            foreach (var kv in MonsterSprite)
+                if (monster.StartsWith(kv.Key, StringComparison.Ordinal)) return kv.Value;
+            return "goblin";
+        }
+
+        public static Strip Get(string key, string anim)
+        {
+            Load();
+            if (_strips.TryGetValue(key + "_" + anim, out var s)) return s;
+            // Ripieghi: i mostri non hanno "down", "sit", "cast".
+            if (anim == "down" || anim == "sit") return Get(key, "idle");
+            if (anim == "cast") return Get(key, "attack");
+            return _strips.TryGetValue(key + "_idle", out var idle) ? idle : null;
+        }
+
+        private static void Load()
+        {
+            if (_strips != null) return;
+            _strips = new Dictionary<string, Strip>();
+            var json = Resources.Load<TextAsset>("Sprites/sprites_index");
+            if (json == null)
+            {
+                Debug.LogWarning("[FWP] Resources/Sprites/sprites_index.json non trovato: niente sprite.");
+                return;
+            }
+            var index = JsonUtility.FromJson<Index>("{\"items\":" + json.text + "}");
+            foreach (var e in index.items)
+            {
+                var path = "Sprites/" + e.file.Substring(0, e.file.Length - 4); // senza .png
+                var tex = Resources.Load<Texture2D>(path);
+                if (tex == null) continue;
+                tex.filterMode = FilterMode.Point;
+                var name = System.IO.Path.GetFileNameWithoutExtension(e.file); // guerriero_idle_32x32
+                var key = name.Substring(0, name.LastIndexOf('_')); // guerriero_idle
+                _strips[key] = new Strip { Texture = tex, Frames = Mathf.Max(1, e.frames), Width = e.w, Height = e.h, Fps = Mathf.Max(1, e.fps), Loop = e.loop };
+            }
+        }
+    }
+}

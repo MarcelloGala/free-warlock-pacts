@@ -1,0 +1,148 @@
+using System;
+using System.Collections.Generic;
+using FreeWarlockPacts.Core.Narration;
+using FreeWarlockPacts.Core.Prayers;
+using FreeWarlockPacts.Core.World;
+
+namespace FreeWarlockPacts.Core.Simulation
+{
+    /// <summary>Come è nata la partita. Con questo e i comandi si ricostruisce tutto.</summary>
+    [Serializable]
+    public sealed class SessionSetup
+    {
+        public const string ModeStory = "racconto";
+        public const string ModeSandbox = "sandbox";
+
+        public int seed;
+        public string mode = ModeStory;
+        /// <summary>Racconto: indice del candidato scelto per il primo patto (-1 = non ancora scelto).</summary>
+        public int candidate = -1;
+        /// <summary>Quale mappa: "" = mappa di prova a 10 luoghi, "mondo" = mappa del mondo (Resources/Map).</summary>
+        public string world = "";
+    }
+
+    /// <summary>Un'azione del giocatore, con il tick in cui è avvenuta. Campi pubblici: si salva con JsonUtility.</summary>
+    [Serializable]
+    public sealed class Command
+    {
+        public long step;
+        public string kind;
+        public string a;
+        public string b;
+        public int i;
+        public int j;
+        public int k;
+
+        public static Command Focus(string partyId) => new Command { kind = "focus", a = partyId };
+        public static Command Unfocus() => new Command { kind = "unfocus" };
+        public static Command BattleStep() => new Command { kind = "step" };
+        public static Command AutoBattle(bool on) => new Command { kind = "auto", i = on ? 1 : 0 };
+        public static Command Answer(string prayerId, PrayerAnswer answer, int alternative, int price) =>
+            new Command { kind = "answer", a = prayerId, i = (int)answer, j = alternative, k = price };
+        public static Command Offer(string heroId) => new Command { kind = "offer", a = heroId };
+        public static Command Revoke(string heroId) => new Command { kind = "revoke", a = heroId };
+        public static Command Bless(string heroId, Blessing blessing) => new Command { kind = "bless", a = heroId, i = (int)blessing };
+        public static Command Relic(Relic relic) => new Command { kind = "relic", i = (int)relic };
+        public static Command Summon() => new Command { kind = "summon" };
+        public static Command Seal(string heroId, string sealId) => new Command { kind = "seal", a = heroId, b = sealId };
+        public static Command Local(string regionId) => new Command { kind = "local", a = regionId };
+        public static Command OpenCrossing(string crossingId) => new Command { kind = "crossing", a = crossingId };
+        public static Command Force(string questId, string heroId) => new Command { kind = "force", a = questId, b = heroId };
+        /// <summary>Giudizio su un rifiuto: indice del marchio, o -1 per perdonare.</summary>
+        public static Command Judge(string judgmentId, int option) => new Command { kind = "judge", a = judgmentId, i = option };
+    }
+
+    /// <summary>
+    /// Una partita: setup + simulazione + registro dei comandi. Il salvataggio è il registro:
+    /// rigiocando gli stessi comandi negli stessi tick la simulazione (deterministica) torna identica.
+    /// </summary>
+    public sealed class Session
+    {
+        public SessionSetup Setup { get; }
+        public Simulation Sim { get; }
+        public List<Command> Log { get; } = new List<Command>();
+        public AnswerResult LastAnswer { get; private set; }
+        public ForceResult LastForce { get; private set; }
+        /// <summary>La prima preghiera del Racconto, appena stretto il patto.</summary>
+        public Prayer FirstPrayer { get; private set; }
+
+        private Session(SessionSetup setup, Simulation sim)
+        {
+            Setup = setup;
+            Sim = sim;
+        }
+
+        public bool Started => Setup.mode != SessionSetup.ModeStory || Setup.candidate >= 0;
+
+        /// <summary>Nuova partita. In Racconto la scelta del primo patto arriva dopo, con <see cref="ChooseCandidate"/>.</summary>
+        public static Session Create(SessionSetup setup, INarrator narrator = null, WorldMap map = null)
+        {
+            var sim = setup.mode == SessionSetup.ModeSandbox ? Simulation.NewGame(setup.seed, narrator, map) : Simulation.NewStory(setup.seed, narrator, map);
+            var session = new Session(setup, sim);
+            if (setup.mode == SessionSetup.ModeStory && setup.candidate >= 0) session.FirstPrayer = sim.BeginStory(setup.candidate);
+            return session;
+        }
+
+        public Prayer ChooseCandidate(int index)
+        {
+            if (Started) return null;
+            Setup.candidate = index;
+            FirstPrayer = Sim.BeginStory(index);
+            return FirstPrayer;
+        }
+
+        /// <summary>Esegue un comando del giocatore e lo registra. Ritorna un errore da mostrare, o null.</summary>
+        public string Do(Command c)
+        {
+            c.step = Sim.Steps;
+            var error = Apply(c);
+            Log.Add(c);
+            return error;
+        }
+
+        private string Apply(Command c)
+        {
+            switch (c.kind)
+            {
+                case "focus": Sim.Focus(c.a); return null;
+                case "unfocus": Sim.Unfocus(); return null;
+                case "step": Sim.StepFocusedBattle(); return null;
+                case "auto": Sim.State.AutoBattle = c.i != 0; return null;
+                case "answer":
+                    LastAnswer = Sim.Answer(c.a, (PrayerAnswer)c.i, c.j, c.k);
+                    return LastAnswer.Ok ? null : LastAnswer.Error;
+                case "offer": return Sim.OfferPact(c.a);
+                case "revoke": return Sim.Revoke(c.a);
+                case "bless": return Sim.Bless(c.a, (Blessing)c.i);
+                case "relic": return Sim.BuyRelic((Relic)c.i);
+                case "summon": return Sim.Summon();
+                case "seal": return Sim.OrderToSeal(c.a, c.b);
+                case "local": Sim.LocalCandidates(c.a); return null;
+                case "crossing": return Sim.OpenCrossing(c.a) ? null : "Lo scontro non si può aprire.";
+                case "force":
+                    LastForce = Sim.ForceRelic(c.a, c.b);
+                    return LastForce.Error;
+                case "judge": return Sim.Judge(c.a, c.i);
+                default: return "Comando sconosciuto: " + c.kind;
+            }
+        }
+
+        /// <summary>Ricostruisce una partita salvata: rigioca i comandi ai loro tick, poi avanza fino a <paramref name="steps"/>.</summary>
+        public static Session Restore(SessionSetup setup, IEnumerable<Command> log, long steps, INarrator narrator = null, WorldMap map = null)
+        {
+            var session = Create(setup, narrator, map);
+            var sim = session.Sim;
+            sim.State.Paused = false;
+            foreach (var c in log)
+            {
+                while (sim.Steps < c.step) sim.Tick();
+                session.Apply(c);
+                session.Log.Add(c);
+            }
+            while (sim.Steps < steps) sim.Tick();
+            // Si riparte dalla mappa: lo sfocus è un comando registrato, così le rigiocate future restano allineate.
+            if (sim.State.FocusPartyId != null) session.Do(Command.Unfocus());
+            return session;
+        }
+    }
+}
