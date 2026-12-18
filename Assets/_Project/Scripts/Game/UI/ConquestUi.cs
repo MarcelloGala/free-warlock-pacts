@@ -18,6 +18,8 @@ namespace FreeWarlockPacts.Game.UI
                 var cost = game.Sim.SummonCost(game.S.Player.Id, k);
                 var b = Ui.Btn($"{k.Name} · {cost} Potere · Forza {k.Strength}", () => { game.SummonChoice = idx; game.MarkDirty(); },
                     "btn--small" + (game.SummonChoice == idx ? " btn--on" : ""), row);
+                b.tooltip = game.Sim.Describe("evocazione:" + k.Name, "un mostro evocato da un Lord", k.Name,
+                    new System.Collections.Generic.Dictionary<string, object> { ["forza"] = k.Strength }) ?? "";
                 b.SetEnabled(game.S.Player.Power >= cost);
             }
         }
@@ -152,7 +154,9 @@ namespace FreeWarlockPacts.Game.UI
                 };
                 var row = Ui.El("row-wrap", parent);
                 var label = Ui.Text($"{item.Name}: {where}", "k", row);
-                label.tooltip = item.EffectText;
+                var flavor = sim.Describe("reliquia:" + item.Id, "una reliquia antica", item.Name,
+                    new System.Collections.Generic.Dictionary<string, object> { ["tipo"] = item.KindLabel, ["effetto"] = item.EffectText });
+                label.tooltip = item.EffectText + (flavor != null ? "\n" + flavor : "");
                 if (item.State != RelicItemState.Portata || item.Kind == RelicItemKind.DaIndossare || sending || holder == null) continue;
                 var place = s.Map.Regions
                     .Where(r => item.Kind == RelicItemKind.DaRiportare ? sim.CanDeliverAt(player.Id, r) : Simulation.CanGuardAt(player.Id, r))

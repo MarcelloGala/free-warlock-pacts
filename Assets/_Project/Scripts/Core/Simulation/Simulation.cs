@@ -304,8 +304,9 @@ namespace FreeWarlockPacts.Core.Simulation
                 // Subito il template, poi la prosa del modello per quello che riguarda te.
                 e.Text = Templates.NarrateEvent(e);
                 if (e.Hidden || !WorthNarrating(e)) return;
-                var text = await Narrator.NarrateEventAsync(e);
-                if (string.IsNullOrWhiteSpace(text)) return;
+                var draft = e.Text;
+                var text = Guard(await Narrator.NarrateEventAsync(e), draft, e.HeroIds.Select(State.Hero).Where(h => h != null).ToList());
+                if (text == null) return;
                 e.Text = text;
                 TextRevision++;
             }
@@ -336,7 +337,88 @@ namespace FreeWarlockPacts.Core.Simulation
             };
             if (h.Pact != null && h.Pact.Marks.Count > 0) facts["marchi"] = h.Pact.Marks.Select(m => m.Name.ToLowerInvariant()).ToList();
             if (h.Pact != null) facts["patto"] = State.Lord(h.Pact.LordId)?.Name;
+            facts["regole_fisse"] = FixedRules(h);
             return facts;
+        }
+
+        /// <summary>
+        /// La scheda fissa di un personaggio: come si comporta col Lord, decisa dal gioco e valida per tutti.
+        /// Le stesse regole guidano la simulazione (rifiuti, reazioni alle risposte) e vanno sempre al narratore.
+        /// </summary>
+        public List<string> FixedRules(Hero h)
+        {
+            var rules = new List<string> { $"indole {Attitudes.Label(h.Attitude).ToLowerInvariant()}: {Attitudes.Hint(h.Attitude)}" };
+            if (h.Traits.Contains(Trait.Fanatico)) rules.Add("fanatico: adora il suo Lord e ne parla come di un dio");
+            if (h.Traits.Contains(Trait.Codardo)) rules.Add("codardo: ha paura e lo fa vedere");
+            if (h.Pact == null) return rules;
+            if (h.Pact.Dominion >= 6) rules.Add("il patto lo costringe a obbedire agli ordini del Lord, che lo voglia o no");
+            else if (h.Pact.ObeysWithoutDistrust) rules.Add("obbedisce al Lord senza discutere");
+            if (h.Pact.Distrust >= 10) rules.Add("non si fida più del suo Lord");
+            if (h.Pact.Marks.Count > 0) rules.Add("porta i marchi della punizione del Lord sul corpo");
+            return rules;
+        }
+
+        private static readonly (PowerAttitude attitude, string word)[] AttitudeWords =
+        {
+            (PowerAttitude.Affamato, "affamato di potere"),
+            (PowerAttitude.Calcolatore, "calcolatore"),
+            (PowerAttitude.Tormentato, "tormentato")
+        };
+
+        /// <summary>
+        /// Controllo sul testo del modello: se nomina persone che non c'entrano, contraddice l'indole di chi è
+        /// in scena o va fuori misura, si tiene il testo del gioco (null).
+        /// </summary>
+        public string Guard(string text, string draft, IReadOnlyCollection<Hero> involved)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return null;
+            if (text.Length > System.Math.Max(400, (draft?.Length ?? 0) * 4)) return null;
+            var allowed = new HashSet<string>(involved.Select(h => h.FirstName));
+            foreach (var other in State.Heroes)
+            {
+                var first = other.FirstName;
+                if (first.Length < 4 || allowed.Contains(first)) continue;
+                if (System.Text.RegularExpressions.Regex.IsMatch(text, $@"\b{System.Text.RegularExpressions.Regex.Escape(first)}\b")) return null;
+            }
+            var lower = text.ToLowerInvariant();
+            foreach (var h in involved)
+                foreach (var (attitude, word) in AttitudeWords)
+                    if (h.Attitude != attitude && lower.Contains(word) && involved.All(x => x.Attitude != attitude)) return null;
+            return text;
+        }
+
+        /// <summary>Testi scritti una volta dal narratore integrato (il gioco li salva a parte).</summary>
+        public TextCache Texts { get; } = new TextCache();
+
+        /// <summary>
+        /// Una riga di colore per qualcosa a schermo. Ritorna quella già scritta, oppure null e la chiede al modello
+        /// (con precedenza su tutto il resto); quando arriva, la UI si aggiorna. Le regole e i numeri restano del gioco.
+        /// </summary>
+        public string Describe(string key, string what, string name, Dictionary<string, object> facts, Hero about = null)
+        {
+            var done = Texts.Get(key);
+            if (done != null || !Narrator.Generative || !Texts.TryAsk(key)) return done;
+            var packet = new Dictionary<string, object> { ["cosa"] = what, ["nome"] = name };
+            if (facts != null) foreach (var kv in facts) packet[kv.Key] = kv.Value;
+            if (about != null) packet["personaggio"] = Facts(about);
+            DescribeLater(key, packet, about);
+            return null;
+        }
+
+        private async void DescribeLater(string key, Dictionary<string, object> packet, Hero about)
+        {
+            try
+            {
+                var text = Guard(await Narrator.DescribeAsync(packet), null, about != null ? new[] { about } : new Hero[0]);
+                if (text == null)
+                {
+                    Texts.Forget(key); // si riprova la prossima volta che è a schermo
+                    return;
+                }
+                Texts.Set(key, text);
+                TextRevision++;
+            }
+            catch (Exception) { Texts.Forget(key); }
         }
 
         public static int Danger(GameState s, Region r, IEnumerable<Hero> party)

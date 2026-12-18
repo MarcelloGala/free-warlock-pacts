@@ -171,6 +171,7 @@ namespace FreeWarlockPacts.Game
             try
             {
                 SaveSlots.Save(Slot, Session);
+                TextCacheStore.Save(Slot, Sim.Texts);
                 _lastSavedDay = S.Day;
             }
             catch (System.Exception e)
@@ -204,10 +205,12 @@ namespace FreeWarlockPacts.Game
 
         /// <summary>L'ultima scelta di livello già mostrata: se la chiudi con "Più tardi" non si riapre da sola.</summary>
         private string _dismissedChoice;
+        private int _lastTextRevision;
 
         private void AfterSessionLoaded()
         {
             Sim.PrayerAdded += _ => _dirty = true;
+            TextCacheStore.Load(Slot, Sim.Texts);
             View = MainView.Mappa;
             SelectedHeroId = null;
             InnRegionId = null;
@@ -346,6 +349,13 @@ namespace FreeWarlockPacts.Game
             {
                 _autoFollowed = mine.PartyId;
                 FocusParty(mine.PartyId);
+            }
+
+            // Il narratore ha riscritto o aggiunto testi: la UI si aggiorna.
+            if (Sim.TextRevision != _lastTextRevision)
+            {
+                _lastTextRevision = Sim.TextRevision;
+                _dirty = true;
             }
 
             _refreshAccumulator += Time.unscaledDeltaTime;

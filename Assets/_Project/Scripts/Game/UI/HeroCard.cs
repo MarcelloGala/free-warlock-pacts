@@ -39,8 +39,12 @@ namespace FreeWarlockPacts.Game.UI
             var att = Ui.Text($"Indole: {Core.Heroes.Attitudes.Label(h.Attitude)}. {Core.Heroes.Attitudes.Hint(h.Attitude)}", "k wrap", c);
             att.style.color = Ui.Gold;
             Ui.Text($"Scopo: {h.Ambition}", "k wrap", c);
+            // Ritratto scritto dal narratore a partire dalla scheda fissa (si riscrive se cambiano indole, marchi o livello).
+            var marks = h.Pact?.Marks.Count ?? 0;
+            PrayerDialog.Flavor(c, _game.Sim.Describe($"eroe:{h.Id}:{h.Attitude}:{marks}:{h.Level / 5}", "il ritratto di un avventuriero",
+                h.Name, new System.Collections.Generic.Dictionary<string, object> { ["livello"] = h.Level }, h));
             Ui.Text($"Dove: {s.Region(h.RegionId)?.Name}{(h.PartyId != null ? " (in missione)" : "")}", "k", c);
-            Ui.Text($"PF {h.Hp}/{h.MaxHp} · CA {h.ArmorClass} · {h.Kit.Weapon} +{h.AttackBonus}, d{h.Kit.WeaponDie}{(h.DamageBonus >= 0 ? "+" : "")}{h.DamageBonus}", "k", c);
+            Ui.Text($"PF {h.Hp}/{h.MaxHp} · CA {h.ArmorClass} · {h.WeaponName} +{h.AttackBonus}, d{h.WeaponDie}{(h.DamageBonus >= 0 ? "+" : "")}{h.DamageBonus}", "k", c);
             Ui.Text(string.Join(" · ", System.Enum.GetValues(typeof(Core.Combat.Ability)).Cast<Core.Combat.Ability>()
                 .Select(a => $"{a.ToString().ToUpperInvariant()} {h.Score(a)} ({(h.Mod(a) >= 0 ? "+" : "")}{h.Mod(a)})")), "k", c);
             Ui.Bar((float)h.Hp / h.MaxHp, Ui.Hp, null, c);
@@ -74,7 +78,7 @@ namespace FreeWarlockPacts.Game.UI
                     if (notes.Count > 0) Ui.Text(string.Join(" · ", notes), "k wrap", c);
                 }
                 Ui.Text("Poteri", "panel-title", c);
-                foreach (var card in h.Pact.Cards) PrayerDialog.CardBox(c, card.Card).Q<Label>().text = card.DisplayName + " · " + card.Card.Rarity;
+                foreach (var card in h.Pact.Cards) PrayerDialog.CardBox(c, card.Card, null, PrayerDialog.CardFlavor(_game, card.Card)).Q<Label>().text = card.DisplayName + " · " + card.Card.Rarity;
                 if (h.Pact.Prices.Count > 0)
                 {
                     Ui.Text("Prezzi", "panel-title", c);

@@ -102,7 +102,7 @@ namespace FreeWarlockPacts.Game.UI
                 for (var i = 0; i < choices.Count; i++)
                 {
                     var idx = i;
-                    var b = CardBox(row, choices[i], choices.Count > 1 ? () => { _alternative = idx; Build(); } : (System.Action)null);
+                    var b = CardBox(row, choices[i], choices.Count > 1 ? () => { _alternative = idx; Build(); } : (System.Action)null, CardFlavor(_game, choices[i]));
                     if (choices.Count > 1)
                     {
                         b.AddToClassList("choice");
@@ -173,7 +173,28 @@ namespace FreeWarlockPacts.Game.UI
             Ui.Bar(value / 20f, color, "bar--thick", col);
         }
 
-        public static VisualElement CardBox(VisualElement parent, Card card, System.Action onClick = null)
+        /// <summary>La riga di colore del narratore per una carta (scritta una volta, poi dalla cache).</summary>
+        public static string CardFlavor(GameController game, Card card)
+        {
+            if (game?.Sim == null || card == null) return null;
+            var facts = new System.Collections.Generic.Dictionary<string, object>
+            {
+                ["tipo"] = WarlockCatalog.KindName(card.Kind),
+                ["effetto"] = card.Description
+            };
+            return game.Sim.Describe("carta:" + card.Id, "un potere concesso da un Lord a un warlock", card.Name, facts);
+        }
+
+        /// <summary>Aggiunge la riga di colore (in corsivo) se il narratore l'ha già scritta.</summary>
+        public static void Flavor(VisualElement parent, string text)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            var l = Ui.Text(text, "k wrap", parent);
+            l.style.unityFontStyleAndWeight = UnityEngine.FontStyle.Italic;
+            l.style.color = Ui.Gold;
+        }
+
+        public static VisualElement CardBox(VisualElement parent, Card card, System.Action onClick = null, string flavor = null)
         {
             VisualElement box;
             if (onClick != null)
@@ -188,6 +209,7 @@ namespace FreeWarlockPacts.Game.UI
             box.style.maxWidth = 340;
             Ui.Text($"{card.Name} · {card.Rarity}", "card-name", box);
             Ui.Text(card.Description, "k", box);
+            Flavor(box, flavor);
             var fx = card.Effect;
             var parts = new System.Collections.Generic.List<string>();
             if (fx.Attack != 0) parts.Add($"colpire {fx.Attack:+0;-0}");

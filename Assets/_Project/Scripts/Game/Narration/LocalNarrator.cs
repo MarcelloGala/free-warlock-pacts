@@ -34,7 +34,23 @@ namespace FreeWarlockPacts.Game.Narration
         public int Pending => _pending;
 
         private int _pending;
-        private Task _queue = Task.CompletedTask;
+        private bool _running;
+        private long _seq;
+        private readonly List<Request> _waiting = new List<Request>();
+
+        /// <summary>Precedenze: prima ciò che hai a schermo, poi le preghiere, poi cronaca e segni.</summary>
+        private const int PriorityScreen = 0, PriorityPrayer = 1, PriorityChronicle = 2;
+        /// <summary>Righe di colore in attesa oltre le quali si rinuncia (si richiedono quando tornano a schermo).</summary>
+        private const int MaxWaitingDescriptions = 6;
+
+        private sealed class Request
+        {
+            public int Priority;
+            public long Seq;
+            public string Prompt;
+            public int Tokens;
+            public TaskCompletionSource<string> Done;
+        }
 
 #if FWP_LLMUNITY
         private GameObject _host;
@@ -115,34 +131,55 @@ namespace FreeWarlockPacts.Game.Narration
             _llm = null;
             _agent = null;
 #endif
+            foreach (var r in _waiting) r.Done.TrySetResult(null);
+            _pending -= _waiting.Count;
+            _waiting.Clear();
             State = Status.Spento;
         }
 
-        public Task<string> NarrateEventAsync(GameEvent e) =>
-            _pending >= MaxPendingEvents ? Task.FromResult<string>(null) : Ask(Prompts.ForEvent(e), 90);
+        private int Waiting(int priority) => _waiting.Count(r => r.Priority == priority);
 
-        public Task<string> NarratePrayerAsync(Dictionary<string, object> packet) => Ask(Prompts.ForPrayer(packet), 160);
+        public Task<string> NarrateEventAsync(GameEvent e) =>
+            Waiting(PriorityChronicle) >= MaxPendingEvents ? Task.FromResult<string>(null) : Ask(Prompts.ForEvent(e), 90, PriorityChronicle);
+
+        public Task<string> NarratePrayerAsync(Dictionary<string, object> packet) => Ask(Prompts.ForPrayer(packet), 160, PriorityPrayer);
 
         public Task<string> NarrateSignAsync(Dictionary<string, object> packet) =>
-            _pending >= MaxPendingEvents ? Task.FromResult<string>(null) : Ask(Prompts.ForSign(packet), 90);
+            Waiting(PriorityChronicle) >= MaxPendingEvents ? Task.FromResult<string>(null) : Ask(Prompts.ForSign(packet), 90, PriorityChronicle);
 
-        /// <summary>Una richiesta alla volta, in coda: il modello lavora su un testo per volta.</summary>
-        private Task<string> Ask(string prompt, int maxTokens)
+        public Task<string> DescribeAsync(Dictionary<string, object> packet) =>
+            Waiting(PriorityScreen) >= MaxWaitingDescriptions ? Task.FromResult<string>(null) : Ask(Prompts.ForDescription(packet), 70, PriorityScreen);
+
+        /// <summary>Un testo alla volta; tra quelli in attesa passa prima quello con la precedenza più alta.</summary>
+        private Task<string> Ask(string prompt, int maxTokens, int priority)
         {
             if (!Generative) return Task.FromResult<string>(null);
             _pending++;
-            var tcs = new TaskCompletionSource<string>();
-            _queue = _queue.ContinueWith(async _ =>
+            var request = new Request { Priority = priority, Seq = _seq++, Prompt = prompt, Tokens = maxTokens, Done = new TaskCompletionSource<string>() };
+            _waiting.Add(request);
+            if (!_running) RunQueue();
+            return request.Done.Task;
+        }
+
+        private async void RunQueue()
+        {
+            _running = true;
+            try
             {
-                try { tcs.TrySetResult(Clean(await Generate(prompt, maxTokens))); }
-                catch (Exception ex)
+                while (_waiting.Count > 0 && Generative)
                 {
-                    Debug.LogWarning("[FWP] Narratore integrato: " + ex.Message);
-                    tcs.TrySetResult(null);
+                    var next = _waiting.OrderBy(r => r.Priority).ThenBy(r => r.Seq).First();
+                    _waiting.Remove(next);
+                    try { next.Done.TrySetResult(Clean(await Generate(next.Prompt, next.Tokens))); }
+                    catch (Exception ex)
+                    {
+                        Debug.LogWarning("[FWP] Narratore integrato: " + ex.Message);
+                        next.Done.TrySetResult(null);
+                    }
+                    finally { _pending--; }
                 }
-                finally { _pending--; }
-            }, TaskScheduler.FromCurrentSynchronizationContext()).Unwrap();
-            return tcs.Task;
+            }
+            finally { _running = false; }
         }
 
         private async Task<string> Generate(string prompt, int maxTokens)
@@ -189,5 +226,6 @@ namespace FreeWarlockPacts.Game.Narration
         public Task<string> NarrateEventAsync(GameEvent e) => Current.NarrateEventAsync(e);
         public Task<string> NarratePrayerAsync(Dictionary<string, object> p) => Current.NarratePrayerAsync(p);
         public Task<string> NarrateSignAsync(Dictionary<string, object> p) => Current.NarrateSignAsync(p);
+        public Task<string> DescribeAsync(Dictionary<string, object> p) => Current.DescribeAsync(p);
     }
 }

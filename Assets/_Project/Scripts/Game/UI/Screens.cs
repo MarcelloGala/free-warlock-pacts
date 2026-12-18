@@ -142,6 +142,7 @@ namespace FreeWarlockPacts.Game.UI
                         Ui.Btn("Sì, elimina", () =>
                         {
                             SaveSlots.Delete(index);
+                            FreeWarlockPacts.Game.Narration.TextCacheStore.Delete(index);
                             _confirmDelete = -1;
                             _confirmOverwrite = false;
                             BuildTitle();

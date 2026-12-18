@@ -161,7 +161,10 @@ namespace FreeWarlockPacts.Game.UI
             {
                 var item = Ui.El("item relic-quest", items);
                 Ui.Text(q.Name, "item-title", item);
-                Ui.Text(q.Flavor, "k wrap", item);
+                // Il narratore riscrive la descrizione una volta sola; i numeri sotto restano quelli del gioco.
+                var flavor = _game.Sim.Describe("missione:" + q.Id, "una missione per recuperare una reliquia", q.Name,
+                    new System.Collections.Generic.Dictionary<string, object> { ["descrizione"] = q.Flavor, ["luogo"] = s.Region(q.RegionId)?.Name, ["reliquia"] = q.Item.EffectText });
+                Ui.Text(flavor ?? q.Flavor, "k wrap", item);
                 var rec = Simulation.RecommendedLevel(q.Difficulty);
                 Ui.Text($"{s.Region(q.RegionId)?.Name} · pericolo {q.Difficulty} · livello consigliato {rec} · influenza richiesta {Simulation.RequiredInfluence(q)}", "k wrap", item);
                 Ui.Text($"Reliquia {q.Item.KindLabel}. {q.Item.EffectText}", "k wrap acc", item);

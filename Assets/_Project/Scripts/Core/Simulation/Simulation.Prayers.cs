@@ -95,6 +95,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 ["eventi_recenti"] = hero.Memories.Skip(Math.Max(0, hero.Memories.Count - 3)).Select(m => m.Text).Concat(p.Reason != null ? new[] { p.Reason } : new string[0]).ToList(),
                 ["legame"] = new Dictionary<string, object> { ["devozione"] = hero.Pact.Devotion, ["diffidenza"] = hero.Pact.Distrust },
                 ["tono"] = TraitInfo.PrayerTone(hero.Traits[0]),
+                ["regole_fisse"] = FixedRules(hero),
                 ["lunghezza_max"] = p.Type == PrayerType.Supplica ? 40 : 80
             };
             if (p.Requested != null)
@@ -117,8 +118,9 @@ namespace FreeWarlockPacts.Core.Simulation
                 }
                 p.Text = Templates.NarratePrayer(packet);
                 if (State.Lord(p.LordId)?.IsPlayer != true) return;
-                var text = await Narrator.NarratePrayerAsync(packet);
-                if (string.IsNullOrWhiteSpace(text)) return;
+                var involved = new[] { hero, State.Hero(p.CompanionId) }.Where(h => h != null).ToList();
+                var text = Guard(await Narrator.NarratePrayerAsync(packet), p.Text, involved);
+                if (text == null) return;
                 p.Text = text;
                 TextRevision++;
             }
@@ -131,7 +133,8 @@ namespace FreeWarlockPacts.Core.Simulation
             {
                 ["warlock"] = hero.Name,
                 ["risposta"] = AnswerKey(answer),
-                ["dono"] = into.Get("missione")
+                ["dono"] = into.Get("missione"),
+                ["regole_fisse"] = FixedRules(hero)
             };
             try
             {
@@ -141,8 +144,8 @@ namespace FreeWarlockPacts.Core.Simulation
                     return;
                 }
                 into.Extra["segno"] = fallback.NarrateSign(packet);
-                var text = await Narrator.NarrateSignAsync(packet);
-                if (string.IsNullOrWhiteSpace(text)) return;
+                var text = Guard(await Narrator.NarrateSignAsync(packet), into.Get("segno"), new[] { hero });
+                if (text == null) return;
                 into.Extra["segno"] = text;
                 TextRevision++;
             }

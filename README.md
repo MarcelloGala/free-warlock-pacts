@@ -51,6 +51,11 @@ Il testo lo scrivono subito i template; un piccolo modello linguistico che gira 
 2. Menu **FWP > Narratore > Scarica modello consigliato** (Qwen 3.5 4B, ~2,7 GB; licenza Apache 2.0). C'è anche il 2B, più leggero.
 3. Play: in Opzioni il narratore è su **Integrato**; in alto il pulsante mostra lo stato ("si sveglia…", "integrato", "scrive…").
 
+Dove scrive e con che regole:
+- **A schermo prima di tutto**: coda con precedenze (ciò che stai guardando → preghiere → cronaca e segni).
+- **Righe di colore** per carte, reliquie, missioni, evocazioni e ritratti degli eroi: scritte una volta e salvate (`fwp_narratore_comune.json` per carte ed evocazioni, `fwp_slotN_narratore.json` per il resto). Regole e numeri restano quelli del gioco.
+- **Scheda fissa**: ogni personaggio porta al narratore le sue `regole_fisse` (indole, fanatismo, obbedienza imposta dal patto, diffidenza, marchi), le stesse che usa la simulazione. Se il testo del modello nomina persone fuori scena o contraddice l'indole, si tiene quello del gioco.
+
 Il file del modello non va su git (è in `.gitignore`). Controllo di compilazione con la libreria: `git clone -b v3.0.3 https://github.com/undreamai/LLMUnity.git /tmp/LLMUnity && dotnet build tools/UnityCompileCheckLlm`.
 
 ## Struttura

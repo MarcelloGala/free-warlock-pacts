@@ -61,6 +61,8 @@ namespace FreeWarlockPacts.Game.UI
             _game?.MarkDirty();
         }
 
+        private int _revision;
+
         public void Refresh()
         {
             if (_prayerId == null) return;
@@ -68,6 +70,13 @@ namespace FreeWarlockPacts.Game.UI
             if (p == null)
             {
                 Close();
+                return;
+            }
+            // Il narratore ha scritto qualcosa di nuovo (righe di colore delle carte): ridisegna.
+            if (_revision != _game.Sim.TextRevision)
+            {
+                _revision = _game.Sim.TextRevision;
+                Build();
                 return;
             }
             if (_text != null && p.Text != null && _text.text != "«" + p.Text + "»") _text.text = "«" + p.Text + "»";
@@ -133,6 +142,7 @@ namespace FreeWarlockPacts.Game.UI
             Ui.Text(card.Name, "card-name", b);
             if (wanted) Ui.Text("è quella che vorrebbe", "k acc", b);
             Ui.Text(card.Description, "wrap", b);
+            PrayerDialog.Flavor(b, PrayerDialog.CardFlavor(_game, card));
 
             if (card.Bundle != null)
             {

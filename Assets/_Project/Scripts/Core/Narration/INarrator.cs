@@ -24,6 +24,12 @@ namespace FreeWarlockPacts.Core.Narration
 
         /// <summary>Il "segno" con cui il warlock riceve la risposta (anche il silenzio va narrato).</summary>
         Task<string> NarrateSignAsync(Dictionary<string, object> answerPacket);
+
+        /// <summary>
+        /// Una riga di colore per qualcosa che si vede a schermo (carta, reliquia, missione, evocazione, scheda di un eroe).
+        /// Ha la precedenza su tutto il resto. Null = niente da aggiungere (i template non scrivono nulla di nuovo).
+        /// </summary>
+        Task<string> DescribeAsync(Dictionary<string, object> packet);
     }
 
     public static class Prompts
@@ -45,7 +51,13 @@ namespace FreeWarlockPacts.Core.Narration
 
         /// <summary>Per il modello integrato: poche righe fisse, il resto lo dice ogni richiesta.</summary>
         public const string LocalSystem =
-            "Sei il narratore di un gioco fantasy. Scrivi sempre e solo in italiano, e rispondi solo con il testo richiesto, senza titoli né commenti.";
+            "Sei il narratore di un gioco fantasy. Scrivi sempre e solo in italiano, e rispondi solo con il testo richiesto, senza titoli né commenti. " +
+            "Nei dati, i campi 'regole_fisse' sono fatti stabiliti dal gioco su quel personaggio (indole, obbedienza, fede nel Lord): " +
+            "rispettali sempre e non contraddirli mai. Non inventare nomi di persone.";
+
+        public const string DescribeSystem =
+            "Scrivi in italiano UNA frase evocativa, al massimo 30 parole, su {0} di un gioco fantasy alla D&D. " +
+            "Ricevi i fatti in JSON: non cambiare effetti, numeri o regole, non aggiungere poteri, non ripetere il nome all'inizio.";
 
         /// <summary>Il testo del template (se c'è) fa da bozza: il modello lo riscrive senza cambiare i fatti.</summary>
         public static string ForEvent(GameEvent e) => EventSystem + "\n\nEVENTO:\n" + e.ToJson(true)
@@ -55,6 +67,12 @@ namespace FreeWarlockPacts.Core.Narration
         {
             var max = packet.TryGetValue("lunghezza_max", out var m) ? m : 80;
             return string.Format(PrayerSystem, max) + "\n\nPREGHIERA:\n" + Json.Serialize(packet, true) + "\n\nTESTO:";
+        }
+
+        public static string ForDescription(Dictionary<string, object> packet)
+        {
+            var what = packet.TryGetValue("cosa", out var w) ? w?.ToString() : "qualcosa";
+            return string.Format(DescribeSystem, what) + "\n\nFATTI:\n" + Json.Serialize(packet, true) + "\n\nFRASE:";
         }
 
         public static string ForSign(Dictionary<string, object> packet) =>
