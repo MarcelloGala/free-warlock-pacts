@@ -62,7 +62,7 @@ namespace FreeWarlockPacts.Game.UI
             var region = s.Region(_region);
             if (region == null) return;
             _title.text = $"Locanda · {region.Name}";
-            _subtitle.text = $"pericolo {region.Threat}{(region.Fallen ? ", regione caduta" : "")}{(region.OwnerHeroId != null ? ", signore: " + s.Hero(region.OwnerHeroId)?.Name : "")}";
+            _subtitle.text = $"pericolo {region.Threat}{(region.Fallen ? ", regione caduta" : "")}{(region.OwnerLordId != null ? ", di " + s.Lord(region.OwnerLordId)?.Name : "")}";
             _stage.Kind = region.Kind;
             _stage.MarkDirtyRepaint();
 
@@ -103,6 +103,8 @@ namespace FreeWarlockPacts.Game.UI
             var player = s.Player;
             _list.Clear();
             Ui.Text($"Presa {s.WarlocksOf(player.Id).Count()}/{player.Grip} · {player.Power} Potere", "k", _list);
+
+            ConquestUi.ZonePanel(_game, _region, _list);
 
             foreach (var seal in player.Seals.Where(x => x.RegionId == _region && !x.Completed))
             {

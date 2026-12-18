@@ -56,6 +56,8 @@ namespace FreeWarlockPacts.Game
         public MainView View { get; private set; } = MainView.Mappa;
         public string ShopTab { get; private set; } = "patti";
         public string InnRegionId { get; private set; }
+        /// <summary>Il mostro scelto nel selettore delle Evocazioni (indice in SummonKind.All).</summary>
+        public int SummonChoice { get; set; }
         public string SelectedHeroId { get; set; }
 
         private MainLayout _layout;

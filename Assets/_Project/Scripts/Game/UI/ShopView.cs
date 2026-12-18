@@ -11,7 +11,6 @@ namespace FreeWarlockPacts.Game.UI
         public VisualElement Root { get; }
         private readonly VisualElement _content;
         private GameController _game;
-        private string _blessTarget;
 
         public ShopView()
         {
@@ -89,47 +88,50 @@ namespace FreeWarlockPacts.Game.UI
         private void Blessings()
         {
             var s = _game.S;
-            var mine = s.WarlocksOf(s.Player.Id).ToList();
-            if (mine.Count == 0)
+            var player = s.Player;
+            Ui.Text("Ogni Sigillo compiuto e ogni luogo conquistato ti offre 3 carte: ne tieni una, per sempre.", "k wrap", _content);
+            foreach (var offer in s.BoonOffers.Where(o => o.LordId == player.Id).ToList())
             {
-                Ui.Text("Le benedizioni funzionano solo sui tuoi warlock, e non ne hai.", "k", _content);
-                return;
+                Ui.Text("Scegli un dono · " + offer.Reason, "panel-title", _content);
+                var items = Ui.El("items", _content);
+                for (var i = 0; i < offer.Options.Count; i++)
+                {
+                    var boon = Boon.Get(offer.Options[i]);
+                    var card = Ui.El("item boon-card", items);
+                    Ui.Text(boon.Name, "item-title", card);
+                    Ui.Text(boon.Text, "k wrap", card);
+                    var oid = offer.Id;
+                    var idx = i;
+                    Ui.Btn("Prendi", () => _game.Act(Command.ChooseBoon(oid, idx)), "btn--pri", card);
+                }
             }
-            if (_blessTarget == null || mine.All(h => h.Id != _blessTarget)) _blessTarget = _game.SelectedHeroId != null && mine.Any(h => h.Id == _game.SelectedHeroId) ? _game.SelectedHeroId : mine[0].Id;
-
-            Ui.Text("Su chi:", "k", _content);
-            var targets = Ui.El("row-wrap", _content);
-            foreach (var h in mine)
+            Ui.Text("I tuoi doni", "panel-title", _content);
+            if (player.Boons.Count == 0) Ui.Text("Ancora nessuno. Compi un Sigillo o conquista un luogo.", "k", _content);
+            foreach (var id in player.Boons)
             {
-                var id = h.Id;
-                Ui.Btn(h.FirstName, () => { _blessTarget = id; Rebuild(); }, id == _blessTarget ? "btn--on" : null, targets);
-            }
-
-            var items = Ui.El("items", _content);
-            foreach (var (b, name, desc) in new[]
-                     {
-                         (Blessing.Cura, "Cura divina", "Riporta i PF al massimo."),
-                         (Blessing.Furia, "Furia", "+3 ai tiri per colpire per un po'."),
-                         (Blessing.Scudo, "Scudo d'ombra", "+3 alla classe armatura per un po'."),
-                         (Blessing.Calma, "Sussurro nel sonno", "-5 Diffidenza.")
-                     })
-            {
-                var item = Ui.El("item", items);
-                Ui.Text(name, "item-title", item);
-                Ui.Text(desc, "k", item);
-                var cost = Simulation.BlessingCost(b);
-                var target = _blessTarget;
-                var btn = Ui.Btn($"{cost} Potere", () => _game.Act(Command.Bless(target, b)), "btn--pri", item);
-                btn.SetEnabled(s.Player.Power >= cost);
+                var boon = Boon.Get(id);
+                var box = Ui.El("brief", _content);
+                Ui.Text(boon.Name, "brief-title gold", box);
+                Ui.Text(boon.Text, "k wrap", box);
             }
         }
+
+        private string _pickQuest;
 
         private void Relics()
         {
             var s = _game.S;
             var sim = _game.Sim;
-            var hero = sim.PlayerWarlock;
-            Ui.Text("Le reliquie non si comprano: si conquistano. Quando il tuo warlock è nel posto giusto puoi imporgli la sfida. Paghi comunque, anche se rifiuta.", "k wrap", _content);
+            var q0 = _pickQuest != null ? s.RelicQuest(_pickQuest) : null;
+            if (q0 != null && !q0.Completed)
+            {
+                PartyPicker(q0);
+                return;
+            }
+            _pickQuest = null;
+            Ui.Text("Le reliquie non si comprano: si conquistano. Puoi chiederne una da dove vuoi, a un party su cui hai abbastanza influenza. Paghi comunque, anche se rifiutano. Alcune si indossano, altre vanno riportate a te o custodite in una tua rovina.", "k wrap", _content);
+            ConquestUi.MyRelics(_game, _content);
+            Ui.Text("Le sfide", "panel-title", _content);
             var items = Ui.El("items", _content);
             foreach (var q in s.RelicQuests)
             {
@@ -137,61 +139,119 @@ namespace FreeWarlockPacts.Game.UI
                 Ui.Text(q.Name, "item-title", item);
                 Ui.Text(q.Flavor, "k wrap", item);
                 var rec = Simulation.RecommendedLevel(q.Difficulty);
-                Ui.Text($"{s.Region(q.RegionId)?.Name} · pericolo {q.Difficulty} · livello consigliato {rec}", "k", item);
-                var reward = Simulation.RelicInfo.First(r => r.relic == q.Reward);
-                Ui.Text($"Premio: {reward.name} ({reward.description}) Ce l'hai al livello {s.Relics[q.Reward]}/{reward.maxLevel}.", "k wrap acc", item);
-
+                Ui.Text($"{s.Region(q.RegionId)?.Name} · pericolo {q.Difficulty} · livello consigliato {rec} · influenza richiesta {Simulation.RequiredInfluence(q)}", "k wrap", item);
+                Ui.Text($"Reliquia {q.Item.KindLabel}. {q.Item.EffectText}", "k wrap acc", item);
                 if (q.Completed)
                 {
                     var by = s.Lord(q.CompletedByLordId);
                     Ui.Text(by != null && by.IsPlayer ? "Conquistata." : $"Presa da {by?.Name ?? "qualcun altro"}.", by != null && by.IsPlayer ? "gold" : "blood", item);
                     continue;
                 }
-                if (hero == null)
+                var going = s.Parties.FirstOrDefault(p => p.RelicQuestId == q.Id);
+                if (going != null)
                 {
-                    Ui.Text("Non hai un warlock.", "k", item);
+                    Ui.Text($"Ci sta andando: {string.Join(", ", s.Members(going).Select(h => h.FirstName))}.", "k", item);
                     continue;
                 }
-
-                var why = sim.CanForce(hero, q, s.Player);
-                if (why != null)
-                {
-                    Ui.Text(why, "k", item);
-                    continue;
-                }
-                var cost = sim.ForceCost(q, hero);
-                var refuse = (int)System.Math.Round(sim.RefusalChance(hero, q) * 100);
-                Ui.Text($"{hero.FirstName} (liv. {hero.Level}, Stress {hero.Stress}) è qui. Rischio di rifiuto: {refuse}%." + (hero.Level < rec ? " È sotto il livello consigliato." : ""), refuse >= 50 ? "blood wrap" : "wrap", item);
                 var qid = q.Id;
-                var hid = hero.Id;
-                var btn = Ui.Btn($"Imponi la sfida ({cost} Potere)", () => Force(qid, hid), "btn--bad", item);
+                Ui.Btn("Richiedi la sfida…", () => { _pickQuest = qid; Rebuild(); }, "btn--pri", item);
+            }
+        }
+
+        /// <summary>La schermata dei party: a chi chiedere la reliquia, in base all'influenza.</summary>
+        private void PartyPicker(RelicQuest q)
+        {
+            var s = _game.S;
+            var sim = _game.Sim;
+            var need = Simulation.RequiredInfluence(q);
+            var head = Ui.El("row", _content);
+            Ui.Text($"Chi mandi a prendere «{q.Name}»? ({s.Region(q.RegionId)?.Name}, livello consigliato {Simulation.RecommendedLevel(q.Difficulty)}, influenza richiesta {need})", "panel-title grow", head);
+            Ui.Btn("Indietro", () => { _pickQuest = null; Rebuild(); }, "btn--small", head);
+            Ui.Text("L'influenza su un party viene dal legame col tuo warlock (Devozione e Dominio, meno Diffidenza) o dall'Influenza che hai nel luogo dove si trova.", "k wrap", _content);
+            var list = sim.RelicCandidates(s.Player.Id);
+            if (list.Count == 0) Ui.Text("Nessun party in giro, adesso.", "k", _content);
+            foreach (var c in list)
+            {
+                var box = Ui.El("brief", _content);
+                var enough = c.Influence >= need;
+                var names = string.Join(", ", c.Members.Select(h => $"{h.FirstName} ({h.Class.Name.ToLowerInvariant()} liv. {h.Level})"));
+                Ui.Text(names, "brief-title" + (c.Warlock != null ? " gold" : ""), box);
+                var party = s.Party(c.TargetId);
+                Ui.Text((party != null ? $"{party.MissionText} · " : "da solo, ") + $"a {s.Region(c.RegionId)?.Name}" + (c.Warlock != null ? $" · con il tuo warlock {c.Warlock.FirstName} (Stress {c.Warlock.Stress})" : " · nessun patto con te"), "k wrap", box);
+                var avg = c.Members.Average(h => h.Level);
+                Ui.Bar(c.Influence / 100f, enough ? Ui.Accent : Ui.Blood, null, box);
+                Ui.Text($"Influenza {c.Influence}/{need}" + (avg < Simulation.RecommendedLevel(q.Difficulty) ? " · sotto il livello consigliato" : ""), enough ? "k" : "k blood", box);
+                if (c.Busy != null)
+                {
+                    Ui.Text("Adesso no: " + c.Busy + ".", "k", box);
+                    continue;
+                }
+                if (!enough) continue;
+                var cost = sim.RequestCost(c, q);
+                var refuse = (int)System.Math.Round(sim.RequestRefusalChance(c, q) * 100);
+                Ui.Text($"Rischio di rifiuto {refuse}%" + (c.Warlock != null ? ": se rifiuta, decidi tu se marchiarlo." : "."), refuse >= 50 ? "blood" : "k", box);
+                var qid = q.Id;
+                var tid = c.TargetId;
+                var btn = Ui.Btn($"Manda loro ({cost} Potere)", () => Request(qid, tid), "btn--bad", box);
                 btn.SetEnabled(s.Player.Power >= cost);
             }
         }
 
-        private void Force(string questId, string heroId)
+        private void Request(string questId, string targetId)
         {
-            if (!_game.Act(Command.Force(questId, heroId))) return;
+            _pickQuest = null;
+            if (!_game.Act(Command.Force(questId, targetId))) return;
             var r = _game.Session.LastForce;
-            var hero = _game.S.Hero(heroId);
-            if (r == null || hero == null) return;
-            if (r.Refused) _game.Toast($"{hero.FirstName} rifiuta: «{r.Line}»");
-            else
-            {
-                _game.Toast($"{hero.FirstName}: «{r.Line}»");
-                _game.GoToHero(heroId);
-            }
+            if (r == null) return;
+            _game.Toast(r.Refused ? $"Rifiutano: «{r.Line}»" : $"Accettano: «{r.Line}»");
         }
 
         private void Summons()
         {
             var s = _game.S;
-            var items = Ui.El("items", _content);
-            var item = Ui.El("item", items);
-            Ui.Text("Richiamo", "item-title", item);
-            Ui.Text("Un nuovo avventuriero risponde alla tua voce in una città, già legato da un patto. Serve Presa libera.", "k", item);
-            var btn = Ui.Btn($"{Simulation.SummonCost} Potere", () => _game.Act(Command.Summon()), "btn--pri", item);
-            btn.SetEnabled(s.Player.Power >= Simulation.SummonCost && _game.Sim.FreeGrip(s.Player) > 0);
+            var player = s.Player;
+            Ui.Text("Evochi i mostri del tuo mondo. Ognuno ha una Forza: conta negli agguati, nelle guardie, negli assedi. Per reclamare un luogo, presidiarlo, seminare influenza o assediarlo, clicca il luogo sulla mappa.", "k wrap", _content);
+            ConquestUi.MonsterPicker(_game, _content);
+            var kind = ConquestUi.Chosen(_game);
+
+            Ui.Text("Agguato", "panel-title", _content);
+            var prey = s.Parties.Where(p => _game.Sim.Allegiance(p) != player.Id && p.Special == SpecialFight.Nessuno
+                && (p.State == PartyState.Viaggio || p.State == PartyState.Pausa || p.State == PartyState.Presidio)).ToList();
+            if (prey.Count == 0) Ui.Text("Nessun party altrui da attaccare, adesso.", "k", _content);
+            foreach (var p in prey)
+            {
+                var row = Ui.El("hero-row", _content);
+                var col = Ui.El("grow", row);
+                var lord = s.Lord(_game.Sim.Allegiance(p));
+                var name = Ui.Text(string.Join(", ", s.Members(p).Select(h => $"{h.FirstName} liv. {h.Level}")), null, col);
+                if (lord != null) name.style.color = Ui.Hex(lord.ColorHex);
+                Ui.Text($"{p.MissionText} · verso {s.Region(p.TargetRegionId)?.Name}" + (lord != null ? $" · di {lord.Name}" : ""), "k", col);
+                var pid = p.Id;
+                Ui.Btn($"{kind.Name} ({_game.Sim.SummonCost(player.Id, kind)})", () => _game.Act(Command.Summon(kind.Index, SummonTask.Agguato, pid)), "btn--small btn--bad", row);
+            }
+
+            Ui.Text("Assedi", "panel-title", _content);
+            if (s.Sieges.Count == 0) Ui.Text("Nessun assedio in corso. Clicca una città o un villaggio sulla mappa per assediarlo con un tuo warlock.", "k wrap", _content);
+            foreach (var siege in s.Sieges.ToList()) ConquestUi.SiegePanel(_game, siege, _content);
+
+            Ui.Text("Le tue zone", "panel-title", _content);
+            var zones = s.Map.Regions.Where(r => r.OwnerLordId == player.Id).ToList();
+            if (zones.Count == 0) Ui.Text("Non controlli ancora nessun luogo.", "k", _content);
+            foreach (var r in zones)
+            {
+                var row = Ui.El("hero-row", _content);
+                var col = Ui.El("grow", row);
+                Ui.Text($"{r.Name} · {Simulation.CategoryName(r.Category)}", null, col);
+                Ui.Text($"+{Simulation.ZoneIncome(r)} Potere al giorno · guarnigione {Simulation.Garrison(r)} · difesa {_game.Sim.Defense(r, null)}", "k", col);
+                var rid = r.Id;
+                Ui.Btn("Vai", () => _game.ShowInn(rid), "btn--small btn--gold", row);
+            }
+
+            Ui.Text("I tuoi mostri", "panel-title", _content);
+            var mine = s.Summons.Where(m => m.LordId == player.Id).ToList();
+            if (mine.Count == 0) Ui.Text("Nessun mostro in servizio.", "k", _content);
+            foreach (var m in mine)
+                Ui.Text($"{m.Info.Name} (Forza {m.Strength}) · {m.Task.ToString().ToLowerInvariant()} a {s.Region(m.RegionId)?.Name}" + (m.UntilDay > 0 ? $" · fino al giorno {m.UntilDay}" : ""), "k", _content);
         }
 
         private void Seals()

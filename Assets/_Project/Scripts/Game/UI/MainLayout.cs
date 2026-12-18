@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -174,6 +175,13 @@ namespace FreeWarlockPacts.Game.UI
             foreach (var b in _shopbar.Query<Button>().ToList())
                 b.EnableInClassList("btn--on", _game.View == MainView.Negozio && b.name == "shop-" + _game.ShopTab);
             _shopbar.Q<Label>("power").text = $"{s.Player.Power} Potere";
+            var bless = _shopbar.Q<Button>("shop-benedizioni");
+            var offers = s.BoonOffers.Count(o => o.LordId == s.Player.Id);
+            if (bless != null)
+            {
+                bless.text = offers > 0 ? $"Benedizioni ({offers}!)" : "Benedizioni";
+                bless.EnableInClassList("btn--gold", offers > 0);
+            }
 
             switch (_game.View)
             {

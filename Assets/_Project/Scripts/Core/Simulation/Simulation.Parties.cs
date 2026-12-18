@@ -141,8 +141,15 @@ namespace FreeWarlockPacts.Core.Simulation
         private void Arrive(Party p)
         {
             var region = State.Region(p.TargetRegionId);
+            if (p.Mission != MissionType.Cacciatori && p.Mission != MissionType.Intercetta && GuardsBlock(p)) return;
             switch (p.Mission)
             {
+                case MissionType.Assedio:
+                    SiegeArrived(p);
+                    break;
+                case MissionType.Consegna:
+                    DeliveryArrived(p);
+                    break;
                 case MissionType.Sigillo:
                 case MissionType.Rito:
                     p.State = PartyState.Presidio;
@@ -220,11 +227,13 @@ namespace FreeWarlockPacts.Core.Simulation
             switch (b.Outcome)
             {
                 case BattleOutcome.PartyWon:
-                    if (p.OpponentPartyId != null) EndClash(p, won: true);
+                    if (p.Special != SpecialFight.Nessuno) EndSummonFight(p, won: true);
+                    else if (p.OpponentPartyId != null) EndClash(p, won: true);
                     else WinBattle(p);
                     break;
                 case BattleOutcome.FoesWon:
-                    if (p.OpponentPartyId != null) EndClash(p, won: false);
+                    if (p.Special != SpecialFight.Nessuno) EndSummonFight(p, won: false);
+                    else if (p.OpponentPartyId != null) EndClash(p, won: false);
                     else LoseBattle(p);
                     break;
             }
@@ -255,7 +264,7 @@ namespace FreeWarlockPacts.Core.Simulation
             var tributeByLord = new Dictionary<string, int>();
             foreach (var h in standing.Where(h => h.IsWarlock && !h.Pact.Frayed))
             {
-                var t = (int)Math.Ceiling((1 + h.Pact.Cards.Count / 3f) * p.Danger / 4f * h.Pact.TributeMultiplier);
+                var t = (int)Math.Ceiling((1 + h.Pact.Cards.Count / 3f) * p.Danger / 4f * h.Pact.TributeMultiplier * ItemTribute(h) * (Has(h.Pact.LordId, Boon.Decima) ? 1.25f : 1f));
                 tributeByLord[h.Pact.LordId] = tributeByLord.TryGetValue(h.Pact.LordId, out var acc) ? acc + t : t;
             }
             foreach (var kv in tributeByLord) State.Lord(kv.Key).Earn(kv.Value);
@@ -269,12 +278,12 @@ namespace FreeWarlockPacts.Core.Simulation
                 Emit("liberazione", standing, region.Id);
             }
             if (p.Mission == MissionType.Reliquia) RelicWon(p, standing);
-            var ambitious = standing.FirstOrDefault(h => h.IsWarlock && h.Pact.Cards.Count >= 3 && h.Level >= 4 && region.OwnerHeroId == null && R.Chance(0.3));
+            // Un warlock ambizioso pianta lo stendardo del suo Lord su un luogo disabitato che ha ripulito.
+            var ambitious = standing.FirstOrDefault(h => h.IsWarlock && h.Pact.Cards.Count >= 3 && h.Level >= 4 && !region.Inhabited && region.OwnerLordId == null && R.Chance(0.3));
             if (ambitious != null)
             {
-                region.OwnerHeroId = ambitious.Id;
                 region.Threat = 0;
-                Emit("dominio", new[] { ambitious }, region.Id, ambitious.Pact.LordId);
+                Conquer(region, State.Lord(ambitious.Pact.LordId), "il suo warlock vi ha piantato lo stendardo", ambitious);
             }
             Disband(p, "vittoria");
         }

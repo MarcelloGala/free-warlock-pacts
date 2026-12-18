@@ -51,6 +51,17 @@ namespace FreeWarlockPacts.Core.Narration
             ["scontro"] = new[] { "A {R} lo scontro tra Lord si chiude: {K}.", "Sangue a {R}: {K}." },
             ["tentazione"] = new[] { "Un'ombra di {W} sussurra all'orecchio di {A}.", "{A} riceve un'offerta da {W}. Ci sta pensando." },
             ["ascensione"] = new[] { "{A} ascende: {K}.", "La storia di {A} si chiude in alto: {K}." },
+            ["benedizione_lord"] = new[] { "{W} sceglie un nuovo dono per sé: {K}.", "Qualcosa cambia nel profondo di {W}: {K}." },
+            ["conquista"] = new[] { "{R} ora appartiene a {W}: {K}.", "Sulle mura di {R} sventola il segno di {W} ({K})." },
+            ["agguato"] = new[] { "Dal nulla, {M} piombano su {P}. È opera di {W}.", "{P} cadono in un agguato: {M}, mandati da {W}." },
+            ["guardia"] = new[] { "{W} lascia {K} di guardia a {R}. Chi passa, paga.", "A {R} ora veglia {K}, per conto di {W}." },
+            ["influenza"] = new[] { "{K} si aggira per {R}. La gente comincia a pregare {W}, per paura o per fede.", "A {R} si sussurra il nome di {W}: è colpa di {K}." },
+            ["assedio"] = new[] { "{A} pianta le tende sotto {R}. L'assedio comincia.", "{R} chiude le porte: {A} la stringe d'assedio per {W}." },
+            ["assalto_fallito"] = new[] { "L'assedio di {R} fallisce. {A} si ritira coperto di lividi.", "Le mura di {R} reggono. {W} dovrà riprovarci." },
+            ["consegna"] = new[] { "{A} consegna {K} a {R}. {W} ne è soddisfatto, a modo suo.", "{K} è arrivata a {R}: ora è di {W} per sempre." },
+            ["custodia"] = new[] { "{K} riposa ora a {R}, custodita per {W}.", "{A} nasconde {K} tra le pietre di {R}." },
+            ["reliquia_persa"] = new[] { "Con {A} se ne va anche {K}: la reliquia torna dov'era.", "{K} scivola via dalle mani di {A} e torna al suo posto." },
+            ["reliquia_rubata"] = new[] { "Presa {R}, {W} si porta via anche {K}.", "{K} cambia padrone: ora è di {W}." },
             ["ordine"] = new[] { "Ordini a {A}: {K}.", "{A} lascia tutto per obbedirti: {K}." },
         };
 
@@ -62,7 +73,9 @@ namespace FreeWarlockPacts.Core.Narration
             ["dominio"] = EventTone.Gold, ["grazia"] = EventTone.Gold, ["offerta"] = EventTone.Gold, ["benedizione"] = EventTone.Gold,
             ["evocazione"] = EventTone.Gold, ["sigillo"] = EventTone.Gold, ["rito"] = EventTone.Gold, ["ascensione"] = EventTone.Gold,
             ["preghiera"] = EventTone.Gold, ["era"] = EventTone.Gold, ["reliquia"] = EventTone.Gold,
-            ["rifiuto"] = EventTone.Dark, ["marchio"] = EventTone.Dark
+            ["rifiuto"] = EventTone.Dark, ["marchio"] = EventTone.Dark,
+            ["conquista"] = EventTone.Gold, ["consegna"] = EventTone.Gold, ["custodia"] = EventTone.Gold,
+            ["agguato"] = EventTone.Dark, ["assalto_fallito"] = EventTone.Dark, ["reliquia_persa"] = EventTone.Dark, ["reliquia_rubata"] = EventTone.Dark
         };
 
         private static readonly Regex Placeholder = new Regex(@"\{(\w+)\}");

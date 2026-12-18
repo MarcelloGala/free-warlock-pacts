@@ -45,6 +45,9 @@ namespace FreeWarlockPacts.Core.Simulation
         public List<RelicQuest> RelicQuests { get; } = new List<RelicQuest>();
         /// <summary>Rifiuti in attesa del giudizio del giocatore (punire o perdonare).</summary>
         public List<Judgment> Judgments { get; } = new List<Judgment>();
+        public List<Summoned> Summons { get; } = new List<Summoned>();
+        public List<Siege> Sieges { get; } = new List<Siege>();
+        public List<BoonOffer> BoonOffers { get; } = new List<BoonOffer>();
         public Dictionary<Relic, int> Relics { get; } = new Dictionary<Relic, int> { [Relic.Altare] = 0, [Relic.Occhio] = 0, [Relic.Sussurro] = 0 };
         public HeroFactory HeroFactory { get; }
 

@@ -22,7 +22,19 @@ namespace FreeWarlockPacts.Core.Simulation
         Intercetta,
         Rito,
         /// <summary>Una sfida imposta dal Lord per conquistare una reliquia.</summary>
-        Reliquia
+        Reliquia,
+        /// <summary>Un warlock va ad assediare un luogo abitato.</summary>
+        Assedio,
+        /// <summary>Un warlock porta una reliquia a un luogo del suo Lord.</summary>
+        Consegna
+    }
+
+    /// <summary>Scontro fuori missione: un agguato di mostri evocati o i guardiani di una zona.</summary>
+    public enum SpecialFight
+    {
+        Nessuno,
+        Agguato,
+        Guardia
     }
 
     /// <summary>Una compagnia in viaggio verso una missione.</summary>
@@ -43,6 +55,11 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>Missione Reliquia: quale.</summary>
         public string RelicQuestId { get; set; }
         public string SealId { get; set; }
+        public SpecialFight Special { get; set; }
+        public PartyState ResumeState { get; set; }
+        public List<string> SpecialSummonIds { get; } = new List<string>();
+        /// <summary>Missione Consegna: quale reliquia porta.</summary>
+        public string ItemId { get; set; }
         public string TargetHeroId { get; set; }
         public string TargetPartyId { get; set; }
         public string CrossingId { get; set; }

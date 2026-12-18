@@ -17,18 +17,21 @@ namespace FreeWarlockPacts.Core.Simulation
         public string RegionId { get; }
         /// <summary>Pericolo della sfida (come il Pericolo delle avventure, 1-14).</summary>
         public int Difficulty { get; }
-        public Relic Reward { get; }
+        /// <summary>L'oggetto che si conquista.</summary>
+        public RelicItem Item { get; }
         public bool Completed { get; set; }
         public string CompletedByLordId { get; set; }
 
-        public RelicQuest(string id, string name, string flavor, string regionId, int difficulty, Relic reward)
+        public RelicQuest(string id, string name, string flavor, string regionId, int difficulty, RelicItem item)
         {
             Id = id;
             Name = name;
             Flavor = flavor;
             RegionId = regionId;
             Difficulty = difficulty;
-            Reward = reward;
+            Item = item;
+            item.QuestId = id;
+            item.Name = name;
         }
     }
 
@@ -62,15 +65,22 @@ namespace FreeWarlockPacts.Core.Simulation
         {
             State.RelicQuests.AddRange(new[]
             {
-                new RelicQuest("rq1", "La campana annegata", "Nel porto suona una campana che nessuno vede. Chi la tira fuori dall'acqua non dorme più.", "porto", 3, Relic.Occhio),
-                new RelicQuest("rq2", "Il calice delle offerte", "Un calice d'oro in fondo alle cripte. Si riempie da solo, di cosa non si sa.", "cripte", 4, Relic.Altare),
-                new RelicQuest("rq3", "La lingua del profeta", "Un santone del bosco è morto da cento anni ma continua a parlare. Gli serve una lingua nuova.", "bosco", 6, Relic.Sussurro),
-                new RelicQuest("rq4", "L'altare spezzato", "Metà di un altare antico, tra le rovine. L'altra metà sei tu.", "rovine", 8, Relic.Altare),
-                new RelicQuest("rq5", "L'occhio del gigante", "Lassù tra i picchi c'è un occhio grande come una porta. Ti guarda.", "picchi", 10, Relic.Occhio),
+                new RelicQuest("rq1", "La campana annegata", "Nel porto suona una campana che nessuno vede. Chi la tira fuori dall'acqua non dorme più.", "porto", 3,
+                    RelicItem.Deliver("ri1", Relic.Occhio)),
+                new RelicQuest("rq2", "Il calice delle offerte", "Un calice d'oro in fondo alle cripte. Si riempie da solo, di cosa non si sa.", "cripte", 4,
+                    RelicItem.Guard("ri2", 4)),
+                new RelicQuest("rq3", "La lingua del profeta", "Un santone del bosco è morto da cento anni ma continua a parlare. Gli serve una lingua nuova.", "bosco", 6,
+                    RelicItem.Wear("ri3", attack: 2, power: 1, tribute: 0.25f)),
+                new RelicQuest("rq4", "L'altare spezzato", "Metà di un altare antico, tra le rovine. L'altra metà sei tu.", "rovine", 8,
+                    RelicItem.Deliver("ri4", Relic.Altare)),
+                new RelicQuest("rq5", "L'occhio del gigante", "Lassù tra i picchi c'è un occhio grande come una porta. Ti guarda.", "picchi", 10,
+                    RelicItem.Wear("ri5", attack: 3, power: 2, tribute: 0.5f)),
+                new RelicQuest("rq6", "Il cuore di palude", "Batte ancora, sotto il fango di Brago. Chi lo custodisce non ha più fame di niente.", "palude", 7,
+                    RelicItem.Guard("ri6", 6)),
             });
         }
 
-        public int ForceCost(RelicQuest q, Hero hero) => Math.Max(3, 5 + q.Difficulty * 2 - (hero?.Pact?.Dominion ?? 0));
+        public int ForceCost(RelicQuest q, Hero hero) => Math.Max(3, 5 + q.Difficulty * 2 - (hero?.Pact?.Dominion ?? 0) - (hero?.Pact != null && Has(hero.Pact.LordId, Boon.Occhio) ? 3 : 0));
 
         /// <summary>Probabilità che rifiuti la sfida (0..1). Mostrata al giocatore prima di imporla.</summary>
         public double RefusalChance(Hero hero, RelicQuest q)
@@ -82,6 +92,7 @@ namespace FreeWarlockPacts.Core.Simulation
             var party = State.Party(hero.PartyId);
             if (party != null && party.Mission == MissionType.Avventura) p += 0.2; // sta facendo altro con i suoi
             if (hero.Level < RecommendedLevel(q.Difficulty)) p += 0.15; // è troppo per lui, e lo sa
+            if (Has(bond.LordId, Boon.Occhio)) p -= 0.1;
             return Math.Max(0.02, Math.Min(0.95, p));
         }
 
@@ -113,22 +124,7 @@ namespace FreeWarlockPacts.Core.Simulation
             var cost = ForceCost(q, hero);
             if (!lord.Spend(cost)) return new ForceResult { Error = $"Servono {cost} Potere." };
 
-            if (R.Chance(RefusalChance(hero, q)))
-            {
-                var line = R.Pick(RefuseLines[hero.Attitude]);
-                hero.Pact.AddDominion(2);
-                hero.Pact.AddDistrust(hero.Attitude == PowerAttitude.Tormentato ? 2 : 1);
-                if (hero.Attitude != PowerAttitude.Affamato) hero.Pact.AddDevotion(-1);
-                var e = Emit("rifiuto", new[] { hero }, hero.RegionId, lord.Id, q.Name);
-                e.Extra["battuta"] = line;
-                var judgment = new Judgment { Id = State.NewId("j"), HeroId = hero.Id, LordId = lord.Id, QuestId = q.Id, Line = line };
-                var free = CorruptionMark.All.Where(m => hero.Pact.Marks.All(o => o.Id != m.Id)).ToList();
-                R.Shuffle(free);
-                judgment.Options.AddRange(free.Take(2));
-                if (lord.IsPlayer) State.Judgments.Add(judgment);
-                else Judge(judgment, judgment.Options.Count > 0 ? 0 : -1); // l'IA punisce sempre
-                return new ForceResult { Refused = true, Line = line, Judgment = judgment };
-            }
+            if (R.Chance(RefusalChance(hero, q))) return Refuse(hero, q, lord);
 
             var accept = R.Pick(AcceptLines[hero.Attitude]);
             hero.AddStress(1 + q.Difficulty / 3);
@@ -136,6 +132,24 @@ namespace FreeWarlockPacts.Core.Simulation
             var ok = Emit("sfida", new[] { hero }, hero.RegionId, lord.Id, q.Name);
             ok.Extra["battuta"] = accept;
             return new ForceResult { Line = accept };
+        }
+
+        /// <summary>Il warlock rifiuta: sale il Dominio e arriva il giudizio (marchio o perdono).</summary>
+        private ForceResult Refuse(Hero hero, RelicQuest q, Lord lord)
+        {
+            var line = R.Pick(RefuseLines[hero.Attitude]);
+            hero.Pact.AddDominion(2);
+            hero.Pact.AddDistrust(hero.Attitude == PowerAttitude.Tormentato ? 2 : 1);
+            if (hero.Attitude != PowerAttitude.Affamato) hero.Pact.AddDevotion(-1);
+            var e = Emit("rifiuto", new[] { hero }, hero.RegionId, lord.Id, q.Name);
+            e.Extra["battuta"] = line;
+            var judgment = new Judgment { Id = State.NewId("j"), HeroId = hero.Id, LordId = lord.Id, QuestId = q.Id, Line = line };
+            var free = CorruptionMark.All.Where(m => hero.Pact.Marks.All(o => o.Id != m.Id)).ToList();
+            R.Shuffle(free);
+            judgment.Options.AddRange(free.Take(2));
+            if (lord.IsPlayer) State.Judgments.Add(judgment);
+            else Judge(judgment, judgment.Options.Count > 0 ? 0 : -1); // l'IA punisce sempre
+            return new ForceResult { Refused = true, Line = line, Judgment = judgment };
         }
 
         private void StartRelicMission(Hero hero, RelicQuest q, Lord lord)
@@ -233,16 +247,11 @@ namespace FreeWarlockPacts.Core.Simulation
             if (q == null || q.Completed) return;
             q.Completed = true;
             q.CompletedByLordId = p.LordId;
-            var lord = State.Lord(p.LordId);
-            if (lord != null && lord.IsPlayer)
-            {
-                var max = RelicInfo.First(r => r.relic == q.Reward).maxLevel;
-                if (State.Relics[q.Reward] < max) State.Relics[q.Reward]++;
-                else lord.Earn(25);
-            }
-            else lord?.Earn(25);
             foreach (var h in standing.Where(h => h.IsWarlock)) h.AddStress(-2);
             Emit("reliquia", standing, q.RegionId, p.LordId, q.Name);
+            var holder = standing.Where(h => h.IsWarlock && h.Pact.LordId == p.LordId).OrderByDescending(h => h.Level).FirstOrDefault();
+            if (holder != null) TakeItem(q.Item, holder);
+            else if (State.Lord(p.LordId) is Lord owner) ItemWithoutHolder(q.Item, owner);
         }
 
         /// <summary>Ogni giorno: lo Stress scende a riposo; il Lord rivale a volte impone una sfida al suo.</summary>

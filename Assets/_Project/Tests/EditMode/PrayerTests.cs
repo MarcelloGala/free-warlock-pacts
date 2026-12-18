@@ -57,8 +57,7 @@ namespace FreeWarlockPacts.Tests
             var card = CardPool.Get("esplosione_agonizzante"); // Raro: 10
             var p = new Prayer("p", PrayerType.Sussurro, "h", "l", 1, 2, card, new Card[0], new PactPrice[0], 100);
             Assert.AreEqual(10, PrayerRules.Cost(p, PrayerAnswer.Concedi));
-            Assert.AreEqual(5, PrayerRules.Cost(p, PrayerAnswer.ConcediColPrezzo));
-            Assert.AreEqual(15, PrayerRules.Cost(p, PrayerAnswer.Sostituisci));
+            CollectionAssert.DoesNotContain(p.AllowedAnswers, PrayerAnswer.ConcediColPrezzo, "solo opzioni positive");
             Assert.AreEqual(30, PrayerRules.Cost(p, PrayerAnswer.Rilancia));
             Assert.AreEqual(0, PrayerRules.Cost(p, PrayerAnswer.Taci));
         }

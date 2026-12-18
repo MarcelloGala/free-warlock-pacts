@@ -84,12 +84,31 @@ namespace FreeWarlockPacts.Core.Prayers
 
         public IReadOnlyList<PrayerAnswer> AllowedAnswers => Type switch
         {
-            PrayerType.Supplica => new[] { PrayerAnswer.Concedi, PrayerAnswer.ConcediColPrezzo, PrayerAnswer.Taci },
-            PrayerType.Tentazione => new[] { PrayerAnswer.Concedi, PrayerAnswer.ConcediColPrezzo, PrayerAnswer.Taci },
+            // Solo opzioni positive (o il silenzio): il lato oscuro arriva dai rifiuti delle missioni, non dalle preghiere.
+            PrayerType.Supplica => new[] { PrayerAnswer.Concedi, PrayerAnswer.Taci },
+            PrayerType.Tentazione => new[] { PrayerAnswer.Concedi, PrayerAnswer.Taci },
             PrayerType.Ascensione => new[] { PrayerAnswer.Concedi, PrayerAnswer.Rilancia, PrayerAnswer.Taci },
             PrayerType.Intercessione => new[] { PrayerAnswer.Concedi, PrayerAnswer.Taci },
-            _ => new[] { PrayerAnswer.Concedi, PrayerAnswer.ConcediColPrezzo, PrayerAnswer.Sostituisci, PrayerAnswer.Rilancia, PrayerAnswer.Taci }
+            _ => new[] { PrayerAnswer.Concedi, PrayerAnswer.Rilancia, PrayerAnswer.Taci }
         };
+
+        /// <summary>Le carte tra cui il Lord sceglie (stile roguelike): quella chiesta e le alternative.</summary>
+        public IReadOnlyList<Card> Choices
+        {
+            get
+            {
+                var list = new List<Card>();
+                if (Requested != null) list.Add(Requested);
+                list.AddRange(Alternatives);
+                return list;
+            }
+        }
+
+        public Card Choice(int index)
+        {
+            var c = Choices;
+            return c.Count == 0 ? null : c[System.Math.Max(0, System.Math.Min(c.Count - 1, index))];
+        }
 
         public static long CandleFor(PrayerType type) => type switch
         {
@@ -106,10 +125,12 @@ namespace FreeWarlockPacts.Core.Prayers
             (PrayerType.Tentazione, PrayerAnswer.ConcediColPrezzo) => "Minaccia",
             (PrayerType.Ascensione, PrayerAnswer.Concedi) => "Servitore eterno",
             (PrayerType.Ascensione, PrayerAnswer.Rilancia) => "Liberalo dal patto",
-            (_, PrayerAnswer.Concedi) => "Concedi",
+            (PrayerType.Supplica, PrayerAnswer.Concedi) => "Concedi",
+            (PrayerType.Intercessione, PrayerAnswer.Concedi) => "Concedi",
+            (_, PrayerAnswer.Concedi) => "Concedi la carta scelta",
             (_, PrayerAnswer.ConcediColPrezzo) => "Concedi col Prezzo",
             (_, PrayerAnswer.Sostituisci) => "Sostituisci",
-            (_, PrayerAnswer.Rilancia) => "Rilancia",
+            (_, PrayerAnswer.Rilancia) => "Rilancia la carta scelta",
             _ => "Taci"
         };
     }

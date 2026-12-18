@@ -51,6 +51,7 @@ namespace FreeWarlockPacts.Core.Simulation
                     var region = State.Region(seal.RegionId);
                     region.Threat = Dice.Clamp(region.Threat + 20, 0, 100);
                     Emit("sigillo", new[] { present }, seal.RegionId, lord.Id, seal.Name);
+                    OfferBoons(lord, "Sigillo: " + seal.Name);
                     var party = State.Party(present.PartyId);
                     if (party != null && party.Mission == MissionType.Sigillo && party.SealId == seal.Id) Disband(party, "sigillo");
                     // I Sigilli contesi spariscono per i rivali che li volevano nella stessa città? No: restano, il conflitto è voluto.
@@ -163,6 +164,7 @@ namespace FreeWarlockPacts.Core.Simulation
             foreach (var lord in State.Rivals.Where(l => !l.InOblivion).ToList())
             {
                 PursueSeal(lord);
+                RivalConquest(lord);
                 if (State.WarlocksOf(lord.Id).Count() < lord.Grip && lord.Power >= OfferCost(null) + 5 && R.Chance(0.3)) AiNewPact(lord);
             }
 
@@ -214,6 +216,7 @@ namespace FreeWarlockPacts.Core.Simulation
             var hero = local ?? (pool.Count > 0 ? R.Pick(pool) : null);
             if (hero == null || !lord.Spend(OfferCost(hero))) return;
             Bind(hero, lord);
+            CreatePrayer(hero, PrayerType.Voto, 3, "ha appena stretto il patto");
         }
 
         private void Tempt(Lord leader)
