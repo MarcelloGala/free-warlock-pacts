@@ -247,6 +247,7 @@ namespace FreeWarlockPacts.Core.Simulation
             if (q == null || q.Completed) return;
             q.Completed = true;
             q.CompletedByLordId = p.LordId;
+            if (State.Lord(p.LordId)?.IsPlayer == true) GrudgeAgainstPlayer(8);
             foreach (var h in standing.Where(h => h.IsWarlock)) h.AddStress(-2);
             Emit("reliquia", standing, q.RegionId, p.LordId, q.Name);
             var holder = standing.Where(h => h.IsWarlock && h.Pact.LordId == p.LordId).OrderByDescending(h => h.Level).FirstOrDefault();

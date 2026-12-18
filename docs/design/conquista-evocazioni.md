@@ -132,3 +132,16 @@ Il lato negativo del patto arriva **solo dalle missioni rifiutate**: Dominio, ma
 ## 8. Da decidere più avanti
 - I numeri di questa pagina, dopo averli provati.
 - Se gli assedi vanno mostrati come battaglia vera e propria invece che risolti in automatico.
+
+## 9. Il rivale si fa sentire (trame)
+
+- **Rancore** (0-100) di ogni Lord rivale verso di te: +1 ogni 3 giorni, +4 quando prendi una zona libera, +15 se la togli a lui, +10 per un tuo Sigillo, +8 per una tua reliquia, +10 se vinci un Incrocio contro di lui.
+- Dal giorno 8, ogni giorno il rivale può **tramare** (5% + Rancore/600), una trama alla volta e mai mentre un suo cacciatore è in giro.
+- La trama è **annunciata** nella Cronaca e nel Briefing 2-5 giorni prima, con un consiglio su come reagire.
+- Tipi:
+  - **Agguato**: mostri evocati sulla tua compagnia in viaggio.
+  - **Assedio**: una tua zona. Le rovine le prende con i mostri, i luoghi abitati con un assedio guidato dal suo warlock.
+  - **Furto**: una tua reliquia. Se la porta un warlock, lo fa intercettare; se è custodita, prende la rovina.
+  - **Caccia** (Rancore 20+): il suo warlock va ad aspettare il tuo dove è diretto. Quando si incontrano nasce un **Incrocio**, che puoi aprire e guardare dall'alto.
+- Se il bersaglio non è pronto la trama aspetta fino a 4 giorni, poi cade. Un cacciatore rinuncia dopo 20 giorni.
+- **Incroci e reliquie**: chi muore in un Incrocio lascia le reliquie al warlock avversario ancora in piedi. Vale anche quando sei tu a vincere.

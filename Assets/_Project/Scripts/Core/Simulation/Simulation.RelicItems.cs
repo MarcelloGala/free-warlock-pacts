@@ -176,8 +176,20 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>Chi porta una reliquia muore o perde il patto: la reliquia torna dove era.</summary>
         private void DropItems(Hero hero)
         {
+            // Ucciso in un Incrocio: la reliquia se la prende il warlock che ha vinto lo scontro, non torna al suo posto.
+            var party = State.Party(hero.PartyId);
+            var foe = party?.OpponentPartyId != null ? State.Party(party.OpponentPartyId) : null;
+            var taker = foe == null ? null : State.Standing(foe).FirstOrDefault(h => h.IsWarlock);
             foreach (var item in Items.Where(i => i.HolderHeroId == hero.Id && i.State == RelicItemState.Portata).ToList())
             {
+                if (taker != null)
+                {
+                    if (party.ItemId == item.Id) party.ItemId = null;
+                    TakeItem(item, taker);
+                    var stolen = Emit("furto", new[] { taker }, hero.RegionId, taker.Pact.LordId, item.Name);
+                    if (hero.Pact?.LordId == State.Player.Id) stolen.Tone = Events.EventTone.Dark;
+                    continue;
+                }
                 item.State = RelicItemState.DaPrendere;
                 item.HolderHeroId = null;
                 item.LordId = null;

@@ -52,6 +52,7 @@ namespace FreeWarlockPacts.Core.Simulation
                     region.Threat = Dice.Clamp(region.Threat + 20, 0, 100);
                     Emit("sigillo", new[] { present }, seal.RegionId, lord.Id, seal.Name);
                     OfferBoons(lord, "Sigillo: " + seal.Name);
+                    if (lord.IsPlayer) GrudgeAgainstPlayer(10);
                     var party = State.Party(present.PartyId);
                     if (party != null && party.Mission == MissionType.Sigillo && party.SealId == seal.Id) Disband(party, "sigillo");
                     // I Sigilli contesi spariscono per i rivali che li volevano nella stessa città? No: restano, il conflitto è voluto.
@@ -392,6 +393,8 @@ namespace FreeWarlockPacts.Core.Simulation
             {
                 foreach (var h in State.Standing(winner)) GainXp(h, winner.Danger * 3 + 4);
                 if (winnerLord != null) winnerLord.ClashWinsAlive++;
+                if (winnerLord?.IsPlayer == true && loser != null) AddGrudge(Allegiance(loser), 10);
+                LootItems(winner, loser);
             }
 
             // La preda è stata presa? I Cacciatori tornano a casa.

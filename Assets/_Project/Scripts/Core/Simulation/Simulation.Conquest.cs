@@ -186,6 +186,7 @@ namespace FreeWarlockPacts.Core.Simulation
         private void Conquer(Region r, Lord lord, string how, Hero hero = null)
         {
             var old = State.Lord(r.OwnerLordId);
+            if (lord.IsPlayer) { if (old != null) AddGrudge(old.Id, 15); else GrudgeAgainstPlayer(4); }
             // Chi perde la zona perde anche i suoi guardiani lì.
             State.Summons.RemoveAll(m => m.Task == SummonTask.Guardia && m.RegionId == r.Id && m.LordId != lord.Id);
             r.OwnerLordId = lord.Id;

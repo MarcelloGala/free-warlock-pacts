@@ -63,6 +63,19 @@ namespace FreeWarlockPacts.Game.UI
             var c = _feed.contentContainer;
             c.Clear();
 
+            // Le trame del rivale: annunciate, con il tempo che resta per reagire.
+            foreach (var x in _game.Sim.ActiveSchemes)
+            {
+                var rival = s.Lord(x.LordId);
+                var box = Ui.El("brief", c);
+                box.style.borderLeftWidth = 3;
+                box.style.borderLeftColor = Ui.Hex(rival?.ColorHex ?? "#a33");
+                var days = x.ExecuteDay - s.Day;
+                Ui.Text($"{x.KindLabel} in arrivo · {(days > 0 ? $"tra {days} giorni" : "ora")}", "brief-title blood", box);
+                Ui.Text($"{rival?.Name} {x.Text}.", "wrap", box);
+                Ui.Text(SchemeHint(x.Kind), "k", box);
+            }
+
             foreach (var x in s.Crossings.Where(x => !x.Resolved && !x.Opened))
             {
                 var box = Ui.El("brief", c);
@@ -155,6 +168,14 @@ namespace FreeWarlockPacts.Game.UI
             }
         }
 
+        private static string SchemeHint(SchemeKind kind) => kind switch
+        {
+            SchemeKind.Agguato => "Puoi lasciarli andare incontro ai mostri, o tenerti pronto a rispondere alle suppliche.",
+            SchemeKind.Assedio => "Lascia un guardiano nella zona (Evocazioni) per alzare la difesa.",
+            SchemeKind.Furto => "Consegna o custodisci la reliquia prima che arrivino, oppure difendila.",
+            _ => "Quando si incontrano nasce un Incrocio: potrai aprirlo e guardare lo scontro dall'alto."
+        };
+
         private void Lords()
         {
             var s = _game.S;
@@ -168,6 +189,7 @@ namespace FreeWarlockPacts.Game.UI
                 var level = _game.Sim.ThreatLevelOf(lord);
                 Ui.Text($"{lord.Impulse}. Minaccia {_game.Sim.ThreatScore(lord)} ({LevelText(level)}).", "k", box);
                 Ui.Text($"Sigilli {lord.SealsCompleted}/5 · warlock {s.WarlocksOf(lord.Id).Count()}/{lord.Grip} · Cicatrici {lord.Scars}{(lord.InOblivion ? " · nell'Oblio" : "")}", "k", box);
+                if (!lord.IsPlayer) Ui.Text($"Rancore verso di te: {lord.Grudge}/100{(lord.Grudge >= 60 ? " · ti vuole morto" : lord.Grudge >= 30 ? " · ti tiene d'occhio" : "")}", lord.Grudge >= 60 ? "blood" : "k", box);
                 if (lord.Alliances.Count > 0) Ui.Text("Patto tra Lord con: " + string.Join(", ", lord.Alliances.Keys.Select(k => s.Lord(k)?.Name)), "blood", box);
                 if (s.Ritual.HasValue && s.Ritual.Value.lordId == lord.Id) Ui.Text($"Sta celebrando il Rito Finale! Finisce il giorno {s.Ritual.Value.endDay}.", "gold", box);
             }

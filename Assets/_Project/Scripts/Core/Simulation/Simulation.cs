@@ -148,6 +148,7 @@ namespace FreeWarlockPacts.Core.Simulation
             BondUpkeep(day);
             SealProgress();
             LordsAct(day);
+            RivalryDay(day);
             CheckCrossings(day);
             CheckOblivion(day);
             CheckRitual(day);
