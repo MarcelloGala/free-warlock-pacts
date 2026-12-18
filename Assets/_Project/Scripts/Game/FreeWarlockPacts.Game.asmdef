@@ -1,7 +1,10 @@
 {
     "name": "FreeWarlockPacts.Game",
     "rootNamespace": "FreeWarlockPacts.Game",
-    "references": ["FreeWarlockPacts.Core"],
+    "references": [
+        "FreeWarlockPacts.Core",
+        "undream.llmunity.Runtime"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
@@ -9,6 +12,12 @@
     "precompiledReferences": [],
     "autoReferenced": true,
     "defineConstraints": [],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "ai.undream.llm",
+            "expression": "3.0.0",
+            "define": "FWP_LLMUNITY"
+        }
+    ],
     "noEngineReferences": false
 }

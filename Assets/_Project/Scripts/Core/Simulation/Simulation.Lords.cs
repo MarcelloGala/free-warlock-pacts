@@ -52,6 +52,7 @@ namespace FreeWarlockPacts.Core.Simulation
                     region.Threat = Dice.Clamp(region.Threat + 20, 0, 100);
                     Emit("sigillo", new[] { present }, seal.RegionId, lord.Id, seal.Name);
                     OfferBoons(lord, "Sigillo: " + seal.Name);
+                    if (lord.IsPlayer) GrudgeAgainstPlayer(10);
                     var party = State.Party(present.PartyId);
                     if (party != null && party.Mission == MissionType.Sigillo && party.SealId == seal.Id) Disband(party, "sigillo");
                     // I Sigilli contesi spariscono per i rivali che li volevano nella stessa città? No: restano, il conflitto è voluto.
@@ -164,7 +165,6 @@ namespace FreeWarlockPacts.Core.Simulation
             foreach (var lord in State.Rivals.Where(l => !l.InOblivion).ToList())
             {
                 PursueSeal(lord);
-                RivalConquest(lord);
                 if (State.WarlocksOf(lord.Id).Count() < lord.Grip && lord.Power >= OfferCost(null) + 5 && R.Chance(0.3)) AiNewPact(lord);
             }
 
@@ -200,7 +200,10 @@ namespace FreeWarlockPacts.Core.Simulation
             var seal = lord.Seals.FirstOrDefault(s => !s.Completed && State.Parties.All(p => p.SealId != s.Id));
             if (seal == null) return;
             var candidate = State.WarlocksOf(lord.Id)
-                .Where(h => h.PartyId == null && h.CanFight && seal.Qualifies(h))
+                // Come il giocatore, può richiamare il warlock da un'avventura (non da uno scontro o da un'altra missione).
+                .Where(h => h.CanFight && seal.Qualifies(h)
+                            && (h.PartyId == null || State.Party(h.PartyId) is Party pp && pp.Mission == MissionType.Avventura
+                                && pp.State != PartyState.Battaglia && pp.State != PartyState.Fermo))
                 .OrderBy(h => State.Map.Path(h.RegionId, seal.RegionId).Count)
                 .FirstOrDefault();
             if (candidate == null) return;
@@ -392,6 +395,9 @@ namespace FreeWarlockPacts.Core.Simulation
             {
                 foreach (var h in State.Standing(winner)) GainXp(h, winner.Danger * 3 + 4);
                 if (winnerLord != null) winnerLord.ClashWinsAlive++;
+                if (winnerLord?.IsPlayer == true && loser != null) AddGrudge(Allegiance(loser), 10);
+                LootItems(winner, loser);
+                if (loser != null) InterrogateAfterWin(winner, Allegiance(loser), 1.0);
             }
 
             // La preda è stata presa? I Cacciatori tornano a casa.

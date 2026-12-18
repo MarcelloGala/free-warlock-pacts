@@ -54,7 +54,6 @@ namespace FreeWarlockPacts.Tests
             var result = sim.Answer(prayer.Id, PrayerAnswer.Concedi);
             Assert.IsTrue(result.Ok, result.Error);
             Assert.IsTrue(hero.Pact.Has(prayer.Requested.Id));
-            Assert.IsFalse(hero.LevelLocked);
             Assert.AreEqual(4, hero.Level, "risposto il Voto, sale subito");
         }
 

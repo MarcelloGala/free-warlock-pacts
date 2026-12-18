@@ -55,9 +55,8 @@ namespace FreeWarlockPacts.Core.Simulation
             if (hero.RenouncedLordId == lord.Id) return "Ti ha rinnegato: non accetterà.";
             if (FreeGrip(lord) <= 0) return "La tua Presa è piena.";
             if (!lord.Spend(OfferCost(hero))) return $"Servono {OfferCost(hero)} Potere.";
+            // Bind apre la prima scelta: 3 pacchetti di livello 1.
             Bind(hero, lord);
-            // Ogni patto nuovo parte con una scelta: 3 doni tra cui sceglierne uno.
-            CreatePrayer(hero, PrayerType.Voto, 3, "ha appena stretto il patto: chiede il Dono del Patto");
             return null;
         }
 

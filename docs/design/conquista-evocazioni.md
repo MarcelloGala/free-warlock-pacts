@@ -132,3 +132,22 @@ Il lato negativo del patto arriva **solo dalle missioni rifiutate**: Dominio, ma
 ## 8. Da decidere più avanti
 - I numeri di questa pagina, dopo averli provati.
 - Se gli assedi vanno mostrati come battaglia vera e propria invece che risolti in automatico.
+
+## 9. Il rivale gioca come te (complotti)
+
+- Il Lord rivale ha **le stesse possibilità del giocatore** e le usa per i **suoi obiettivi**, non per tormentarti:
+  - **Sigilli**: richiama il warlock da un'avventura per compiere il Sigillo, sceglie nelle preghiere la carta con i tag che servono, prende o assedia il luogo del Sigillo se è di altri, ci semina influenza, ci mette un guardiano, ferma chi ci sta andando (agguato o caccia al loro warlock).
+  - **Potere**: reclama rovine; con tanto Potere assedia villaggi e città.
+  - **Reliquie**: le chiede a un gruppo su cui ha influenza (come fai tu), o le strappa a chi le porta o le custodisce.
+  - **Rancore** (0-100) verso di te: sale col tempo e con i tuoi successi. Sopra 40 può darti la caccia anche solo per vendetta.
+- Ogni mossa è un **complotto** che prepara in segreto per 1-5 giorni. **Nessun avviso e nessun consiglio**: se nessuno lo scopre, ne vedi solo le conseguenze.
+- **Scoprire un complotto**:
+  - per caso, in avventura: i tuoi passano dove il complotto lascia tracce (il luogo preso di mira, i suoi mostri, i suoi warlock in missione) o sono loro il bersaglio. I personaggi Curiosi ci arrivano più facilmente;
+  - battendo i suoi mostri (50% per complotto) o il suo warlock in un Incrocio (sempre);
+  - con la missione **Indagine**: imponi a un tuo warlock di andare in un luogo (ordine: lascia la compagnia, +Diffidenza). Resta 2 giorni a fare domande. Se lì ci sono tracce le trova quasi sempre (75%), nei dintorni a volte (25%).
+- I complotti scoperti compaiono nella Cronaca e nel Briefing: chi l'ha scoperto, cosa vuole fare il rivale e perché.
+- **Incroci e reliquie**: chi muore in un Incrocio lascia le reliquie al warlock avversario ancora in piedi. Vale anche quando vinci tu.
+
+## Interfaccia
+- La scheda **Missioni** (al posto di Reliquie) serve a mandare un warlock a indagare o a chiedere una reliquia.
+- Le reliquie che hai (cosa sono e dove si trovano) sono nel pannello del tuo Lord, in basso a destra.

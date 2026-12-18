@@ -77,8 +77,8 @@ namespace FreeWarlockPacts.Game.UI
                     a = new Actor(h.Id, _stage, () => _game.SelectHero(id));
                     _actors[h.Id] = a;
                 }
-                a.Key = SpriteLibrary.KeyForHero(h.Class.Name);
-                a.Tint = SpriteLibrary.TintFor(h.Class.Name);
+                a.Key = SpriteLibrary.KeyFor(h);
+                a.Tint = SpriteLibrary.TintFor(h);
                 a.Fallback = Ui.Hex(h.Class.ColorHex);
                 a.BaseAnim = "sit";
                 a.Flip = i % 2 == 1;
@@ -122,7 +122,7 @@ namespace FreeWarlockPacts.Game.UI
                 var lord = h.Pact != null ? s.Lord(h.Pact.LordId) : null;
                 var name = Ui.Text(h.Name + (h.IsWarlock ? " ◆" : ""), null, col);
                 if (lord != null) name.style.color = Ui.Hex(lord.ColorHex);
-                Ui.Text($"{h.Class.Name} liv. {h.Level} · {h.Quirk}", "k", col);
+                Ui.Text($"{h.ClassName} liv. {h.Level} · {h.Quirk}", "k", col);
                 if (lord != null) Ui.Text("patto con " + lord.Name, "k", col);
                 var id = h.Id;
                 Ui.Btn("Scheda", () => _game.SelectHero(id), "btn--small", row);

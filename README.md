@@ -32,7 +32,7 @@ Non serve configurare scene, prefab o asset: la UI è costruita da codice (UI To
 - Presa: tetto dei patti che cresce col Potere guadagnato, i Sigilli e gli scontri vinti.
 - Incrocio: due compagnie di Lord diversi si fermano a fissarsi; lo apri e lo guardi, o si risolve da solo dopo un mese di gioco.
 
-**Narratore**: la simulazione decide i fatti e li passa come JSON; il testo lo scrivono i template (sempre disponibili) o un **LLM locale** via Ollama (pulsante "Narratore" in alto). Se Ollama non risponde si torna ai template da soli.
+**Narratore**: la simulazione decide i fatti e li passa come JSON; il testo lo scrivono i template (sempre disponibili) e il **narratore integrato** (un modello locale dentro il gioco, vedi sotto) lo riscrive per le cose che ti riguardano.
 
 Contenuti di regole: solo **SRD 5.1/5.2 (CC-BY 4.0)**, nomi tradotti e rinominati.
 
@@ -41,21 +41,29 @@ Contenuti di regole: solo **SRD 5.1/5.2 (CC-BY 4.0)**, nomi tradotti e rinominat
 - **Schermata titolo**: Nuova partita, Continua, Opzioni, Esci e 3 slot di salvataggio (`fwp_slotN.json` in `Application.persistentDataPath`, il percorso è in Opzioni).
 - **Salvataggi**: il file non contiene il mondo ma il seed e i comandi del giocatore con il tick in cui sono avvenuti. Al caricamento la simulazione (deterministica) li rigioca. Si salva da solo ogni giorno di gioco, con "Salva ed esci" e alla chiusura.
 - **Racconto** (la modalità di default): scegli il primo patto tra 4 avventurieri alla locanda di Valcorna, introduzione a pagine (il tuo Lord, il tuo warlock, il Lord rivale), poi la prima preghiera (il Dono del Patto). Poi segui solo il tuo warlock: c'è un solo Lord rivale con un solo warlock e partono solo le compagnie guidate da un warlock.
-- **Opzioni**: narratore template o Ollama, modello Ollama, velocità iniziale (salvate in PlayerPrefs).
+- **Opzioni**: narratore template o integrato (con lo stato del modello), velocità iniziale (salvate in PlayerPrefs).
 
-## LLM locale (facoltativo)
+## Narratore integrato
 
-1. Installa [Ollama](https://ollama.com) e scarica un modello: `ollama pull llama3.1:8b`.
-2. Lascia Ollama aperto (ascolta su `127.0.0.1:11434`).
-3. In gioco premi "Narratore: template" per passare a "LLM locale". Il modello si cambia sul componente `GameController`.
-4. Se in Console vedi "Insecure connection not allowed": Project Settings > Player > Other Settings > **Allow downloads over HTTP** = Always allowed.
+Il testo lo scrivono subito i template; un piccolo modello linguistico che gira **dentro il gioco** (pacchetto [LLM for Unity](https://github.com/undreamai/LLMUnity), llama.cpp, Apache 2.0) riscrive poi le cose che ti riguardano: preghiere, eventi dei tuoi warlock, complotti scoperti. Il giocatore non installa niente: il modello è un file `.gguf` in `Assets/StreamingAssets`, che Unity copia nella build. Offline, nessuna API esterna. Se il modello non c'è o è lento si resta sui template.
+
+1. Il pacchetto `ai.undream.llm` è nel manifest: Unity lo scarica da solo all'apertura (serve Git installato). Al primo avvio scarica anche la libreria nativa (LlamaLib).
+2. Menu **FWP > Narratore > Scarica modello consigliato** (Qwen 3.5 4B, ~2,7 GB; licenza Apache 2.0). C'è anche il 2B, più leggero.
+3. Play: in Opzioni il narratore è su **Integrato**; in alto il pulsante mostra lo stato ("si sveglia…", "integrato", "scrive…").
+
+Dove scrive e con che regole:
+- **A schermo prima di tutto**: coda con precedenze (ciò che stai guardando → preghiere → cronaca e segni).
+- **Righe di colore** per carte, reliquie, missioni, evocazioni e ritratti degli eroi: scritte una volta e salvate (`fwp_narratore_comune.json` per carte ed evocazioni, `fwp_slotN_narratore.json` per il resto). Regole e numeri restano quelli del gioco.
+- **Scheda fissa**: ogni personaggio porta al narratore le sue `regole_fisse` (indole, fanatismo, obbedienza imposta dal patto, diffidenza, marchi), le stesse che usa la simulazione. Se il testo del modello nomina persone fuori scena o contraddice l'indole, si tiene quello del gioco.
+
+Il file del modello non va su git (è in `.gitignore`). Controllo di compilazione con la libreria: `git clone -b v3.0.3 https://github.com/undreamai/LLMUnity.git /tmp/LLMUnity && dotnet build tools/UnityCompileCheckLlm`.
 
 ## Struttura
 
 ```
 Assets/_Project/
   Scripts/Core/        simulazione in C# puro, niente Unity: mondo, eroi, battaglia, preghiere, Lord, eventi, narratore a template
-  Scripts/Game/        Unity: avvio, GameController, UI Toolkit (layout D), narratore Ollama
+  Scripts/Game/        Unity: avvio, GameController, UI Toolkit (layout D), narratore integrato
   Resources/UI/        foglio di stile e tema
   Resources/Sprites/   sprite pixel art (strisce di frame, indice in sprites_index.json)
   Editor/              importer degli sprite + menu "FWP > Genera animazioni sprite"

@@ -14,6 +14,7 @@ namespace FreeWarlockPacts.Game.UI
         private readonly Label _name;
         private readonly Label _stats;
         private readonly VisualElement _threats;
+        private readonly VisualElement _relics;
         private GameController _game;
 
         public LordPanel()
@@ -26,6 +27,8 @@ namespace FreeWarlockPacts.Game.UI
             _stats = Ui.Text("", "k", col);
             _threats = Ui.El(null, Root);
             _threats.style.marginTop = 6;
+            _relics = Ui.El(null, Root);
+            _relics.style.marginTop = 6;
         }
 
         public void Bind(GameController game) => _game = game;
@@ -53,6 +56,9 @@ namespace FreeWarlockPacts.Game.UI
                 bar.style.flexGrow = 1;
                 Ui.Text(lord.InOblivion ? "oblio" : NewsPanel.LevelText(_game.Sim.ThreatLevelOf(lord)), "threat-level k", row);
             }
+
+            _relics.Clear();
+            ConquestUi.RelicList(_game, _relics);
 
             var open = s.Altar.Open.ToList();
             var anyUrgent = open.Any(p => p.Urgent);

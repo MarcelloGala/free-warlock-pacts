@@ -30,7 +30,7 @@ namespace FreeWarlockPacts.Game.UI
             var s = _game.S;
             var titles = new System.Collections.Generic.Dictionary<string, string>
             {
-                ["patti"] = "Patti", ["benedizioni"] = "Benedizioni", ["reliquie"] = "Reliquie", ["evocazioni"] = "Evocazioni", ["sigilli"] = "Il tuo Disegno"
+                ["patti"] = "Patti", ["benedizioni"] = "Benedizioni", ["missioni"] = "Missioni", ["evocazioni"] = "Evocazioni", ["sigilli"] = "Il tuo Disegno"
             };
             Ui.Text(titles.TryGetValue(_game.ShopTab, out var t) ? t : "Negozio", "shop-title", _content);
             Ui.Text($"Il mondo è fermo mentre sei nel negozio. Hai {s.Player.Power} Potere, Presa {s.WarlocksOf(s.Player.Id).Count()}/{s.Player.Grip}.", "k", _content);
@@ -39,7 +39,7 @@ namespace FreeWarlockPacts.Game.UI
             {
                 case "patti": Pacts(); break;
                 case "benedizioni": Blessings(); break;
-                case "reliquie": Relics(); break;
+                case "missioni": Missions(); break;
                 case "evocazioni": Summons(); break;
                 case "sigilli": Seals(); break;
             }
@@ -78,7 +78,7 @@ namespace FreeWarlockPacts.Game.UI
             if (lord != null) name.style.color = Ui.Hex(lord.ColorHex);
             var where = _game.S.Region(h.RegionId)?.Name;
             var bond = h.Pact != null ? $" · Devozione {h.Pact.Devotion}, Diffidenza {h.Pact.Distrust}{(h.Pact.Frayed ? ", sfilacciato" : "")}" : "";
-            Ui.Text($"{h.Class.Name} liv. {h.Level} · {where}{(h.PartyId != null ? " · in missione" : "")}{bond}", "k", col);
+            Ui.Text($"{h.ClassName} liv. {h.Level} · {where}{(h.PartyId != null ? " · in missione" : "")}{bond}", "k", col);
             var id = h.Id;
             Ui.Btn(h.PartyId != null ? "Segui ▶" : "Vai ▶", () => _game.GoToHero(id), "btn--small btn--gold", row);
             Ui.Btn("Scheda", () => _game.SelectHero(id), "btn--small", row);
@@ -118,7 +118,10 @@ namespace FreeWarlockPacts.Game.UI
 
         private string _pickQuest;
 
-        private void Relics()
+        private string _investigator;
+
+        /// <summary>Missioni da imporre: indagare in un luogo o recuperare una reliquia.</summary>
+        private void Missions()
         {
             var s = _game.S;
             var sim = _game.Sim;
@@ -129,15 +132,39 @@ namespace FreeWarlockPacts.Game.UI
                 return;
             }
             _pickQuest = null;
-            Ui.Text("Le reliquie non si comprano: si conquistano. Puoi chiederne una da dove vuoi, a un party su cui hai abbastanza influenza. Paghi comunque, anche se rifiutano. Alcune si indossano, altre vanno riportate a te o custodite in una tua rovina.", "k wrap", _content);
-            ConquestUi.MyRelics(_game, _content);
-            Ui.Text("Le sfide", "panel-title", _content);
+            if (_investigator != null && s.Hero(_investigator) is Core.Heroes.Hero spy && spy.Alive)
+            {
+                PlacePicker(spy);
+                return;
+            }
+            _investigator = null;
+
+            Ui.Text("Indagare", "panel-title", _content);
+            Ui.Text("Imponi a un tuo warlock di andare in un luogo a fare domande per qualche giorno. Se lì qualcuno trama, è facile che lo scopra. È un ordine: lascia la compagnia e la sua Diffidenza sale.", "k wrap", _content);
+            var spying = s.Parties.Where(p => p.Mission == MissionType.Indagine && p.LordId == s.Player.Id).ToList();
+            foreach (var p in spying)
+                Ui.Text($"{string.Join(", ", s.Members(p).Select(h => h.FirstName))} · {p.MissionText} · {(p.State == PartyState.Presidio ? "sul posto" : "in viaggio")}", "k", _content);
+            var spies = s.WarlocksOf(s.Player.Id).Where(h => spying.All(p => !p.MemberIds.Contains(h.Id))).ToList();
+            if (spies.Count == 0 && spying.Count == 0) Ui.Text("Non hai warlock da mandare.", "k", _content);
+            var row = Ui.El("row-wrap", _content);
+            foreach (var h in spies)
+            {
+                var hid = h.Id;
+                var b = Ui.Btn($"Manda {h.FirstName} a indagare…", () => { _investigator = hid; Rebuild(); }, "btn--pri btn--small", row);
+                b.SetEnabled(h.CanFight);
+            }
+
+            Ui.Text("Recuperare una reliquia", "panel-title", _content);
+            Ui.Text("Le reliquie non si comprano: si conquistano. Puoi chiederne una da dove vuoi, a un party su cui hai abbastanza influenza. Paghi comunque, anche se rifiutano. Quelle che hai le trovi sotto il tuo nome, in basso a destra.", "k wrap", _content);
             var items = Ui.El("items", _content);
             foreach (var q in s.RelicQuests)
             {
                 var item = Ui.El("item relic-quest", items);
                 Ui.Text(q.Name, "item-title", item);
-                Ui.Text(q.Flavor, "k wrap", item);
+                // Il narratore riscrive la descrizione una volta sola; i numeri sotto restano quelli del gioco.
+                var flavor = _game.Sim.Describe("missione:" + q.Id, "una missione per recuperare una reliquia", q.Name,
+                    new System.Collections.Generic.Dictionary<string, object> { ["descrizione"] = q.Flavor, ["luogo"] = s.Region(q.RegionId)?.Name, ["reliquia"] = q.Item.EffectText });
+                Ui.Text(flavor ?? q.Flavor, "k wrap", item);
                 var rec = Simulation.RecommendedLevel(q.Difficulty);
                 Ui.Text($"{s.Region(q.RegionId)?.Name} · pericolo {q.Difficulty} · livello consigliato {rec} · influenza richiesta {Simulation.RequiredInfluence(q)}", "k wrap", item);
                 Ui.Text($"Reliquia {q.Item.KindLabel}. {q.Item.EffectText}", "k wrap acc", item);
@@ -158,6 +185,30 @@ namespace FreeWarlockPacts.Game.UI
             }
         }
 
+        /// <summary>Dove mandare a indagare: tutti i luoghi, dal più vicino.</summary>
+        private void PlacePicker(Core.Heroes.Hero spy)
+        {
+            var s = _game.S;
+            var head = Ui.El("row", _content);
+            Ui.Text($"Dove mandi {spy.FirstName} a indagare?", "panel-title grow", head);
+            Ui.Btn("Indietro", () => { _investigator = null; Rebuild(); }, "btn--small", head);
+            foreach (var r in s.Map.Regions.OrderBy(r => s.Map.Path(spy.RegionId, r.Id).Count))
+            {
+                var line = Ui.El("hero-row", _content);
+                var col = Ui.El("grow", line);
+                var owner = s.Lord(r.OwnerLordId);
+                Ui.Text(r.Name, null, col);
+                Ui.Text($"{Simulation.CategoryName(r.Category)}" + (owner != null ? $" · di {owner.Name}" : "") + $" · {System.Math.Max(0, s.Map.Path(spy.RegionId, r.Id).Count - 1)} tappe", "k", col);
+                var rid = r.Id;
+                Ui.Btn("Indaga qui", () =>
+                {
+                    _investigator = null;
+                    if (_game.Act(Command.Investigate(spy.Id, rid))) _game.Toast($"{spy.FirstName} parte per {r.Name}.");
+                    Rebuild();
+                }, "btn--small btn--pri", line);
+            }
+        }
+
         /// <summary>La schermata dei party: a chi chiedere la reliquia, in base all'influenza.</summary>
         private void PartyPicker(RelicQuest q)
         {
@@ -174,7 +225,7 @@ namespace FreeWarlockPacts.Game.UI
             {
                 var box = Ui.El("brief", _content);
                 var enough = c.Influence >= need;
-                var names = string.Join(", ", c.Members.Select(h => $"{h.FirstName} ({h.Class.Name.ToLowerInvariant()} liv. {h.Level})"));
+                var names = string.Join(", ", c.Members.Select(h => $"{h.FirstName} ({h.ClassName.ToLowerInvariant()} liv. {h.Level})"));
                 Ui.Text(names, "brief-title" + (c.Warlock != null ? " gold" : ""), box);
                 var party = s.Party(c.TargetId);
                 Ui.Text((party != null ? $"{party.MissionText} · " : "da solo, ") + $"a {s.Region(c.RegionId)?.Name}" + (c.Warlock != null ? $" · con il tuo warlock {c.Warlock.FirstName} (Stress {c.Warlock.Stress})" : " · nessun patto con te"), "k wrap", box);

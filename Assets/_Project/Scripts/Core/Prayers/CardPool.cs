@@ -14,20 +14,22 @@ namespace FreeWarlockPacts.Core.Prayers
             new CombatEffect(atk, dmg, ac, hp, area);
 
         public static readonly Card DeflagrazioneOcculta = new Card("deflagrazione_occulta", "Deflagrazione Occulta",
-            CardKind.Invocazione, Rarity.Comune, "Il trucchetto del patto: un raggio di energia crepitante.",
-            E(atk: 1, dmg: 1), 1, null, Tag.Deflagrazione, Tag.Danno);
+            CardKind.Trucchetto, Rarity.Comune, "Il trucchetto del patto: un raggio di energia crepitante, 1d10 (un raggio in più al 5°, 11° e 17° livello).",
+            default, 1, null, Tag.Deflagrazione, Tag.Danno) { Spell = new SpellData(0, SpellUse.Attacco, 1, 10) };
 
         public static readonly IReadOnlyList<Card> All = new List<Card>
         {
             // --- Invocazioni (Sussurro) ---
             new Card("esplosione_agonizzante", "Esplosione Agonizzante", CardKind.Invocazione, Rarity.Raro,
-                "La Deflagrazione aggiunge il carisma ai danni.", E(dmg: 3), 2, "deflagrazione_occulta", Tag.Deflagrazione, Tag.Danno, Tag.Vendetta),
+                "La Deflagrazione aggiunge il Carisma ai danni di ogni raggio.", E(), 2, "deflagrazione_occulta", Tag.Deflagrazione, Tag.Danno, Tag.Vendetta),
             new Card("esplosione_respingente", "Esplosione Respingente", CardKind.Invocazione, Rarity.Raro,
                 "La Deflagrazione scaglia indietro i nemici.", E(dmg: 1, ac: 1), 2, "deflagrazione_occulta", Tag.Deflagrazione, Tag.Difesa),
             new Card("lancia_occulta", "Lancia Occulta", CardKind.Invocazione, Rarity.Comune,
                 "La Deflagrazione colpisce molto lontano.", E(atk: 1), 2, "deflagrazione_occulta", Tag.Deflagrazione),
             new Card("armatura_d_ombre", "Armatura d'Ombre", CardKind.Invocazione, Rarity.Comune,
-                "Armatura magica a volontà.", E(ac: 2), 2, null, Tag.Difesa, Tag.Ombra),
+                "Armatura magica a volontà.", E(ac: 2), 1, null, Tag.Difesa, Tag.Ombra),
+            new Card("mente_occulta", "Mente Occulta", CardKind.Invocazione, Rarity.Comune,
+                "Non perde la concentrazione: i suoi incantesimi durano.", E(hp: 3), 1, null, Tag.Conoscenza, Tag.Difesa),
             new Card("vigore_immondo", "Vigore Immondo", CardKind.Invocazione, Rarity.Comune,
                 "Vita falsa a volontà.", E(hp: 6), 2, null, Tag.Difesa, Tag.Lord),
             new Card("vista_del_diavolo", "Vista del Diavolo", CardKind.Invocazione, Rarity.Comune,
@@ -81,11 +83,11 @@ namespace FreeWarlockPacts.Core.Prayers
 
             // --- Doni del patto (Voto liv 3) ---
             new Card("patto_catena", "Patto della Catena", CardKind.DonoDelPatto, Rarity.Epico,
-                "Un famiglio speciale lo serve.", E(atk: 1, ac: 1), 3, null, Tag.Catena, Tag.Bestie),
+                "Un famiglio speciale lo serve.", E(atk: 1, ac: 1), 1, null, Tag.Catena, Tag.Bestie),
             new Card("patto_lama", "Patto della Lama", CardKind.DonoDelPatto, Rarity.Epico,
-                "Evoca un'arma del patto.", E(atk: 1, dmg: 2), 3, null, Tag.Lama, Tag.Danno),
+                "Evoca un'arma del patto.", E(atk: 1, dmg: 2), 1, null, Tag.Lama, Tag.Danno),
             new Card("patto_tomo", "Patto del Tomo", CardKind.DonoDelPatto, Rarity.Epico,
-                "Il Libro delle Ombre: tre trucchetti in più.", E(dmg: 1, area: 2), 3, null, Tag.Tomo, Tag.Conoscenza),
+                "Il Libro delle Ombre: tre trucchetti in più.", E(dmg: 1, area: 2), 1, null, Tag.Tomo, Tag.Conoscenza),
 
             // --- Marchi del Lord (Voto liv 6, 10, 14). I primi sono le feature SRD dell'Immondo. ---
             new Card("fortuna_oscuro", "Fortuna dell'Oscuro", CardKind.MarchioDelLord, Rarity.Epico,
@@ -110,10 +112,16 @@ namespace FreeWarlockPacts.Core.Prayers
                 "Arcano di 6°: una sfera di energia negativa.", E(area: 8), 11, null, Tag.Morte, Tag.Danno),
             new Card("malocchio", "Malocchio", CardKind.ArcanoMistico, Rarity.Epico,
                 "Arcano di 6°: lo sguardo fa dormire o fuggire.", E(area: 5, ac: 1), 11, null, Tag.Paura, Tag.Mente),
+            new Card("suggestione_massa", "Suggestione di Massa", CardKind.ArcanoMistico, Rarity.Epico,
+                "Arcano di 6°: dodici persone seguono il suo consiglio.", E(atk: 1, area: 4), 11, null, Tag.Mente, Tag.Fascino),
             new Card("dito_della_morte", "Dito della Morte", CardKind.ArcanoMistico, Rarity.Epico,
                 "Arcano di 7°: chi muore torna come zombi al suo servizio.", E(dmg: 6), 13, null, Tag.Morte, Tag.Vendetta),
             new Card("spostamento_planare", "Spostamento Planare", CardKind.ArcanoMistico, Rarity.Epico,
                 "Arcano di 7°: fugge in un altro piano.", E(ac: 3), 13, null, Tag.Fuga, Tag.Conoscenza),
+            new Card("gabbia_di_forza", "Gabbia di Forza", CardKind.ArcanoMistico, Rarity.Epico,
+                "Arcano di 7°: una prigione invisibile e infrangibile.", E(ac: 2, area: 4), 13, null, Tag.Catena, Tag.Difesa),
+            new Card("debilitare_mente", "Debilitare la Mente", CardKind.ArcanoMistico, Rarity.Leggendario,
+                "Arcano di 8°: spezza la mente di un nemico.", E(dmg: 8), 15, null, Tag.Mente, Tag.Vendetta),
             new Card("dominare_mostri", "Dominare Mostri", CardKind.ArcanoMistico, Rarity.Leggendario,
                 "Arcano di 8°: piega una creatura al suo volere.", E(atk: 3, area: 6), 15, null, Tag.Mente, Tag.Fascino),
             new Card("parola_stordire", "Parola del Potere Stordire", CardKind.ArcanoMistico, Rarity.Leggendario,
@@ -134,10 +142,14 @@ namespace FreeWarlockPacts.Core.Prayers
                 "Si rialza in un'esplosione di fuoco che ferisce tutti i nemici.", E(), 1, null, Tag.Fuoco, Tag.Vendetta, Tag.Danno),
         };
 
-        private static readonly Dictionary<string, Card> ById = All.Concat(new[] { DeflagrazioneOcculta }).ToDictionary(c => c.Id);
+        /// <summary>Tutto il warlock SRD 5.2: trucchetti, incantesimi, talenti, doni epici, pacchetti.</summary>
+        public static readonly IReadOnlyList<Card> Warlock = WarlockCatalog.Spells.Concat(WarlockCatalog.Feats).Concat(WarlockCatalog.EpicBoons)
+            .Concat(WarlockCatalog.Packages).Concat(new[] { WarlockCatalog.BenedizioneOscuro, DeflagrazioneOcculta }).ToList();
+
+        private static readonly Dictionary<string, Card> ById = All.Concat(Warlock).ToDictionary(c => c.Id);
 
         public static Card Get(string id) => ById.TryGetValue(id, out var c) ? c : null;
 
-        public static IEnumerable<Card> OfKind(CardKind kind) => All.Where(c => c.Kind == kind);
+        public static IEnumerable<Card> OfKind(CardKind kind) => All.Concat(Warlock).Where(c => c.Kind == kind);
     }
 }

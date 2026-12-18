@@ -19,9 +19,11 @@ namespace FreeWarlockPacts.Core.Prayers
         {
             _open.Add(prayer);
             var expired = new List<Prayer>();
-            while (_open.Count > MaxOpen)
+            // Le scelte di livello non contano: al massimo una per warlock, e non spengono le altre.
+            while (_open.Count(p => p.Type != PrayerType.Crescita) > MaxOpen)
             {
-                var oldest = _open.Where(p => !p.Urgent).OrderBy(p => p.CandleLeft).FirstOrDefault() ?? _open[0];
+                var oldest = _open.Where(p => !p.Urgent && p.Type != PrayerType.Crescita).OrderBy(p => p.CandleLeft).FirstOrDefault()
+                             ?? _open.First(p => p.Type != PrayerType.Crescita);
                 _open.Remove(oldest);
                 expired.Add(oldest);
             }

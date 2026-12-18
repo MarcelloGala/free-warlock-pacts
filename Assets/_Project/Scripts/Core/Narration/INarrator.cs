@@ -6,10 +6,16 @@ namespace FreeWarlockPacts.Core.Narration
 {
     /// <summary>
     /// Trasforma fatti in prosa. Implementazioni: <see cref="TemplateNarrator"/> (offline, istantaneo)
-    /// e un narratore LLM locale lato Unity (Ollama) che ricade sui template se non risponde.
+    /// e il narratore integrato lato Unity (modello locale dentro il gioco), che parte dai template e li riscrive.
     /// </summary>
     public interface INarrator
     {
+        /// <summary>
+        /// True se il testo lo scrive un modello (lento): la simulazione mostra subito il template
+        /// e lo sostituisce quando arriva la prosa del modello.
+        /// </summary>
+        bool Generative { get; }
+
         /// <summary>1-2 frasi sull'evento.</summary>
         Task<string> NarrateEventAsync(GameEvent gameEvent);
 
@@ -18,6 +24,12 @@ namespace FreeWarlockPacts.Core.Narration
 
         /// <summary>Il "segno" con cui il warlock riceve la risposta (anche il silenzio va narrato).</summary>
         Task<string> NarrateSignAsync(Dictionary<string, object> answerPacket);
+
+        /// <summary>
+        /// Una riga di colore per qualcosa che si vede a schermo (carta, reliquia, missione, evocazione, scheda di un eroe).
+        /// Ha la precedenza su tutto il resto. Null = niente da aggiungere (i template non scrivono nulla di nuovo).
+        /// </summary>
+        Task<string> DescribeAsync(Dictionary<string, object> packet);
     }
 
     public static class Prompts
@@ -37,12 +49,30 @@ namespace FreeWarlockPacts.Core.Narration
             "Ricevi in JSON la risposta. Scrivi in italiano 1 o 2 frasi sul segno con cui il warlock la riceve: " +
             "un sogno, una voce, un marchio che brucia. Se il Lord tace, narra il silenzio.";
 
-        public static string ForEvent(GameEvent e) => EventSystem + "\n\nEVENTO:\n" + e.ToJson(true) + "\n\nNARRAZIONE:";
+        /// <summary>Per il modello integrato: poche righe fisse, il resto lo dice ogni richiesta.</summary>
+        public const string LocalSystem =
+            "Sei il narratore di un gioco fantasy. Scrivi sempre e solo in italiano, e rispondi solo con il testo richiesto, senza titoli né commenti. " +
+            "Nei dati, i campi 'regole_fisse' sono fatti stabiliti dal gioco su quel personaggio (indole, obbedienza, fede nel Lord): " +
+            "rispettali sempre e non contraddirli mai. Non inventare nomi di persone.";
+
+        public const string DescribeSystem =
+            "Scrivi in italiano UNA frase evocativa, al massimo 30 parole, su {0} di un gioco fantasy alla D&D. " +
+            "Ricevi i fatti in JSON: non cambiare effetti, numeri o regole, non aggiungere poteri, non ripetere il nome all'inizio.";
+
+        /// <summary>Il testo del template (se c'è) fa da bozza: il modello lo riscrive senza cambiare i fatti.</summary>
+        public static string ForEvent(GameEvent e) => EventSystem + "\n\nEVENTO:\n" + e.ToJson(true)
+            + (string.IsNullOrEmpty(e.Text) ? "" : "\n\nBOZZA DA RISCRIVERE (stessi fatti, parole tue):\n" + e.Text) + "\n\nNARRAZIONE:";
 
         public static string ForPrayer(Dictionary<string, object> packet)
         {
             var max = packet.TryGetValue("lunghezza_max", out var m) ? m : 80;
             return string.Format(PrayerSystem, max) + "\n\nPREGHIERA:\n" + Json.Serialize(packet, true) + "\n\nTESTO:";
+        }
+
+        public static string ForDescription(Dictionary<string, object> packet)
+        {
+            var what = packet.TryGetValue("cosa", out var w) ? w?.ToString() : "qualcosa";
+            return string.Format(DescribeSystem, what) + "\n\nFATTI:\n" + Json.Serialize(packet, true) + "\n\nFRASE:";
         }
 
         public static string ForSign(Dictionary<string, object> packet) =>

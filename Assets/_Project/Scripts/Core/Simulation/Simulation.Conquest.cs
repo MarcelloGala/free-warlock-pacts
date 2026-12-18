@@ -186,6 +186,7 @@ namespace FreeWarlockPacts.Core.Simulation
         private void Conquer(Region r, Lord lord, string how, Hero hero = null)
         {
             var old = State.Lord(r.OwnerLordId);
+            if (lord.IsPlayer) { if (old != null) AddGrudge(old.Id, 15); else GrudgeAgainstPlayer(4); }
             // Chi perde la zona perde anche i suoi guardiani lì.
             State.Summons.RemoveAll(m => m.Task == SummonTask.Guardia && m.RegionId == r.Id && m.LordId != lord.Id);
             r.OwnerLordId = lord.Id;
@@ -325,6 +326,7 @@ namespace FreeWarlockPacts.Core.Simulation
         private void EndSummonFight(Party p, bool won)
         {
             var kind = p.Special;
+            var enemyLord = State.Summons.FirstOrDefault(m => p.SpecialSummonIds.Contains(m.Id))?.LordId;
             p.Special = SpecialFight.Nessuno;
             p.Battle = null;
             State.Summons.RemoveAll(m => p.SpecialSummonIds.Contains(m.Id));
@@ -335,6 +337,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 return;
             }
             foreach (var h in State.Standing(p)) GainXp(h, 6);
+            InterrogateAfterWin(p, enemyLord, 0.5);
             p.AddLog(kind == SpecialFight.Agguato ? "Respinto l'agguato. Si riparte." : "I guardiani sono caduti.");
             p.State = kind == SpecialFight.Agguato ? p.ResumeState : PartyState.Viaggio;
             if (kind == SpecialFight.Guardia) Arrive(p);
@@ -565,69 +568,6 @@ namespace FreeWarlockPacts.Core.Simulation
                 var lord = State.Lord(s.LordId);
                 if (lord != null && !lord.IsPlayer && CanAssault(s) && (WinChance(attack, defense) >= 0.55 || s.Days >= 20))
                     ResolveSiege(s, sortie: false);
-            }
-        }
-
-        // ------------------------------------------------------------------ IA dei Lord rivali
-
-        private void RivalConquest(Lord lord)
-        {
-            if (!R.Chance(0.08)) return;
-            var affordable = SummonKind.All.Where(k => SummonCost(lord.Id, k) <= lord.Power / 2).ToList();
-            if (affordable.Count == 0) return;
-            var player = State.Player;
-            var roll = R.NextDouble();
-
-            if (roll < 0.25)
-            {
-                // Disturba: un guardiano dove ti serve (Sigillo o reliquia).
-                var spots = player.Seals.Where(x => !x.Completed).Select(x => x.RegionId)
-                    .Concat(State.RelicQuests.Where(q => !q.Completed).Select(q => q.RegionId))
-                    .Where(id => State.Region(id)?.OwnerLordId == null || State.Region(id).OwnerLordId == lord.Id)
-                    .Where(id => !GuardsAt(id).Any(m => m.LordId == lord.Id)).ToList();
-                if (spots.Count > 0) SummonMonster(lord.Id, R.Pick(affordable).Index, SummonTask.Guardia, R.Pick(spots));
-                return;
-            }
-            if (roll < 0.4)
-            {
-                var prey = State.Parties.Where(p => LordOfParty(p) == player.Id && p.State == PartyState.Viaggio && p.Special == SpecialFight.Nessuno).ToList();
-                if (prey.Count > 0) SummonMonster(lord.Id, affordable.Last().Index, SummonTask.Agguato, R.Pick(prey).Id);
-                return;
-            }
-            if (roll < 0.7)
-            {
-                var strongest = affordable.Last();
-                var ruins = State.Map.Regions.Where(r => !r.Inhabited && r.OwnerLordId != lord.Id && SiegeAt(r.Id) == null && Defense(r, lord.Id) < strongest.Strength).ToList();
-                if (ruins.Count == 0) return;
-                // Le rovine con reliquie custodite da altri fanno gola più di tutte.
-                var target = ruins.FirstOrDefault(r => Items.Any(i => i.State == RelicItemState.Custodita && i.RegionId == r.Id)) ?? R.Pick(ruins);
-                var kind = affordable.First(k => k.Strength > Defense(target, lord.Id));
-                Claim(lord.Id, target.Id, kind.Index);
-                return;
-            }
-            if (roll < 0.85)
-            {
-                var towns = State.Map.Regions.Where(r => r.Inhabited && r.OwnerLordId != lord.Id && r.Category <= ZoneCategory.Citta).ToList();
-                if (towns.Count > 0) SummonMonster(lord.Id, affordable[0].Index, SummonTask.Influenza, R.Pick(towns).Id);
-                return;
-            }
-
-            // Assedio: un warlock libero e un villaggio alla sua portata.
-            var warlock = State.WarlocksOf(lord.Id).Where(h => h.PartyId == null && h.CanFight && State.Sieges.All(s => s.HeroId != h.Id)).OrderByDescending(h => h.Level).FirstOrDefault();
-            if (warlock == null) return;
-            var budget = lord.Power / 2;
-            var targets = State.Map.Regions
-                .Where(r => r.Inhabited && r.OwnerLordId != lord.Id && SiegeAt(r.Id) == null && r.Category <= ZoneCategory.Citta)
-                .Where(r => Defense(r, lord.Id) < HeroForce(warlock) + budget * 1.5)
-                .ToList();
-            if (targets.Count == 0) return;
-            var town = R.Pick(targets);
-            if (StartSiege(lord.Id, warlock.Id, town.Id) != null) return;
-            var siege = SiegeAt(town.Id);
-            while (siege != null && AttackForce(siege) < Defense(town, lord.Id) * 1.2)
-            {
-                var k = SummonKind.All.Where(x => SummonCost(lord.Id, x) <= lord.Power / 2).LastOrDefault();
-                if (k == null || SummonMonster(lord.Id, k.Index, SummonTask.Assedio, siege.Id) != null) break;
             }
         }
     }

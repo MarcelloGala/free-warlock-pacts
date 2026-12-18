@@ -34,6 +34,12 @@ namespace FreeWarlockPacts.Core.Heroes
             CritOn = critOn;
         }
 
+        /// <summary>
+        /// Il warlock puro: chi nasce senza classe e riceve tutto dal patto. Non è in <see cref="All"/>,
+        /// quindi gli avventurieri a caso non lo sono mai. Prima del patto è un popolano "senza classe".
+        /// </summary>
+        public static readonly HeroClass Warlock = new HeroClass("Warlock", 12, 1, 8, CombatRole.Caster, "#9b6fd6");
+
         public static readonly IReadOnlyList<HeroClass> All = new[]
         {
             new HeroClass("Guerriero", 16, 4, 10, CombatRole.Fighter, "#9aa7b8"),

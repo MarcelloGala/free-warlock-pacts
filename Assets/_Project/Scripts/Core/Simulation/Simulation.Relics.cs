@@ -158,7 +158,7 @@ namespace FreeWarlockPacts.Core.Simulation
             if (party == null)
             {
                 // Da solo, o con chi c'è in locanda.
-                var locals = State.Alive.Where(h => h != hero && h.RegionId == q.RegionId && h.PartyId == null && !h.IsWarlock && !h.IsHunter && h.CanFight).Take(2).ToList();
+                var locals = State.Alive.Where(h => h != hero && h.RegionId == q.RegionId && h.PartyId == null && !h.IsWarlock && !h.IsCommoner && !h.IsHunter && h.CanFight).Take(2).ToList();
                 var members = new List<Hero> { hero };
                 members.AddRange(locals);
                 party = CreateParty(members, q.RegionId, MissionType.Reliquia, $"conquistare {q.Name}", lord.Id);
@@ -247,6 +247,7 @@ namespace FreeWarlockPacts.Core.Simulation
             if (q == null || q.Completed) return;
             q.Completed = true;
             q.CompletedByLordId = p.LordId;
+            if (State.Lord(p.LordId)?.IsPlayer == true) GrudgeAgainstPlayer(8);
             foreach (var h in standing.Where(h => h.IsWarlock)) h.AddStress(-2);
             Emit("reliquia", standing, q.RegionId, p.LordId, q.Name);
             var holder = standing.Where(h => h.IsWarlock && h.Pact.LordId == p.LordId).OrderByDescending(h => h.Level).FirstOrDefault();

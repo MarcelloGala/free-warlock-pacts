@@ -11,7 +11,60 @@ namespace FreeWarlockPacts.Core.Prayers
         ArcanoMistico,
         MarchioDelLord,
         Aiuto,
-        Ascensione
+        Ascensione,
+        /// <summary>Trucchetto (incantesimo di livello 0).</summary>
+        Trucchetto,
+        /// <summary>Incantesimo del patto, livelli 1-5.</summary>
+        Incantesimo,
+        /// <summary>Aumento di caratteristica o talento (liv 4, 8, 12, 16).</summary>
+        Talento,
+        /// <summary>Dono epico (liv 19).</summary>
+        DonoEpico,
+        /// <summary>Pacchetto iniziale del warlock: 2 trucchetti, 2 incantesimi, 1 invocazione.</summary>
+        Pacchetto
+    }
+
+    /// <summary>Come un incantesimo si usa in battaglia.</summary>
+    public enum SpellUse
+    {
+        /// <summary>Utile fuori dal combattimento (indagini, viaggi, parlare).</summary>
+        Nessuno,
+        /// <summary>Tiro per colpire con un incantesimo.</summary>
+        Attacco,
+        /// <summary>Un bersaglio, tiro salvezza per dimezzare.</summary>
+        Salvezza,
+        /// <summary>Più bersagli vicini, tiro salvezza per dimezzare.</summary>
+        Area,
+        /// <summary>Maledizione: azione bonus, +1d6 ai colpi sul bersaglio.</summary>
+        Maledizione,
+        /// <summary>Protegge chi lo lancia.</summary>
+        Difesa,
+        /// <summary>Tiro salvezza o il bersaglio resta bloccato.</summary>
+        Controllo,
+        /// <summary>Attacco con l'arma potenziato dal patto.</summary>
+        Arma
+    }
+
+    /// <summary>Dati di battaglia di un incantesimo SRD (semplificati).</summary>
+    public sealed class SpellData
+    {
+        public int Level { get; }
+        public SpellUse Use { get; }
+        public int Dice { get; }
+        public int Die { get; }
+        public Combat.Ability Save { get; }
+        /// <summary>Dadi in più per ogni livello di slot sopra quello base.</summary>
+        public int UpDice { get; }
+
+        public SpellData(int level, SpellUse use, int dice = 0, int die = 0, Combat.Ability save = Combat.Ability.Des, int upDice = 0)
+        {
+            Level = level;
+            Use = use;
+            Dice = dice;
+            Die = die;
+            Save = save;
+            UpDice = upDice;
+        }
     }
 
     public enum Rarity
@@ -62,6 +115,17 @@ namespace FreeWarlockPacts.Core.Prayers
         /// <summary>Id di una carta che il warlock deve già avere (es. il Dono della Lama).</summary>
         public string Requires { get; }
         public CombatEffect Effect { get; }
+
+        /// <summary>Se è un trucchetto o un incantesimo: livello e uso in battaglia.</summary>
+        public SpellData Spell { get; set; }
+        /// <summary>Pacchetto: gli id delle carte che contiene.</summary>
+        public IReadOnlyList<string> Bundle { get; set; }
+        /// <summary>Talento: aumenti di caratteristica.</summary>
+        public IReadOnlyList<(Combat.Ability ability, int amount)> Boosts { get; set; }
+        /// <summary>Si può prendere più volte (gli aumenti di caratteristica).</summary>
+        public bool Repeatable { get; set; }
+
+        public int SpellLevel => Spell?.Level ?? -1;
 
         public Card(string id, string name, CardKind kind, Rarity rarity, string description, CombatEffect effect,
             int minLevel = 1, string requires = null, params Tag[] tags)

@@ -24,7 +24,8 @@ namespace FreeWarlockPacts.Core.Simulation
         /// Crea una preghiera. Se il warlock è del giocatore va all'Altare, altrimenti il Lord IA risponde subito.
         /// Ritorna null se non c'è niente da chiedere.
         /// </summary>
-        public Prayer CreatePrayer(Hero hero, PrayerType type, int level, string reason, string tempterLordId = null, string companionId = null)
+        public Prayer CreatePrayer(Hero hero, PrayerType type, int level, string reason, string tempterLordId = null, string companionId = null,
+            CardKind kind = CardKind.Invocazione, int choicesLeft = 0)
         {
             if (hero?.Pact == null || !hero.Alive) return null;
             var lord = State.Lord(hero.Pact.LordId);
@@ -35,7 +36,7 @@ namespace FreeWarlockPacts.Core.Simulation
             var alternatives = new List<Card>();
             if (type != PrayerType.Tentazione && type != PrayerType.Ascensione && type != PrayerType.Intercessione)
             {
-                (requested, alternatives) = PrayerRules.ChooseRequest(hero, PrayerRules.KindFor(type, level), level, R);
+                (requested, alternatives) = PrayerRules.ChooseRequest(hero, type == PrayerType.Crescita ? kind : PrayerRules.KindFor(type, level), level, R);
                 if (requested == null) return null;
             }
 
@@ -48,7 +49,9 @@ namespace FreeWarlockPacts.Core.Simulation
                 TempterLordId = tempterLordId,
                 CompanionId = companionId,
                 Reason = reason,
-                PartyId = hero.PartyId
+                PartyId = hero.PartyId,
+                ChoiceKind = kind,
+                ChoicesLeft = choicesLeft
             };
 
             if (!lord.IsPlayer)
@@ -59,7 +62,7 @@ namespace FreeWarlockPacts.Core.Simulation
 
             foreach (var dropped in State.Altar.Add(prayer)) Resolve(dropped, PrayerAnswer.Taci, expiredCandle: true);
             NarratePrayer(prayer, hero);
-            if (type != PrayerType.Supplica) Emit("preghiera", new[] { hero }, hero.RegionId, lord.Id, PrayerTitle(prayer));
+            if (type != PrayerType.Supplica && type != PrayerType.Crescita) Emit("preghiera", new[] { hero }, hero.RegionId, lord.Id, PrayerTitle(prayer));
             PrayerAdded?.Invoke(prayer);
             return prayer;
         }
@@ -72,6 +75,7 @@ namespace FreeWarlockPacts.Core.Simulation
             PrayerType.Rivelazione => $"Rivelazione: chiede {p.Requested?.Name}",
             PrayerType.Tentazione => "Tentazione",
             PrayerType.Ascensione => "Ascensione",
+            PrayerType.Crescita => p.ForLevel <= 1 ? "Che warlock diventerà?" : $"Livello {p.ForLevel}: {WarlockCatalog.KindName(p.ChoiceKind)}",
             _ => "Intercessione"
         };
 
@@ -91,10 +95,12 @@ namespace FreeWarlockPacts.Core.Simulation
                 ["eventi_recenti"] = hero.Memories.Skip(Math.Max(0, hero.Memories.Count - 3)).Select(m => m.Text).Concat(p.Reason != null ? new[] { p.Reason } : new string[0]).ToList(),
                 ["legame"] = new Dictionary<string, object> { ["devozione"] = hero.Pact.Devotion, ["diffidenza"] = hero.Pact.Distrust },
                 ["tono"] = TraitInfo.PrayerTone(hero.Traits[0]),
+                ["regole_fisse"] = FixedRules(hero),
                 ["lunghezza_max"] = p.Type == PrayerType.Supplica ? 40 : 80
             };
             if (p.Requested != null)
                 packet["richiesta"] = new Dictionary<string, object> { ["nome"] = p.Requested.Name, ["effetto"] = p.Requested.Description };
+            if (p.Type == PrayerType.Crescita) packet["scelta"] = WarlockCatalog.KindName(p.ChoiceKind);
             if (p.TempterLordId != null) packet["tentatore"] = State.Lord(p.TempterLordId)?.Name;
             if (p.CompanionId != null) packet["compagno"] = State.Hero(p.CompanionId)?.Name;
             return packet;
@@ -103,8 +109,22 @@ namespace FreeWarlockPacts.Core.Simulation
         private async void NarratePrayer(Prayer p, Hero hero)
         {
             var packet = PrayerPacket(p, hero);
-            try { p.Text = await Narrator.NarratePrayerAsync(packet); }
-            catch (Exception) { p.Text = new Narration.TemplateNarrator(R).NarratePrayer(packet); }
+            try
+            {
+                if (!Narrator.Generative)
+                {
+                    p.Text = await Narrator.NarratePrayerAsync(packet);
+                    return;
+                }
+                p.Text = Templates.NarratePrayer(packet);
+                if (State.Lord(p.LordId)?.IsPlayer != true) return;
+                var involved = new[] { hero, State.Hero(p.CompanionId) }.Where(h => h != null).ToList();
+                var text = Guard(await Narrator.NarratePrayerAsync(packet), p.Text, involved);
+                if (text == null) return;
+                p.Text = text;
+                TextRevision++;
+            }
+            catch (Exception) { p.Text ??= Templates.NarratePrayer(packet); }
         }
 
         private async void NarrateSign(Hero hero, PrayerAnswer answer, Narration.TemplateNarrator fallback, Events.GameEvent into)
@@ -113,10 +133,23 @@ namespace FreeWarlockPacts.Core.Simulation
             {
                 ["warlock"] = hero.Name,
                 ["risposta"] = AnswerKey(answer),
-                ["dono"] = into.Get("missione")
+                ["dono"] = into.Get("missione"),
+                ["regole_fisse"] = FixedRules(hero)
             };
-            try { into.Extra["segno"] = await Narrator.NarrateSignAsync(packet); }
-            catch (Exception) { into.Extra["segno"] = fallback.NarrateSign(packet); }
+            try
+            {
+                if (!Narrator.Generative)
+                {
+                    into.Extra["segno"] = await Narrator.NarrateSignAsync(packet);
+                    return;
+                }
+                into.Extra["segno"] = fallback.NarrateSign(packet);
+                var text = Guard(await Narrator.NarrateSignAsync(packet), into.Get("segno"), new[] { hero });
+                if (text == null) return;
+                into.Extra["segno"] = text;
+                TextRevision++;
+            }
+            catch (Exception) { if (!into.Extra.ContainsKey("segno")) into.Extra["segno"] = fallback.NarrateSign(packet); }
         }
 
         private static string AnswerKey(PrayerAnswer a) => a switch
@@ -149,8 +182,17 @@ namespace FreeWarlockPacts.Core.Simulation
                 .Where(a => a != PrayerAnswer.Sostituisci || prayer.Alternatives.Count > 0)
                 .SelectMany(a => Enumerable.Repeat(a, Math.Max(1, lord.Personality.Weights.TryGetValue(a, out var w) ? w : 1)))
                 .ToList();
+            // Sceglie la carta che serve al suo obiettivo: quella con i tag del prossimo Sigillo, se c'è.
+            var seal = lord.Seals.FirstOrDefault(x => !x.Completed);
+            var cards = prayer.Choices;
+            var useful = seal == null || seal.RequiredTags.Count == 0 ? -1
+                : cards.Select((c, i) => (c, i)).Where(x => x.c != null && x.c.HasAnyTag(seal.RequiredTags)).Select(x => x.i).DefaultIfEmpty(-1).First();
+            var pick = useful >= 0 ? useful : cards.Count > 1 ? R.Range(0, cards.Count) : 0;
             var choice = options.Count > 0 ? R.Pick(options) : PrayerAnswer.Taci;
-            Resolve(prayer, choice, alternativeIndex: 0, priceIndex: R.Range(0, 2));
+            // Una carta utile non la lascia cadere, se può pagarla.
+            if (useful >= 0 && choice == PrayerAnswer.Taci && prayer.AllowedAnswers.Contains(PrayerAnswer.Concedi)
+                && PrayerRules.Cost(prayer, PrayerAnswer.Concedi, pick) <= lord.Power) choice = PrayerAnswer.Concedi;
+            Resolve(prayer, choice, alternativeIndex: pick, priceIndex: R.Range(0, 2));
         }
 
         /// <summary>Applica una risposta (o il silenzio di una candela spenta).</summary>
@@ -199,7 +241,15 @@ namespace FreeWarlockPacts.Core.Simulation
                 if (answer != PrayerAnswer.Taci) bond.LastGiftDay = State.Day;
             }
 
-            if (prayer.Blocking)
+            if (prayer.Type == PrayerType.Crescita)
+            {
+                // La prossima scelta dello stesso livello, poi si riprende a salire.
+                var wasLocked = hero.LevelLocked;
+                hero.LevelLocked = false;
+                NextChoice(hero);
+                if (wasLocked && !hero.LevelLocked && hero.Alive) GainXp(hero, 0);
+            }
+            else if (prayer.Blocking)
             {
                 hero.LevelLocked = false;
                 if (hero.Alive) GainXp(hero, 0);
@@ -209,14 +259,76 @@ namespace FreeWarlockPacts.Core.Simulation
             if (lord.IsPlayer && prayer.Type != PrayerType.Supplica)
             {
                 var e = Emit("risposta", new[] { hero }, hero.RegionId, lord.Id, result.Summary);
-                NarrateSign(hero, answer, new Narration.TemplateNarrator(R), e);
+                NarrateSign(hero, answer, Templates, e);
             }
             return result;
+        }
+
+        /// <summary>Apre la prossima scelta di livello in coda (una alla volta, così le carte non si ripetono).</summary>
+        private void NextChoice(Hero hero)
+        {
+            if (hero == null) return;
+            if (hero.Pact == null || !hero.Alive)
+            {
+                hero.PendingChoices.Clear();
+                return;
+            }
+            if (State.Altar.HasPending(hero.Id, PrayerType.Crescita))
+            {
+                hero.LevelLocked = true;
+                return;
+            }
+            while (hero.PendingChoices.Count > 0 && hero.Pact != null)
+            {
+                var kind = hero.PendingChoices[0];
+                hero.PendingChoices.RemoveAt(0);
+                var reason = kind == CardKind.Pacchetto ? "ha appena stretto il patto" : $"è salito al livello {hero.Level}";
+                var prayer = CreatePrayer(hero, PrayerType.Crescita, hero.Level, reason, kind: kind, choicesLeft: hero.PendingChoices.Count);
+                if (prayer != null && State.Altar.Find(prayer.Id) != null)
+                {
+                    hero.LevelLocked = true;
+                    return;
+                }
+            }
+        }
+
+        /// <summary>Aggiunge una carta al patto; un pacchetto aggiunge tutto quello che contiene.</summary>
+        private static void Grant(Hero hero, Card card, bool empowered = false)
+        {
+            if (card == null) return;
+            if (card.Bundle == null)
+            {
+                hero.Pact.Cards.Add(new OwnedCard(card, empowered));
+                return;
+            }
+            foreach (var id in card.Bundle)
+            {
+                var inner = CardPool.Get(id);
+                if (inner != null && !hero.Pact.Has(id)) hero.Pact.Cards.Add(new OwnedCard(inner));
+            }
+        }
+
+        /// <summary>Il patrono è il Lord: ai livelli 3, 6, 10, 14 il suo dono arriva da solo.</summary>
+        private void GrantPatronGift(Hero hero)
+        {
+            if (!WarlockCatalog.PatronGifts.TryGetValue(hero.Level, out var id) || hero.Pact.Has(id)) return;
+            var card = CardPool.Get(id);
+            if (card == null) return;
+            hero.Pact.Cards.Add(new OwnedCard(card));
+            Emit("patrono", new[] { hero }, hero.RegionId, hero.Pact.LordId, card.Name);
         }
 
         private string ResolveGift(Prayer prayer, Hero hero, PrayerAnswer answer, int alternativeIndex, int priceIndex)
         {
             var bond = hero.Pact;
+            if (prayer.Type == PrayerType.Crescita)
+            {
+                // Taci: sceglie lui, la carta che voleva.
+                var pick = answer == PrayerAnswer.Taci ? prayer.Requested : prayer.Choice(alternativeIndex);
+                if (pick == null) return null;
+                Grant(hero, pick);
+                return answer == PrayerAnswer.Taci ? $"sceglie da solo: {pick.Name}" : $"{WarlockCatalog.KindName(prayer.ChoiceKind).ToLowerInvariant()}: {pick.Name}";
+            }
             switch (answer)
             {
                 case PrayerAnswer.Concedi:
@@ -267,6 +379,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 party?.AddLog($"{hero.Name} muore senza risposta.");
                 Kill(hero, "abbandono");
                 battle?.Recheck();
+                DisbandIfLeaderless(party);
                 return null;
             }
 

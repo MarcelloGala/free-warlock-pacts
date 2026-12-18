@@ -70,16 +70,31 @@ namespace FreeWarlockPacts.Game
 
         // ---------------------------------------------------------------- opzioni (PlayerPrefs)
 
+        /// <summary>Narratore integrato acceso (di default sì: se il modello non c'è si resta sui template).</summary>
         public bool OptUseLlm
         {
-            get => PlayerPrefs.GetInt("fwp.llm", 0) == 1;
-            set { PlayerPrefs.SetInt("fwp.llm", value ? 1 : 0); Narrator.UseLlm = value; }
+            get => PlayerPrefs.GetInt("fwp.narratore", 1) == 1;
+            set
+            {
+                PlayerPrefs.SetInt("fwp.narratore", value ? 1 : 0);
+                Narrator.UseLocal = value;
+                if (value) Narrator.Local.Start(OptModel);
+                else Narrator.Local.Stop();
+            }
         }
 
+        /// <summary>Il file .gguf da usare, tra quelli in StreamingAssets.</summary>
         public string OptModel
         {
-            get => PlayerPrefs.GetString("fwp.model", "llama3.1:8b");
-            set { PlayerPrefs.SetString("fwp.model", value); Narrator.Llm.Model = value; }
+            get => PlayerPrefs.GetString("fwp.modello", LocalNarrator.DefaultModel);
+            set
+            {
+                if (value == OptModel) return;
+                PlayerPrefs.SetString("fwp.modello", value);
+                if (!OptUseLlm) return;
+                Narrator.Local.Stop();
+                Narrator.Local.Start(value);
+            }
         }
 
         public int OptSpeed
@@ -91,9 +106,9 @@ namespace FreeWarlockPacts.Game
         private void Awake()
         {
             var random = new SeededRandom(Random.Range(1, int.MaxValue));
-            Narrator = new SwitchableNarrator(new TemplateNarrator(random), new OllamaNarrator(new TemplateNarrator(random)));
-            Narrator.UseLlm = OptUseLlm;
-            Narrator.Llm.Model = OptModel;
+            Narrator = new SwitchableNarrator(new TemplateNarrator(random), new LocalNarrator());
+            Narrator.UseLocal = OptUseLlm;
+            if (OptUseLlm) Narrator.Local.Start(OptModel);
             Speed = OptSpeed;
             BuildUi();
             ShowTitle();
@@ -123,7 +138,7 @@ namespace FreeWarlockPacts.Game
             _screens.ShowSelect();
         }
 
-        /// <summary>Riprende lo slot: rigioca il registro dei comandi (con il narratore a template, per non intasare l'LLM).</summary>
+        /// <summary>Riprende lo slot: rigioca il registro dei comandi (con il narratore a template, per non intasare il modello).</summary>
         public bool Continue(int slot)
         {
             var data = SaveSlots.Load(slot);
@@ -156,6 +171,7 @@ namespace FreeWarlockPacts.Game
             try
             {
                 SaveSlots.Save(Slot, Session);
+                TextCacheStore.Save(Slot, Sim.Texts);
                 _lastSavedDay = S.Day;
             }
             catch (System.Exception e)
@@ -187,9 +203,14 @@ namespace FreeWarlockPacts.Game
 
         private void OnApplicationQuit() => Save();
 
+        /// <summary>L'ultima scelta di livello già mostrata: se la chiudi con "Più tardi" non si riapre da sola.</summary>
+        private string _dismissedChoice;
+        private int _lastTextRevision;
+
         private void AfterSessionLoaded()
         {
             Sim.PrayerAdded += _ => _dirty = true;
+            TextCacheStore.Load(Slot, Sim.Texts);
             View = MainView.Mappa;
             SelectedHeroId = null;
             InnRegionId = null;
@@ -307,12 +328,34 @@ namespace FreeWarlockPacts.Game
             // La compagnia osservata si è sciolta: torna alla mappa.
             if (View == MainView.Focus && S.FocusPartyId == null) ShowMap();
 
+            // Salita di livello del tuo warlock: le 3 carte compaiono sulla mappa (dopo l'eventuale battaglia).
+            if (Phase == Phase.Partita && !_layout.ModalOpen && (View == MainView.Mappa || View == MainView.Focus))
+            {
+                var choice = S.Altar.Open.FirstOrDefault(p => p.Type == FreeWarlockPacts.Core.Prayers.PrayerType.Crescita
+                                                              && S.Hero(p.HeroId)?.Pact?.LordId == S.Player.Id
+                                                              && S.Party(S.Hero(p.HeroId)?.PartyId)?.State != PartyState.Battaglia
+                                                              && p.Id != _dismissedChoice);
+                if (choice != null)
+                {
+                    _dismissedChoice = choice.Id;
+                    if (View != MainView.Mappa) ShowMap();
+                    _layout.OpenPrayer(choice.Id);
+                }
+            }
+
             // Racconto: quando il tuo warlock riparte con una nuova compagnia, la segui.
             var mine = Phase == Phase.Partita && S.Story ? Sim.PlayerWarlock : null;
             if (mine?.PartyId != null && mine.PartyId != _autoFollowed && View == MainView.Mappa && !_layout.ModalOpen)
             {
                 _autoFollowed = mine.PartyId;
                 FocusParty(mine.PartyId);
+            }
+
+            // Il narratore ha riscritto o aggiunto testi: la UI si aggiorna.
+            if (Sim.TextRevision != _lastTextRevision)
+            {
+                _lastTextRevision = Sim.TextRevision;
+                _dirty = true;
             }
 
             _refreshAccumulator += Time.unscaledDeltaTime;

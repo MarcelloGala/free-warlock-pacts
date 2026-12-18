@@ -352,7 +352,7 @@ namespace FreeWarlockPacts.Game.UI
                     for (var i = 0; i < members.Count; i++)
                     {
                         var h = members[i];
-                        var key = SpriteLibrary.KeyForHero(h.Class.Name);
+                        var key = SpriteLibrary.KeyFor(h);
                         var strip = SpriteLibrary.Get(key, h.Dying ? "down" : anim);
                         if (strip == null) continue;
                         var frame = strip.Loop ? (int)(Time.time * strip.Fps + i * 3) % strip.Frames : 0;
@@ -366,7 +366,7 @@ namespace FreeWarlockPacts.Game.UI
                             Rect = new Rect(x - w / 2f, y - ch, w, ch),
                             Texture = strip.Texture,
                             Uv = MeshDraw.StripUv(frame, strip.Frames, !SpriteLibrary.FacesRight(key)),
-                            Tint = SpriteLibrary.TintFor(h.Class.Name)
+                            Tint = SpriteLibrary.TintFor(h)
                         });
                     }
                 }

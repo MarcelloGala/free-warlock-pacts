@@ -43,6 +43,14 @@ namespace FreeWarlockPacts.Core.Heroes
 
         public PactBond Pact { get; set; }
 
+        /// <summary>Scelte di livello ancora da fare (una carta alla volta). Si ricostruiscono rigiocando i comandi.</summary>
+        public List<CardKind> PendingChoices { get; } = new List<CardKind>();
+
+        /// <summary>Warlock puro: niente aumenti automatici, le caratteristiche le scegli tu coi talenti.</summary>
+        public bool PureWarlock => Class == HeroClass.Warlock && Pact != null;
+        /// <summary>Patto della Lama: arma evocata, colpisce col Carisma.</summary>
+        public bool PactBlade => Pact != null && Pact.Has("patto_lama");
+
         /// <summary>Come vive il potere: decide rifiuti e reazioni alle punizioni.</summary>
         public PowerAttitude Attitude { get; set; } = PowerAttitude.Devoto;
         /// <summary>Lo scopo personale per cui usa (o subisce) il patto.</summary>
@@ -55,6 +63,12 @@ namespace FreeWarlockPacts.Core.Heroes
         /// <summary>Cacciatore mandato da un Lord: temporaneo, non conta nella Presa e sparisce a caccia finita.</summary>
         public bool IsHunter { get; set; }
         public bool IsWarlock => Pact != null;
+
+        /// <summary>Senza classe e senza patto: un popolano che può diventare solo warlock. Non parte all'avventura.</summary>
+        public bool IsCommoner => Class == HeroClass.Warlock && !IsWarlock;
+
+        /// <summary>Nome della classe da mostrare ("Senza classe" per i popolani).</summary>
+        public string ClassName => IsCommoner ? "Senza classe" : Class.Name;
         /// <summary>Ex warlock che ha rinnegato un Lord: non accetta patti da lui.</summary>
         public string RenouncedLordId { get; set; }
 
@@ -77,13 +91,44 @@ namespace FreeWarlockPacts.Core.Heroes
 
         public CombatEffect Effect => Pact?.TotalEffect() ?? default;
 
-        public int MaxHp => Math.Max(1, BaseMaxHp + Effect.MaxHp);
+        public int MaxHp => Math.Max(1, BaseMaxHp + Effect.MaxHp + Level * (Mod(Combat.Ability.Cos) - Combat.DndRules.Mod(Kit.Scores[(int)Combat.Ability.Cos])));
+        public string WeaponName => PactBlade ? "arma del patto" : Kit.Weapon;
+        public int WeaponDie => PactBlade ? Math.Max(8, Kit.WeaponDie) : Kit.WeaponDie;
         public int ProficiencyBonus => 2 + (Level - 1) / 4;
-        public int ArmorClass => 10 + Level / 2 + Class.ArmorBonus + Effect.Armor + (ShieldTicks > 0 ? 3 : 0);
+
+        /// <summary>La dotazione D&D della classe: caratteristiche, armatura, arma.</summary>
+        public Combat.ClassKit Kit => Combat.ClassKit.For(Class);
+        public int Score(Combat.Ability a)
+        {
+            var s = Combat.DndRules.Score(Kit, a, PureWarlock ? 1 : Level);
+            if (Pact != null)
+                foreach (var c in Pact.Cards)
+                    if (c.Card.Boosts != null)
+                        foreach (var (ability, amount) in c.Card.Boosts)
+                            if (ability == a) s += amount;
+            return Math.Min(20, s);
+        }
+        public int Mod(Combat.Ability a) => Combat.DndRules.Mod(Score(a));
+        /// <summary>Caratteristica con cui colpisce con l'arma (accurata o a distanza: la migliore tra Forza e Destrezza).</summary>
+        public Combat.Ability WeaponAbility => PactBlade && Mod(Combat.Ability.Car) >= Math.Max(Mod(Combat.Ability.For), Mod(Combat.Ability.Des)) ? Combat.Ability.Car
+            : Kit.WeaponRanged ? Combat.Ability.Des
+            : Kit.Finesse && Mod(Combat.Ability.Des) > Mod(Combat.Ability.For) ? Combat.Ability.Des : Combat.Ability.For;
+
+        /// <summary>Classe Armatura alla D&D: armatura + Destrezza (fino al limite dell'armatura); la barbara aggiunge la Costituzione.</summary>
+        public int ArmorClass
+        {
+            get
+            {
+                var kit = Kit;
+                var dex = Math.Min(Mod(Combat.Ability.Des), kit.MaxDexToArmor);
+                var ac = kit.BaseArmor + dex + (Class.Name == "Barbara" ? Mod(Combat.Ability.Cos) : 0);
+                return ac + Effect.Armor + (ShieldTicks > 0 ? 3 : 0);
+            }
+        }
         /// <summary>Bonus d'attacco delle reliquie indossate (lo aggiorna la simulazione).</summary>
         public int ItemAttack { get; set; }
-        public int AttackBonus => ItemAttack + ProficiencyBonus + Level / 2 + Effect.Attack - (Stress >= 10 ? 1 : 0) - (Stress >= 16 ? 1 : 0) + (FuryTicks > 0 ? 3 : 0) + (InspiredTicks > 0 ? 2 : 0);
-        public int DamageBonus => Level / 2 + Math.Max(0, Effect.Damage);
+        public int AttackBonus => ItemAttack + ProficiencyBonus + Mod(WeaponAbility) + Effect.Attack - (Stress >= 10 ? 1 : 0) - (Stress >= 16 ? 1 : 0) + (FuryTicks > 0 ? 3 : 0) + (InspiredTicks > 0 ? 2 : 0);
+        public int DamageBonus => Mod(WeaponAbility) + Math.Max(0, Effect.Damage);
         public int AreaDamage => Effect.AreaDamage;
         public bool CanFight => Alive && !Dying && Hp > 0;
 
@@ -127,6 +172,6 @@ namespace FreeWarlockPacts.Core.Heroes
             if (InspiredTicks > 0) InspiredTicks--;
         }
 
-        public override string ToString() => $"{Name} ({Class.Name} liv. {Level})";
+        public override string ToString() => $"{Name} ({ClassName} liv. {Level})";
     }
 }

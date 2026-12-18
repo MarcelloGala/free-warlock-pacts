@@ -85,6 +85,8 @@ namespace FreeWarlockPacts.Core.Lords
         public int PowerEarnedThisEra { get; private set; }
         public int Scars { get; set; }
         public int ClashWinsAlive { get; set; }
+        /// <summary>Rancore verso il giocatore (0-100): più è alto, più spesso il rivale trama contro di te.</summary>
+        public int Grudge { get; set; }
         /// <summary>Bonus permanenti (Ascensioni concesse).</summary>
         public int BonusGrip { get; set; }
         public bool Ascendant { get; set; }

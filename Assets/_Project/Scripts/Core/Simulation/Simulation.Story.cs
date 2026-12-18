@@ -18,11 +18,11 @@ namespace FreeWarlockPacts.Core.Simulation
         public const string StoryStartRegion = "valcorna";
         public const int StoryCandidates = 4;
 
-        /// <summary>Classi dei candidati iniziali: quelle che hanno già gli sprite.</summary>
-        private static readonly string[] CandidateClasses = { "Guerriero", "Ladra", "Maga", "Chierico" };
-
         /// <summary>Gli avventurieri tra cui scegliere il primo patto (stessi a ogni rigiocata dello stesso seed).</summary>
         public List<Hero> Candidates { get; } = new List<Hero>();
+
+        /// <summary>Il prescelto del rivale: anche lui senza classe, in un'altra regione.</summary>
+        public Hero RivalCandidate { get; private set; }
 
         /// <summary>Il Lord rivale della partita.</summary>
         public Lord Rival => State.Rivals.FirstOrDefault();
@@ -51,15 +51,21 @@ namespace FreeWarlockPacts.Core.Simulation
             }
 
             var used = new HashSet<string>();
-            foreach (var cls in CandidateClasses)
+            // I candidati sono persone senza classe: con il patto diventano warlock puri.
+            for (var i = 0; i < StoryCandidates; i++)
             {
-                var hero = State.HeroFactory.Create(StoryStartRegion, used, HeroClass.All.First(c => c.Name == cls));
+                var hero = State.HeroFactory.Create(StoryStartRegion, used, HeroClass.Warlock);
                 hero.Race = State.Region(StoryStartRegion)?.Race ?? "";
                 used.Add(hero.Name);
                 State.Heroes.Add(hero);
                 Candidates.Add(hero);
             }
             var regions = State.Map.Regions.Where(r => r.Id != StoryStartRegion).ToList();
+            var rivalRegion = R.Pick(regions).Id;
+            RivalCandidate = State.HeroFactory.Create(rivalRegion, used, HeroClass.Warlock);
+            RivalCandidate.Race = State.Region(rivalRegion)?.Race ?? "";
+            used.Add(RivalCandidate.Name);
+            State.Heroes.Add(RivalCandidate);
             for (var i = 0; i < 10; i++) SpawnHero(R.Pick(regions).Id, silent: true);
             // Un paio di compagni possibili anche nella locanda di partenza.
             for (var i = 0; i < 2; i++) SpawnHero(StoryStartRegion, silent: true);
@@ -75,18 +81,23 @@ namespace FreeWarlockPacts.Core.Simulation
             var chosen = Candidates[System.Math.Max(0, System.Math.Min(Candidates.Count - 1, candidateIndex))];
             Bind(chosen, player);
 
-            // Il rivale sceglie il suo: preferisce chi è lontano da te.
+            // Il rivale stringe il patto con il suo prescelto, lontano da te.
             var rival = Rival;
             Hero rivalPick = null;
             if (rival != null)
             {
-                var pool = State.Alive.Where(h => !h.IsWarlock && h.RegionId != StoryStartRegion).ToList();
-                rivalPick = pool.Count > 0 ? R.Pick(pool) : null;
+                // Anche il suo prescelto è senza classe e diventa un warlock puro.
+                if (RivalCandidate != null && RivalCandidate.Alive) rivalPick = RivalCandidate;
+                else
+                {
+                    var pool = State.Alive.Where(h => !h.IsWarlock && h.RegionId != StoryStartRegion).ToList();
+                    rivalPick = pool.Count > 0 ? R.Pick(pool) : null;
+                }
                 if (rivalPick != null) Bind(rivalPick, rival);
             }
 
-            var prayer = CreatePrayer(chosen, PrayerType.Voto, 3, "ha appena stretto il patto: chiede il Dono del Patto");
-            if (rivalPick != null) CreatePrayer(rivalPick, PrayerType.Voto, 3, "ha appena stretto il patto");
+            // Bind ha già aperto la prima scelta: i 3 pacchetti di livello 1 (il rivale ha già scelto il suo).
+            var prayer = State.Altar.Open.FirstOrDefault(p => p.HeroId == chosen.Id && p.Type == PrayerType.Crescita);
 
             var idle = State.Alive.Where(h => h.PartyId == null && !h.IsHunter).ToList();
             StoryParty(chosen, idle);
@@ -101,7 +112,7 @@ namespace FreeWarlockPacts.Core.Simulation
         private Party StoryParty(Hero leader, List<Hero> idle)
         {
             if (leader.PartyId != null || !leader.CanFight) return null;
-            var companions = idle.Where(h => h != leader && h.PartyId == null && !h.IsWarlock && !h.IsHunter && !h.Dying)
+            var companions = idle.Where(h => h != leader && h.PartyId == null && !h.IsWarlock && !h.IsCommoner && !h.IsHunter && !h.Dying)
                 .OrderBy(h => h.RegionId == leader.RegionId ? 0 : 1).ThenBy(_ => R.NextDouble())
                 .Take(1 + R.Range(0, 2)).ToList();
             var members = new List<Hero> { leader };

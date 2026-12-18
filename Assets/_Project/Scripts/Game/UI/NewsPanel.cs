@@ -15,6 +15,7 @@ namespace FreeWarlockPacts.Game.UI
         private GameController _game;
         private string _tab = "briefing";
         private int _lastEventId = -1;
+        private int _lastRevision = -1;
         private string _lastTab;
 
         public NewsPanel()
@@ -62,6 +63,17 @@ namespace FreeWarlockPacts.Game.UI
             var s = _game.S;
             var c = _feed.contentContainer;
             c.Clear();
+
+            // I complotti dei rivali che i tuoi hanno scoperto.
+            foreach (var x in _game.Sim.DiscoveredSchemes)
+            {
+                var rival = s.Lord(x.LordId);
+                var box = Ui.El("brief", c);
+                box.style.borderLeftWidth = 3;
+                box.style.borderLeftColor = Ui.Hex(rival?.ColorHex ?? "#a33");
+                Ui.Text($"Complotto di {rival?.Name}: {x.KindLabel.ToLowerInvariant()}", "brief-title blood", box);
+                Ui.Text($"{x.DiscoveredBy} ha scoperto che {rival?.Name} {x.Text}, {x.Purpose}.", "wrap", box);
+            }
 
             foreach (var x in s.Crossings.Where(x => !x.Resolved && !x.Opened))
             {
@@ -129,6 +141,7 @@ namespace FreeWarlockPacts.Game.UI
             MissionType.Cacciatori => "Cacciatori",
             MissionType.Intercetta => "Intercetta",
             MissionType.Rito => "Rito Finale",
+            MissionType.Indagine => "Indagine",
             _ => p.MissionText
         };
 
@@ -138,8 +151,10 @@ namespace FreeWarlockPacts.Game.UI
             var last = s.Events.LastOrDefault();
             var lastId = last?.Id ?? -1;
             // Ricostruisci se arrivano eventi nuovi o se il narratore ha finito qualche testo.
-            if (lastId == _lastEventId && _lastTab == _tab && s.Events.Skip(s.Events.Count - 10).All(e => e.Text != null)) return;
+            var revision = _game.Sim.TextRevision;
+            if (lastId == _lastEventId && _lastTab == _tab && revision == _lastRevision && s.Events.Skip(s.Events.Count - 10).All(e => e.Text != null)) return;
             _lastEventId = lastId;
+            _lastRevision = revision;
 
             var c = _feed.contentContainer;
             c.Clear();
@@ -168,6 +183,7 @@ namespace FreeWarlockPacts.Game.UI
                 var level = _game.Sim.ThreatLevelOf(lord);
                 Ui.Text($"{lord.Impulse}. Minaccia {_game.Sim.ThreatScore(lord)} ({LevelText(level)}).", "k", box);
                 Ui.Text($"Sigilli {lord.SealsCompleted}/5 · warlock {s.WarlocksOf(lord.Id).Count()}/{lord.Grip} · Cicatrici {lord.Scars}{(lord.InOblivion ? " · nell'Oblio" : "")}", "k", box);
+                if (!lord.IsPlayer) Ui.Text($"Rancore verso di te: {lord.Grudge}/100{(lord.Grudge >= 60 ? " · ti vuole morto" : lord.Grudge >= 30 ? " · ti tiene d'occhio" : "")}", lord.Grudge >= 60 ? "blood" : "k", box);
                 if (lord.Alliances.Count > 0) Ui.Text("Patto tra Lord con: " + string.Join(", ", lord.Alliances.Keys.Select(k => s.Lord(k)?.Name)), "blood", box);
                 if (s.Ritual.HasValue && s.Ritual.Value.lordId == lord.Id) Ui.Text($"Sta celebrando il Rito Finale! Finisce il giorno {s.Ritual.Value.endDay}.", "gold", box);
             }

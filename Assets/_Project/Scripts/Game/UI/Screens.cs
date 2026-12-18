@@ -1,3 +1,4 @@
+using FreeWarlockPacts.Game.Narration;
 using System.Collections.Generic;
 using System.Linq;
 using FreeWarlockPacts.Core.Heroes;
@@ -56,8 +57,8 @@ namespace FreeWarlockPacts.Game.UI
         {
             var sprite = new SpriteElement();
             Ui.AddClasses(sprite, "portrait " + classes);
-            var key = SpriteLibrary.KeyForHero(h.Class.Name);
-            sprite.Set(key, anim, SpriteLibrary.FacesRight(key), SpriteLibrary.TintFor(h.Class.Name), Ui.Hex(h.Class.ColorHex));
+            var key = SpriteLibrary.KeyFor(h);
+            sprite.Set(key, anim, SpriteLibrary.FacesRight(key), SpriteLibrary.TintFor(h), Ui.Hex(h.Class.ColorHex));
             parent.Add(sprite);
             _sprites.Add(sprite);
             return sprite;
@@ -141,6 +142,7 @@ namespace FreeWarlockPacts.Game.UI
                         Ui.Btn("Sì, elimina", () =>
                         {
                             SaveSlots.Delete(index);
+                            FreeWarlockPacts.Game.Narration.TextCacheStore.Delete(index);
                             _confirmDelete = -1;
                             _confirmOverwrite = false;
                             BuildTitle();
@@ -165,16 +167,23 @@ namespace FreeWarlockPacts.Game.UI
             Ui.Text("Opzioni", "modal-title", box);
 
             Ui.Text("Narratore", "panel-title", box);
-            Ui.Text("Template: frasi già scritte, sempre disponibili. LLM locale: prosa generata da Ollama sul tuo PC (va avviato a parte, vedi README).", "k", box);
+            Ui.Text("Template: frasi già scritte, istantanee. Integrato: un piccolo modello dentro il gioco riscrive le cose che ti riguardano (preghiere, i tuoi warlock, i complotti scoperti). Gira sul tuo PC, offline; il testo arriva qualche secondo dopo.", "k wrap", box);
             var row = Ui.El("row", box);
             Ui.Btn("Template", () => { _game.OptUseLlm = false; BuildOptions(); }, !_game.OptUseLlm ? "btn--on" : null, row);
-            Ui.Btn("LLM locale (Ollama)", () => { _game.OptUseLlm = true; BuildOptions(); }, _game.OptUseLlm ? "btn--on" : null, row);
+            Ui.Btn("Integrato", () => { _game.OptUseLlm = true; BuildOptions(); }, _game.OptUseLlm ? "btn--on" : null, row);
+            Ui.Text("Stato: " + _game.Narrator.Local.StatusText, "k", box);
 
-            Ui.Text("Modello Ollama", "panel-title", box);
-            var model = new TextField { value = _game.OptModel };
-            model.AddToClassList("field");
-            model.RegisterValueChangedCallback(e => _game.OptModel = e.newValue.Trim());
-            box.Add(model);
+            var models = LocalNarrator.AvailableModels();
+            if (models.Count > 1)
+            {
+                Ui.Text("Modello", "panel-title", box);
+                var mrow = Ui.El("row-wrap", box);
+                foreach (var m in models)
+                {
+                    var name = m;
+                    Ui.Btn(m.Replace(".gguf", ""), () => { _game.OptModel = name; BuildOptions(); }, _game.Narrator.Local.ModelFile == m ? "btn--on" : null, mrow);
+                }
+            }
 
             Ui.Text("Velocità iniziale", "panel-title", box);
             var speed = Ui.El("row", box);
@@ -208,7 +217,7 @@ namespace FreeWarlockPacts.Game.UI
 
             var head = Ui.El("select-head", root);
             Ui.Text("Scegli il tuo primo patto", "select-title", head);
-            Ui.Text($"Locanda di {sim.State.Region(Simulation.StoryStartRegion)?.Name}. Quattro avventurieri bevono, litigano, contano le monete. Nessuno di loro sa ancora che lo stai guardando.", "select-sub", head);
+            Ui.Text($"Locanda di {sim.State.Region(Simulation.StoryStartRegion)?.Name}. Quattro sconosciuti senza mestiere d'armi bevono, litigano, contano le monete. Nessuno di loro sa ancora che lo stai guardando: chi sceglierai diventerà un warlock, e solo quello.", "select-sub", head);
 
             var body = Ui.El("select-body", root);
 
@@ -224,7 +233,7 @@ namespace FreeWarlockPacts.Game.UI
                 var frame = Ui.El("hero-pick-frame", card);
                 Portrait(h, "portrait--card", frame);
                 Ui.Text(h.FirstName, "hero-pick-name", card);
-                Ui.Text(h.Class.Name, "hero-pick-class", card).style.color = Ui.Hex(h.Class.ColorHex);
+                Ui.Text(h.ClassName, "hero-pick-class", card).style.color = Ui.Hex(h.Class.ColorHex);
                 Ui.Text(Attitudes.Label(h.Attitude), "hero-pick-class gold", card);
                 grid.Add(card);
             }
@@ -237,7 +246,7 @@ namespace FreeWarlockPacts.Game.UI
             Portrait(chosen, "portrait--big", stage);
             var info = Ui.El("preview-info", preview);
             Ui.Text(chosen.Name, "preview-name", info);
-            Ui.Text($"{(string.IsNullOrEmpty(chosen.Race) || chosen.Race == "nessuna" ? "" : chosen.Race + " · ")}{chosen.Class.Name} · livello {chosen.Level}", "preview-class", info).style.color = Ui.Hex(chosen.Class.ColorHex);
+            Ui.Text($"{(string.IsNullOrEmpty(chosen.Race) || chosen.Race == "nessuna" ? "" : chosen.Race + " · ")}{chosen.ClassName} · livello {chosen.Level}", "preview-class", info).style.color = Ui.Hex(chosen.Class.ColorHex);
             Ui.Text($"«{HeroFactory.QuirkLine(chosen)}»", "preview-quote", info);
             Ui.Text($"Dicono che {chosen.Quirk}.", "wrap", info);
             var att = Ui.Text($"{Attitudes.Label(chosen.Attitude)}: {Attitudes.Hint(chosen.Attitude)}", "wrap gold", info);
@@ -250,9 +259,11 @@ namespace FreeWarlockPacts.Game.UI
             Stat(stats, "PF", chosen.MaxHp.ToString());
             Stat(stats, "CA", chosen.ArmorClass.ToString());
             Stat(stats, "Colpire", "+" + chosen.AttackBonus);
-            Stat(stats, "Ruolo", RoleName(chosen.Class.Role));
+            Stat(stats, "Ruolo", chosen.IsCommoner ? "nessuno" : RoleName(chosen.Class.Role));
 
-            Ui.Text(RoleHint(chosen.Class.Role), "k", info).style.marginTop = 6;
+            Ui.Text(chosen.IsCommoner
+                ? "Non ha una classe: con il patto diventa un warlock puro. Deflagrazione Occulta e Maledizione, tutto il resto glielo darai tu."
+                : RoleHint(chosen.Class.Role), "k", info).style.marginTop = 6;
 
             var foot = Ui.El("select-foot", root);
             Ui.Btn("Indietro", () => { _game.QuitToTitle(); }, null, foot);
@@ -335,7 +346,7 @@ namespace FreeWarlockPacts.Game.UI
                     var col = Ui.El("grow", row);
                     Ui.Text("Il tuo primo patto", "intro-kicker", col);
                     Ui.Text(hero.Name, "intro-title", col);
-                    Ui.Text($"{hero.Class.Name} · {hero.Quirk}", "k", col);
+                    Ui.Text($"{hero.ClassName} · {hero.Quirk}", "k", col);
                     Ui.Text($"«{HeroFactory.QuirkLine(hero)}»", "preview-quote", col);
                     Ui.Text($"{Attitudes.Label(hero.Attitude)}. Vuole {hero.Ambition}. Il tuo potere è un mezzo per arrivarci.", "intro-text gold", box);
                     Ui.Text($"Stanotte {hero.FirstName} ha sognato una voce che non era la sua. Al risveglio aveva un marchio sul polso e una certezza: qualcuno ora guarda ogni suo passo, e può cambiarne il destino.", "intro-text", box);
@@ -360,7 +371,7 @@ namespace FreeWarlockPacts.Game.UI
                             var row = Ui.El("row", box);
                             var stage = Ui.El("intro-portrait intro-portrait--small", row);
                             Portrait(rivalHero, "portrait--card", stage);
-                            Ui.Text($"Ha scelto {rivalHero.Name}, {rivalHero.Class.Name.ToLowerInvariant()}, a {s.Region(rivalHero.RegionId)?.Name}." +
+                            Ui.Text($"Ha scelto {rivalHero.Name}, {rivalHero.ClassName.ToLowerInvariant()}, a {s.Region(rivalHero.RegionId)?.Name}." +
                                     (rivalParty != null ? $" La sua compagnia ({Names(s, rivalParty, rivalHero)}) va verso {s.Region(rivalParty.TargetRegionId)?.Name}." : ""), "intro-text grow", row);
                         }
                         Ui.Text("Quella compagnia non la controlli: la vedi sulla mappa, e prima o poi le vostre strade si incroceranno.", "intro-text", box);
@@ -370,10 +381,12 @@ namespace FreeWarlockPacts.Game.UI
                 default:
                 {
                     Ui.Text("Come si gioca", "intro-kicker", box);
-                    Ui.Text("La prima preghiera", "intro-title", box);
-                    Ui.Text($"{hero?.FirstName ?? "Il tuo warlock"} ti sta già chiamando: chiede il Dono del Patto, il primo vero potere. Ogni preghiera accende una candela sull'Altare; quando la candela si spegne, la risposta è il silenzio.", "intro-text", box);
+                    Ui.Text("Che warlock diventerà", "intro-title", box);
+                    Ui.Text($"{hero?.FirstName ?? "Il tuo warlock"} ti sta già chiamando. Sulla mappa compaiono 3 carte: 3 pacchetti di livello 1 (2 trucchetti, 2 incantesimi, 1 invocazione). Ne scegli uno.", "intro-text", box);
                     var list = Ui.El("intro-list", box);
-                    Ui.Text("Ogni preghiera ti mostra 3 doni, tutti buoni: la prima carta è quella che chiede, le altre sono alternative.", "intro-text", list);
+                    Ui.Text("A ogni salita di livello torna a pregarti: ogni scelta di D&D (trucchetto, incantesimo, invocazione, talento, arcano) arriva come 3 carte, una scelta alla volta. È gratis. Se lasci scegliere a lui, prende quella che voleva.", "intro-text", list);
+                    Ui.Text("Tu sei il suo patrono: ai livelli 3, 6, 10 e 14 i tuoi doni arrivano da soli.", "intro-text", list);
+                    Ui.Text("Le altre preghiere (suppliche, tentazioni...) ti mostrano 3 doni, tutti buoni: la prima carta è quella che chiede.", "intro-text", list);
                     Ui.Text("Concedi: gli dai la carta che scegli. Costa Potere, fa salire la Devozione.", "intro-text", list);
                     Ui.Text("Rilancia: la carta scelta, potenziata. Costa di più e la sua Brama cresce.", "intro-text", list);
                     Ui.Text("Taci: non rispondi. È gratis, ma la Diffidenza sale.", "intro-text", list);
@@ -392,10 +405,10 @@ namespace FreeWarlockPacts.Game.UI
                 Ui.Btn("Salta", () => _game.OpenFirstPrayer(), null, foot);
                 Ui.Btn("Avanti", () => { _introPage++; BuildIntro(); }, "btn--pri", foot);
             }
-            else Ui.Btn("Ascolta la preghiera", () => _game.OpenFirstPrayer(), "btn--gold", foot);
+            else Ui.Btn("Scegli il pacchetto", () => _game.OpenFirstPrayer(), "btn--gold", foot);
         }
 
         private static string Names(GameState s, Party p, Hero except) =>
-            string.Join(", ", s.Members(p).Where(h => h != except).Select(h => $"{h.FirstName} ({h.Class.Name.ToLowerInvariant()})").DefaultIfEmpty("nessuno"));
+            string.Join(", ", s.Members(p).Where(h => h != except).Select(h => $"{h.FirstName} ({h.ClassName.ToLowerInvariant()})").DefaultIfEmpty("nessuno"));
     }
 }

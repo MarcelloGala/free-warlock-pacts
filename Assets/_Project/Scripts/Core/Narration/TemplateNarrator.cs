@@ -40,6 +40,7 @@ namespace FreeWarlockPacts.Core.Narration
             ["evocazione"] = new[] { "Dal nulla, la tua voce chiama {A}, {c} che {q}. Risponde subito." },
             ["preghiera"] = new[] { "{A} prega a {R}. La candela è accesa sull'Altare.", "Una nuova preghiera sale da {R}: è {A}." },
             ["risposta"] = new[] { "Hai risposto a {A}: {K}." },
+            ["patrono"] = new[] { "Come suo patrono, doni a {A}: {K}.", "Il patto si fa più profondo: {A} riceve {K}." },
             ["sigillo"] = new[] { "{W} chiude un Sigillo a {R}: {K}.", "A {R} qualcosa si spezza per sempre. {W} ha il suo Sigillo: {K}." },
             ["rito"] = new[] { "{W} ha cinque Sigilli. Il Rito Finale comincia a {R}.", "Il cielo su {R} si apre: {W} celebra il Rito Finale." },
             ["era"] = new[] { "Si chiude un'Era. {W} ha vinto, e il mondo non sarà più lo stesso.", "Una nuova Era comincia sotto il segno di {W}." },
@@ -63,6 +64,10 @@ namespace FreeWarlockPacts.Core.Narration
             ["reliquia_persa"] = new[] { "Con {A} se ne va anche {K}: la reliquia torna dov'era.", "{K} scivola via dalle mani di {A} e torna al suo posto." },
             ["reliquia_rubata"] = new[] { "Presa {R}, {W} si porta via anche {K}.", "{K} cambia padrone: ora è di {W}." },
             ["ordine"] = new[] { "Ordini a {A}: {K}.", "{A} lascia tutto per obbedirti: {K}." },
+            ["complotto"] = new[] { "{A} ha scoperto un complotto: {W} {K}, {Z}.", "Origliando nel posto sbagliato, {A} scopre che {W} {K}, {Z}." },
+            ["trama_fallita"] = new[] { "Il complotto di {W} va a vuoto: {Y}.", "{W} rinuncia, per ora: {Y}." },
+            ["indagine_vuota"] = new[] { "{P} frugano {R} da cima a fondo. Niente: nessuno trama qui, o lo fa molto bene.", "A {R} solo chiacchiere da taverna. {P} tornano a mani vuote." },
+            ["furto"] = new[] { "{A} strappa {K} ai vinti. Ora è di {W}.", "{K} cambia padrone: se la prende {A}, per {W}." },
         };
 
         public static readonly Dictionary<string, EventTone> Tones = new Dictionary<string, EventTone>
@@ -75,7 +80,8 @@ namespace FreeWarlockPacts.Core.Narration
             ["preghiera"] = EventTone.Gold, ["era"] = EventTone.Gold, ["reliquia"] = EventTone.Gold,
             ["rifiuto"] = EventTone.Dark, ["marchio"] = EventTone.Dark,
             ["conquista"] = EventTone.Gold, ["consegna"] = EventTone.Gold, ["custodia"] = EventTone.Gold,
-            ["agguato"] = EventTone.Dark, ["assalto_fallito"] = EventTone.Dark, ["reliquia_persa"] = EventTone.Dark, ["reliquia_rubata"] = EventTone.Dark
+            ["agguato"] = EventTone.Dark, ["assalto_fallito"] = EventTone.Dark, ["reliquia_persa"] = EventTone.Dark, ["reliquia_rubata"] = EventTone.Dark,
+            ["complotto"] = EventTone.Dark, ["furto"] = EventTone.Dark
         };
 
         private static readonly Regex Placeholder = new Regex(@"\{(\w+)\}");
@@ -101,6 +107,8 @@ namespace FreeWarlockPacts.Core.Narration
                     case "M": return e.Get("nemico") ?? "il destino";
                     case "K": return e.Get("missione") ?? e.Get("dettaglio") ?? "";
                     case "B": return e.Get("battuta") ?? "...";
+                    case "Z": return e.Get("scopo") ?? "";
+                    case "Y": return e.Get("motivo") ?? "";
                     case "X": return e.Get("marchio") ?? "";
                     case "T": return string.IsNullOrEmpty(tribute) || tribute == "0" ? "" : $" Ti offrono {tribute} di Potere.";
                     default: return "";
@@ -111,7 +119,12 @@ namespace FreeWarlockPacts.Core.Narration
         public static string JoinNames(IReadOnlyList<string> names) =>
             names.Count < 2 ? names.FirstOrDefault() ?? "" : string.Join(", ", names.Take(names.Count - 1)) + " e " + names.Last();
 
+        public bool Generative => false;
+
         public Task<string> NarrateEventAsync(GameEvent e) => Task.FromResult(NarrateEvent(e));
+
+        /// <summary>I template non aggiungono righe di colore: i testi del gioco bastano.</summary>
+        public Task<string> DescribeAsync(Dictionary<string, object> packet) => Task.FromResult<string>(null);
 
         public string NarrateEvent(GameEvent e)
         {
@@ -137,6 +150,10 @@ namespace FreeWarlockPacts.Core.Narration
                     return $"{opening}... un'altra voce mi parla, stanotte. Promette cose che tu non mi hai mai dato. Dimmi perché dovrei restare.";
                 case "ascensione":
                     return $"{opening}, ho camminato abbastanza in mezzo ai mortali. Fammi diventare qualcosa di più.";
+                case "crescita":
+                    return S("scelta") == "Pacchetto del warlock"
+                        ? $"{opening}, mi hai scelto tra tanti. Non so ancora cosa sono. Dimmi tu cosa devo diventare: io sogno {request ?? "il tuo potere"}."
+                        : $"{opening}, sento il patto crescere dentro di me.{why} Insegnami qualcosa di nuovo: io vorrei {request ?? "un segno"}.";
                 case "intercessione":
                     return $"{opening}, non chiedo per me. {S("compagno")} ha bisogno di te più di quanto sappia.";
                 default:
