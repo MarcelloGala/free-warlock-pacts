@@ -80,7 +80,7 @@ namespace FreeWarlockPacts.Core.Simulation
             });
         }
 
-        public int ForceCost(RelicQuest q, Hero hero) => Math.Max(3, 5 + q.Difficulty * 2 - (hero?.Pact?.Dominion ?? 0));
+        public int ForceCost(RelicQuest q, Hero hero) => Math.Max(3, 5 + q.Difficulty * 2 - (hero?.Pact?.Dominion ?? 0) - (hero?.Pact != null && Has(hero.Pact.LordId, Boon.Occhio) ? 3 : 0));
 
         /// <summary>Probabilità che rifiuti la sfida (0..1). Mostrata al giocatore prima di imporla.</summary>
         public double RefusalChance(Hero hero, RelicQuest q)
@@ -92,6 +92,7 @@ namespace FreeWarlockPacts.Core.Simulation
             var party = State.Party(hero.PartyId);
             if (party != null && party.Mission == MissionType.Avventura) p += 0.2; // sta facendo altro con i suoi
             if (hero.Level < RecommendedLevel(q.Difficulty)) p += 0.15; // è troppo per lui, e lo sa
+            if (Has(bond.LordId, Boon.Occhio)) p -= 0.1;
             return Math.Max(0.02, Math.Min(0.95, p));
         }
 

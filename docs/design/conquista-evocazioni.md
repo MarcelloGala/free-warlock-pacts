@@ -1,7 +1,7 @@
 # Evocazioni, controllo delle zone e assedi
 
 Stato: bozza (18/12/2026). L'idea è di Tosca; i numeri sono una prima proposta di Claude, da rivedere giocando.
-Le Benedizioni restano com'erano: verranno ripensate più avanti.
+Le Benedizioni sono diventate doni in stile roguelike (sezione 6).
 
 ## 1. Evocazioni: i mostri del nostro mondo
 
@@ -83,7 +83,31 @@ Le reliquie del mondo sono 6:
 
 Se chi porta una reliquia muore o perde il patto, la reliquia torna nel suo luogo e la sfida si riapre. I rivali puntano per prime le rovine dove sono custodite reliquie altrui.
 
-## 6. Da decidere più avanti
-- Le Benedizioni (da ripensare).
+## 6. Benedizioni in stile roguelike
+
+Le vecchie benedizioni a pagamento (cura, furia, scudo, calma) non ci sono più. Al loro posto ci sono i **doni**:
+- dopo ogni Sigillo compiuto o luogo conquistato peschi 3 carte a caso e ne tieni 1, per sempre;
+- le carte sono passivi del Lord e non escono più se le hai già;
+- la scheda Benedizioni si illumina quando c'è una scelta in sospeso;
+- anche i rivali pescano, e scelgono a caso.
+
+| Dono | Effetto |
+|---|---|
+| Fame di anime | +1 Potere al giorno per warlock |
+| Decima | tributo delle vittorie +25% |
+| Stendardo oscuro | +1 Potere al giorno per zona |
+| Mura d'ombra | difesa delle tue zone +25% |
+| Ariete d'ossa | 2 macchine d'assedio al giorno |
+| Carestia | chi assedi ha 2 giorni di provviste in meno |
+| Richiamo profondo | evocazioni -20% |
+| Carne del mondo | mostri +25% Forza |
+| Guardiani eterni | guardie per il doppio dei giorni |
+| Mille sussurri | Influenza +50% più veloce |
+| Mano sul cuore | -1 Diffidenza ai warlock ogni 10 giorni |
+| Pelle di pietra | warlock +1 per colpire |
+| Sangue freddo | Stress -1 in più al giorno |
+| Occhio del sovrano | reliquie: -3 Potere e -10% rifiuto |
+
+## 7. Da decidere più avanti
 - I numeri di questa pagina, dopo averli provati.
 - Se gli assedi vanno mostrati come battaglia vera e propria invece che risolti in automatico.

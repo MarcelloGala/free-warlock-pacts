@@ -93,6 +93,8 @@ namespace FreeWarlockPacts.Core.Lords
         public int Essence { get; set; }
 
         public List<SealQuest> Seals { get; } = new List<SealQuest>();
+        /// <summary>Benedizioni del Lord: passivi permanenti scelti tra 3 carte.</summary>
+        public HashSet<string> Boons { get; } = new HashSet<string>();
         /// <summary>Lord con cui c'è un Patto tra Lord temporaneo, e fino a che giorno.</summary>
         public Dictionary<string, int> Alliances { get; } = new Dictionary<string, int>();
 

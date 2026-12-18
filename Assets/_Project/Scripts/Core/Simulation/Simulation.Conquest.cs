@@ -153,7 +153,7 @@ namespace FreeWarlockPacts.Core.Simulation
         public int Defense(Region r, string attackerLordId)
         {
             var guards = GuardsAt(r.Id).Where(m => m.LordId != attackerLordId && (r.OwnerLordId == null || m.LordId == r.OwnerLordId)).Sum(m => m.Strength);
-            var raw = Garrison(r) * (1 + 0.25 * Walls(r)) + guards;
+            var raw = Garrison(r) * (1 + 0.25 * Walls(r)) * (r.OwnerLordId != null && Has(r.OwnerLordId, Boon.Mura) ? 1.25 : 1) + guards;
             var discount = 1 - Math.Min(100, r.InfluenceOf(attackerLordId)) / 200.0;
             return (int)Math.Round(raw * discount);
         }
@@ -196,6 +196,7 @@ namespace FreeWarlockPacts.Core.Simulation
             var e = Emit("conquista", hero != null ? new[] { hero } : null, r.Id, lord.Id, how);
             if (old != null) e.Extra["vecchio_padrone"] = old.Name;
             e.Extra["luogo"] = CategoryName(r.Category);
+            OfferBoons(lord, "conquista di " + r.Name);
         }
 
         // ------------------------------------------------------------------ evocazioni
@@ -209,8 +210,8 @@ namespace FreeWarlockPacts.Core.Simulation
                 LordId = lord.Id,
                 Task = task,
                 RegionId = regionId,
-                Strength = kind.Strength,
-                UntilDay = days > 0 ? State.Day + days : 0
+                Strength = Has(lord.Id, Boon.Carne) ? (int)Math.Round(kind.Strength * 1.25) : kind.Strength,
+                UntilDay = days > 0 ? State.Day + (task == SummonTask.Guardia && Has(lord.Id, Boon.Eterni) ? days * 2 : days) : 0
             };
             State.Summons.Add(m);
             return m;
@@ -222,7 +223,8 @@ namespace FreeWarlockPacts.Core.Simulation
             var lord = State.Lord(lordId);
             var kind = SummonKind.Get(kindIndex);
             if (lord == null || kind == null) return "Mostro sconosciuto.";
-            if (lord.Power < kind.Cost) return $"Servono {kind.Cost} Potere.";
+            var cost = SummonCost(lord.Id, kind);
+            if (lord.Power < cost) return $"Servono {cost} Potere.";
 
             switch (task)
             {
@@ -232,7 +234,7 @@ namespace FreeWarlockPacts.Core.Simulation
                     if (p == null) return "Quel party non c'è più.";
                     if (LordOfParty(p) == lord.Id) return "È un tuo party.";
                     if (p.State != PartyState.Viaggio && p.State != PartyState.Pausa && p.State != PartyState.Presidio) return "Ora non si può: è già impegnato.";
-                    lord.Spend(kind.Cost);
+                    lord.Spend(cost);
                     var m = NewSummon(lord, kind, task, State.Members(p).FirstOrDefault()?.RegionId ?? p.TargetRegionId, 0);
                     StartSummonFight(p, new[] { m }, SpecialFight.Agguato);
                     var e = Emit("agguato", State.Members(p).ToList(), m.RegionId, lord.Id);
@@ -244,7 +246,7 @@ namespace FreeWarlockPacts.Core.Simulation
                     var r = State.Region(target);
                     if (r == null) return "Luogo sconosciuto.";
                     if (r.OwnerLordId != null && r.OwnerLordId != lord.Id) return "La zona è di un altro Lord: prima va presa.";
-                    lord.Spend(kind.Cost);
+                    lord.Spend(cost);
                     NewSummon(lord, kind, task, r.Id, GuardDays);
                     if (lord.IsPlayer || r.OwnerLordId == State.Player.Id) Emit("guardia", null, r.Id, lord.Id, kind.Name.ToLowerInvariant());
                     return null;
@@ -255,7 +257,7 @@ namespace FreeWarlockPacts.Core.Simulation
                     if (r == null) return "Luogo sconosciuto.";
                     if (!r.Inhabited) return "Qui non vive nessuno da spaventare o convertire.";
                     if (r.OwnerLordId == lord.Id) return "È già tua.";
-                    lord.Spend(kind.Cost);
+                    lord.Spend(cost);
                     NewSummon(lord, kind, task, r.Id, InfluenceDays);
                     if (lord.IsPlayer || r.OwnerLordId == State.Player.Id) Emit("influenza", null, r.Id, lord.Id, kind.Name.ToLowerInvariant());
                     return null;
@@ -264,7 +266,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 {
                     var s = State.Sieges.FirstOrDefault(x => x.Id == target);
                     if (s == null || s.LordId != lord.Id) return "Assedio non trovato.";
-                    lord.Spend(kind.Cost);
+                    lord.Spend(cost);
                     var m = NewSummon(lord, kind, task, s.RegionId, 0);
                     m.SiegeId = s.Id;
                     return null;
@@ -285,7 +287,8 @@ namespace FreeWarlockPacts.Core.Simulation
             if (SiegeAt(r.Id) != null) return "C'è un assedio in corso.";
             var defense = Defense(r, lord.Id);
             if (kind.Strength <= defense) return $"Serve una Forza superiore a {defense}.";
-            if (!lord.Spend(kind.Cost)) return $"Servono {kind.Cost} Potere.";
+            var cost = SummonCost(lord.Id, kind);
+            if (!lord.Spend(cost)) return $"Servono {cost} Potere.";
             Conquer(r, lord, "reclamata dai mostri");
             var m = NewSummon(lord, kind, SummonTask.Guardia, r.Id, GuardDays);
             m.Strength = Math.Max(1, kind.Strength - defense / 2);
@@ -370,7 +373,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 LordId = lord.Id,
                 HeroId = hero.Id,
                 RegionId = r.Id,
-                Supplies = 2 + 2 * Walls(r) + (r.Category == ZoneCategory.Capitale ? 3 : 0)
+                Supplies = Math.Max(0, 2 + 2 * Walls(r) + (r.Category == ZoneCategory.Capitale ? 3 : 0) - (Has(lord.Id, Boon.Carestia) ? 2 : 0))
             };
             State.Sieges.Add(siege);
             var p = Order(hero, r.Id, MissionType.Assedio, $"assediare {r.Name}", null);
@@ -517,7 +520,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 foreach (var lordId in r.Influence.Keys.Concat(spreading.Keys).Distinct().ToList())
                 {
                     var v = r.InfluenceOf(lordId);
-                    v = spreading.TryGetValue(lordId, out var str) ? v + (int)Math.Ceiling(str / 6.0) : v - 1;
+                    v = spreading.TryGetValue(lordId, out var str) ? v + (int)Math.Ceiling(str / 6.0 * (Has(lordId, Boon.Sussurri) ? 1.5 : 1)) : v - 1;
                     v = Math.Max(0, Math.Min(100, v));
                     if (v == 0) r.Influence.Remove(lordId);
                     else r.Influence[lordId] = v;
@@ -542,7 +545,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 if (!s.Arrived) continue;
                 var r = State.Region(s.RegionId);
                 s.Days++;
-                s.Equipment = Math.Min(Walls(r), s.Equipment + 1);
+                s.Equipment = Math.Min(Walls(r), s.Equipment + (Has(s.LordId, Boon.Ariete) ? 2 : 1));
                 if (s.Supplies > 0) s.Supplies--;
                 else r.Garrison = Math.Max(0, Garrison(r) - Math.Max(1, Garrison(r) / 10));
 
@@ -570,7 +573,7 @@ namespace FreeWarlockPacts.Core.Simulation
         private void RivalConquest(Lord lord)
         {
             if (!R.Chance(0.08)) return;
-            var affordable = SummonKind.All.Where(k => k.Cost <= lord.Power / 2).ToList();
+            var affordable = SummonKind.All.Where(k => SummonCost(lord.Id, k) <= lord.Power / 2).ToList();
             if (affordable.Count == 0) return;
             var player = State.Player;
             var roll = R.NextDouble();
@@ -623,7 +626,7 @@ namespace FreeWarlockPacts.Core.Simulation
             var siege = SiegeAt(town.Id);
             while (siege != null && AttackForce(siege) < Defense(town, lord.Id) * 1.2)
             {
-                var k = SummonKind.All.Where(x => x.Cost <= lord.Power / 2).LastOrDefault();
+                var k = SummonKind.All.Where(x => SummonCost(lord.Id, x) <= lord.Power / 2).LastOrDefault();
                 if (k == null || SummonMonster(lord.Id, k.Index, SummonTask.Assedio, siege.Id) != null) break;
             }
         }

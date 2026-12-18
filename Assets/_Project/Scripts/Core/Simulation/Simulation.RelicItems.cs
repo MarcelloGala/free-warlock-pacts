@@ -203,7 +203,7 @@ namespace FreeWarlockPacts.Core.Simulation
 
         private void RefreshItemBonuses()
         {
-            foreach (var h in State.Heroes) h.ItemAttack = 0;
+            foreach (var h in State.Heroes) h.ItemAttack = h.Pact != null && Has(h.Pact.LordId, Boon.Pietra) ? 1 : 0;
             foreach (var item in Items.Where(i => i.Kind == RelicItemKind.DaIndossare && i.State == RelicItemState.Portata))
                 if (State.Hero(item.HolderHeroId) is Hero h) h.ItemAttack += item.Attack;
         }

@@ -264,7 +264,7 @@ namespace FreeWarlockPacts.Core.Simulation
             var tributeByLord = new Dictionary<string, int>();
             foreach (var h in standing.Where(h => h.IsWarlock && !h.Pact.Frayed))
             {
-                var t = (int)Math.Ceiling((1 + h.Pact.Cards.Count / 3f) * p.Danger / 4f * h.Pact.TributeMultiplier * ItemTribute(h));
+                var t = (int)Math.Ceiling((1 + h.Pact.Cards.Count / 3f) * p.Danger / 4f * h.Pact.TributeMultiplier * ItemTribute(h) * (Has(h.Pact.LordId, Boon.Decima) ? 1.25f : 1f));
                 tributeByLord[h.Pact.LordId] = tributeByLord.TryGetValue(h.Pact.LordId, out var acc) ? acc + t : t;
             }
             foreach (var kv in tributeByLord) State.Lord(kv.Key).Earn(kv.Value);

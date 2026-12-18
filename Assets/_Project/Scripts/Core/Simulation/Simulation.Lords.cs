@@ -51,6 +51,7 @@ namespace FreeWarlockPacts.Core.Simulation
                     var region = State.Region(seal.RegionId);
                     region.Threat = Dice.Clamp(region.Threat + 20, 0, 100);
                     Emit("sigillo", new[] { present }, seal.RegionId, lord.Id, seal.Name);
+                    OfferBoons(lord, "Sigillo: " + seal.Name);
                     var party = State.Party(present.PartyId);
                     if (party != null && party.Mission == MissionType.Sigillo && party.SealId == seal.Id) Disband(party, "sigillo");
                     // I Sigilli contesi spariscono per i rivali che li volevano nella stessa città? No: restano, il conflitto è voluto.

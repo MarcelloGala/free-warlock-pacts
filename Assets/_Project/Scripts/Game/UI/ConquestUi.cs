@@ -15,9 +15,10 @@ namespace FreeWarlockPacts.Game.UI
             foreach (var k in SummonKind.All)
             {
                 var idx = k.Index;
-                var b = Ui.Btn($"{k.Name} · {k.Cost} Potere · Forza {k.Strength}", () => { game.SummonChoice = idx; game.MarkDirty(); },
+                var cost = game.Sim.SummonCost(game.S.Player.Id, k);
+                var b = Ui.Btn($"{k.Name} · {cost} Potere · Forza {k.Strength}", () => { game.SummonChoice = idx; game.MarkDirty(); },
                     "btn--small" + (game.SummonChoice == idx ? " btn--on" : ""), row);
-                b.SetEnabled(game.S.Player.Power >= k.Cost);
+                b.SetEnabled(game.S.Player.Power >= cost);
             }
         }
 
@@ -56,7 +57,7 @@ namespace FreeWarlockPacts.Game.UI
                 Ui.Text("È tua. Puoi lasciarci un mostro di guardia.", "k", box);
                 MonsterPicker(game, box);
                 var k = Chosen(game);
-                Ui.Btn($"Metti di guardia: {k.Name} ({k.Cost})", () => game.Act(Command.Summon(k.Index, SummonTask.Guardia, r.Id)), "btn--small btn--pri", box);
+                Ui.Btn($"Metti di guardia: {k.Name} ({game.Sim.SummonCost(player.Id, k)})", () => game.Act(Command.Summon(k.Index, SummonTask.Guardia, r.Id)), "btn--small btn--pri", box);
                 return;
             }
 
@@ -66,16 +67,16 @@ namespace FreeWarlockPacts.Game.UI
             if (!r.Inhabited)
             {
                 var ok = kind.Strength > defense;
-                var claim = Ui.Btn($"Reclama con {kind.Name} ({kind.Cost})", () => game.Act(Command.Claim(r.Id, kind.Index)), "btn--small btn--gold", actions);
-                claim.SetEnabled(ok && player.Power >= kind.Cost);
+                var claim = Ui.Btn($"Reclama con {kind.Name} ({game.Sim.SummonCost(player.Id, kind)})", () => game.Act(Command.Claim(r.Id, kind.Index)), "btn--small btn--gold", actions);
+                claim.SetEnabled(ok && player.Power >= game.Sim.SummonCost(player.Id, kind));
                 if (!ok) Ui.Text($"Per reclamarla serve Forza oltre {defense}.", "k", box);
             }
             else
             {
-                Ui.Btn($"Semina influenza: {kind.Name} ({kind.Cost})", () => game.Act(Command.Summon(kind.Index, SummonTask.Influenza, r.Id)), "btn--small", actions);
+                Ui.Btn($"Semina influenza: {kind.Name} ({game.Sim.SummonCost(player.Id, kind)})", () => game.Act(Command.Summon(kind.Index, SummonTask.Influenza, r.Id)), "btn--small", actions);
             }
             if (r.OwnerLordId == null)
-                Ui.Btn($"Metti di guardia: {kind.Name} ({kind.Cost})", () => game.Act(Command.Summon(kind.Index, SummonTask.Guardia, r.Id)), "btn--small", actions);
+                Ui.Btn($"Metti di guardia: {kind.Name} ({game.Sim.SummonCost(player.Id, kind)})", () => game.Act(Command.Summon(kind.Index, SummonTask.Guardia, r.Id)), "btn--small", actions);
 
             if (r.Inhabited)
             {
@@ -117,8 +118,9 @@ namespace FreeWarlockPacts.Game.UI
 
             MonsterPicker(game, box);
             var k = Chosen(game);
+            var player = s.Player;
             var row = Ui.El("row-wrap", box);
-            Ui.Btn($"Rinforza: {k.Name} ({k.Cost})", () => game.Act(Command.Summon(k.Index, SummonTask.Assedio, siege.Id)), "btn--small btn--pri", row);
+            Ui.Btn($"Rinforza: {k.Name} ({game.Sim.SummonCost(player.Id, k)})", () => game.Act(Command.Summon(k.Index, SummonTask.Assedio, siege.Id)), "btn--small btn--pri", row);
             var assault = Ui.Btn("Assalto!", () =>
             {
                 if (game.Act(Command.Assault(siege.Id)) && game.Session.LastSiege != null) game.Toast(game.Session.LastSiege.Text);

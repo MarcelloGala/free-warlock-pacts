@@ -189,5 +189,41 @@ namespace FreeWarlockPacts.Tests
             Assert.AreEqual(rival.Id, item.LordId);
         }
 
+    
+        [Test]
+        public void ConquestOffersThreeBoonsToChooseFrom()
+        {
+            var (s, _) = Setup();
+            var player = s.Sim.State.Player;
+            Assert.IsNull(s.Do(Command.Claim("rovine", Index("Lich"))));
+            var offer = s.Sim.State.BoonOffers.Single();
+            Assert.AreEqual(3, offer.Options.Distinct().Count());
+            var chosen = offer.Options[1];
+            Assert.IsNull(s.Do(Command.ChooseBoon(offer.Id, 1)));
+            Assert.Contains(chosen, player.Boons.ToList());
+            Assert.IsEmpty(s.Sim.State.BoonOffers);
+            Assert.IsNotNull(s.Do(Command.ChooseBoon(offer.Id, 0)), "si sceglie una volta sola");
+        }
+
+        [Test]
+        public void BoonsChangeTheRules()
+        {
+            var (s, hero) = Setup();
+            var player = s.Sim.State.Player;
+            var lich = SummonKind.All[Index("Lich")];
+            Assert.AreEqual(lich.Cost, s.Sim.SummonCost(player.Id, lich));
+            player.Boons.Add(Boon.Richiamo);
+            Assert.Less(s.Sim.SummonCost(player.Id, lich), lich.Cost);
+
+            s.Do(Command.Claim("rovine", Index("Lich")));
+            var ruin = s.Sim.State.Region("rovine");
+            var before = s.Sim.Defense(ruin, s.Sim.Rival.Id);
+            player.Boons.Add(Boon.Mura);
+            Assert.Greater(s.Sim.Defense(ruin, s.Sim.Rival.Id), before);
+
+            player.Boons.Add(Boon.Pietra);
+            TestUtil.RunDays(s.Sim, 1);
+            Assert.AreEqual(1, hero.ItemAttack, "Pelle di pietra: +1 per colpire");
+        }
     }
 }

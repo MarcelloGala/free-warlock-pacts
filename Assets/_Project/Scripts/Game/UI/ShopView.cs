@@ -11,7 +11,6 @@ namespace FreeWarlockPacts.Game.UI
         public VisualElement Root { get; }
         private readonly VisualElement _content;
         private GameController _game;
-        private string _blessTarget;
 
         public ShopView()
         {
@@ -89,38 +88,31 @@ namespace FreeWarlockPacts.Game.UI
         private void Blessings()
         {
             var s = _game.S;
-            var mine = s.WarlocksOf(s.Player.Id).ToList();
-            if (mine.Count == 0)
+            var player = s.Player;
+            Ui.Text("Ogni Sigillo compiuto e ogni luogo conquistato ti offre 3 carte: ne tieni una, per sempre.", "k wrap", _content);
+            foreach (var offer in s.BoonOffers.Where(o => o.LordId == player.Id).ToList())
             {
-                Ui.Text("Le benedizioni funzionano solo sui tuoi warlock, e non ne hai.", "k", _content);
-                return;
+                Ui.Text("Scegli un dono · " + offer.Reason, "panel-title", _content);
+                var items = Ui.El("items", _content);
+                for (var i = 0; i < offer.Options.Count; i++)
+                {
+                    var boon = Boon.Get(offer.Options[i]);
+                    var card = Ui.El("item boon-card", items);
+                    Ui.Text(boon.Name, "item-title", card);
+                    Ui.Text(boon.Text, "k wrap", card);
+                    var oid = offer.Id;
+                    var idx = i;
+                    Ui.Btn("Prendi", () => _game.Act(Command.ChooseBoon(oid, idx)), "btn--pri", card);
+                }
             }
-            if (_blessTarget == null || mine.All(h => h.Id != _blessTarget)) _blessTarget = _game.SelectedHeroId != null && mine.Any(h => h.Id == _game.SelectedHeroId) ? _game.SelectedHeroId : mine[0].Id;
-
-            Ui.Text("Su chi:", "k", _content);
-            var targets = Ui.El("row-wrap", _content);
-            foreach (var h in mine)
+            Ui.Text("I tuoi doni", "panel-title", _content);
+            if (player.Boons.Count == 0) Ui.Text("Ancora nessuno. Compi un Sigillo o conquista un luogo.", "k", _content);
+            foreach (var id in player.Boons)
             {
-                var id = h.Id;
-                Ui.Btn(h.FirstName, () => { _blessTarget = id; Rebuild(); }, id == _blessTarget ? "btn--on" : null, targets);
-            }
-
-            var items = Ui.El("items", _content);
-            foreach (var (b, name, desc) in new[]
-                     {
-                         (Blessing.Cura, "Cura divina", "Riporta i PF al massimo."),
-                         (Blessing.Furia, "Furia", "+3 ai tiri per colpire per un po'."),
-                         (Blessing.Scudo, "Scudo d'ombra", "+3 alla classe armatura per un po'."),
-                         (Blessing.Calma, "Sussurro nel sonno", "-5 Diffidenza.")
-                     })
-            {
-                var item = Ui.El("item", items);
-                Ui.Text(name, "item-title", item);
-                Ui.Text(desc, "k", item);
-                var cost = Simulation.BlessingCost(b);
-                var target = _blessTarget;
-                var btn = Ui.Btn($"{cost} Potere", () => _game.Act(Command.Bless(target, b)), "btn--pri", item);
-                btn.SetEnabled(s.Player.Power >= cost);
+                var boon = Boon.Get(id);
+                var box = Ui.El("brief", _content);
+                Ui.Text(boon.Name, "brief-title gold", box);
+                Ui.Text(boon.Text, "k wrap", box);
             }
         }
 
@@ -205,7 +197,7 @@ namespace FreeWarlockPacts.Game.UI
                 if (lord != null) name.style.color = Ui.Hex(lord.ColorHex);
                 Ui.Text($"{p.MissionText} · verso {s.Region(p.TargetRegionId)?.Name}" + (lord != null ? $" · di {lord.Name}" : ""), "k", col);
                 var pid = p.Id;
-                Ui.Btn($"{kind.Name} ({kind.Cost})", () => _game.Act(Command.Summon(kind.Index, SummonTask.Agguato, pid)), "btn--small btn--bad", row);
+                Ui.Btn($"{kind.Name} ({_game.Sim.SummonCost(player.Id, kind)})", () => _game.Act(Command.Summon(kind.Index, SummonTask.Agguato, pid)), "btn--small btn--bad", row);
             }
 
             Ui.Text("Assedi", "panel-title", _content);

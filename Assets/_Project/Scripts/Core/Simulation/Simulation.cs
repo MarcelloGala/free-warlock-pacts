@@ -143,6 +143,7 @@ namespace FreeWarlockPacts.Core.Simulation
             RelicDay();
             ConquestDay();
             ItemsDay();
+            BoonDay();
             DriftThreat();
             BondUpkeep(day);
             SealProgress();

@@ -51,6 +51,7 @@ namespace FreeWarlockPacts.Core.Narration
             ["scontro"] = new[] { "A {R} lo scontro tra Lord si chiude: {K}.", "Sangue a {R}: {K}." },
             ["tentazione"] = new[] { "Un'ombra di {W} sussurra all'orecchio di {A}.", "{A} riceve un'offerta da {W}. Ci sta pensando." },
             ["ascensione"] = new[] { "{A} ascende: {K}.", "La storia di {A} si chiude in alto: {K}." },
+            ["benedizione_lord"] = new[] { "{W} sceglie un nuovo dono per sé: {K}.", "Qualcosa cambia nel profondo di {W}: {K}." },
             ["conquista"] = new[] { "{R} ora appartiene a {W}: {K}.", "Sulle mura di {R} sventola il segno di {W} ({K})." },
             ["agguato"] = new[] { "Dal nulla, {M} piombano su {P}. È opera di {W}.", "{P} cadono in un agguato: {M}, mandati da {W}." },
             ["guardia"] = new[] { "{W} lascia {K} di guardia a {R}. Chi passa, paga.", "A {R} ora veglia {K}, per conto di {W}." },
