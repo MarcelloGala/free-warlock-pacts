@@ -90,7 +90,7 @@ namespace FreeWarlockPacts.Core.Prayers
         }
 
         /// <summary>Costo in Potere di una risposta.</summary>
-        public static int Cost(Prayer prayer, PrayerAnswer answer)
+        public static int Cost(Prayer prayer, PrayerAnswer answer, int choice = 0)
         {
             switch (prayer.Type)
             {
@@ -104,7 +104,7 @@ namespace FreeWarlockPacts.Core.Prayers
                     return answer == PrayerAnswer.Concedi ? 10 : 0;
             }
 
-            var p = prayer.Requested?.BasePrice ?? 6;
+            var p = prayer.Choice(choice)?.BasePrice ?? 6;
             return answer switch
             {
                 PrayerAnswer.Concedi => p,

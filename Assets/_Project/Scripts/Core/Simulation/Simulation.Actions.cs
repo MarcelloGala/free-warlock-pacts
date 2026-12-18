@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using FreeWarlockPacts.Core.Heroes;
 using FreeWarlockPacts.Core.Lords;
+using FreeWarlockPacts.Core.Prayers;
 using FreeWarlockPacts.Core.Util;
 
 namespace FreeWarlockPacts.Core.Simulation
@@ -55,6 +56,8 @@ namespace FreeWarlockPacts.Core.Simulation
             if (FreeGrip(lord) <= 0) return "La tua Presa è piena.";
             if (!lord.Spend(OfferCost(hero))) return $"Servono {OfferCost(hero)} Potere.";
             Bind(hero, lord);
+            // Ogni patto nuovo parte con una scelta: 3 doni tra cui sceglierne uno.
+            CreatePrayer(hero, PrayerType.Voto, 3, "ha appena stretto il patto: chiede il Dono del Patto");
             return null;
         }
 

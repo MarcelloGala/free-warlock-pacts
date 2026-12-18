@@ -139,7 +139,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 case "local": Sim.LocalCandidates(c.a); return null;
                 case "crossing": return Sim.OpenCrossing(c.a) ? null : "Lo scontro non si può aprire.";
                 case "force":
-                    LastForce = Sim.ForceRelic(c.a, c.b);
+                    LastForce = Sim.RequestRelic(c.a, c.b);
                     return LastForce.Error;
                 case "judge": return Sim.Judge(c.a, c.i);
                 default: return "Comando sconosciuto: " + c.kind;

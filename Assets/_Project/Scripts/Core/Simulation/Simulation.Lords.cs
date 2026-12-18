@@ -216,6 +216,7 @@ namespace FreeWarlockPacts.Core.Simulation
             var hero = local ?? (pool.Count > 0 ? R.Pick(pool) : null);
             if (hero == null || !lord.Spend(OfferCost(hero))) return;
             Bind(hero, lord);
+            CreatePrayer(hero, PrayerType.Voto, 3, "ha appena stretto il patto");
         }
 
         private void Tempt(Lord leader)

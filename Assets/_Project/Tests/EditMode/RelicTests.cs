@@ -31,11 +31,36 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void CannotForceFromAnotherRegion()
+        public void RelicCanBeRequestedFromAnywhere()
         {
             var (s, hero, quest) = Setup();
             hero.RegionId = quest.RegionId == "altamura" ? "salici" : "altamura";
-            Assert.IsNotNull(s.Do(Command.Force(quest.Id, hero.Id)));
+            hero.Attitude = PowerAttitude.Affamato;
+            for (var i = 0; i < 10; i++) hero.Pact.AddDevotion(2);
+            var c = s.Sim.RelicCandidates(s.Sim.State.Player.Id).Single(x => x.TargetId == hero.Id);
+            Assert.GreaterOrEqual(c.Influence, Simulation.RequiredInfluence(quest));
+            Assert.IsNull(s.Do(Command.Force(quest.Id, hero.Id)));
+            if (!s.LastForce.Refused)
+            {
+                var p = s.Sim.State.Parties.Single(x => x.RelicQuestId == quest.Id);
+                Assert.AreEqual(quest.RegionId, p.TargetRegionId);
+                Assert.Greater(p.Path.Count, 1, "deve viaggiare fino alla reliquia");
+            }
+        }
+
+        [Test]
+        public void StrangersNeedInfluenceWhereTheyAre()
+        {
+            var (s, _, quest) = Setup();
+            var stranger = s.Sim.State.Alive.First(h => !h.IsWarlock && h.PartyId == null);
+            var p = s.Sim.CreateParty(new[] { stranger }, "picchi", MissionType.Avventura, "test");
+            var player = s.Sim.State.Player.Id;
+            s.Sim.State.Region(stranger.RegionId).Influence.Clear();
+            Assert.IsNotNull(s.Do(Command.Force(quest.Id, p.Id)), "nessuna influenza su di loro");
+            s.Sim.State.Region(stranger.RegionId).Influence[player] = 100;
+            Assert.AreEqual(100, s.Sim.RelicCandidates(player).Single(x => x.TargetId == p.Id).Influence);
+            Assert.IsNull(s.Do(Command.Force(quest.Id, p.Id)));
+            Assert.IsEmpty(s.Sim.State.Judgments, "senza patto non c'è marchio");
         }
 
         [Test]

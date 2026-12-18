@@ -136,7 +136,7 @@ namespace FreeWarlockPacts.Core.Simulation
             var prayer = State.Altar.Find(prayerId);
             if (prayer == null) return new AnswerResult { Error = "La candela si è già spenta." };
             if (!prayer.AllowedAnswers.Contains(answer)) return new AnswerResult { Error = "Risposta non possibile per questa preghiera." };
-            var cost = PrayerRules.Cost(prayer, answer);
+            var cost = PrayerRules.Cost(prayer, answer, alternativeIndex);
             if (State.Player.Power < cost) return new AnswerResult { Error = $"Servono {cost} Potere." };
             if (answer == PrayerAnswer.Sostituisci && prayer.Alternatives.Count == 0) return new AnswerResult { Error = "Non c'è niente con cui sostituire." };
             return Resolve(prayer, answer, alternativeIndex: alternativeIndex, priceIndex: priceIndex);
@@ -163,7 +163,7 @@ namespace FreeWarlockPacts.Core.Simulation
             if (hero == null || !hero.Alive || lord == null || hero.Pact == null || hero.Pact.LordId != lord.Id)
                 return new AnswerResult { Error = "Il warlock non c'è più." };
 
-            var cost = expiredCandle ? 0 : PrayerRules.Cost(prayer, answer);
+            var cost = expiredCandle ? 0 : PrayerRules.Cost(prayer, answer, alternativeIndex);
             if (!lord.Spend(cost)) { answer = PrayerAnswer.Taci; cost = 0; }
             result.Cost = cost;
 
@@ -174,7 +174,7 @@ namespace FreeWarlockPacts.Core.Simulation
             switch (prayer.Type)
             {
                 case PrayerType.Supplica:
-                    gift = ResolvePlea(prayer, hero, answer, priceIndex);
+                    gift = ResolvePlea(prayer, hero, answer, alternativeIndex);
                     break;
                 case PrayerType.Tentazione:
                     gift = ResolveTemptation(prayer, hero, answer);
@@ -220,8 +220,11 @@ namespace FreeWarlockPacts.Core.Simulation
             switch (answer)
             {
                 case PrayerAnswer.Concedi:
-                    bond.Cards.Add(new OwnedCard(prayer.Requested));
-                    return $"riceve {prayer.Requested.Name}";
+                {
+                    var card = prayer.Choice(alternativeIndex);
+                    bond.Cards.Add(new OwnedCard(card));
+                    return card == prayer.Requested ? $"riceve {card.Name}" : $"chiedeva {prayer.Requested.Name}, riceve {card.Name}";
+                }
                 case PrayerAnswer.ConcediColPrezzo:
                 {
                     var price = prayer.PriceOptions.Count > 0 ? prayer.PriceOptions[Dice.Clamp(priceIndex, 0, prayer.PriceOptions.Count - 1)] : PactPrice.All[0];
@@ -236,8 +239,11 @@ namespace FreeWarlockPacts.Core.Simulation
                     return $"chiedeva {prayer.Requested.Name}, riceve {alt.Name}";
                 }
                 case PrayerAnswer.Rilancia:
-                    bond.Cards.Add(new OwnedCard(prayer.Requested, empowered: true));
-                    return $"riceve {prayer.Requested.Name} potenziata";
+                {
+                    var card = prayer.Choice(alternativeIndex);
+                    bond.Cards.Add(new OwnedCard(card, empowered: true));
+                    return $"riceve {card.Name} potenziata";
+                }
                 default:
                     return null;
             }
@@ -250,7 +256,7 @@ namespace FreeWarlockPacts.Core.Simulation
             hero.Hp = Math.Min(hero.Hp, hero.MaxHp);
         }
 
-        private string ResolvePlea(Prayer prayer, Hero hero, PrayerAnswer answer, int priceIndex)
+        private string ResolvePlea(Prayer prayer, Hero hero, PrayerAnswer answer, int choice)
         {
             var party = State.Party(prayer.PartyId ?? hero.PartyId);
             var battle = party?.Battle;
@@ -264,11 +270,8 @@ namespace FreeWarlockPacts.Core.Simulation
                 return null;
             }
 
-            if (answer == PrayerAnswer.ConcediColPrezzo && prayer.PriceOptions.Count > 0)
-                ApplyPrice(hero, prayer.PriceOptions[Dice.Clamp(priceIndex, 0, prayer.PriceOptions.Count - 1)]);
-
             hero.Dying = false;
-            var help = prayer.Requested?.Id ?? "aiuto_rialzati";
+            var help = prayer.Choice(choice)?.Id ?? "aiuto_rialzati";
             string text;
             switch (help)
             {

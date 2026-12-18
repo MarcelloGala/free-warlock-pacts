@@ -65,7 +65,16 @@ I rivali usano le stesse regole: reclamano rovine, mettono guardiani dove ti ser
 
 ## 5. Reliquie come oggetti
 
-Le sfide delle reliquie restano come prima: le imponi al tuo warlock pagando Potere, e lui può rifiutare e ricevere un marchio. Il premio però ora è un **oggetto**, di 3 tipi:
+Le sfide delle reliquie **si richiedono da ovunque**:
+- si apre la schermata dei party, che elenca i party in giro e i tuoi warlock da soli;
+- puoi mandare solo quelli su cui hai abbastanza **influenza**: 15 + 5 × Pericolo (una reliquia di pericolo 6 ne vuole 45);
+- l'influenza su un party è il legame con il tuo warlock (40 + 2 × Devozione + 4 × Dominio − Diffidenza), oppure la tua Influenza nel luogo dove si trova (60 se il luogo è tuo);
+- i party con un warlock di un altro Lord non prendono ordini da te;
+- paghi Potere anche se rifiutano;
+- il tuo warlock può rifiutare e ricevere un marchio, mentre un party senza patto può solo dire di no;
+- chi accetta molla quello che stava facendo e parte.
+
+Il premio è un **oggetto**, di 3 tipi:
 
 | Tipo | Cosa fai | Effetto |
 |---|---|---|
@@ -108,6 +117,18 @@ Le vecchie benedizioni a pagamento (cura, furia, scudo, calma) non ci sono più.
 | Sangue freddo | Stress -1 in più al giorno |
 | Occhio del sovrano | reliquie: -3 Potere e -10% rifiuto |
 
-## 7. Da decidere più avanti
+## 7. Patti in stile roguelike
+
+Le preghiere dei warlock sono un draft:
+- ogni preghiera mostra 3 carte, tutte positive; la prima è quella che chiede, le altre due sono alternative;
+- Concedi gli dà la carta scelta;
+- Rilancia gli dà la carta scelta potenziata (costa il triplo e sale la Brama);
+- Taci non dà niente.
+
+Sono spariti Concedi col Prezzo, i Prezzi e Sostituisci. Anche la Supplica fa scegliere tra 3 aiuti. Ogni patto nuovo, tuo o dei rivali, parte subito con la scelta del Dono del Patto.
+
+Il lato negativo del patto arriva **solo dalle missioni rifiutate**: Dominio, marchi di corruzione, giudizio.
+
+## 8. Da decidere più avanti
 - I numeri di questa pagina, dopo averli provati.
 - Se gli assedi vanno mostrati come battaglia vera e propria invece che risolti in automatico.

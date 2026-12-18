@@ -22,7 +22,7 @@ Non serve configurare scene, prefab o asset: la UI è costruita da codice (UI To
 **La Preghiera** (documento `design/la-preghiera.md`):
 - Sussurro (liv 2, 5, 7, 9, 12, 15, 18), Voto (3, 6, 10, 14), Rivelazione (11, 13, 15, 17), Supplica (in punto di morte), Tentazione (un rivale lo corteggia), Ascensione (20), Intercessione (Devozione 15+, prega per un compagno).
 - Cosa chiede lo decide la simulazione: tag delle carte contro tratti e ricordi recenti.
-- Risposte: Concedi, Concedi col Prezzo (scegli tra 2 Prezzi), Sostituisci (mini draft di 2), Rilancia (versione potenziata, sale la Brama), Taci.
+- Ogni preghiera mostra 3 carte, tutte positive (stile roguelike): Concedi la carta scelta, Rilancia (versione potenziata, sale la Brama) o Taci. Niente Prezzi: il lato oscuro arriva solo dai rifiuti delle missioni. Ogni patto nuovo parte con una scelta di 3 doni.
 - Devozione e Diffidenza da 0 a 20 con tutte le soglie del documento; candela spenta = Taci; Voto e Rivelazione bloccano il livello.
 
 **Lord rivali e obiettivo finale** (`design/lord-rivali-obiettivo-finale.md`):

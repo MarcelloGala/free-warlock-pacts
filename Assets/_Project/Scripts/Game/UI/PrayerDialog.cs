@@ -96,46 +96,30 @@ namespace FreeWarlockPacts.Game.UI
 
             if (p.Requested != null)
             {
-                Ui.Text("Chiede", "panel-title", c);
-                CardBox(c, p.Requested);
+                var choices = p.Choices;
+                Ui.Text(choices.Count > 1 ? "Scegli il dono (la prima è quella che chiede)" : "Chiede", "panel-title", c);
+                var row = Ui.El("row-wrap", c);
+                for (var i = 0; i < choices.Count; i++)
+                {
+                    var idx = i;
+                    var b = CardBox(row, choices[i], choices.Count > 1 ? () => { _alternative = idx; Build(); } : (System.Action)null);
+                    if (choices.Count > 1)
+                    {
+                        b.AddToClassList("choice");
+                        b.EnableInClassList("choice--on", i == _alternative);
+                    }
+                }
             }
             if (p.TempterLordId != null) Ui.Text($"Lo tenta: {s.Lord(p.TempterLordId)?.Name}. {(bond.ApostasyRisk ? "Con questa Diffidenza, se taci passa a lui." : "Per ora la Diffidenza non basta a farlo andare via.")}", "wrap blood", c);
             if (p.CompanionId != null) Ui.Text($"Prega per {s.Hero(p.CompanionId)?.Name}: se concedi, diventa un tuo warlock (serve Presa libera).", "wrap", c);
             if (p.Blocking) Ui.Text("Finché non rispondi non sale di livello.", "k", c);
 
-            // Scelte di Sostituisci e del Prezzo.
             var allowed = p.AllowedAnswers;
-            if (allowed.Contains(PrayerAnswer.Sostituisci) && p.Alternatives.Count > 0)
-            {
-                Ui.Text("Sostituisci con:", "panel-title", c);
-                var row = Ui.El("row-wrap", c);
-                for (var i = 0; i < p.Alternatives.Count; i++)
-                {
-                    var idx = i;
-                    var b = CardBox(row, p.Alternatives[i], () => { _alternative = idx; Build(); });
-                    b.EnableInClassList("choice--on", i == _alternative);
-                    b.AddToClassList("choice");
-                }
-            }
-            if (allowed.Contains(PrayerAnswer.ConcediColPrezzo) && p.PriceOptions.Count > 0 && p.Type != PrayerType.Tentazione)
-            {
-                Ui.Text("Il Prezzo che imponi:", "panel-title", c);
-                var row = Ui.El("row-wrap", c);
-                for (var i = 0; i < p.PriceOptions.Count; i++)
-                {
-                    var idx = i;
-                    var price = p.PriceOptions[i];
-                    var b = Ui.Btn($"{price.Name}: {price.Description}", () => { _price = idx; Build(); }, "choice" + (i == _price ? " choice--on" : ""), row);
-                    b.style.whiteSpace = WhiteSpace.Normal;
-                    b.style.maxWidth = 340;
-                }
-            }
-
             var answers = Ui.El("answers", c);
             foreach (var a in allowed)
             {
                 var answer = a;
-                var cost = PrayerRules.Cost(p, a);
+                var cost = PrayerRules.Cost(p, a, _alternative);
                 var (dev, dis) = PrayerRules.BondDelta(p, a, hero);
                 var b = new Button(() => Answer(answer)) { text = "" };
                 Ui.AddClasses(b, "btn answer " + (a == PrayerAnswer.Taci ? "btn--bad" : a == PrayerAnswer.Rilancia ? "btn--gold" : "btn--pri"));
@@ -152,20 +136,19 @@ namespace FreeWarlockPacts.Game.UI
             Ui.Btn("Più tardi", Close, null, bottom);
         }
 
-        private static string Explain(Prayer p, PrayerAnswer a, int dev, int dis)
+        private string Explain(Prayer p, PrayerAnswer a, int dev, int dis)
         {
             string Sign(int v) => v > 0 ? "+" + v : v.ToString();
             var bond = $"Devozione {Sign(dev)}, Diffidenza {Sign(dis)}";
             return (p.Type, a) switch
             {
                 (PrayerType.Supplica, PrayerAnswer.Taci) => "Muore. " + bond,
-                (PrayerType.Supplica, _) => (p.Requested?.Description ?? "Si rialza.") + " " + bond,
+                (PrayerType.Supplica, _) => (p.Choice(_alternative)?.Description ?? "Si rialza.") + " " + bond,
                 (PrayerType.Ascensione, PrayerAnswer.Concedi) => "Lascia il mondo e ti serve per sempre: +1 Presa, +50 Potere.",
                 (PrayerType.Ascensione, PrayerAnswer.Rilancia) => "Lo liberi: diventa leggenda. +3 Essenza.",
                 (PrayerType.Ascensione, _) => "Resta com'è.",
-                (_, PrayerAnswer.Rilancia) => "Versione potenziata. Sale la Brama. " + bond,
-                (_, PrayerAnswer.Sostituisci) => "Gli dai la carta scelta sopra. " + bond,
-                (_, PrayerAnswer.ConcediColPrezzo) => "Con il Prezzo scelto sopra. " + bond,
+                (_, PrayerAnswer.Rilancia) => "La carta scelta, potenziata. Sale la Brama. " + bond,
+                (_, PrayerAnswer.Concedi) when p.Choices.Count > 1 => "Gli dai la carta scelta sopra. " + bond,
                 _ => bond
             };
         }

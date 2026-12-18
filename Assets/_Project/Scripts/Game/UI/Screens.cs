@@ -373,13 +373,12 @@ namespace FreeWarlockPacts.Game.UI
                     Ui.Text("La prima preghiera", "intro-title", box);
                     Ui.Text($"{hero?.FirstName ?? "Il tuo warlock"} ti sta già chiamando: chiede il Dono del Patto, il primo vero potere. Ogni preghiera accende una candela sull'Altare; quando la candela si spegne, la risposta è il silenzio.", "intro-text", box);
                     var list = Ui.El("intro-list", box);
-                    Ui.Text("Concedi: ottiene ciò che chiede. Costa Potere, fa salire la Devozione.", "intro-text", list);
-                    Ui.Text("Col Prezzo: lo ottiene in cambio di qualcosa. Costa meno, ma il patto se lo ricorda.", "intro-text", list);
-                    Ui.Text("Sostituisci: riceve un'altra cosa, scelta da te.", "intro-text", list);
-                    Ui.Text("Rilancia: riceve più di quanto ha chiesto. La sua Brama cresce.", "intro-text", list);
+                    Ui.Text("Ogni preghiera ti mostra 3 doni, tutti buoni: la prima carta è quella che chiede, le altre sono alternative.", "intro-text", list);
+                    Ui.Text("Concedi: gli dai la carta che scegli. Costa Potere, fa salire la Devozione.", "intro-text", list);
+                    Ui.Text("Rilancia: la carta scelta, potenziata. Costa di più e la sua Brama cresce.", "intro-text", list);
                     Ui.Text("Taci: non rispondi. È gratis, ma la Diffidenza sale.", "intro-text", list);
                     Ui.Text("Il Potere arriva dai tuoi warlock: più sono vivi, devoti e forti, più ne hai.", "k", box);
-                    Ui.Text("Poi ci sono le reliquie: sfide sparse per la mappa, ognuna con il livello consigliato. Quando il tuo warlock è sul posto puoi imporgliela. Può dire di no. A quel punto decidi tu: punirlo con un marchio (corna, un occhio nero...) che lo rende più forte e più tuo, o perdonarlo.", "k wrap", box);
+                    Ui.Text("Poi ci sono le reliquie: sfide sparse per la mappa, ognuna con il livello consigliato. Puoi richiederle da dove vuoi a un party su cui hai abbastanza influenza. Può dire di no. A quel punto decidi tu: punirlo con un marchio (corna, un occhio nero...) che lo rende più forte e più tuo, o perdonarlo.", "k wrap", box);
                     break;
                 }
             }

@@ -116,12 +116,20 @@ namespace FreeWarlockPacts.Game.UI
             }
         }
 
+        private string _pickQuest;
+
         private void Relics()
         {
             var s = _game.S;
             var sim = _game.Sim;
-            var hero = sim.PlayerWarlock;
-            Ui.Text("Le reliquie non si comprano: si conquistano. Quando il tuo warlock è nel posto giusto puoi imporgli la sfida. Paghi comunque, anche se rifiuta. Alcune si indossano, altre vanno riportate a te o custodite in una tua rovina.", "k wrap", _content);
+            var q0 = _pickQuest != null ? s.RelicQuest(_pickQuest) : null;
+            if (q0 != null && !q0.Completed)
+            {
+                PartyPicker(q0);
+                return;
+            }
+            _pickQuest = null;
+            Ui.Text("Le reliquie non si comprano: si conquistano. Puoi chiederne una da dove vuoi, a un party su cui hai abbastanza influenza. Paghi comunque, anche se rifiutano. Alcune si indossano, altre vanno riportate a te o custodite in una tua rovina.", "k wrap", _content);
             ConquestUi.MyRelics(_game, _content);
             Ui.Text("Le sfide", "panel-title", _content);
             var items = Ui.El("items", _content);
@@ -131,49 +139,71 @@ namespace FreeWarlockPacts.Game.UI
                 Ui.Text(q.Name, "item-title", item);
                 Ui.Text(q.Flavor, "k wrap", item);
                 var rec = Simulation.RecommendedLevel(q.Difficulty);
-                Ui.Text($"{s.Region(q.RegionId)?.Name} · pericolo {q.Difficulty} · livello consigliato {rec}", "k", item);
+                Ui.Text($"{s.Region(q.RegionId)?.Name} · pericolo {q.Difficulty} · livello consigliato {rec} · influenza richiesta {Simulation.RequiredInfluence(q)}", "k wrap", item);
                 Ui.Text($"Reliquia {q.Item.KindLabel}. {q.Item.EffectText}", "k wrap acc", item);
-
                 if (q.Completed)
                 {
                     var by = s.Lord(q.CompletedByLordId);
                     Ui.Text(by != null && by.IsPlayer ? "Conquistata." : $"Presa da {by?.Name ?? "qualcun altro"}.", by != null && by.IsPlayer ? "gold" : "blood", item);
                     continue;
                 }
-                if (hero == null)
+                var going = s.Parties.FirstOrDefault(p => p.RelicQuestId == q.Id);
+                if (going != null)
                 {
-                    Ui.Text("Non hai un warlock.", "k", item);
+                    Ui.Text($"Ci sta andando: {string.Join(", ", s.Members(going).Select(h => h.FirstName))}.", "k", item);
                     continue;
                 }
-
-                var why = sim.CanForce(hero, q, s.Player);
-                if (why != null)
-                {
-                    Ui.Text(why, "k", item);
-                    continue;
-                }
-                var cost = sim.ForceCost(q, hero);
-                var refuse = (int)System.Math.Round(sim.RefusalChance(hero, q) * 100);
-                Ui.Text($"{hero.FirstName} (liv. {hero.Level}, Stress {hero.Stress}) è qui. Rischio di rifiuto: {refuse}%." + (hero.Level < rec ? " È sotto il livello consigliato." : ""), refuse >= 50 ? "blood wrap" : "wrap", item);
                 var qid = q.Id;
-                var hid = hero.Id;
-                var btn = Ui.Btn($"Imponi la sfida ({cost} Potere)", () => Force(qid, hid), "btn--bad", item);
+                Ui.Btn("Richiedi la sfida…", () => { _pickQuest = qid; Rebuild(); }, "btn--pri", item);
+            }
+        }
+
+        /// <summary>La schermata dei party: a chi chiedere la reliquia, in base all'influenza.</summary>
+        private void PartyPicker(RelicQuest q)
+        {
+            var s = _game.S;
+            var sim = _game.Sim;
+            var need = Simulation.RequiredInfluence(q);
+            var head = Ui.El("row", _content);
+            Ui.Text($"Chi mandi a prendere «{q.Name}»? ({s.Region(q.RegionId)?.Name}, livello consigliato {Simulation.RecommendedLevel(q.Difficulty)}, influenza richiesta {need})", "panel-title grow", head);
+            Ui.Btn("Indietro", () => { _pickQuest = null; Rebuild(); }, "btn--small", head);
+            Ui.Text("L'influenza su un party viene dal legame col tuo warlock (Devozione e Dominio, meno Diffidenza) o dall'Influenza che hai nel luogo dove si trova.", "k wrap", _content);
+            var list = sim.RelicCandidates(s.Player.Id);
+            if (list.Count == 0) Ui.Text("Nessun party in giro, adesso.", "k", _content);
+            foreach (var c in list)
+            {
+                var box = Ui.El("brief", _content);
+                var enough = c.Influence >= need;
+                var names = string.Join(", ", c.Members.Select(h => $"{h.FirstName} ({h.Class.Name.ToLowerInvariant()} liv. {h.Level})"));
+                Ui.Text(names, "brief-title" + (c.Warlock != null ? " gold" : ""), box);
+                var party = s.Party(c.TargetId);
+                Ui.Text((party != null ? $"{party.MissionText} · " : "da solo, ") + $"a {s.Region(c.RegionId)?.Name}" + (c.Warlock != null ? $" · con il tuo warlock {c.Warlock.FirstName} (Stress {c.Warlock.Stress})" : " · nessun patto con te"), "k wrap", box);
+                var avg = c.Members.Average(h => h.Level);
+                Ui.Bar(c.Influence / 100f, enough ? Ui.Accent : Ui.Blood, null, box);
+                Ui.Text($"Influenza {c.Influence}/{need}" + (avg < Simulation.RecommendedLevel(q.Difficulty) ? " · sotto il livello consigliato" : ""), enough ? "k" : "k blood", box);
+                if (c.Busy != null)
+                {
+                    Ui.Text("Adesso no: " + c.Busy + ".", "k", box);
+                    continue;
+                }
+                if (!enough) continue;
+                var cost = sim.RequestCost(c, q);
+                var refuse = (int)System.Math.Round(sim.RequestRefusalChance(c, q) * 100);
+                Ui.Text($"Rischio di rifiuto {refuse}%" + (c.Warlock != null ? ": se rifiuta, decidi tu se marchiarlo." : "."), refuse >= 50 ? "blood" : "k", box);
+                var qid = q.Id;
+                var tid = c.TargetId;
+                var btn = Ui.Btn($"Manda loro ({cost} Potere)", () => Request(qid, tid), "btn--bad", box);
                 btn.SetEnabled(s.Player.Power >= cost);
             }
         }
 
-        private void Force(string questId, string heroId)
+        private void Request(string questId, string targetId)
         {
-            if (!_game.Act(Command.Force(questId, heroId))) return;
+            _pickQuest = null;
+            if (!_game.Act(Command.Force(questId, targetId))) return;
             var r = _game.Session.LastForce;
-            var hero = _game.S.Hero(heroId);
-            if (r == null || hero == null) return;
-            if (r.Refused) _game.Toast($"{hero.FirstName} rifiuta: «{r.Line}»");
-            else
-            {
-                _game.Toast($"{hero.FirstName}: «{r.Line}»");
-                _game.GoToHero(heroId);
-            }
+            if (r == null) return;
+            _game.Toast(r.Refused ? $"Rifiutano: «{r.Line}»" : $"Accettano: «{r.Line}»");
         }
 
         private void Summons()

@@ -124,22 +124,7 @@ namespace FreeWarlockPacts.Core.Simulation
             var cost = ForceCost(q, hero);
             if (!lord.Spend(cost)) return new ForceResult { Error = $"Servono {cost} Potere." };
 
-            if (R.Chance(RefusalChance(hero, q)))
-            {
-                var line = R.Pick(RefuseLines[hero.Attitude]);
-                hero.Pact.AddDominion(2);
-                hero.Pact.AddDistrust(hero.Attitude == PowerAttitude.Tormentato ? 2 : 1);
-                if (hero.Attitude != PowerAttitude.Affamato) hero.Pact.AddDevotion(-1);
-                var e = Emit("rifiuto", new[] { hero }, hero.RegionId, lord.Id, q.Name);
-                e.Extra["battuta"] = line;
-                var judgment = new Judgment { Id = State.NewId("j"), HeroId = hero.Id, LordId = lord.Id, QuestId = q.Id, Line = line };
-                var free = CorruptionMark.All.Where(m => hero.Pact.Marks.All(o => o.Id != m.Id)).ToList();
-                R.Shuffle(free);
-                judgment.Options.AddRange(free.Take(2));
-                if (lord.IsPlayer) State.Judgments.Add(judgment);
-                else Judge(judgment, judgment.Options.Count > 0 ? 0 : -1); // l'IA punisce sempre
-                return new ForceResult { Refused = true, Line = line, Judgment = judgment };
-            }
+            if (R.Chance(RefusalChance(hero, q))) return Refuse(hero, q, lord);
 
             var accept = R.Pick(AcceptLines[hero.Attitude]);
             hero.AddStress(1 + q.Difficulty / 3);
@@ -147,6 +132,24 @@ namespace FreeWarlockPacts.Core.Simulation
             var ok = Emit("sfida", new[] { hero }, hero.RegionId, lord.Id, q.Name);
             ok.Extra["battuta"] = accept;
             return new ForceResult { Line = accept };
+        }
+
+        /// <summary>Il warlock rifiuta: sale il Dominio e arriva il giudizio (marchio o perdono).</summary>
+        private ForceResult Refuse(Hero hero, RelicQuest q, Lord lord)
+        {
+            var line = R.Pick(RefuseLines[hero.Attitude]);
+            hero.Pact.AddDominion(2);
+            hero.Pact.AddDistrust(hero.Attitude == PowerAttitude.Tormentato ? 2 : 1);
+            if (hero.Attitude != PowerAttitude.Affamato) hero.Pact.AddDevotion(-1);
+            var e = Emit("rifiuto", new[] { hero }, hero.RegionId, lord.Id, q.Name);
+            e.Extra["battuta"] = line;
+            var judgment = new Judgment { Id = State.NewId("j"), HeroId = hero.Id, LordId = lord.Id, QuestId = q.Id, Line = line };
+            var free = CorruptionMark.All.Where(m => hero.Pact.Marks.All(o => o.Id != m.Id)).ToList();
+            R.Shuffle(free);
+            judgment.Options.AddRange(free.Take(2));
+            if (lord.IsPlayer) State.Judgments.Add(judgment);
+            else Judge(judgment, judgment.Options.Count > 0 ? 0 : -1); // l'IA punisce sempre
+            return new ForceResult { Refused = true, Line = line, Judgment = judgment };
         }
 
         private void StartRelicMission(Hero hero, RelicQuest q, Lord lord)
@@ -248,6 +251,7 @@ namespace FreeWarlockPacts.Core.Simulation
             Emit("reliquia", standing, q.RegionId, p.LordId, q.Name);
             var holder = standing.Where(h => h.IsWarlock && h.Pact.LordId == p.LordId).OrderByDescending(h => h.Level).FirstOrDefault();
             if (holder != null) TakeItem(q.Item, holder);
+            else if (State.Lord(p.LordId) is Lord owner) ItemWithoutHolder(q.Item, owner);
         }
 
         /// <summary>Ogni giorno: lo Stress scende a riposo; il Lord rivale a volte impone una sfida al suo.</summary>

@@ -59,19 +59,20 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void SubstituteGivesTheChosenAlternative()
+        public void DraftGivesTheChosenCardWithoutPenalty()
         {
             var sim = TestUtil.NewSim();
             var hero = TestUtil.PlayerWarlock(sim);
             TestUtil.LevelTo(hero, 5);
-            hero.Attitude = PowerAttitude.Devoto; // indole neutra per Sostituisci
+            hero.Attitude = PowerAttitude.Devoto;
             var prayer = sim.CreatePrayer(hero, PrayerType.Sussurro, 5, "test");
             sim.State.Player.Power = 100;
-            var dev = hero.Pact.Distrust;
-            Assert.IsTrue(sim.Answer(prayer.Id, PrayerAnswer.Sostituisci, alternativeIndex: 1).Ok);
+            Assert.AreEqual(3, prayer.Choices.Count, "3 carte tra cui scegliere");
+            var dis = hero.Pact.Distrust;
+            Assert.IsTrue(sim.Answer(prayer.Id, PrayerAnswer.Concedi, alternativeIndex: 2).Ok);
             Assert.IsTrue(hero.Pact.Has(prayer.Alternatives[1].Id));
             Assert.IsFalse(hero.Pact.Has(prayer.Requested.Id));
-            Assert.AreEqual(dev + 2, hero.Pact.Distrust);
+            Assert.LessOrEqual(hero.Pact.Distrust, dis, "scegliere un'altra carta non pesa");
         }
 
         [Test]
