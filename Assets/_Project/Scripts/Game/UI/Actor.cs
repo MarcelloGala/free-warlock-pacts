@@ -35,16 +35,95 @@ namespace FreeWarlockPacts.Game.UI
             _hpFill = HpBar.Q(className: "bar-fill");
             Damage = Ui.Text("", "dmg", parent);
             Damage.pickingMode = PickingMode.Ignore;
+            Status = Ui.Text("", "sprite-status", parent);
+            Status.pickingMode = PickingMode.Ignore;
+            Shadow = Ui.El("sprite-shadow", parent);
+            Shadow.pickingMode = PickingMode.Ignore;
+            Shadow.SendToBack();
             if (onClick != null) Sprite.RegisterCallback<ClickEvent>(_ => onClick());
         }
 
+        public readonly VisualElement Shadow;
+        public readonly Label Status;
+        private Vector2? _pos;
+        private Vector2 _lastTarget;
+        private readonly System.Collections.Generic.Queue<Vector2> _path = new System.Collections.Generic.Queue<Vector2>();
+        private Vector2 _lungeDir;
+        private float _lungeStart = -10f;
+        private float _shakeUntil;
+        public bool Moving => _path.Count > 0;
+        public Vector2 Position => _pos ?? Vector2.zero;
+        public const float WalkSpeed = 260f;
+
+        /// <summary>Mette subito l'attore in un punto (senza camminare).</summary>
         public void Place(Vector2 p)
         {
-            foreach (var e in new VisualElement[] { Sprite, Name, HpBar, Damage })
+            _path.Clear();
+            _pos = p;
+            _lastTarget = p;
+            Apply(p);
+        }
+
+        /// <summary>Cammina fino a un punto (in coda ad altri passi).</summary>
+        public void WalkTo(Vector2 p)
+        {
+            if (_pos == null)
+            {
+                Place(p);
+                return;
+            }
+            if ((p - _lastTarget).sqrMagnitude < 1f) return;
+            _path.Enqueue(p);
+            _lastTarget = p;
+        }
+
+        /// <summary>Affondo verso un bersaglio (attacco in mischia).</summary>
+        public void Lunge(Vector2 toward)
+        {
+            var d = toward - Position;
+            _lungeDir = d.sqrMagnitude > 1f ? d.normalized : Vector2.zero;
+            _lungeStart = Time.time;
+        }
+
+        public void Shake(float seconds) => _shakeUntil = Time.time + seconds;
+
+        public void SetActive(bool on)
+        {
+            Shadow.EnableInClassList("sprite-shadow--active", on);
+            Name.EnableInClassList("sprite-name--active", on);
+        }
+
+        private void Apply(Vector2 p)
+        {
+            foreach (var e in new VisualElement[] { Sprite, Name, HpBar, Damage, Shadow, Status })
             {
                 e.style.left = p.x;
                 e.style.top = p.y;
             }
+        }
+
+        private void Motion()
+        {
+            if (_pos == null) return;
+            var p = _pos.Value;
+            if (_path.Count > 0)
+            {
+                var target = _path.Peek();
+                var step = WalkSpeed * Time.deltaTime;
+                var d = target - p;
+                if (d.magnitude <= step)
+                {
+                    p = target;
+                    _path.Dequeue();
+                }
+                else p += d.normalized * step;
+                _pos = p;
+            }
+            var offset = Vector2.zero;
+            var t = (Time.time - _lungeStart) / 0.35f;
+            if (t >= 0 && t <= 1) offset += _lungeDir * Mathf.Sin(t * Mathf.PI) * 34f;
+            if (Time.time < _shakeUntil) offset += new Vector2(Mathf.Sin(Time.time * 90f) * 4f, 0);
+            Apply(p + offset);
         }
 
         public void SetHp(int hp, int max)
@@ -70,7 +149,8 @@ namespace FreeWarlockPacts.Game.UI
 
         public void Animate()
         {
-            var anim = Dead ? "death" : Down ? "down" : Time.time < TempUntil ? TempAnim : BaseAnim;
+            Motion();
+            var anim = Dead ? "death" : Down ? "down" : Time.time < TempUntil ? TempAnim : Moving ? "walk" : BaseAnim;
             Sprite.Set(Key, anim, Flip, Dead ? new Color(Tint.r, Tint.g, Tint.b, 0.6f) : Tint, Fallback);
             Sprite.Animate();
             Ui.SetVisible(Damage, Time.time < DamageUntil);
@@ -84,6 +164,8 @@ namespace FreeWarlockPacts.Game.UI
             Name.RemoveFromHierarchy();
             HpBar.RemoveFromHierarchy();
             Damage.RemoveFromHierarchy();
+            Shadow.RemoveFromHierarchy();
+            Status.RemoveFromHierarchy();
         }
     }
 }

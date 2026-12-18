@@ -27,6 +27,19 @@ namespace FreeWarlockPacts.Game.UI
         private BattleAction _lastSeenAction;
         private string _partyId;
         private int _logCount = -1;
+        private readonly VisualElement _initiative;
+        private readonly Label _banner;
+        private readonly List<Fx> _fx = new List<Fx>();
+        private bool _snap;
+
+        /// <summary>Un effetto che vola sul palco: proiettile o esplosione.</summary>
+        private sealed class Fx
+        {
+            public VisualElement El;
+            public Vector2 From, To;
+            public float Start, Duration;
+            public bool Burst;
+        }
 
         public FocusView()
         {
@@ -39,10 +52,20 @@ namespace FreeWarlockPacts.Game.UI
             Ui.Btn("Torna alla mappa", () => _game.ShowMap(), "btn--pri", head);
 
             _stage = new IsoStage();
-            _stage.Resized += () => { if (_game != null && _partyId != null && _game.S.FocusPartyId == _partyId) Refresh(); };
+            _stage.Resized += () =>
+            {
+                if (_game == null || _partyId == null || _game.S.FocusPartyId != _partyId) return;
+                _snap = true;
+                Refresh();
+                _snap = false;
+            };
             left.Add(_stage);
             _bubble = Ui.Text("", "bubble", _stage);
             _bubble.pickingMode = PickingMode.Ignore;
+            _initiative = Ui.El("initiative", _stage);
+            _initiative.pickingMode = PickingMode.Ignore;
+            _banner = Ui.Text("", "battle-banner", _stage);
+            _banner.pickingMode = PickingMode.Ignore;
 
             var side = Ui.El("focus-side", Root);
             Ui.Text("Compagnia", "panel-title", side);
@@ -66,6 +89,8 @@ namespace FreeWarlockPacts.Game.UI
             _actors.Clear();
             _lastSeenAction = null;
             _logCount = -1;
+            foreach (var f in _fx) f.El.RemoveFromHierarchy();
+            _fx.Clear();
         }
 
         public void Enter()
@@ -115,9 +140,10 @@ namespace FreeWarlockPacts.Game.UI
 
             if (battle != null)
             {
+                ReactToAction(battle);
                 Place(battle.PartySide, true, seen);
                 Place(battle.FoeSide, false, seen);
-                ReactToAction(battle);
+                BattleHud(battle);
             }
             else
             {
@@ -129,6 +155,8 @@ namespace FreeWarlockPacts.Game.UI
                     a.BaseAnim = p.State == PartyState.Viaggio ? "walk" : "idle";
                     // In fila in diagonale lungo la strada.
                     a.Place(_stage.Iso(0.35f + i * 0.1f, 0.62f - i * 0.1f));
+                    a.Status.text = "";
+                    a.SetActive(false);
                     seen.Add(h.Id);
                 }
             }
@@ -170,9 +198,16 @@ namespace FreeWarlockPacts.Game.UI
                 }
                 a.BaseAnim = "idle";
                 a.SetHp(c.Hp, c.MaxHp);
-                // Diagonale: party in basso a destra, nemici in alto a sinistra.
-                var pos = right ? _stage.Iso(0.55f + i * 0.04f, 0.78f - i * 0.16f) : _stage.Iso(0.2f + i * 0.16f, 0.45f - i * 0.04f);
-                a.Place(pos);
+                if (c.Unconscious)
+                {
+                    a.Down = true;
+                    a.Name.text = c.Name.Split(' ')[0] + " (svenuto)";
+                }
+                a.Status.text = c.ConditionText;
+                // Griglia 8x8: party in basso a destra, nemici in alto a sinistra.
+                var pos = Cell(c.X, c.Y);
+                if (_snap) a.Place(pos);
+                else a.WalkTo(pos);
                 seen.Add(a.Id);
             }
         }
@@ -209,19 +244,33 @@ namespace FreeWarlockPacts.Game.UI
             return _actors.TryGetValue(key, out var a) ? a : null;
         }
 
+        private Vector2 Cell(int x, int y) => _stage.Iso((x + 0.5f) / Battle.Size, (y + 0.5f) / Battle.Size);
+
         private void ReactToAction(Battle b)
         {
             var action = b.LastAction;
             if (action == null || action == _lastSeenAction) return;
             _lastSeenAction = action;
             var actor = Find(b, action.ActorId);
-            var actorC = b.Find(action.ActorId);
-            var casts = actorC != null && actorC.IsHero && (actorC.Hero.Class.Role == CombatRole.Caster || actorC.Hero.Class.Role == CombatRole.Healer);
-            actor?.Flash(casts ? "cast" : "attack", 0.6f);
+
+            // Prima i passi sulla griglia, poi l'attacco.
+            foreach (var (id, x, y) in action.Moves) Find(b, id)?.WalkTo(Cell(x, y));
+            var spell = action.Kind == ActionKind.Incantesimo || action.Kind == ActionKind.Area || action.Kind == ActionKind.Cura;
+            if (action.Kind != ActionKind.Attesa) actor?.Flash(spell ? "cast" : "attack", 0.6f);
+            var firstTarget = action.Hits.Select(h => Find(b, h.TargetId)).FirstOrDefault(t => t != null && t != actor);
+            if (actor != null && firstTarget != null && action.Kind == ActionKind.Mischia) actor.Lunge(firstTarget.Position);
+
             foreach (var hit in action.Hits)
             {
                 var target = Find(b, hit.TargetId);
                 if (target == null) continue;
+                if (actor != null && target != actor)
+                {
+                    if (action.Kind == ActionKind.Distanza || action.Kind == ActionKind.Incantesimo) Projectile(actor.Position, target.Position, action.Kind == ActionKind.Incantesimo);
+                    else if (action.Kind == ActionKind.Area) Burst(target.Position, "fx-burst");
+                    else if (action.Kind == ActionKind.Cura) Burst(target.Position, "fx-heal");
+                }
+                if (hit.Kind == HitKind.Damage || hit.Kind == HitKind.Crit) target.Shake(0.3f);
                 switch (hit.Kind)
                 {
                     case HitKind.Miss: target.ShowDamage("mancato", "dmg--miss"); break;
@@ -281,10 +330,79 @@ namespace FreeWarlockPacts.Game.UI
                 Ui.Text(line, "log-line", _log);
         }
 
+        private void Projectile(Vector2 from, Vector2 to, bool magic)
+        {
+            var el = Ui.El(magic ? "fx-bolt fx-bolt--magic" : "fx-bolt", _stage);
+            el.pickingMode = PickingMode.Ignore;
+            _fx.Add(new Fx { El = el, From = from + new Vector2(0, -50), To = to + new Vector2(0, -45), Start = Time.time, Duration = 0.35f });
+        }
+
+        private void Burst(Vector2 at, string cls)
+        {
+            var el = Ui.El("fx-burst-base " + cls, _stage);
+            el.pickingMode = PickingMode.Ignore;
+            _fx.Add(new Fx { El = el, From = at + new Vector2(0, -40), To = at + new Vector2(0, -40), Start = Time.time, Duration = 0.6f, Burst = true });
+        }
+
+        /// <summary>Barra dell'iniziativa, chi tocca adesso, la cronaca con i dadi e l'ordine di profondità.</summary>
+        private void BattleHud(Battle b)
+        {
+            var upcoming = b.Upcoming(8);
+            _initiative.Clear();
+            Ui.Text($"Round {b.Round}", "initiative-round", _initiative);
+            for (var i = 0; i < upcoming.Count; i++)
+            {
+                var c = upcoming[i];
+                var chip = Ui.Text(c.Name.Split(' ')[0] + (c.Name.Length > 2 && char.IsUpper(c.Name[c.Name.Length - 1]) && c.Name[c.Name.Length - 2] == ' ' ? " " + c.Name[c.Name.Length - 1] : ""),
+                    "initiative-chip " + (c.Side == BattleSide.Party ? "initiative-chip--party" : "initiative-chip--foe") + (i == 0 ? " initiative-chip--now" : ""), _initiative);
+                chip.pickingMode = PickingMode.Ignore;
+            }
+            var next = upcoming.FirstOrDefault();
+            foreach (var kv in _actors) kv.Value.SetActive(next != null && Find(b, next.Id) == kv.Value);
+
+            var lines = b.LastAction?.Lines;
+            _banner.text = lines == null || lines.Count == 0 ? "Tirate l'iniziativa!" : string.Join("\n", lines.Skip(System.Math.Max(0, lines.Count - 4)));
+
+            // Chi sta più in basso sullo schermo si disegna davanti.
+            foreach (var a in _actors.Values.OrderBy(a => a.Position.y))
+            {
+                a.Shadow.BringToFront();
+                a.Sprite.BringToFront();
+                a.Name.BringToFront();
+                a.HpBar.BringToFront();
+                a.Status.BringToFront();
+                a.Damage.BringToFront();
+            }
+            foreach (var f in _fx) f.El.BringToFront();
+            _initiative.BringToFront();
+            _banner.BringToFront();
+            _bubble.BringToFront();
+        }
+
         public void Animate()
         {
             _stage.Tick(Time.deltaTime);
             foreach (var a in _actors.Values) a.Animate();
+            for (var i = _fx.Count - 1; i >= 0; i--)
+            {
+                var f = _fx[i];
+                var t = (Time.time - f.Start) / f.Duration;
+                if (t >= 1f)
+                {
+                    f.El.RemoveFromHierarchy();
+                    _fx.RemoveAt(i);
+                    continue;
+                }
+                var p = Vector2.Lerp(f.From, f.To, Mathf.Clamp01(t));
+                f.El.style.left = p.x;
+                f.El.style.top = p.y;
+                if (f.Burst)
+                {
+                    var s = 0.4f + t * 1.4f;
+                    f.El.style.scale = new Scale(new Vector3(s, s, 1));
+                    f.El.style.opacity = 1f - t;
+                }
+            }
         }
     }
 }

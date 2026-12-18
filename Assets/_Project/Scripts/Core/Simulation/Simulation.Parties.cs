@@ -250,6 +250,13 @@ namespace FreeWarlockPacts.Core.Simulation
                 GainXp(h, p.Danger * 2 + 2);
             }
             p.AddLog($"Vittoria! ({p.EncountersDone}/{p.EncountersTotal})");
+            // Racconto: senza più il warlock che la guidava, la compagnia torna a casa.
+            if (State.Story && p.Mission == MissionType.Avventura && !standing.Any(h => h.IsWarlock))
+            {
+                p.AddLog("Senza chi li guidava, nessuno ha più voglia di proseguire.");
+                Disband(p, "sciolta");
+                return;
+            }
             if (p.EncountersDone < p.EncountersTotal)
             {
                 p.State = PartyState.Pausa;

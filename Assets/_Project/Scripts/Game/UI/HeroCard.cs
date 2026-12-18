@@ -40,7 +40,9 @@ namespace FreeWarlockPacts.Game.UI
             att.style.color = Ui.Gold;
             Ui.Text($"Scopo: {h.Ambition}", "k wrap", c);
             Ui.Text($"Dove: {s.Region(h.RegionId)?.Name}{(h.PartyId != null ? " (in missione)" : "")}", "k", c);
-            Ui.Text($"PF {h.Hp}/{h.MaxHp} · CA {h.ArmorClass} · colpire +{h.AttackBonus} · danni d{h.Class.DamageDie}+{h.DamageBonus}", "k", c);
+            Ui.Text($"PF {h.Hp}/{h.MaxHp} · CA {h.ArmorClass} · {h.Kit.Weapon} +{h.AttackBonus}, d{h.Kit.WeaponDie}{(h.DamageBonus >= 0 ? "+" : "")}{h.DamageBonus}", "k", c);
+            Ui.Text(string.Join(" · ", System.Enum.GetValues(typeof(Core.Combat.Ability)).Cast<Core.Combat.Ability>()
+                .Select(a => $"{a.ToString().ToUpperInvariant()} {h.Score(a)} ({(h.Mod(a) >= 0 ? "+" : "")}{h.Mod(a)})")), "k", c);
             Ui.Bar((float)h.Hp / h.MaxHp, Ui.Hp, null, c);
 
             if (h.Pact != null)

@@ -79,11 +79,30 @@ namespace FreeWarlockPacts.Core.Heroes
 
         public int MaxHp => Math.Max(1, BaseMaxHp + Effect.MaxHp);
         public int ProficiencyBonus => 2 + (Level - 1) / 4;
-        public int ArmorClass => 10 + Level / 2 + Class.ArmorBonus + Effect.Armor + (ShieldTicks > 0 ? 3 : 0);
+
+        /// <summary>La dotazione D&D della classe: caratteristiche, armatura, arma.</summary>
+        public Combat.ClassKit Kit => Combat.ClassKit.For(Class);
+        public int Score(Combat.Ability a) => Combat.DndRules.Score(Kit, a, Level);
+        public int Mod(Combat.Ability a) => Combat.DndRules.Mod(Score(a));
+        /// <summary>Caratteristica con cui colpisce con l'arma (accurata o a distanza: la migliore tra Forza e Destrezza).</summary>
+        public Combat.Ability WeaponAbility => Kit.WeaponRanged ? Combat.Ability.Des
+            : Kit.Finesse && Mod(Combat.Ability.Des) > Mod(Combat.Ability.For) ? Combat.Ability.Des : Combat.Ability.For;
+
+        /// <summary>Classe Armatura alla D&D: armatura + Destrezza (fino al limite dell'armatura); la barbara aggiunge la Costituzione.</summary>
+        public int ArmorClass
+        {
+            get
+            {
+                var kit = Kit;
+                var dex = Math.Min(Mod(Combat.Ability.Des), kit.MaxDexToArmor);
+                var ac = kit.BaseArmor + dex + (Class.Name == "Barbara" ? Mod(Combat.Ability.Cos) : 0);
+                return ac + Effect.Armor + (ShieldTicks > 0 ? 3 : 0);
+            }
+        }
         /// <summary>Bonus d'attacco delle reliquie indossate (lo aggiorna la simulazione).</summary>
         public int ItemAttack { get; set; }
-        public int AttackBonus => ItemAttack + ProficiencyBonus + Level / 2 + Effect.Attack - (Stress >= 10 ? 1 : 0) - (Stress >= 16 ? 1 : 0) + (FuryTicks > 0 ? 3 : 0) + (InspiredTicks > 0 ? 2 : 0);
-        public int DamageBonus => Level / 2 + Math.Max(0, Effect.Damage);
+        public int AttackBonus => ItemAttack + ProficiencyBonus + Mod(WeaponAbility) + Effect.Attack - (Stress >= 10 ? 1 : 0) - (Stress >= 16 ? 1 : 0) + (FuryTicks > 0 ? 3 : 0) + (InspiredTicks > 0 ? 2 : 0);
+        public int DamageBonus => Mod(WeaponAbility) + Math.Max(0, Effect.Damage);
         public int AreaDamage => Effect.AreaDamage;
         public bool CanFight => Alive && !Dying && Hp > 0;
 

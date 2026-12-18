@@ -102,6 +102,19 @@ namespace FreeWarlockPacts.Game.UI
                         Tree(mgc, Iso(0.92f, (t + 0.5f) % 1f), prop);
                     }
                     break;
+                case SceneKind.Battaglia:
+                    // Scacchiera leggera: le caselle da 1,5 metri della griglia di battaglia.
+                    var dark = Color.Lerp(floor, Color.black, 0.08f);
+                    for (var x = 0; x < 8; x++)
+                        for (var y = 0; y < 8; y++)
+                            if ((x + y) % 2 == 0)
+                                Poly(mgc, new[] { Iso(x / 8f, y / 8f), Iso((x + 1) / 8f, y / 8f), Iso((x + 1) / 8f, (y + 1) / 8f), Iso(x / 8f, (y + 1) / 8f) }, dark);
+                    for (var i = 1; i < 8; i++)
+                    {
+                        Line(mgc, Iso(i / 8f, 0.02f), Iso(i / 8f, 0.98f), 1f, tile);
+                        Line(mgc, Iso(0.02f, i / 8f), Iso(0.98f, i / 8f), 1f, tile);
+                    }
+                    break;
                 case SceneKind.Campo:
                     Box(mgc, 0.46f, 0.46f, 0.08f, 0.08f, 6f, Ui.Hex("#d07a2a")); // fuoco
                     break;
