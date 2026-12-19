@@ -66,7 +66,7 @@ namespace FreeWarlockPacts.Game.UI
             }
 
             Ui.Text($"{hero.Name} ha rifiutato", "modal-title", _box);
-            Ui.Text($"L'ordine: {quest?.Name}. La risposta:", "k", _box);
+            Ui.Text($"L'ordine: {j.What ?? quest?.Name}. La risposta:", "k", _box);
             Ui.Text($"«{j.Line}»", "prayer-text", _box);
             Ui.Text($"{Attitudes.Label(hero.Attitude)}. {Attitudes.Hint(hero.Attitude)}", "k wrap gold", _box);
             Ui.Text($"Dominio {hero.Pact.Dominion}/10 · Devozione {hero.Pact.Devotion} · Diffidenza {hero.Pact.Distrust} · Stress {hero.Stress}", "k", _box);

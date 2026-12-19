@@ -331,6 +331,7 @@ namespace FreeWarlockPacts.Core.Simulation
             foreach (var h in State.Members(p).ToList())
             {
                 h.PartyId = null;
+                h.Resolve = 0;
                 // I Cacciatori tornano nell'ombra da cui sono venuti.
                 if (h.IsHunter) Vanish(h);
             }

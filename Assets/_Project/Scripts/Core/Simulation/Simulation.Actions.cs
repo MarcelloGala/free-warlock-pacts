@@ -115,6 +115,9 @@ namespace FreeWarlockPacts.Core.Simulation
             return already;
         }
 
+        /// <summary>L'esito dell'ultimo ordine dato dal giocatore (per l'interfaccia e il simulatore).</summary>
+        public OrderOutcome LastOrder { get; private set; }
+
         /// <summary>Quanto costa mandare un warlock a un Sigillo: sale con i Sigilli già compiuti.</summary>
         public static int SealCost(Lord lord, SealQuest seal = null) => seal?.Paid == true ? 0 : Balance.Current.sealCostBase + Balance.Current.sealCostPerDone * (lord?.SealsCompleted ?? 0);
 
@@ -135,8 +138,11 @@ namespace FreeWarlockPacts.Core.Simulation
             if (seal == null || seal.Completed) return "Sigillo non disponibile.";
             if (!hero.CanFight) return "Non è in condizione di viaggiare.";
             if (State.Party(hero.PartyId)?.State == PartyState.Battaglia) return "Sta combattendo: aspetta la fine dello scontro.";
-            if (!PaySeal(State.Player, seal)) return $"Servono {SealCost(State.Player)} Potere.";
-            Order(hero, seal.RegionId, MissionType.Sigillo, $"compiere il Sigillo: {seal.Name}", seal.Id);
+            if (State.Player.Power < SealCost(State.Player, seal)) return $"Servono {SealCost(State.Player, seal)} Potere.";
+            // Il prezzo si paga solo se accetta.
+            var o = Ask(hero, MissionType.Sigillo, seal.RegionId, $"compiere il Sigillo: {seal.Name}", seal.Id);
+            if (!o.Refused) PaySeal(State.Player, seal);
+            LastOrder = o;
             return null;
         }
 
@@ -149,15 +155,32 @@ namespace FreeWarlockPacts.Core.Simulation
             if (target == null) return "Quella compagnia non c'è più.";
             if (State.Party(hero.PartyId)?.State == PartyState.Battaglia) return "Sta combattendo: aspetta la fine dello scontro.";
             var where = State.Members(target).FirstOrDefault()?.RegionId ?? target.TargetRegionId;
-            var p = Order(hero, where, MissionType.Intercetta, $"intercettare {TemplateList(State.Members(target))}", null);
-            p.TargetPartyId = target.Id;
+            var o = Ask(hero, MissionType.Intercetta, where, $"intercettare {TemplateList(State.Members(target))}");
+            LastOrder = o;
+            if (o.Refused) return null;
+            o.Party.TargetPartyId = target.Id;
             return null;
         }
 
-        /// <summary>Un ordine: lascia il party, viaggia da solo. Costa Diffidenza (non a chi ha Devozione 10+).</summary>
-        public Party Order(Hero hero, string regionId, MissionType mission, string text, string sealId)
+        /// <summary>
+        /// Un ordine eseguito: lascia il party e viaggia da solo, o con tutto il gruppo se si è convinto (withParty).
+        /// Costa Diffidenza (non a chi ha Devozione 10+).
+        /// </summary>
+        public Party Order(Hero hero, string regionId, MissionType mission, string text, string sealId, bool withParty = false)
         {
             var old = State.Party(hero.PartyId);
+            if (withParty && old != null && Companions(hero).Count > 0)
+            {
+                var members = new List<Hero> { hero };
+                members.AddRange(Companions(hero));
+                Disband(old, "nuova missione");
+                if (!hero.Pact.ObeysWithoutDistrust) hero.Pact.AddDistrust(mission == MissionType.Sigillo ? 2 : 3);
+                var together = CreateParty(members, regionId, mission, text, hero.Pact.LordId);
+                together.SealId = sealId;
+                Convince(together, hero);
+                if (State.Lord(hero.Pact.LordId)?.IsPlayer == true) Emit("ordine", members, regionId, hero.Pact.LordId, text);
+                return together;
+            }
             if (old != null)
             {
                 old.MemberIds.Remove(hero.Id);

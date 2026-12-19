@@ -64,7 +64,23 @@ namespace FreeWarlockPacts.Core.Simulation
 
         // ---------------------------------------------------------------- rischio e corruzione
         /// <summary>Rifiuto di base per indole: affamato, devoto, calcolatore, tormentato.</summary>
-        public double[] baseRefusal = { 0.05, 0.10, 0.30, 0.45 };
+        public double[] baseRefusal = { 0.05, 0.03, 0.15, 0.30 };
+        /// <summary>Quanto pesa cosa gli chiedi, per personalità (affamato, devoto, calcolatore, tormentato).</summary>
+        public double[] refuseSeal = { 0, -0.03, 0.10, 0.15 };
+        public double[] refuseRelic = { -0.05, 0, -0.05, 0.10 };
+        public double[] refuseSiege = { -0.05, 0, 0, 0.25 };
+        public double[] refuseIntercept = { 0, 0, 0.05, 0.20 };
+        public double[] refuseInvestigate = { -0.05, -0.05, -0.05, -0.10 };
+        /// <summary>Cosa sta facendo: in avventura con i suoi, o già in un'altra tua missione.</summary>
+        public double refuseOnAdventure = 0.15;
+        public double refuseOnYourMission = 0.25;
+        /// <summary>La missione è sopra il suo livello consigliato.</summary>
+        public double refuseUnderLevel = 0.15;
+        /// <summary>Probabilità che il gruppo lo segua, per personalità, più questo per ogni punto di modificatore di Carisma.</summary>
+        public double[] followChance = { 0.35, 0.25, 0.50, 0.60 };
+        public double followPerCharisma = 0.05;
+        /// <summary>Bonus a colpire e alla CA del gruppo convinto, per personalità del warlock che lo guida.</summary>
+        public int[] convincedBonus = { 1, 1, 1, 2 };
         public double refusalPerStress = 0.025;
         public double refusalPerDistrust = 0.02;
         public double refusalPerDevotion = 0.02;

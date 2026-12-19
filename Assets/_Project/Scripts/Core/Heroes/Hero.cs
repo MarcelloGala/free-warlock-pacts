@@ -40,6 +40,8 @@ namespace FreeWarlockPacts.Core.Heroes
         public int FuryTicks { get; set; }
         public int ShieldTicks { get; set; }
         public int InspiredTicks { get; set; }
+        /// <summary>Convinto a seguire il suo warlock in una missione: bonus a colpire e alla CA finché la missione dura.</summary>
+        public int Resolve { get; set; }
 
         public PactBond Pact { get; set; }
 
@@ -122,12 +124,12 @@ namespace FreeWarlockPacts.Core.Heroes
                 var kit = Kit;
                 var dex = Math.Min(Mod(Combat.Ability.Des), kit.MaxDexToArmor);
                 var ac = kit.BaseArmor + dex + (Class.Name == "Barbara" ? Mod(Combat.Ability.Cos) : 0);
-                return ac + Effect.Armor + (ShieldTicks > 0 ? 3 : 0);
+                return ac + Effect.Armor + (ShieldTicks > 0 ? 3 : 0) + Resolve;
             }
         }
         /// <summary>Bonus d'attacco delle reliquie indossate (lo aggiorna la simulazione).</summary>
         public int ItemAttack { get; set; }
-        public int AttackBonus => ItemAttack + ProficiencyBonus + Mod(WeaponAbility) + Effect.Attack - (Stress >= 10 ? 1 : 0) - (Stress >= 16 ? 1 : 0) + (FuryTicks > 0 ? 3 : 0) + (InspiredTicks > 0 ? 2 : 0);
+        public int AttackBonus => ItemAttack + ProficiencyBonus + Mod(WeaponAbility) + Effect.Attack - (Stress >= 10 ? 1 : 0) - (Stress >= 16 ? 1 : 0) + (FuryTicks > 0 ? 3 : 0) + (InspiredTicks > 0 ? 2 : 0) + Resolve;
         public int DamageBonus => Mod(WeaponAbility) + Math.Max(0, Effect.Damage);
         public int AreaDamage => Effect.AreaDamage;
         public bool CanFight => Alive && !Dying && Hp > 0;

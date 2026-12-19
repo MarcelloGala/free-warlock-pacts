@@ -200,10 +200,10 @@ namespace FreeWarlockPacts.Game.UI
                 Ui.Text(r.Name, null, col);
                 Ui.Text($"{Simulation.CategoryName(r.Category)}" + (owner != null ? $" · di {owner.Name}" : "") + $" · {System.Math.Max(0, s.Map.Path(spy.RegionId, r.Id).Count - 1)} tappe", "k", col);
                 var rid = r.Id;
-                Ui.Btn("Indaga qui", () =>
+                Ui.Btn("Indaga qui" + OrderUi.Hint(_game.Sim, spy, MissionType.Indagine), () =>
                 {
                     _investigator = null;
-                    if (_game.Act(Command.Investigate(spy.Id, rid))) _game.Toast($"{spy.FirstName} parte per {r.Name}.");
+                    OrderUi.Give(_game, Command.Investigate(spy.Id, rid), spy);
                     Rebuild();
                 }, "btn--small btn--pri", line);
             }
@@ -327,8 +327,9 @@ namespace FreeWarlockPacts.Game.UI
                     var hid = h.Id;
                     var sid = seal.Id;
                     var cost = Simulation.SealCost(player, seal);
-                    var extra = (cost > 0 ? $" · {cost} Potere" : "") + (h.Pact.ObeysWithoutDistrust ? "" : " (+2 Diffidenza)");
-                    Ui.Btn($"Manda {h.FirstName}{extra}", () => _game.Act(Command.Seal(hid, sid)), "btn--small", row);
+                    var extra = (cost > 0 ? $" · {cost} Potere se accetta" : "") + (h.Pact.ObeysWithoutDistrust ? "" : " · +2 Diffidenza") + OrderUi.Hint(_game.Sim, h, MissionType.Sigillo);
+                    var hero = h;
+                    Ui.Btn($"Manda {h.FirstName}{extra}", () => OrderUi.Give(_game, Command.Seal(hid, sid), hero), "btn--small", row);
                 }
                 var rid = seal.RegionId;
                 Ui.Btn("Patto locale: vai alla locanda", () => { _game.Act(Command.Local(rid)); _game.ShowInn(rid); }, "btn--small btn--gold", row);

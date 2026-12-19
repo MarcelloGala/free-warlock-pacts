@@ -153,7 +153,17 @@ namespace FreeWarlockPacts.Core.Simulation
         }
 
         public int AttackForce(Siege s) =>
-            HeroForce(State.Hero(s.HeroId)) + State.Summons.Where(m => m.SiegeId == s.Id).Sum(m => m.Strength);
+            SiegePartyForce(s) + State.Summons.Where(m => m.SiegeId == s.Id).Sum(m => m.Strength);
+
+        /// <summary>Il warlock, e il suo gruppo se lo ha seguito: chi è convinto combatte meglio.</summary>
+        private int SiegePartyForce(Siege s)
+        {
+            var party = State.Party(s.PartyId);
+            var hero = State.Hero(s.HeroId);
+            var members = party == null ? new List<Hero>() : State.Standing(party).ToList();
+            if (hero != null && !members.Contains(hero)) members.Add(hero);
+            return members.Sum(h => HeroForce(h) + 4 * h.Resolve);
+        }
 
         /// <summary>Probabilità di vincere uno scontro risolto in automatico: A² / (A² + D²).</summary>
         public static double WinChance(int attack, int defense)
@@ -357,6 +367,9 @@ namespace FreeWarlockPacts.Core.Simulation
             if (!hero.CanFight) return "Non è in condizione di combattere.";
             if (State.Party(hero.PartyId)?.State == PartyState.Battaglia) return "Sta combattendo: aspetta la fine dello scontro.";
 
+            var o = Ask(hero, MissionType.Assedio, r.Id, $"assediare {r.Name}");
+            if (lord.IsPlayer) LastOrder = o;
+            if (o.Refused) return null;
             var siege = new Siege
             {
                 Id = State.NewId("as"),
@@ -366,8 +379,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 Supplies = Math.Max(0, 2 + 2 * Walls(r) + (r.Category == ZoneCategory.Capitale ? 3 : 0) - (Has(lord.Id, Boon.Carestia) ? 2 : 0))
             };
             State.Sieges.Add(siege);
-            var p = Order(hero, r.Id, MissionType.Assedio, $"assediare {r.Name}", null);
-            siege.PartyId = p.Id;
+            siege.PartyId = o.Party.Id;
             return null;
         }
 

@@ -82,7 +82,7 @@ namespace FreeWarlockPacts.Tools.BalanceSim
 
         private sealed class Tally
         {
-            public int FirstSeal = -1, FirstConquest = -1, FirstMark = -1, Deaths, Refusals, Orders;
+            public int FirstSeal = -1, FirstConquest = -1, FirstMark = -1, Deaths, Refusals, Orders, LastSeen;
             public int SealsTotal, RivalSealsTotal, PrevSeals, PrevRivalSeals, Era, ErasWon, ErasLost;
         }
 
@@ -98,6 +98,10 @@ namespace FreeWarlockPacts.Tools.BalanceSim
             var rows = new List<string>();
             var t = new Tally { Era = st.Era };
             var knownDead = 0;
+            // FWP_EVENTS=seme: scrive la cronaca completa di quella partita (una per stile) in eventi_<seme>_<stile>.csv.
+            var logEvents = Environment.GetEnvironmentVariable("FWP_EVENTS") == seed.ToString();
+            var log = logEvents ? new List<string> { "giorno,tipo,lord,luogo,eroi,dettaglio,potere_tuo,potere_rivale,livello_tuo" } : null;
+            var lastEvent = 0;
 
             for (var day = 1; day <= opt.Days; day++)
             {
@@ -110,6 +114,25 @@ namespace FreeWarlockPacts.Tools.BalanceSim
                     AnswerAltar(s, style, rng);
                 }
                 var player = st.Player;
+                foreach (var e in st.Events.Where(e => e.Id > t.LastSeen && e.LordId == player.Id))
+                {
+                    if (e.Type == "rifiuto") { t.Refusals++; t.Orders++; }
+                    else if (e.Type == "ordine" || e.Type == "sfida") t.Orders++;
+                }
+                if (st.Events.Count > 0) t.LastSeen = Math.Max(t.LastSeen, st.Events.Max(e => e.Id));
+                if (logEvents)
+                {
+                    foreach (var e in st.Events.Where(e => e.Id > lastEvent))
+                    {
+                        string Q(string x) => "\"" + (x ?? "").Replace("\"", "'") + "\"";
+                        var who = e.LordId == null ? "" : e.LordId == player.Id ? "tu" : "rivale";
+                        var names = string.Join(" e ", e.Heroes.Select(h => h.TryGetValue("nome", out var n) ? n?.ToString() : "").Where(n => !string.IsNullOrEmpty(n)));
+                        var lvl = st.WarlocksOf(player.Id).Select(h => h.Level).DefaultIfEmpty(0).Max();
+                        log.Add(string.Join(",", e.Day, e.Type, who, Q(e.RegionName), Q(names), Q(e.Get("missione") ?? e.Get("contro") ?? e.Get("lord")),
+                            player.Power, sim.Rival?.Power ?? 0, lvl));
+                    }
+                    lastEvent = st.Events.Count > 0 ? st.Events.Max(e => e.Id) : lastEvent;
+                }
                 if (Environment.GetEnvironmentVariable("FWP_TRACE") == "1" && day % 5 == 0)
                 {
                     var h0 = st.WarlocksOf(player.Id).FirstOrDefault();
@@ -144,6 +167,7 @@ namespace FreeWarlockPacts.Tools.BalanceSim
                 if (day % opt.Every == 0 || day == 1) foreach (var lord in new[] { player, sim.Rival }.Where(l => l != null)) rows.Add(Row(sim, seed, style, day, lord));
             }
 
+            if (logEvents) File.WriteAllLines(Path.Combine(opt.Out, $"eventi_{seed}_{style}.csv"), log);
             var p = st.Player;
             var rival = sim.Rival;
             var top = st.WarlocksOf(p.Id).OrderByDescending(h => h.Level).FirstOrDefault();
@@ -276,8 +300,6 @@ namespace FreeWarlockPacts.Tools.BalanceSim
                     var before = st.Judgments.Count;
                     if (s.Do(Command.Force(q.Id, c.TargetId)) == null)
                     {
-                        t.Orders++;
-                        if (s.LastForce?.Refused == true) t.Refusals++;
                     }
                     break;
                 }

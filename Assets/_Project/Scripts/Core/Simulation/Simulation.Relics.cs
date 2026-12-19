@@ -42,6 +42,8 @@ namespace FreeWarlockPacts.Core.Simulation
         public string HeroId { get; set; }
         public string LordId { get; set; }
         public string QuestId { get; set; }
+        /// <summary>Cosa gli era stato chiesto.</summary>
+        public string What { get; set; }
         public string Line { get; set; }
         public List<CorruptionMark> Options { get; } = new List<CorruptionMark>();
     }
@@ -83,19 +85,7 @@ namespace FreeWarlockPacts.Core.Simulation
         public int ForceCost(RelicQuest q, Hero hero) => Math.Max(Balance.Current.forceMin, Balance.Current.forceBase + q.Difficulty * Balance.Current.forcePerDifficulty - (hero?.Pact?.Dominion ?? 0) - (hero?.Pact != null && Has(hero.Pact.LordId, Boon.Occhio) ? 3 : 0));
 
         /// <summary>Probabilità che rifiuti la sfida (0..1). Mostrata al giocatore prima di imporla.</summary>
-        public double RefusalChance(Hero hero, RelicQuest q)
-        {
-            var b = Balance.Current;
-            if (hero.Stress >= b.stressBreakdown) return 1.0; // crollo: non ce la fa
-            var bond = hero.Pact;
-            var p = Balance.At(b.baseRefusal, (int)hero.Attitude)
-                    + hero.Stress * b.refusalPerStress + bond.Distrust * b.refusalPerDistrust - bond.Devotion * b.refusalPerDevotion - bond.Dominion * b.refusalPerDominion;
-            var party = State.Party(hero.PartyId);
-            if (party != null && party.Mission == MissionType.Avventura) p += 0.2; // sta facendo altro con i suoi
-            if (hero.Level < RecommendedLevel(q.Difficulty)) p += 0.15; // è troppo per lui, e lo sa
-            if (Has(bond.LordId, Boon.Occhio)) p -= 0.1;
-            return Math.Max(0.02, Math.Min(0.95, p));
-        }
+        public double RefusalChance(Hero hero, RelicQuest q) => OrderRefusalChance(hero, MissionType.Reliquia, q.Difficulty);
 
         /// <summary>Perché non si può imporre adesso (null = si può).</summary>
         public string CanForce(Hero hero, RelicQuest q, Lord lord)
@@ -135,27 +125,26 @@ namespace FreeWarlockPacts.Core.Simulation
             return new ForceResult { Line = accept };
         }
 
-        /// <summary>Il warlock rifiuta: sale il Dominio e arriva il giudizio (marchio o perdono).</summary>
+        /// <summary>Il warlock rifiuta la reliquia: come ogni ordine rifiutato, Dominio e giudizio.</summary>
         private ForceResult Refuse(Hero hero, RelicQuest q, Lord lord)
         {
-            var line = R.Pick(RefuseLines[hero.Attitude]);
-            hero.Pact.AddDominion(2);
-            hero.Pact.AddDistrust(hero.Attitude == PowerAttitude.Tormentato ? 2 : 1);
-            if (hero.Attitude != PowerAttitude.Affamato) hero.Pact.AddDevotion(-1);
-            var e = Emit("rifiuto", new[] { hero }, hero.RegionId, lord.Id, q.Name);
-            e.Extra["battuta"] = line;
-            var judgment = new Judgment { Id = State.NewId("j"), HeroId = hero.Id, LordId = lord.Id, QuestId = q.Id, Line = line };
-            var free = CorruptionMark.All.Where(m => hero.Pact.Marks.All(o => o.Id != m.Id)).ToList();
-            R.Shuffle(free);
-            judgment.Options.AddRange(free.Take(2));
-            if (lord.IsPlayer) State.Judgments.Add(judgment);
-            else Judge(judgment, judgment.Options.Count > 0 ? 0 : -1); // l'IA punisce sempre
-            return new ForceResult { Refused = true, Line = line, Judgment = judgment };
+            var o = RefuseOrder(hero, lord, q.Name, q.Id);
+            return new ForceResult { Refused = true, Line = o.Line, Judgment = o.Judgment };
         }
 
         private void StartRelicMission(Hero hero, RelicQuest q, Lord lord)
         {
             var party = State.Party(hero.PartyId);
+            if (party != null && Companions(hero).Count > 0 && !R.Chance(FollowChance(hero)))
+            {
+                // Il gruppo non si convince: lui parte da solo.
+                party.MemberIds.Remove(hero.Id);
+                hero.PartyId = null;
+                party.AddLog(R.Pick(AloneLines[hero.Attitude]));
+                if (!State.Members(party).Any()) Disband(party, "sciolta");
+                party = null;
+            }
+            var convinced = party != null && Companions(hero).Count > 0;
             if (party == null)
             {
                 // Da solo, o con chi c'è in locanda.
@@ -176,6 +165,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 party.Segment = 0;
                 party.EncountersDone = 0;
             }
+            if (convinced) Convince(party, hero);
             party.RelicQuestId = q.Id;
             party.EncountersTotal = 1;
             party.Danger = q.Difficulty;

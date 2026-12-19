@@ -351,7 +351,9 @@ namespace FreeWarlockPacts.Core.Simulation
             if (warlock == null) return "aspetta";
             // Va ad aspettarli dove sono diretti: lì si fermano a combattere, ed è lì che li trova.
             var where = prey.State == PartyState.Viaggio ? prey.TargetRegionId : RegionOf(prey);
-            var p = Order(warlock, where, MissionType.Intercetta, text, null);
+            var o = Ask(warlock, MissionType.Intercetta, where, text);
+            if (o.Refused) return "il suo warlock ha rifiutato";
+            var p = o.Party;
             p.TargetPartyId = prey.Id;
             p.TargetHeroId = State.Members(prey).FirstOrDefault(h => h.IsWarlock)?.Id;
             if (State.Members(p).First().RegionId == where) p.State = PartyState.Presidio;
@@ -453,8 +455,10 @@ namespace FreeWarlockPacts.Core.Simulation
             if (current?.State == PartyState.Battaglia || current?.State == PartyState.Fermo) return "Sta combattendo: aspetta la fine dello scontro.";
             if (current?.Mission == MissionType.Assedio || current?.Mission == MissionType.Consegna || current?.Mission == MissionType.Reliquia)
                 return "È già in missione per te.";
-            var p = Order(hero, r.Id, MissionType.Indagine, $"indagare a {r.Name}", null);
-            if (State.Members(p).First().RegionId == r.Id) InvestigationArrived(p);
+            var o = Ask(hero, MissionType.Indagine, r.Id, $"indagare a {r.Name}");
+            LastOrder = o;
+            if (o.Refused) return null;
+            if (State.Members(o.Party).First().RegionId == r.Id) InvestigationArrived(o.Party);
             return null;
         }
 

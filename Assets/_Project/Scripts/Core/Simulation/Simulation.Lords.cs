@@ -213,8 +213,9 @@ namespace FreeWarlockPacts.Core.Simulation
             var seal = pick.seal;
             var candidate = pick.hero;
             if (candidate.RegionId == seal.RegionId && candidate.PartyId == null) return; // è già lì: il Sigillo avanza da solo
-            if (!PaySeal(lord, seal)) return;
-            Order(candidate, seal.RegionId, MissionType.Sigillo, $"compiere il Sigillo: {seal.Name}", seal.Id);
+            if (lord.Power < SealCost(lord, seal)) return;
+            var o = Ask(candidate, MissionType.Sigillo, seal.RegionId, $"compiere il Sigillo: {seal.Name}", seal.Id);
+            if (!o.Refused) PaySeal(lord, seal);
         }
 
         /// <summary>Con troppo Potere fermo il rivale mette guardiani sulle sue zone, le più ricche per prime.</summary>

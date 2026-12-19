@@ -89,7 +89,9 @@ namespace FreeWarlockPacts.Game.UI
                 {
                     var hid = h.Id;
                     var chance = (int)System.Math.Round(Simulation.WinChance(Simulation.HeroForce(h), defense) * 100);
-                    Ui.Btn($"Assedia con {h.FirstName} (Forza {Simulation.HeroForce(h)}, da solo {chance}%)", () => game.Act(Command.Siege(hid, r.Id)), "btn--small btn--bad", box);
+                    var hero = h;
+                    Ui.Btn($"Assedia con {h.FirstName} (Forza {Simulation.HeroForce(h)}, da solo {chance}%){OrderUi.Hint(game.Sim, h, MissionType.Assedio)}",
+                        () => OrderUi.Give(game, Command.Siege(hid, r.Id), hero), "btn--small btn--bad", box);
                 }
             }
         }
