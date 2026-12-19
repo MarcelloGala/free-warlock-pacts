@@ -110,6 +110,55 @@ namespace FreeWarlockPacts.Core.Simulation
 
         public static int Walls(Region r) => Balance.At(Balance.Current.walls, (int)r.Category) + r.Fortification;
 
+        /// <summary>
+        /// Mantenimento delle zone al giorno: oltre le prime zone ognuna costa di più della precedente
+        /// (zoneUpkeep, +1 ogni zoneUpkeepStep zone), più ogni livello di avamposto.
+        /// </summary>
+        public int ZoneUpkeep(Lord lord) => ZoneUpkeepOnly(lord) + OutpostUpkeep(lord);
+
+        public int ZoneUpkeepOnly(Lord lord)
+        {
+            var b = Balance.Current;
+            var extra = State.Map.Regions.Count(x => x.OwnerLordId == lord.Id) - b.zonesFree;
+            var total = 0;
+            for (var k = 0; k < extra; k++) total += b.zoneUpkeep + (b.zoneUpkeepStep > 0 ? k / b.zoneUpkeepStep : 0);
+            return total;
+        }
+
+        public int OutpostUpkeep(Lord lord) =>
+            State.Map.Regions.Where(x => x.OwnerLordId == lord.Id).Sum(x => x.Fortification) * Balance.Current.outpostUpkeep;
+
+        /// <summary>
+        /// Paga il mantenimento. Se il Potere non basta, la zona più debole si sguarnisce e perde un livello di avamposto;
+        /// dopo zoneUnpaidRevolt giorni di fila senza paga si ribella e torna libera.
+        /// </summary>
+        private void PayZoneUpkeep(Lord lord)
+        {
+            var b = Balance.Current;
+            var zones = ZoneUpkeepOnly(lord);
+            var outposts = OutpostUpkeep(lord);
+            if (zones + outposts == 0) { lord.UnpaidDays = 0; return; }
+            var short_ = zones + outposts > lord.Power;
+            lord.Spend(Math.Min(lord.Power, zones), "mantenimento_zone");
+            lord.Spend(Math.Min(lord.Power, outposts), "mantenimento_avamposti");
+            if (!short_) { lord.UnpaidDays = 0; return; }
+
+            lord.UnpaidDays++;
+            var weakest = State.Map.Regions.Where(x => x.OwnerLordId == lord.Id && SiegeAt(x.Id) == null)
+                .OrderBy(ZoneIncome).ThenBy(x => x.Fortification).ThenBy(x => x.Id).FirstOrDefault();
+            if (weakest == null) return;
+            weakest.Garrison = Math.Max(1, Garrison(weakest) * 3 / 4);
+            if (weakest.Fortification > 0) weakest.Fortification--;
+            if (lord.UnpaidDays < b.zoneUnpaidRevolt) return;
+
+            lord.UnpaidDays = 0;
+            State.Summons.RemoveAll(m => m.Task == SummonTask.Guardia && m.RegionId == weakest.Id && m.LordId == lord.Id);
+            weakest.OwnerLordId = null;
+            weakest.Fortification = 0;
+            var e = Emit("rivolta", null, weakest.Id, lord.Id, "senza paga, la guarnigione se ne va");
+            e.Extra["luogo"] = CategoryName(weakest.Category);
+        }
+
         public static int ZoneIncome(Region r) => Balance.At(Balance.Current.zoneIncome, (int)r.Category);
 
         /// <summary>Guarnigione piena. Nei luoghi disabitati liberi sono i mostri che ci vivono: dipende dal Pericolo.</summary>
@@ -518,19 +567,7 @@ namespace FreeWarlockPacts.Core.Simulation
 
             // Mantenimento: oltre le prime zone, ognuna costa Potere (se non basta, si paga quello che c'è).
             var b = Balance.Current;
-            if (b.zoneUpkeep > 0)
-                foreach (var lord in State.Lords.Where(l => !l.InOblivion))
-                {
-                    var extra = State.Map.Regions.Count(x => x.OwnerLordId == lord.Id) - b.zonesFree;
-                    if (extra > 0) lord.Spend(Math.Min(lord.Power, extra * b.zoneUpkeep), "mantenimento_zone");
-                }
-            // Gli avamposti potenziati: mura e soldati si pagano, ogni livello ogni giorno.
-            if (b.outpostUpkeep > 0)
-                foreach (var lord in State.Lords.Where(l => !l.InOblivion))
-                {
-                    var levels = State.Map.Regions.Where(x => x.OwnerLordId == lord.Id).Sum(x => x.Fortification);
-                    if (levels > 0) lord.Spend(Math.Min(lord.Power, levels * b.outpostUpkeep), "mantenimento_avamposti");
-                }
+            foreach (var lord in State.Lords.Where(l => !l.InOblivion).ToList()) PayZoneUpkeep(lord);
 
             // I mostri tornano nel loro mondo.
             State.Summons.RemoveAll(m => m.UntilDay > 0 && m.UntilDay <= day);

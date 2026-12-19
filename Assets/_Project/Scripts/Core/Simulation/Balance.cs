@@ -50,7 +50,7 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>Guarnigione in più per livello (0.3 = +30%).</summary>
         public float outpostGarrison = 0.3f;
         /// <summary>Mantenimento al giorno per ogni livello di avamposto.</summary>
-        public int outpostUpkeep = 1;
+        public int outpostUpkeep = 2;
         /// <summary>Potere per far partire il Rito Finale con 5 Sigilli.</summary>
         public int ritualCost = 300;
         /// <summary>Respingere una compagnia di Cacciatori durante il Rito: prezzo base, cresce di questo ogni volta.</summary>
@@ -125,6 +125,10 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>Quante zone si tengono senza spese; ognuna in più costa zoneUpkeep Potere al giorno.</summary>
         public int zonesFree = 2;
         public int zoneUpkeep = 1;
+        /// <summary>Ogni tante zone in più il mantenimento di quella dopo sale di 1 (0 = fisso).</summary>
+        public int zoneUpkeepStep = 2;
+        /// <summary>Giorni di fila senza pagare il mantenimento prima che la zona più debole si ribelli.</summary>
+        public int zoneUnpaidRevolt = 5;
         /// <summary>Difesa in più di ogni luogo da prendere, per ogni zona che l'attaccante possiede già.</summary>
         public int defensePerOwnedZone = 15;
         /// <summary>Benedizione Stendardo: +1 Potere al giorno ogni N zone.</summary>

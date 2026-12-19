@@ -91,6 +91,8 @@ namespace FreeWarlockPacts.Core.Lords
         public int Grudge { get; set; }
         /// <summary>Bonus permanenti (Ascensioni concesse).</summary>
         public int BonusGrip { get; set; }
+        /// <summary>Giorni di fila in cui il mantenimento delle zone non è stato pagato tutto.</summary>
+        public int UnpaidDays { get; set; }
         public bool Ascendant { get; set; }
         public bool InOblivion { get; set; }
         public int OblivionUntilDay { get; set; }

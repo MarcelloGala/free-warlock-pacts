@@ -42,6 +42,33 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
+        public void UpkeepGrowsWithZonesAndUnpaidZonesRevolt()
+        {
+            var s = Story();
+            var sim = s.Sim;
+            var player = sim.State.Player;
+            var zones = sim.State.Map.Regions.Where(x => x.OwnerLordId == null).Take(7).ToList();
+            Assume.That(zones.Count, Is.EqualTo(7));
+            foreach (var z in zones.Take(3)) z.OwnerLordId = player.Id;
+            var three = sim.ZoneUpkeep(player);
+            foreach (var z in zones.Skip(3)) z.OwnerLordId = player.Id;
+            Assert.Greater(sim.ZoneUpkeep(player) - three, 4 * Balance.Current.zoneUpkeep, "ogni zona in più costa più della precedente");
+
+            // Mantenimento più alto delle rendite delle zone, così non basta mai.
+            var saved = Balance.Current;
+            Balance.Current = new Balance { zoneUpkeep = 20 };
+            var owned = sim.State.Map.Regions.Count(x => x.OwnerLordId == player.Id);
+            for (var d = 0; d < Balance.Current.zoneUnpaidRevolt + 1; d++)
+            {
+                player.Power = 0;
+                for (var t = 0; t < Calendar.TicksPerDay; t++) sim.Tick();
+            }
+            Assert.Less(sim.State.Map.Regions.Count(x => x.OwnerLordId == player.Id), owned, "senza paga una zona si ribella");
+            Balance.Current = saved;
+            Assert.IsTrue(sim.State.Events.Any(e => e.Type == "rivolta"));
+        }
+
+        [Test]
         public void TheFinalRiteWaitsForItsPrice()
         {
             var s = Story();
