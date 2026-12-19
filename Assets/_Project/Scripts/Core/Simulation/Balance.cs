@@ -54,6 +54,18 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>Respingere una compagnia di Cacciatori durante il Rito: prezzo base, cresce di questo ogni volta.</summary>
         public int ritualWardCost = 40;
         public int ritualWardStep = 20;
+
+        // ---------------------------------------------------------------- notabili (signori, vescovi, mercanti)
+        /// <summary>Patto con un notabile, per tipo: signore, vescovo, mercante (capitale +50%).</summary>
+        public int[] notableCost = { 45, 40, 30 };
+        /// <summary>Ogni notabile che hai già rende caro il successivo.</summary>
+        public int notablePerOwned = 10;
+        public int merchantIncome = 1;
+        public int merchantInfluence = 1;
+        public int bishopInfluence = 4;
+        public int notableLordInfluence = 1;
+        /// <summary>Il signore col patto: +/- questa quota sulla difesa del suo luogo.</summary>
+        public float notableLordDefense = 0.5f;
         public int pleaCost = 5;
         public int temptationCost = 8;
         public int intercessionCost = 10;

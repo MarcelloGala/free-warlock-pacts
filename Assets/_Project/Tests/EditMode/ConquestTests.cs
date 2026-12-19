@@ -65,7 +65,7 @@ namespace FreeWarlockPacts.Tests
         [Test]
         public void SiegeBuildsEquipmentThenAssaultTakesTheCity()
         {
-            var (s, hero) = Setup();
+            var (s, hero) = Setup(2);
             var city = s.Sim.State.Region("altamura");
             Assert.AreEqual(1, Simulation.Walls(city));
             Assert.IsNull(s.Do(Command.Siege(hero.Id, city.Id)));

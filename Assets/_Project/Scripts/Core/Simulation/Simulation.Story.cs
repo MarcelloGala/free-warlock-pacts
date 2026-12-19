@@ -69,6 +69,7 @@ namespace FreeWarlockPacts.Core.Simulation
             for (var i = 0; i < 10; i++) SpawnHero(R.Pick(regions).Id, silent: true);
             // Un paio di compagni possibili anche nella locanda di partenza.
             for (var i = 0; i < 2; i++) SpawnHero(StoryStartRegion, silent: true);
+            CreateNotables();
         }
 
         /// <summary>

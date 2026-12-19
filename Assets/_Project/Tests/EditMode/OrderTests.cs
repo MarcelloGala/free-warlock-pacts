@@ -91,6 +91,7 @@ namespace FreeWarlockPacts.Tests
             var (s, hero) = Story();
             var region = s.Sim.State.Map.Regions.First(r => r.Id != hero.RegionId);
             var dominion = hero.Pact.Dominion;
+            hero.AddStress(20); // al crollo rifiuta di sicuro
             Assert.IsNull(s.Do(Command.Investigate(hero.Id, region.Id)));
             Assert.IsTrue(s.Sim.LastOrder.Refused);
             var j = s.Sim.State.Judgments.Single();

@@ -49,6 +49,21 @@ namespace FreeWarlockPacts.Game.UI
             foreach (var m in s.Summons.Where(m => m.Task == SummonTask.Influenza && m.RegionId == r.Id))
                 Ui.Text($"Semina influenza: {m.Info.Name} di {s.Lord(m.LordId)?.Name}", "k wrap", box);
 
+            foreach (var n in sim.NotablesAt(r.Id))
+            {
+                var nl = s.Lord(n.LordId);
+                var row = Ui.El("row-wrap", box);
+                var t = Ui.Text($"{n.Name}, {n.Title}" + (nl != null ? $" · patto con {nl.Name}" : " · libero"), "k", row);
+                if (nl != null) t.style.color = Ui.Hex(nl.ColorHex);
+                if (nl == null)
+                {
+                    var nid = n.Id;
+                    var cost = sim.NotableCost(n);
+                    var nb = Ui.Btn($"Patto ({cost})", () => game.Act(Command.PactNotable(nid)), "btn--small btn--pri", row);
+                    nb.SetEnabled(player.Power >= cost);
+                }
+            }
+
             var siege = sim.SiegeAt(r.Id);
             if (siege != null)
             {

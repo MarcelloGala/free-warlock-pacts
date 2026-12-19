@@ -138,7 +138,7 @@ namespace FreeWarlockPacts.Core.Simulation
         public int Defense(Region r, string attackerLordId)
         {
             var guards = GuardsAt(r.Id).Where(m => m.LordId != attackerLordId && (r.OwnerLordId == null || m.LordId == r.OwnerLordId)).Sum(m => m.Strength);
-            var raw = Garrison(r) * (1 + 0.25 * Walls(r)) * (r.OwnerLordId != null && Has(r.OwnerLordId, Boon.Mura) ? 1.25 : 1) + guards;
+            var raw = Garrison(r) * (1 + 0.25 * Walls(r)) * (r.OwnerLordId != null && Has(r.OwnerLordId, Boon.Mura) ? 1.25 : 1) * NotableDefenseFactor(r, attackerLordId) + guards;
             var discount = 1 - Math.Min(100, r.InfluenceOf(attackerLordId)) / 200.0;
             // Più zone hai, più il mondo si stringe contro di te.
             if (attackerLordId != null && r.OwnerLordId != attackerLordId)
@@ -187,6 +187,7 @@ namespace FreeWarlockPacts.Core.Simulation
             if (lord.IsPlayer) { if (old != null) AddGrudge(old.Id, 15); else GrudgeAgainstPlayer(4); }
             // Chi perde la zona perde anche i suoi guardiani lì.
             State.Summons.RemoveAll(m => m.Task == SummonTask.Guardia && m.RegionId == r.Id && m.LordId != lord.Id);
+            DeposeNotables(r, lord);
             r.OwnerLordId = lord.Id;
             // Le mura potenziate escono malconce dalla conquista: si perde un livello.
             r.Fortification = Math.Max(0, r.Fortification - 1);

@@ -37,6 +37,17 @@
   "ritualCost": 300,
   "ritualWardCost": 40,
   "ritualWardStep": 20,
+  "notableCost": [
+    45,
+    40,
+    30
+  ],
+  "notablePerOwned": 10,
+  "merchantIncome": 1,
+  "merchantInfluence": 1,
+  "bishopInfluence": 4,
+  "notableLordInfluence": 1,
+  "notableLordDefense": 0.5,
   "pleaCost": 5,
   "temptationCost": 8,
   "intercessionCost": 10,

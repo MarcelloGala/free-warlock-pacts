@@ -195,6 +195,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 if (lord.DesignComplete) continue;
                 GuardWithSurplus(lord);
                 AiFortify(lord, Balance.Current.rivalGuardAbove);
+                if (day % 5 == 0) AiNotable(lord, Balance.Current.rivalGuardAbove / 2);
                 if (State.WarlocksOf(lord.Id).Count() < lord.Grip && lord.Power >= OfferCost(null, lord) + 5 && R.Chance(0.3)) AiNewPact(lord);
             }
 

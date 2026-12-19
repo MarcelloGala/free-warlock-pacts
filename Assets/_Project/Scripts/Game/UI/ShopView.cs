@@ -67,6 +67,42 @@ namespace FreeWarlockPacts.Game.UI
                 var b = Ui.Btn($"Offri patto ({_game.Sim.OfferCost(h)})", () => _game.Act(Command.Offer(id)), "btn--pri btn--small", row);
                 b.SetEnabled(player.Power >= _game.Sim.OfferCost(h) && _game.Sim.FreeGrip(player) > 0);
             }
+
+            Notables();
+        }
+
+        /// <summary>Signori, vescovi e mercanti: non vanno all'avventura e non occupano la Presa, ma lavorano sul loro luogo.</summary>
+        private void Notables()
+        {
+            var s = _game.S;
+            var sim = _game.Sim;
+            var player = s.Player;
+            Ui.Text("Notabili", "panel-title", _content);
+            Ui.Text("Signori, vescovi e mercanti: restano a casa e non occupano la Presa. Ogni notabile in più rende caro il successivo.", "k wrap", _content);
+            foreach (var kind in new[] { NotableKind.Signore, NotableKind.Vescovo, NotableKind.Mercante })
+            {
+                var sample = s.Notables.FirstOrDefault(n => n.Kind == kind);
+                if (sample != null) Ui.Text($"{char.ToUpper(sample.Title[0])}{sample.Title.Substring(1)}: {Simulation.NotableEffect(sample)}.", "k wrap", _content);
+            }
+            var mine = sim.NotablesOf(player.Id).ToList();
+            foreach (var n in mine)
+                Ui.Text($"✓ {n.Title} {n.Name} a {s.Region(n.RegionId)?.Name}", "acc", _content);
+            // I liberi, prima quelli nei luoghi tuoi o dove hai influenza.
+            var free = s.Notables.Where(n => n.LordId == null)
+                .OrderByDescending(n => s.Region(n.RegionId)?.OwnerLordId == player.Id ? 1000 : s.Region(n.RegionId)?.InfluenceOf(player.Id) ?? 0)
+                .ThenBy(n => sim.NotableCost(n)).ToList();
+            foreach (var n in free)
+            {
+                var row = Ui.El("hero-row", _content);
+                var r = s.Region(n.RegionId);
+                Ui.Text($"{n.Name}, {n.Title} di {r?.Name} ({Simulation.CategoryName(r.Category)})", "grow", row);
+                var id = n.Id;
+                var cost = sim.NotableCost(n);
+                var b = Ui.Btn($"Patto ({cost})", () => _game.Act(Command.PactNotable(id)), "btn--pri btn--small", row);
+                b.SetEnabled(player.Power >= cost);
+            }
+            var theirs = s.Notables.Where(n => n.LordId != null && n.LordId != player.Id).ToList();
+            if (theirs.Count > 0) Ui.Text($"Altri {theirs.Count} notabili hanno già un patto con un altro Lord.", "k", _content);
         }
 
         private VisualElement HeroRow(Hero h)

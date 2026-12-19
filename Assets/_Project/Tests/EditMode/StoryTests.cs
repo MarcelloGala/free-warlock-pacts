@@ -56,13 +56,19 @@ namespace FreeWarlockPacts.Tests
             var s = NewStory(7);
             s.ChooseCandidate(0);
             var sim = s.Sim;
+            var maxGrip = sim.State.Lords.ToDictionary(l => l.Id, l => 1);
             for (var t = 0; t < Calendar.TicksPerDay * 200; t++)
             {
                 sim.Tick();
                 foreach (var p in sim.State.Altar.Open.ToList()) s.Do(Command.Answer(p.Id, PrayerAnswer.Taci, 0, 0));
                 // Dopo la fine di un'Era la Presa riparte bassa: i patti in più si sfilacciano (FrayCheck).
                 if (sim.State.Era == 1)
-                    foreach (var lord in sim.State.Lords) Assert.LessOrEqual(sim.State.WarlocksOf(lord.Id).Count(), System.Math.Max(1, lord.Grip), lord.Name);
+                    foreach (var lord in sim.State.Lords)
+                    {
+                        // Se la Presa cala (un Sigillo perso), i patti in più si sfilacciano ma restano.
+                        maxGrip[lord.Id] = System.Math.Max(maxGrip[lord.Id], lord.Grip);
+                        Assert.LessOrEqual(sim.State.WarlocksOf(lord.Id).Count(), maxGrip[lord.Id], lord.Name);
+                    }
                 foreach (var p in sim.State.Parties.Where(p => p.Mission == MissionType.Avventura))
                     Assert.IsTrue(sim.State.Members(p).Any(h => h.IsWarlock) || sim.State.Members(p).Count() == 0 || p.State == PartyState.Battaglia,
                         "in Racconto partono solo compagnie con un warlock");

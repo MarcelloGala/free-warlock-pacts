@@ -33,12 +33,12 @@ namespace FreeWarlockPacts.Tools.BalanceSim
         public static readonly string[] IncomeSources =
         {
             "tributo_giornaliero", "tributo_vittoria", "rendita_rivale", "zone", "saccheggio", "sigillo", "reliquie", "negozio_reliquie",
-            "benedizioni", "ascensione", "rimborso_preghiere", "rimborso_patti", "altro"
+            "benedizioni", "ascensione", "notabili", "rimborso_preghiere", "rimborso_patti", "altro"
         };
 
         public static readonly string[] SpendingSources =
         {
-            "preghiere", "patti", "sigilli", "reliquia_imposta", "evocazioni", "conquista", "mantenimento_zone", "avamposti", "rito", "negozio_reliquie", "benedizioni_vecchie", "altro"
+            "preghiere", "patti", "sigilli", "reliquia_imposta", "evocazioni", "conquista", "mantenimento_zone", "avamposti", "rito", "notabili", "negozio_reliquie", "benedizioni_vecchie", "altro"
         };
 
         public static int Main(string[] args)
@@ -355,6 +355,15 @@ namespace FreeWarlockPacts.Tools.BalanceSim
             var outpost = st.Map.Regions.Where(r => r.OwnerLordId == me.Id && sim.SiegeAt(r.Id) == null && sim.OutpostCost(r) > 0)
                 .OrderByDescending(Simulation.ZoneIncome).ThenBy(r => r.Fortification).ThenBy(r => r.Id).FirstOrDefault();
             if (outpost != null && me.Power - sim.OutpostCost(outpost) >= keep) s.Do(Command.Fortify(outpost.Id));
+
+            // Notabili: ogni 10 giorni, prima i mercanti (rendono), poi i vescovi nelle città che vuole prendere.
+            if (day % 10 == 5)
+            {
+                var pick = st.Notables.Where(n => n.LordId == null)
+                    .OrderByDescending(n => st.Region(n.RegionId)?.OwnerLordId == me.Id ? 2 : n.Kind == NotableKind.Mercante ? 1 : 0)
+                    .ThenBy(n => sim.NotableCost(n)).ThenBy(n => n.Id).FirstOrDefault();
+                if (pick != null && me.Power - sim.NotableCost(pick) >= keep / 2) s.Do(Command.PactNotable(pick.Id));
+            }
             if (me.Power > keep)
             {
                 var zone = st.Map.Regions.Where(r => r.OwnerLordId == me.Id && !sim.GuardsAt(r.Id).Any(m => m.LordId == me.Id) && sim.SiegeAt(r.Id) == null)

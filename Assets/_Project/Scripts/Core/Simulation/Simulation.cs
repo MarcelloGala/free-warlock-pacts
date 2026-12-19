@@ -60,6 +60,7 @@ namespace FreeWarlockPacts.Core.Simulation
             CreateRelicQuests();
             var regions = State.Map.Regions.ToList();
             for (var i = 0; i < 12; i++) SpawnHero(R.Pick(regions).Id, silent: true);
+            CreateNotables();
 
             // Ogni Lord parte con 2 warlock. Il giocatore con 15 Potere, i rivali con 20.
             foreach (var lord in State.Lords)
@@ -147,6 +148,7 @@ namespace FreeWarlockPacts.Core.Simulation
 
             FormParty();
             RelicDay();
+            NotablesDay();
             ConquestDay();
             ItemsDay();
             BoonDay();

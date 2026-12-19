@@ -58,6 +58,7 @@ namespace FreeWarlockPacts.Core.Simulation
         public static Command Force(string questId, string heroId) => new Command { kind = "force", a = questId, b = heroId };
         /// <summary>Giudizio su un rifiuto: indice del marchio, o -1 per perdonare.</summary>
         public static Command Fortify(string regionId) => new Command { kind = "fortify", a = regionId };
+        public static Command PactNotable(string notableId) => new Command { kind = "notable", a = notableId };
         public static Command Ward() => new Command { kind = "ward" };
         public static Command Judge(string judgmentId, int option) => new Command { kind = "judge", a = judgmentId, i = option };
     }
@@ -146,6 +147,7 @@ namespace FreeWarlockPacts.Core.Simulation
                     LastForce = Sim.RequestRelic(c.a, c.b);
                     return LastForce.Error;
                 case "fortify": return Sim.Fortify(Sim.State.Player.Id, c.a);
+                case "notable": return Sim.PactNotable(Sim.State.Player.Id, c.a);
                 case "ward": return Sim.WardRitual(Sim.State.Player.Id);
                 case "judge": return Sim.Judge(c.a, c.i);
                 default: return "Comando sconosciuto: " + c.kind;

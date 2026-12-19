@@ -50,6 +50,8 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>Le trame dei Lord rivali contro il giocatore (attive e concluse).</summary>
         public List<RivalScheme> Schemes { get; } = new List<RivalScheme>();
         public List<BoonOffer> BoonOffers { get; } = new List<BoonOffer>();
+        /// <summary>Signori, vescovi e mercanti: patti che non vanno all'avventura.</summary>
+        public List<Notable> Notables { get; } = new List<Notable>();
         public Dictionary<Relic, int> Relics { get; } = new Dictionary<Relic, int> { [Relic.Altare] = 0, [Relic.Occhio] = 0, [Relic.Sussurro] = 0 };
         public HeroFactory HeroFactory { get; }
 
