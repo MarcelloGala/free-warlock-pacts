@@ -78,7 +78,7 @@ namespace FreeWarlockPacts.Game.UI
                 {
                     var fb = Ui.Btn($"Potenzia l'avamposto a livello {r.Fortification + 1} ({up})", () => game.Act(Command.Fortify(r.Id)), "btn--small btn--gold", box);
                     fb.SetEnabled(player.Power >= up);
-                    Ui.Text("Ogni livello: +1 mura, +30% guarnigione, e l'influenza degli altri Lord qui cresce più piano.", "k wrap", box);
+                    Ui.Text($"Ogni livello: +1 mura, +30% guarnigione, l'influenza degli altri Lord qui cresce più piano. Mantenimento: {Balance.Current.outpostUpkeep} Potere al giorno per livello.", "k wrap", box);
                 }
                 else Ui.Text("Avamposto potenziato al massimo.", "k", box);
                 MonsterPicker(game, box);

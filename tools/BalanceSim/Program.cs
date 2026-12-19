@@ -38,7 +38,7 @@ namespace FreeWarlockPacts.Tools.BalanceSim
 
         public static readonly string[] SpendingSources =
         {
-            "preghiere", "patti", "sigilli", "reliquia_imposta", "evocazioni", "conquista", "mantenimento_zone", "avamposti", "rito", "notabili", "negozio_reliquie", "benedizioni_vecchie", "altro"
+            "preghiere", "patti", "sigilli", "reliquia_imposta", "evocazioni", "conquista", "mantenimento_zone", "mantenimento_avamposti", "mantenimento_notabili", "avamposti", "rito", "notabili", "negozio_reliquie", "benedizioni_vecchie", "altro"
         };
 
         public static int Main(string[] args)

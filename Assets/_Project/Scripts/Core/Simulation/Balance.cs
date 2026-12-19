@@ -49,6 +49,8 @@ namespace FreeWarlockPacts.Core.Simulation
         public int outpostMaxLevel = 3;
         /// <summary>Guarnigione in più per livello (0.3 = +30%).</summary>
         public float outpostGarrison = 0.3f;
+        /// <summary>Mantenimento al giorno per ogni livello di avamposto.</summary>
+        public int outpostUpkeep = 1;
         /// <summary>Potere per far partire il Rito Finale con 5 Sigilli.</summary>
         public int ritualCost = 300;
         /// <summary>Respingere una compagnia di Cacciatori durante il Rito: prezzo base, cresce di questo ogni volta.</summary>
@@ -60,6 +62,8 @@ namespace FreeWarlockPacts.Core.Simulation
         public int[] notableCost = { 45, 40, 30 };
         /// <summary>Ogni notabile che hai già rende caro il successivo.</summary>
         public int notablePerOwned = 10;
+        /// <summary>Mantenimento al giorno per tipo: signore, vescovo, mercante (il mercante si ripaga da solo).</summary>
+        public int[] notableUpkeep = { 1, 1, 0 };
         public int merchantIncome = 1;
         public int merchantInfluence = 1;
         public int bishopInfluence = 4;

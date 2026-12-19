@@ -87,10 +87,16 @@ namespace FreeWarlockPacts.Core.Simulation
             var b = Balance.Current;
             return n.Kind switch
             {
-                NotableKind.Signore => $"se il luogo è tuo la guarnigione vale +{b.notableLordDefense * 100:0}%; se no, ti apre le porte (difesa -{b.notableLordDefense * 100:0}%) e semina {b.notableLordInfluence} di influenza al giorno",
-                NotableKind.Vescovo => $"+{b.bishopInfluence} di influenza al giorno sul luogo: a 100 si ribella e passa a te",
+                NotableKind.Signore => $"{Upkeep(n)}se il luogo è tuo la guarnigione vale +{b.notableLordDefense * 100:0}%; se no, ti apre le porte (difesa -{b.notableLordDefense * 100:0}%) e semina {b.notableLordInfluence} di influenza al giorno",
+                NotableKind.Vescovo => $"{Upkeep(n)}+{b.bishopInfluence} di influenza al giorno sul luogo: a 100 si ribella e passa a te",
                 _ => $"+{b.merchantIncome} Potere al giorno (+1 in città e capitali) e +{b.merchantInfluence} di influenza"
             };
+        }
+
+        private static string Upkeep(Notable n)
+        {
+            var u = Balance.At(Balance.Current.notableUpkeep, (int)n.Kind);
+            return u > 0 ? $"costa {u} Potere al giorno; " : "";
         }
 
         public string PactNotable(string lordId, string notableId)
@@ -120,6 +126,8 @@ namespace FreeWarlockPacts.Core.Simulation
                 var r = State.Region(n.RegionId);
                 if (lord == null || r == null) { n.LordId = null; continue; }
                 if (lord.InOblivion) continue;
+                var upkeep = Balance.At(b.notableUpkeep, (int)n.Kind);
+                if (upkeep > 0) lord.Spend(Math.Min(lord.Power, upkeep), "mantenimento_notabili");
                 switch (n.Kind)
                 {
                     case NotableKind.Mercante:

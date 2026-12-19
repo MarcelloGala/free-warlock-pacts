@@ -34,6 +34,7 @@
   ],
   "outpostMaxLevel": 3,
   "outpostGarrison": 0.3,
+  "outpostUpkeep": 1,
   "ritualCost": 300,
   "ritualWardCost": 40,
   "ritualWardStep": 20,
@@ -43,6 +44,11 @@
     30
   ],
   "notablePerOwned": 10,
+  "notableUpkeep": [
+    1,
+    1,
+    0
+  ],
   "merchantIncome": 1,
   "merchantInfluence": 1,
   "bishopInfluence": 4,

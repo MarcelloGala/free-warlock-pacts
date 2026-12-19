@@ -524,6 +524,13 @@ namespace FreeWarlockPacts.Core.Simulation
                     var extra = State.Map.Regions.Count(x => x.OwnerLordId == lord.Id) - b.zonesFree;
                     if (extra > 0) lord.Spend(Math.Min(lord.Power, extra * b.zoneUpkeep), "mantenimento_zone");
                 }
+            // Gli avamposti potenziati: mura e soldati si pagano, ogni livello ogni giorno.
+            if (b.outpostUpkeep > 0)
+                foreach (var lord in State.Lords.Where(l => !l.InOblivion))
+                {
+                    var levels = State.Map.Regions.Where(x => x.OwnerLordId == lord.Id).Sum(x => x.Fortification);
+                    if (levels > 0) lord.Spend(Math.Min(lord.Power, levels * b.outpostUpkeep), "mantenimento_avamposti");
+                }
 
             // I mostri tornano nel loro mondo.
             State.Summons.RemoveAll(m => m.UntilDay > 0 && m.UntilDay <= day);
