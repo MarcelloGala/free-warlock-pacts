@@ -8,9 +8,9 @@
   "zoneIncome": [
     1,
     2,
-    4,
     3,
-    8
+    3,
+    6
   ],
   "pillageDays": 5,
   "sealReward": 20,
@@ -52,6 +52,10 @@
     100
   ],
   "xpPerLevel": 8,
+  "xpVictoryBase": 2,
+  "xpVictoryPerDanger": 2,
+  "xpSeal": 15,
+  "xpPerDayOnMission": 2,
   "baseRefusal": [
     0.05,
     0.1,
@@ -77,6 +81,10 @@
     2,
     3
   ],
+  "zonesFree": 2,
+  "zoneUpkeep": 1,
+  "defensePerOwnedZone": 15,
+  "stendardoZonesPerPower": 3,
   "rivalSchemeChance": 0.25,
   "rivalSchemesBase": 2,
   "rivalSchemesPowerStep": 200,

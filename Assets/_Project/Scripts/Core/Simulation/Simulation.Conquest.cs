@@ -139,6 +139,9 @@ namespace FreeWarlockPacts.Core.Simulation
             var guards = GuardsAt(r.Id).Where(m => m.LordId != attackerLordId && (r.OwnerLordId == null || m.LordId == r.OwnerLordId)).Sum(m => m.Strength);
             var raw = Garrison(r) * (1 + 0.25 * Walls(r)) * (r.OwnerLordId != null && Has(r.OwnerLordId, Boon.Mura) ? 1.25 : 1) + guards;
             var discount = 1 - Math.Min(100, r.InfluenceOf(attackerLordId)) / 200.0;
+            // Più zone hai, più il mondo si stringe contro di te.
+            if (attackerLordId != null && r.OwnerLordId != attackerLordId)
+                raw += Balance.Current.defensePerOwnedZone * State.Map.Regions.Count(x => x.OwnerLordId == attackerLordId);
             return (int)Math.Round(raw * discount);
         }
 
@@ -496,6 +499,15 @@ namespace FreeWarlockPacts.Core.Simulation
                 var now = Garrison(r);
                 if (now < full) r.Garrison = Math.Min(full, now + Math.Max(1, full / 20));
             }
+
+            // Mantenimento: oltre le prime zone, ognuna costa Potere (se non basta, si paga quello che c'è).
+            var b = Balance.Current;
+            if (b.zoneUpkeep > 0)
+                foreach (var lord in State.Lords.Where(l => !l.InOblivion))
+                {
+                    var extra = State.Map.Regions.Count(x => x.OwnerLordId == lord.Id) - b.zonesFree;
+                    if (extra > 0) lord.Spend(Math.Min(lord.Power, extra * b.zoneUpkeep), "mantenimento_zone");
+                }
 
             // I mostri tornano nel loro mondo.
             State.Summons.RemoveAll(m => m.UntilDay > 0 && m.UntilDay <= day);

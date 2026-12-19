@@ -255,7 +255,7 @@ namespace FreeWarlockPacts.Core.Simulation
             foreach (var h in standing)
             {
                 h.Remember(new Memory(State.Day, $"ha vinto contro {p.ExpectedEnemy}", Tag.Danno));
-                GainXp(h, p.Danger * 2 + 2);
+                GainXp(h, p.Danger * Balance.Current.xpVictoryPerDanger + Balance.Current.xpVictoryBase);
             }
             p.AddLog($"Vittoria! ({p.EncountersDone}/{p.EncountersTotal})");
             // Racconto: senza più il warlock che la guidava, la compagnia torna a casa.

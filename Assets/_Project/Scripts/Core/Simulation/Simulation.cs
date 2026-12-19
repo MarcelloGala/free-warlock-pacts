@@ -140,6 +140,11 @@ namespace FreeWarlockPacts.Core.Simulation
             foreach (var hunt in State.Parties.Where(p => p.Mission == MissionType.Cacciatori && p.State != PartyState.Battaglia && p.State != PartyState.Fermo && day - p.StartDay > 20).ToList())
                 Disband(hunt, "caccia fallita");
 
+            // La strada insegna: chi è in missione per un Lord impara qualcosa ogni giorno.
+            if (b.xpPerDayOnMission > 0)
+                foreach (var h in State.Alive.Where(h => h.IsWarlock && !h.IsHunter && h.PartyId != null).ToList())
+                    if (State.Party(h.PartyId)?.State != PartyState.Finita) GainXp(h, b.xpPerDayOnMission);
+
             FormParty();
             RelicDay();
             ConquestDay();

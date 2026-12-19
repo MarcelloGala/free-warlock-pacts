@@ -39,7 +39,8 @@ namespace FreeWarlockPacts.Game.UI
             var title = Ui.Text($"{r.Name} · {Simulation.CategoryName(r.Category)}" + (owner != null ? $" · di {owner.Name}" : " · libera"), "brief-title", box);
             if (owner != null) title.style.color = Ui.Hex(owner.ColorHex);
             var defense = sim.Defense(r, player.Id);
-            Ui.Text($"Guarnigione {Simulation.Garrison(r)} · mura {Simulation.Walls(r)} · difesa contro di te {defense} · rende {Simulation.ZoneIncome(r)} Potere al giorno", "k wrap", box);
+            Ui.Text($"Guarnigione {Simulation.Garrison(r)} · mura {Simulation.Walls(r)} · difesa contro di te {defense} · rende {Simulation.ZoneIncome(r)} Potere al giorno" +
+                (Balance.Current.zoneUpkeep > 0 ? $" · oltre {Balance.Current.zonesFree} zone, ognuna costa {Balance.Current.zoneUpkeep} al giorno di mantenimento" : ""), "k wrap", box);
             var influence = r.Influence.Where(kv => kv.Value > 0).Select(kv => $"{s.Lord(kv.Key)?.Name} {kv.Value}").ToList();
             if (influence.Count > 0) Ui.Text("Influenza: " + string.Join(", ", influence), "k wrap", box);
             var guards = sim.GuardsAt(r.Id).ToList();

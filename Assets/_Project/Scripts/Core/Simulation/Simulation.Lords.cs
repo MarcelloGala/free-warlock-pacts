@@ -48,6 +48,7 @@ namespace FreeWarlockPacts.Core.Simulation
 
                     seal.Completed = true;
                     lord.Earn(Balance.Current.sealReward, "sigillo");
+                    if (Balance.Current.xpSeal > 0) GainXp(present, Balance.Current.xpSeal);
                     var region = State.Region(seal.RegionId);
                     region.Threat = Dice.Clamp(region.Threat + 20, 0, 100);
                     Emit("sigillo", new[] { present }, seal.RegionId, lord.Id, seal.Name);

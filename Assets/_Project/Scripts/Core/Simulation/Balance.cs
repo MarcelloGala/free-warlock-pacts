@@ -22,7 +22,7 @@ namespace FreeWarlockPacts.Core.Simulation
         public float tributeDangerDivisor = 4f;
         public float devotionTributeBonus = 1.25f;
         public int devotionTributeThreshold = 5;
-        public int[] zoneIncome = { 1, 2, 4, 3, 8 };
+        public int[] zoneIncome = { 1, 2, 3, 3, 6 };
         public int pillageDays = 5;
         public int sealReward = 20;
         public int relicReward = 25;
@@ -49,6 +49,13 @@ namespace FreeWarlockPacts.Core.Simulation
         // ---------------------------------------------------------------- livelli
         /// <summary>Esperienza per salire: xpPerLevel × livello attuale.</summary>
         public int xpPerLevel = 8;
+        /// <summary>Esperienza per battaglia vinta: base + Pericolo × questo.</summary>
+        public int xpVictoryBase = 2;
+        public int xpVictoryPerDanger = 2;
+        /// <summary>Esperienza al warlock che compie un Sigillo.</summary>
+        public int xpSeal = 15;
+        /// <summary>Esperienza al giorno per i warlock in viaggio o in missione (strada, fatica, scoperte).</summary>
+        public int xpPerDayOnMission = 2;
 
         // ---------------------------------------------------------------- rischio e corruzione
         /// <summary>Rifiuto di base per indole: affamato, devoto, calcolatore, tormentato.</summary>
@@ -62,6 +69,13 @@ namespace FreeWarlockPacts.Core.Simulation
         // ---------------------------------------------------------------- conquista
         public int[] garrison = { 8, 25, 60, 70, 140 };
         public int[] walls = { 0, 0, 1, 2, 3 };
+        /// <summary>Quante zone si tengono senza spese; ognuna in più costa zoneUpkeep Potere al giorno.</summary>
+        public int zonesFree = 2;
+        public int zoneUpkeep = 1;
+        /// <summary>Difesa in più di ogni luogo da prendere, per ogni zona che l'attaccante possiede già.</summary>
+        public int defensePerOwnedZone = 15;
+        /// <summary>Benedizione Stendardo: +1 Potere al giorno ogni N zone.</summary>
+        public int stendardoZonesPerPower = 3;
 
         // ---------------------------------------------------------------- rivale
         public double rivalSchemeChance = 0.25;

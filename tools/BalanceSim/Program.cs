@@ -38,7 +38,7 @@ namespace FreeWarlockPacts.Tools.BalanceSim
 
         public static readonly string[] SpendingSources =
         {
-            "preghiere", "patti", "reliquia_imposta", "evocazioni", "conquista", "negozio_reliquie", "benedizioni_vecchie", "altro"
+            "preghiere", "patti", "reliquia_imposta", "evocazioni", "conquista", "mantenimento_zone", "negozio_reliquie", "benedizioni_vecchie", "altro"
         };
 
         public static int Main(string[] args)
@@ -71,7 +71,7 @@ namespace FreeWarlockPacts.Tools.BalanceSim
 
             var head = "seed,stile,giorno,lord,potere,entrate,uscite," +
                        string.Join(",", IncomeSources.Select(x => "in_" + x)) + "," + string.Join(",", SpendingSources.Select(x => "out_" + x)) +
-                       ",warlock,livello,stress,devozione,diffidenza,dominio,marchi,zone,sigilli,trame_attive,morti";
+                       ",warlock,livello,xp_totale,stress,devozione,diffidenza,dominio,marchi,zone,sigilli,trame_attive,morti";
             File.WriteAllLines(Path.Combine(opt.Out, "giorni.csv"), new[] { head }.Concat(days.OrderBy(x => x)));
             File.WriteAllLines(Path.Combine(opt.Out, "partite.csv"),
                 new[] { "seed,stile,giorni,primo_sigillo,prima_conquista,primo_marchio,sigilli,sigilli_rivale,zone,zone_rivale,morti,livello,rifiuti,ordini,ere_vinte,ere_perse,cicatrici,cicatrici_rivale" }
@@ -113,7 +113,7 @@ namespace FreeWarlockPacts.Tools.BalanceSim
                 if (Environment.GetEnvironmentVariable("FWP_TRACE") == "1" && day % 5 == 0)
                 {
                     var h0 = st.WarlocksOf(player.Id).FirstOrDefault();
-                    Console.Error.WriteLine($"d{day} P{player.Power} lv{h0?.Level} xp{h0?.Xp} lock{h0?.LevelLocked} pend{h0?.PendingChoices.Count} altar{st.Altar.Open.Count()} [{string.Join(";", st.Altar.Open.Select(a => a.Type + ":" + a.HeroId))}] mis{st.Party(h0?.PartyId)?.Mission}/{st.Party(h0?.PartyId)?.State}");
+                    Console.Error.WriteLine($"d{day} P{player.Power} lv{h0?.Level} xp{h0?.Xp} lock{h0?.LevelLocked} pend{h0?.PendingChoices.Count} altar{st.Altar.Open.Count()} [{string.Join(";", st.Altar.Open.Select(a => a.Type + ":" + a.HeroId))}] mis{st.Party(h0?.PartyId)?.Mission}/{st.Party(h0?.PartyId)?.State} x[{string.Join(";", st.Crossings.Select(c => c.Id + ":" + c.StartDay + ":" + c.Opened + ":" + c.Resolved))}] cid{st.Party(h0?.PartyId)?.CrossingId}");
                 }
                 if (t.FirstSeal < 0 && player.Seals.Any(x => x.Completed)) t.FirstSeal = day;
                 // Sigilli cumulativi: un'Era chiusa o l'Oblio li azzerano, qui li contiamo tutti.
@@ -162,6 +162,9 @@ namespace FreeWarlockPacts.Tools.BalanceSim
             cells.AddRange(ledger.Select(v => v.ToString()));
             cells.Add(w.Count.ToString());
             cells.Add((top?.Level ?? 0).ToString());
+            // Esperienza totale accumulata (livelli già presi + quella in corso).
+            var k = Balance.Current.xpPerLevel;
+            cells.Add(top == null ? "0" : (k * top.Level * (top.Level - 1) / 2 + top.Xp).ToString());
             cells.Add((top?.Stress ?? 0).ToString());
             cells.Add((top?.Pact.Devotion ?? 0).ToString());
             cells.Add((top?.Pact.Distrust ?? 0).ToString());
