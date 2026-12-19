@@ -61,6 +61,12 @@ namespace FreeWarlockPacts.Core.Simulation
             }
 
             foreach (var dropped in State.Altar.Add(prayer)) Resolve(dropped, PrayerAnswer.Taci, expiredCandle: true);
+            // Una candela spenta (per esempio una Tentazione ignorata) può avergli appena tolto il patto.
+            if (hero.Pact == null || hero.Pact.LordId != lord.Id || !hero.Alive)
+            {
+                State.Altar.Remove(prayer);
+                return null;
+            }
             NarratePrayer(prayer, hero);
             if (type != PrayerType.Supplica && type != PrayerType.Crescita) Emit("preghiera", new[] { hero }, hero.RegionId, lord.Id, PrayerTitle(prayer));
             PrayerAdded?.Invoke(prayer);
