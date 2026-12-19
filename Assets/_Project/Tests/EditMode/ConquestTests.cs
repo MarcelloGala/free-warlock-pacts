@@ -17,6 +17,8 @@ namespace FreeWarlockPacts.Tests
             var party = s.Sim.State.Party(hero.PartyId);
             if (party != null) s.Sim.Disband(party, "test");
             s.Sim.State.Player.Power = 2000;
+            // Grado massimo di Rinomanza: qui si provano le regole della conquista, non il ritmo.
+            s.Sim.State.Player.Renown = Balance.Current.renownTiers[Balance.Current.renownTiers.Length - 1];
             return (s, hero);
         }
 
@@ -188,6 +190,7 @@ namespace FreeWarlockPacts.Tests
 
             var rival = s.Sim.Rival;
             rival.Power = 1000;
+            rival.Renown = Balance.Current.renownTiers[Balance.Current.renownTiers.Length - 1];
             foreach (var g in s.Sim.GuardsAt(ruin.Id).ToList()) s.Sim.State.Summons.Remove(g);
             Assert.IsNull(s.Sim.Claim(rival.Id, ruin.Id, Index("Lich")));
             Assert.AreEqual(rival.Id, item.LordId);

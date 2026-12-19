@@ -111,7 +111,7 @@ namespace FreeWarlockPacts.Tests
             var free = sim.State.Alive.Where(h => !h.IsWarlock).ToList();
             Assert.AreEqual(0, sim.FreeGrip(lord), "parte con 2 warlock e Presa 2");
             Assert.IsNotNull(sim.OfferPact(free[0].Id));
-            lord.Earn(100); // soglia 100: +1 Presa
+            sim.GainRenown(lord, FreeWarlockPacts.Core.Simulation.Balance.Current.renownTiers[1], "test"); // grado 1: +1 Presa
             Assert.IsNull(sim.OfferPact(free[0].Id));
             Assert.IsTrue(free[0].IsWarlock);
         }
@@ -123,7 +123,7 @@ namespace FreeWarlockPacts.Tests
             var hero = TestUtil.PlayerWarlock(sim);
             hero.Pact.AddDistrust(18);
             var tempter = sim.State.Rivals.First();
-            tempter.Earn(1000); // Presa libera per accoglierlo
+            tempter.Renown = 1000; // Presa libera per accoglierlo
             sim.StartTemptation(hero, tempter);
             var prayer = sim.State.Altar.Open.Single(p => p.Type == PrayerType.Tentazione);
             Assert.IsTrue(sim.Answer(prayer.Id, PrayerAnswer.Taci).Ok);

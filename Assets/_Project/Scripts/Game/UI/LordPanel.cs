@@ -42,7 +42,9 @@ namespace FreeWarlockPacts.Game.UI
             var avgDistrust = mine.Count > 0 ? mine.Average(h => h.Pact.Distrust) : 0;
             _name.text = me.Name;
             _name.style.color = Ui.Hex(me.ColorHex);
-            _stats.text = $"{me.Power} Potere · Presa {mine.Count}/{me.Grip} · notabili {_game.Sim.NotablesOf(me.Id).Count()} · Sigilli {me.SealsCompleted}/5 · Diffidenza media {avgDistrust:0.#} · caduti {s.Dead.Count(d => d.LordId == me.Id)}";
+            var next = me.RenownToNext;
+            _stats.text = $"{me.Power} Potere · Rinomanza {me.Renown}, grado {me.RenownTier} ({Simulation.TierName(me.RenownTier)})" + (next > 0 ? $", {next} al prossimo" : "") +
+                $" · zone {_game.Sim.OwnedZones(me)}/{me.ZoneCap} · Presa {mine.Count}/{me.Grip} · notabili {_game.Sim.NotablesOf(me.Id).Count()} · Sigilli {me.SealsCompleted}/5 · Diffidenza media {avgDistrust:0.#} · caduti {s.Dead.Count(d => d.LordId == me.Id)}";
 
             // Minaccia: chi è in testa diventa il bersaglio di tutti.
             _threats.Clear();

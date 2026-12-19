@@ -284,6 +284,8 @@ namespace FreeWarlockPacts.Core.Simulation
             }
             foreach (var kv in tributeByLord) State.Lord(kv.Key).Earn(kv.Value, "tributo_vittoria");
 
+            foreach (var lordId in standing.Where(h => h.IsWarlock && !h.IsHunter).Select(h => h.Pact.LordId).Distinct().ToList())
+                GainRenown(State.Lord(lordId), p.Danger / Balance.Current.renownVictoryDivisor, "vittoria");
             var e = Emit("vittoria", standing, region.Id, null, p.MissionText);
             e.Extra["tributo"] = tributeByLord.TryGetValue(State.Player.Id, out var mine) ? mine : 0;
 
@@ -294,7 +296,8 @@ namespace FreeWarlockPacts.Core.Simulation
             }
             if (p.Mission == MissionType.Reliquia) RelicWon(p, standing);
             // Un warlock ambizioso pianta lo stendardo del suo Lord su un luogo disabitato che ha ripulito.
-            var ambitious = standing.FirstOrDefault(h => h.IsWarlock && h.Pact.Cards.Count >= 3 && h.Level >= 4 && !region.Inhabited && region.OwnerLordId == null && R.Chance(0.3));
+            var ambitious = standing.FirstOrDefault(h => h.IsWarlock && h.Pact.Cards.Count >= 3 && h.Level >= 4 && !region.Inhabited && region.OwnerLordId == null
+                && HasZoneRoom(State.Lord(h.Pact.LordId), region) && R.Chance(0.3));
             if (ambitious != null)
             {
                 region.Threat = 0;

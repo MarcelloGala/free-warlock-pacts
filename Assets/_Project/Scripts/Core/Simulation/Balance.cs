@@ -43,6 +43,31 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>Presa di partenza nel Racconto (poi cresce con il Potere guadagnato e i Sigilli).</summary>
         public int storyGripBase = 1;
 
+        // ---------------------------------------------------------------- Rinomanza (gradi del Lord)
+        /// <summary>Rinomanza per raggiungere ogni grado (0..6).</summary>
+        public int[] renownTiers = { 0, 50, 150, 300, 550, 900, 1400 };
+        /// <summary>Warlock massimi per grado (Presa).</summary>
+        public int[] tierWarlocks = { 1, 2, 3, 4, 5, 7, 9 };
+        /// <summary>Zone massime per grado.</summary>
+        public int[] tierZones = { 0, 0, 1, 3, 6, 10, 15 };
+        /// <summary>Grado minimo per prendere un luogo, per tipo: disabitato, villaggio, città, castello, capitale.
+        /// Prima si gioca con le compagnie (come in Bannerlord), poi si conquista il mondo.</summary>
+        public int[] tierForCategory = { 2, 3, 4, 4, 5 };
+        /// <summary>Grado minimo per celebrare il Rito Finale.</summary>
+        public int ritualMinTier = 4;
+        /// <summary>Notabili massimi per grado.</summary>
+        public int[] tierNotables = { 1, 2, 3, 5, 7, 9, 12 };
+        /// <summary>Grado minimo per tipo di notabile: signore, vescovo, mercante.</summary>
+        public int[] tierForNotable = { 2, 1, 0 };
+        public int renownSeal = 25;
+        /// <summary>Conquista per tipo di luogo: disabitato, villaggio, città, castello, capitale.</summary>
+        public int[] renownConquest = { 3, 6, 12, 12, 25 };
+        public int renownClash = 12;
+        public int renownRelic = 10;
+        /// <summary>Vittoria di una compagnia con un tuo warlock: Pericolo diviso questo.</summary>
+        public int renownVictoryDivisor = 2;
+        public int renownEra = 60;
+
         // ---------------------------------------------------------------- avamposti e Rito
         /// <summary>Potenziare un avamposto: prezzo per tipo di luogo (disabitato, villaggio, città, castello, capitale) × livello da raggiungere.</summary>
         public int[] outpostCost = { 25, 35, 60, 60, 100 };

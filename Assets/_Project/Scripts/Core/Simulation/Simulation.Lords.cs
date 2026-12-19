@@ -48,6 +48,7 @@ namespace FreeWarlockPacts.Core.Simulation
 
                     seal.Completed = true;
                     lord.Earn(Balance.Current.sealReward, "sigillo");
+                    GainRenown(lord, Balance.Current.renownSeal, "Sigillo");
                     if (Balance.Current.xpSeal > 0) GainXp(present, Balance.Current.xpSeal);
                     var region = State.Region(seal.RegionId);
                     region.Threat = Dice.Clamp(region.Threat + 20, 0, 100);
@@ -83,7 +84,7 @@ namespace FreeWarlockPacts.Core.Simulation
             }
 
             // Con 5 Sigilli il Rito parte appena il Lord ha il Potere per pagarlo.
-            var ready = State.Lords.FirstOrDefault(l => !l.InOblivion && l.DesignComplete && l.Power >= RitualCost(l));
+            var ready = State.Lords.FirstOrDefault(l => !l.InOblivion && l.DesignComplete && l.Power >= RitualCost(l) && l.RenownTier >= Balance.Current.ritualMinTier);
             if (ready == null) return;
             // Il celebrante: il warlock più forte libero, o richiamato da un'avventura (non da uno scontro o da un'altra missione).
             var best = State.WarlocksOf(ready.Id).Where(h => h.CanFight && (h.PartyId == null || IsOnAdventure(h)))
@@ -95,7 +96,8 @@ namespace FreeWarlockPacts.Core.Simulation
                 old.MemberIds.Remove(best.Id);
                 best.PartyId = null;
                 old.AddLog($"{best.Name} sente il richiamo del Rito e se ne va.");
-                if (!State.Members(old).Any()) Disband(old, "sciolta");
+                // In Racconto una compagnia senza warlock si scioglie.
+                if (!State.Members(old).Any() || (State.Story && !State.Members(old).Any(h => h.IsWarlock))) Disband(old, "sciolta");
             }
             var place = ready.Seals.Last().RegionId;
             ready.Spend(RitualCost(ready), "rito");
@@ -121,6 +123,7 @@ namespace FreeWarlockPacts.Core.Simulation
             foreach (var lord in State.Lords)
             {
                 lord.Ascendant = lord == winner;
+                if (lord == winner) GainRenown(lord, Balance.Current.renownEra, "Era vinta");
                 if (lord != winner) lord.Scars++;
                 if (lord.IsPlayer) lord.Essence += lord == winner ? 10 : 3;
                 lord.ResetEra();
@@ -191,12 +194,13 @@ namespace FreeWarlockPacts.Core.Simulation
                     if (lord.Power >= WardCost) WardRitual(lord.Id);
                     continue;
                 }
-                // Con 5 Sigilli mette da parte il Potere per il Rito.
-                if (lord.DesignComplete) continue;
+                // I patti con nuovi warlock non si fermano mai: senza warlock un Lord non fa niente.
+                if (State.WarlocksOf(lord.Id).Count() < lord.Grip && lord.Power >= OfferCost(null, lord) + 5 && R.Chance(0.3)) AiNewPact(lord);
+                // Con 5 Sigilli mette da parte il prezzo del Rito, e spende solo quello che avanza.
+                if (lord.DesignComplete && lord.Power < RitualCost(lord) + Balance.Current.rivalGuardAbove) continue;
                 GuardWithSurplus(lord);
                 AiFortify(lord, Balance.Current.rivalGuardAbove);
                 if (day % 5 == 0) AiNotable(lord, Balance.Current.rivalGuardAbove / 2);
-                if (State.WarlocksOf(lord.Id).Count() < lord.Grip && lord.Power >= OfferCost(null, lord) + 5 && R.Chance(0.3)) AiNewPact(lord);
             }
 
             // Bilanciamento dinamico: vale per tutti, giocatore compreso.
@@ -442,7 +446,7 @@ namespace FreeWarlockPacts.Core.Simulation
             if (winner != null)
             {
                 foreach (var h in State.Standing(winner).ToList()) GainXp(h, winner.Danger * 3 + 4);
-                if (winnerLord != null) winnerLord.ClashWinsAlive++;
+                if (winnerLord != null) { winnerLord.ClashWinsAlive++; GainRenown(winnerLord, Balance.Current.renownClash, "Incrocio vinto"); }
                 if (winnerLord?.IsPlayer == true && loser != null) AddGrudge(Allegiance(loser), 10);
                 LootItems(winner, loser);
                 if (loser != null) InterrogateAfterWin(winner, Allegiance(loser), 1.0);

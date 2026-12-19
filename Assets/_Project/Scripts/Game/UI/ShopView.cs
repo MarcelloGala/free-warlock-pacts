@@ -78,7 +78,8 @@ namespace FreeWarlockPacts.Game.UI
             var sim = _game.Sim;
             var player = s.Player;
             Ui.Text("Notabili", "panel-title", _content);
-            Ui.Text("Signori, vescovi e mercanti: restano a casa e non occupano la Presa. Ogni notabile in più rende caro il successivo.", "k wrap", _content);
+            var bal = Balance.Current;
+            Ui.Text($"Signori, vescovi e mercanti: restano a casa e non occupano la Presa. Ogni notabile in più rende caro il successivo. Al grado {player.RenownTier} ne puoi avere {Balance.At(bal.tierNotables, player.RenownTier)}; il vescovo ascolta dal grado {bal.tierForNotable[1]}, il signore dal grado {bal.tierForNotable[0]}.", "k wrap", _content);
             foreach (var kind in new[] { NotableKind.Signore, NotableKind.Vescovo, NotableKind.Mercante })
             {
                 var sample = s.Notables.FirstOrDefault(n => n.Kind == kind);
@@ -347,7 +348,7 @@ namespace FreeWarlockPacts.Game.UI
             var player = s.Player;
             Ui.Text($"{player.Name}: {player.DesignText}", "wrap", _content);
             var ritual = _game.Sim.RitualCost(player);
-            Ui.Text($"Sigilli {player.SealsCompleted}/5. Con 5 Sigilli si apre il Rito Finale: costa {ritual} Potere e parte appena li hai. Un tuo warlock lo celebra e tutti i rivali gli mandano contro i Cacciatori.", "k wrap", _content);
+            Ui.Text($"Sigilli {player.SealsCompleted}/5. Con 5 Sigilli si apre il Rito Finale: serve il grado {Balance.Current.ritualMinTier} di Rinomanza (ora sei al {player.RenownTier}), costa {ritual} Potere e parte appena li hai. Un tuo warlock lo celebra e tutti i rivali gli mandano contro i Cacciatori.", "k wrap", _content);
             if (s.Ritual.HasValue && s.Ritual.Value.lordId == player.Id)
             {
                 var hunters = _game.Sim.RitualHunters().Count;
@@ -359,6 +360,8 @@ namespace FreeWarlockPacts.Game.UI
                     wb.SetEnabled(player.Power >= cost);
                 }
             }
+            else if (player.DesignComplete && player.RenownTier < Balance.Current.ritualMinTier)
+                Ui.Text($"Hai i 5 Sigilli, ma il mondo non ti teme ancora abbastanza: mancano {Balance.Current.renownTiers[Balance.Current.ritualMinTier] - player.Renown} di Rinomanza.", "gold", _content);
             else if (player.DesignComplete && player.Power < ritual)
                 Ui.Text($"Hai i 5 Sigilli: mancano {ritual - player.Power} Potere per il Rito.", "gold", _content);
 

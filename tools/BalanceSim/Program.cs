@@ -71,7 +71,7 @@ namespace FreeWarlockPacts.Tools.BalanceSim
 
             var head = "seed,stile,giorno,lord,potere,entrate,uscite," +
                        string.Join(",", IncomeSources.Select(x => "in_" + x)) + "," + string.Join(",", SpendingSources.Select(x => "out_" + x)) +
-                       ",warlock,livello,xp_totale,stress,devozione,diffidenza,dominio,marchi,zone,sigilli,trame_attive,morti";
+                       ",warlock,livello,xp_totale,stress,devozione,diffidenza,dominio,marchi,zone,sigilli,trame_attive,morti,rinomanza,grado";
             File.WriteAllLines(Path.Combine(opt.Out, "giorni.csv"), new[] { head }.Concat(days.OrderBy(x => x)));
             File.WriteAllLines(Path.Combine(opt.Out, "partite.csv"),
                 new[] { "seed,stile,giorni,primo_sigillo,prima_conquista,primo_marchio,sigilli,sigilli_rivale,zone,zone_rivale,morti,livello,rifiuti,ordini,ere_vinte,ere_perse,cicatrici,cicatrici_rivale" }
@@ -205,6 +205,8 @@ namespace FreeWarlockPacts.Tools.BalanceSim
             cells.Add(lord.Seals.Count(x => x.Completed).ToString());
             cells.Add(sim.ActiveSchemes.Count(x => x.LordId == lord.Id).ToString());
             cells.Add(st.Dead.Count(d => d.LordId == lord.Id).ToString());
+            cells.Add(lord.Renown.ToString());
+            cells.Add(lord.RenownTier.ToString());
             return string.Join(",", cells);
         }
 
@@ -348,7 +350,8 @@ namespace FreeWarlockPacts.Tools.BalanceSim
                 if (me.Power >= sim.WardCost && sim.RitualHunters().Count > 0) s.Do(Command.Ward());
                 return;
             }
-            if (me.DesignComplete) return;
+            // Con 5 Sigilli mette da parte il prezzo del Rito e spende solo quello che avanza.
+            if (me.DesignComplete && me.Power < sim.RitualCost(me) + 150) return;
 
             // Potere avanzato: prima si potenzia l'avamposto più ricco, poi guardiani (contro il rivale).
             var keep = style == Style.Aggressivo ? 100 : 150;
@@ -359,7 +362,7 @@ namespace FreeWarlockPacts.Tools.BalanceSim
             // Notabili: ogni 10 giorni, prima i mercanti (rendono), poi i vescovi nelle città che vuole prendere.
             if (day % 10 == 5)
             {
-                var pick = st.Notables.Where(n => n.LordId == null)
+                var pick = st.Notables.Where(n => n.LordId == null && me.RenownTier >= Balance.At(Balance.Current.tierForNotable, (int)n.Kind))
                     .OrderByDescending(n => st.Region(n.RegionId)?.OwnerLordId == me.Id ? 2 : n.Kind == NotableKind.Mercante ? 1 : 0)
                     .ThenBy(n => sim.NotableCost(n)).ThenBy(n => n.Id).FirstOrDefault();
                 if (pick != null && me.Power - sim.NotableCost(pick) >= keep / 2) s.Do(Command.PactNotable(pick.Id));

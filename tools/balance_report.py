@@ -20,7 +20,9 @@ TARGETS = {
     "livello": ("Livello del warlock", {30: (3, 4), 90: (6, 7), 180: (9, 11), 365: (14, 16)}, "Medio"),
     "potere": ("Potere in cassa", {30: (20, 40), 90: (40, 80), 180: (60, 120), 365: (100, 200)}, "Medio"),
     "entrate_giorno": ("Entrate al giorno", {30: (3, 5), 90: (6, 10), 180: (10, 16), 365: (15, 25)}, "Medio"),
-    "zone": ("Zone possedute", {30: (0, 1), 90: (2, 3), 180: (4, 6), 365: (6, 10)}, "Medio"),
+    # Ritmo alla Bannerlord (scelto dall'utente 2026-12-19): il primo anno è delle compagnie, le zone arrivano tardi.
+    "grado": ("Grado di Rinomanza", {30: (0, 0), 90: (1, 1), 180: (1, 2), 365: (2, 3)}, "Medio"),
+    "zone": ("Zone possedute", {30: (0, 0), 90: (0, 0), 180: (0, 1), 365: (1, 3)}, "Medio"),
     "sigilli_cum": ("Sigilli (tuoi, cumulativi)", {30: (0, 0), 90: (1, 1), 180: (2, 3), 365: (4, 5)}, "Medio"),
     "sigilli_rivale_cum": ("Sigilli del rivale (cumulativi)", {30: (0, 0), 90: (1, 1), 180: (2, 2), 365: (3, 5)}, "Medio"),
     "marchi": ("Marchi di corruzione", {30: (0, 1), 90: (1, 2), 180: (2, 4), 365: (3, 5)}, "Aggressivo"),
@@ -52,7 +54,7 @@ def series(days):
             cum += max(0, s - prev_s)  # un'Era chiusa o l'Oblio azzerano i Sigilli
             prev_s = s
             if lord == "giocatore":
-                for k in ("livello", "potere", "zone", "marchi", "stress", "diffidenza", "dominio"):
+                for k in ("livello", "potere", "zone", "marchi", "stress", "diffidenza", "dominio", "grado", "rinomanza"):
                     out[(style, k)][d].append(float(r[k]))
                 out[(style, "entrate_giorno")][d].append(per_day)
                 out[(style, "sigilli_cum")][d].append(cum)

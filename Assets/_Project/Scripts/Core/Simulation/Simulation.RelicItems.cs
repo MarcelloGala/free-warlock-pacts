@@ -161,6 +161,7 @@ namespace FreeWarlockPacts.Core.Simulation
             var max = RelicInfo.First(r => r.relic == item.Unlock).maxLevel;
             if (State.Lord(item.LordId)?.IsPlayer == true && State.Relics[item.Unlock] < max) State.Relics[item.Unlock]++;
             else State.Lord(item.LordId)?.Earn(Balance.Current.relicReward, "reliquie");
+            GainRenown(State.Lord(item.LordId), Balance.Current.renownRelic, "reliquia");
             Emit("consegna", hero != null ? new[] { hero } : null, regionId, item.LordId, item.Name);
         }
 

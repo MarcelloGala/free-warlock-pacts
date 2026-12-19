@@ -64,6 +64,9 @@ namespace FreeWarlockPacts.Game.UI
                 }
             }
 
+            if (r.OwnerLordId != player.Id && !sim.HasZoneRoom(player, r))
+                Ui.Text(sim.ZoneCapError(player, r), "k blood wrap", box);
+
             var siege = sim.SiegeAt(r.Id);
             if (siege != null)
             {

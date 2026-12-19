@@ -55,6 +55,7 @@ namespace FreeWarlockPacts.Core.Narration
             ["benedizione_lord"] = new[] { "{W} sceglie un nuovo dono per sé: {K}.", "Qualcosa cambia nel profondo di {W}: {K}." },
             ["notabile"] = new[] { "A {R} {K} accetta il patto con {W}. Nessuno se ne accorge, per ora.", "{K} di {R} firma con {W}: da domani lavora per te senza muoversi di casa." },
             ["deposto"] = new[] { "A {R} {K} viene deposto: il patto con {W} è finito.", "Cade {K} di {R}, e con lui il patto con {W}." },
+            ["grado"] = new[] { "Il nome di {W} corre di bocca in bocca: {K}.", "Nelle taverne ora si parla di {W} ({K})." },
             ["rivolta"] = new[] { "{R} smette di obbedire a {W}: {K}.", "A {R} i soldati di {W} gettano le armi: {K}." },
             ["avamposto"] = new[] { "{W} rinforza {R}: mura nuove, più difensori ({K}).", "A {R} si alzano altre mura nel nome di {W} ({K})." },
             ["velo"] = new[] { "Il Rito si difende: {A} e i suoi Cacciatori si perdono nella nebbia.", "Una nebbia senza fine inghiotte i Cacciatori di {A}." },
@@ -84,7 +85,7 @@ namespace FreeWarlockPacts.Core.Narration
             ["evocazione"] = EventTone.Gold, ["sigillo"] = EventTone.Gold, ["rito"] = EventTone.Gold, ["ascensione"] = EventTone.Gold,
             ["preghiera"] = EventTone.Gold, ["era"] = EventTone.Gold, ["reliquia"] = EventTone.Gold,
             ["rifiuto"] = EventTone.Dark, ["marchio"] = EventTone.Dark,
-            ["conquista"] = EventTone.Gold, ["avamposto"] = EventTone.Gold, ["notabile"] = EventTone.Gold, ["deposto"] = EventTone.Dark, ["rivolta"] = EventTone.Dark, ["velo"] = EventTone.Gold, ["consegna"] = EventTone.Gold, ["custodia"] = EventTone.Gold,
+            ["conquista"] = EventTone.Gold, ["avamposto"] = EventTone.Gold, ["notabile"] = EventTone.Gold, ["deposto"] = EventTone.Dark, ["rivolta"] = EventTone.Dark, ["grado"] = EventTone.Gold, ["velo"] = EventTone.Gold, ["consegna"] = EventTone.Gold, ["custodia"] = EventTone.Gold,
             ["agguato"] = EventTone.Dark, ["assalto_fallito"] = EventTone.Dark, ["reliquia_persa"] = EventTone.Dark, ["reliquia_rubata"] = EventTone.Dark,
             ["complotto"] = EventTone.Dark, ["furto"] = EventTone.Dark
         };

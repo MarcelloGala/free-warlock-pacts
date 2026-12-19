@@ -21,18 +21,20 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void GripGrowsWithPowerSealsAndShrinksWithScars()
+        public void GripAndZonesGrowWithRenownTierAndShrinkWithScars()
         {
             var lord = LordCatalog.CreateAll()[0];
-            Assert.AreEqual(2, lord.Grip);
-            lord.Earn(300);
-            Assert.AreEqual(4, lord.Grip);
-            lord.Seals[0].Completed = true;
-            Assert.AreEqual(5, lord.Grip);
+            var b = FreeWarlockPacts.Core.Simulation.Balance.Current;
+            Assert.AreEqual(0, lord.RenownTier);
+            Assert.AreEqual(2, lord.Grip, "nel Sandbox si parte con 2");
+            lord.Earn(5000);
+            Assert.AreEqual(2, lord.Grip, "il Potere da solo non dà Presa");
+            lord.Renown = b.renownTiers[3];
+            Assert.AreEqual(3, lord.RenownTier);
+            Assert.AreEqual(b.tierWarlocks[3] + 1, lord.Grip);
+            Assert.AreEqual(b.tierZones[3], lord.ZoneCap);
             lord.Scars = 10;
-            Assert.AreEqual(2, lord.Grip, "le cicatrici pesano al massimo -3");
-            lord.Spend(300);
-            Assert.AreEqual(2, lord.Grip, "conta il Potere guadagnato, non quello in tasca");
+            Assert.AreEqual(b.tierWarlocks[3] + 1 - Lord.MaxScarPenalty, lord.Grip, "le cicatrici pesano al massimo -3");
         }
 
         [Test]

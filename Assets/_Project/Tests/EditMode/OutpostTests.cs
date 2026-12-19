@@ -75,6 +75,7 @@ namespace FreeWarlockPacts.Tests
             var sim = s.Sim;
             var player = sim.State.Player;
             foreach (var seal in player.Seals) seal.Completed = true;
+            player.Renown = Balance.Current.renownTiers[Balance.Current.ritualMinTier];
             player.Power = 0;
             foreach (var p in sim.State.Parties.ToList()) sim.Disband(p, "test");
             for (var t = 0; t < Calendar.TicksPerDay * 2; t++) sim.Tick();
@@ -92,7 +93,7 @@ namespace FreeWarlockPacts.Tests
             var s = Story();
             var player = s.Sim.State.Player;
             Assert.AreEqual(Balance.Current.storyGripBase, player.Grip);
-            player.Earn(Core.Lords.Lord.GripThresholds[0], "test");
+            s.Sim.GainRenown(player, Balance.Current.renownTiers[1], "test");
             Assert.AreEqual(Balance.Current.storyGripBase + 1, player.Grip);
             var first = s.Sim.OfferCost(null);
             Assert.Greater(first, Balance.Current.offerBase + Balance.Current.offerPerLevel, "ogni warlock in più rende caro il patto successivo");

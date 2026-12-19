@@ -443,6 +443,10 @@ namespace FreeWarlockPacts.Core.Simulation
                 hero.Pact = null;
                 var e = Emit("apostasia", new[] { hero }, hero.RegionId, null);
                 e.Extra["lord"] = "nessuno";
+                // In Racconto la sua compagnia, rimasta senza warlock, si scioglie.
+                var party = State.Party(hero.PartyId);
+                if (State.Story && party != null && party.Mission == MissionType.Avventura && party.State != PartyState.Battaglia
+                    && !State.Members(party).Any(h => h.IsWarlock)) Disband(party, "sciolta");
             }
         }
 

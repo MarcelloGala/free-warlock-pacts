@@ -106,6 +106,11 @@ namespace FreeWarlockPacts.Core.Simulation
             if (lord == null || n == null) return "Non c'è.";
             if (n.LordId == lordId) return "Ha già un patto con te.";
             if (n.LordId != null) return "Ha già un patto con un altro Lord.";
+            var b = Balance.Current;
+            var need = Balance.At(b.tierForNotable, (int)n.Kind);
+            if (lord.RenownTier < need) return $"Un {n.Title} ascolta solo un Lord di grado {need} ({TierName(need)}); sei al {lord.RenownTier}.";
+            var cap = Balance.At(b.tierNotables, lord.RenownTier);
+            if (NotablesOf(lord.Id).Count() >= cap) return $"Al grado {lord.RenownTier} puoi avere {cap} notabili: serve più Rinomanza.";
             var cost = NotableCost(n, lord);
             if (!lord.Spend(cost, "notabili")) return $"Servono {cost} Potere.";
             n.LordId = lordId;
@@ -179,7 +184,7 @@ namespace FreeWarlockPacts.Core.Simulation
         private void AiNotable(Lord lord, int keep)
         {
             var seal = lord.Seals.FirstOrDefault(s => !s.Completed)?.RegionId;
-            var pick = State.Notables.Where(n => n.LordId == null)
+            var pick = State.Notables.Where(n => n.LordId == null && lord.RenownTier >= Balance.At(Balance.Current.tierForNotable, (int)n.Kind))
                 .OrderByDescending(n => State.Region(n.RegionId)?.OwnerLordId == lord.Id ? 2 : n.RegionId == seal ? 1 : 0)
                 .ThenBy(n => NotableCost(n, lord)).ThenBy(n => n.Id).FirstOrDefault();
             if (pick != null && lord.Power - NotableCost(pick, lord) >= keep) PactNotable(lord.Id, pick.Id);

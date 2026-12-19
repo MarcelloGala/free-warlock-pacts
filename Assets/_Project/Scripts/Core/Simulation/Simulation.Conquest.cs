@@ -237,6 +237,7 @@ namespace FreeWarlockPacts.Core.Simulation
             // Chi perde la zona perde anche i suoi guardiani lì.
             State.Summons.RemoveAll(m => m.Task == SummonTask.Guardia && m.RegionId == r.Id && m.LordId != lord.Id);
             DeposeNotables(r, lord);
+            GainRenown(lord, Balance.At(Balance.Current.renownConquest, (int)r.Category), "conquista");
             r.OwnerLordId = lord.Id;
             // Le mura potenziate escono malconce dalla conquista: si perde un livello.
             r.Fortification = Math.Max(0, r.Fortification - 1);
@@ -335,6 +336,7 @@ namespace FreeWarlockPacts.Core.Simulation
             if (lord == null || kind == null || r == null) return "Non valido.";
             if (r.Inhabited) return "Un luogo abitato si prende solo con un assedio.";
             if (r.OwnerLordId == lord.Id) return "È già tua.";
+            if (!HasZoneRoom(lord, r)) return ZoneCapError(lord, r);
             if (SiegeAt(r.Id) != null) return "C'è un assedio in corso.";
             var defense = Defense(r, lord.Id);
             if (kind.Strength <= defense) return $"Serve una Forza superiore a {defense}.";
@@ -415,6 +417,7 @@ namespace FreeWarlockPacts.Core.Simulation
             if (hero?.Pact == null || hero.Pact.LordId != lord.Id) return "Non è un tuo warlock.";
             if (!r.Inhabited) return "Un luogo disabitato si reclama con i mostri, senza assedio.";
             if (r.OwnerLordId == lord.Id) return "È già tua.";
+            if (!HasZoneRoom(lord, r)) return ZoneCapError(lord, r);
             if (SiegeAt(r.Id) != null) return "Qualcuno lo sta già assediando.";
             if (State.Sieges.Any(s => s.HeroId == heroId)) return "Sta già assediando un altro luogo.";
             if (!hero.CanFight) return "Non è in condizione di combattere.";
@@ -585,7 +588,8 @@ namespace FreeWarlockPacts.Core.Simulation
                     v = Math.Max(0, Math.Min(100, v));
                     if (v == 0) r.Influence.Remove(lordId);
                     else r.Influence[lordId] = v;
-                    if (v >= 100 && r.OwnerLordId != lordId && SiegeAt(r.Id) == null && State.Lord(lordId) is Lord l)
+                    // Al limite di zone del suo grado il luogo resta devoto ma non passa a lui.
+                    if (v >= 100 && r.OwnerLordId != lordId && SiegeAt(r.Id) == null && State.Lord(lordId) is Lord l && HasZoneRoom(l, r))
                     {
                         State.Summons.RemoveAll(m => m.Task == SummonTask.Influenza && m.RegionId == r.Id && m.LordId == lordId);
                         Conquer(r, l, "si è ribellata e ora ti venera");

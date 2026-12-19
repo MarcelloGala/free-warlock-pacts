@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using FreeWarlockPacts.Core.Heroes;
 using FreeWarlockPacts.Core.Prayers;
+using Balance = FreeWarlockPacts.Core.Simulation.Balance;
 
 namespace FreeWarlockPacts.Core.Lords
 {
@@ -91,6 +92,33 @@ namespace FreeWarlockPacts.Core.Lords
         public int Grudge { get; set; }
         /// <summary>Bonus permanenti (Ascensioni concesse).</summary>
         public int BonusGrip { get; set; }
+        /// <summary>Rinomanza: cresce con Sigilli, conquiste, scontri vinti, reliquie. Non si azzera con l'Era.</summary>
+        public int Renown { get; set; }
+
+        /// <summary>Grado di Rinomanza (0 = sconosciuto): decide quanti warlock e quante zone puoi tenere.</summary>
+        public int RenownTier
+        {
+            get
+            {
+                var t = Balance.Current.renownTiers;
+                var tier = 0;
+                for (var i = 1; i < t.Length; i++) if (Renown >= t[i]) tier = i;
+                return tier;
+            }
+        }
+
+        /// <summary>Rinomanza che manca al grado successivo (-1 se sei al massimo).</summary>
+        public int RenownToNext
+        {
+            get
+            {
+                var t = Balance.Current.renownTiers;
+                return RenownTier + 1 < t.Length ? t[RenownTier + 1] - Renown : -1;
+            }
+        }
+
+        /// <summary>Quante zone puoi possedere al tuo grado.</summary>
+        public int ZoneCap => Balance.At(Balance.Current.tierZones, RenownTier);
         /// <summary>Giorni di fila in cui il mantenimento delle zone non è stato pagato tutto.</summary>
         public int UnpaidDays { get; set; }
         public bool Ascendant { get; set; }
@@ -149,14 +177,14 @@ namespace FreeWarlockPacts.Core.Lords
         /// <summary>Le Cicatrici pesano al massimo -3 sulla Presa, così un Lord sconfitto può sempre risalire.</summary>
         public const int MaxScarPenalty = 3;
 
-        public static readonly int[] GripThresholds = { 100, 300, 700, 1500, 3000 };
 
-        /// <summary>La Presa: quanti warlock può avere insieme.</summary>
+        /// <summary>La Presa: quanti warlock può avere insieme (dal grado di Rinomanza).</summary>
         public int Grip
         {
             get
             {
-                var grip = GripBase + GripThresholds.Count(t => PowerEarnedThisEra >= t) + SealsCompleted + ClashWinsAlive + BonusGrip - Math.Min(Scars, MaxScarPenalty);
+                // La Presa viene dal grado di Rinomanza (GripBase 2 nel Sandbox dà un warlock in più).
+                var grip = Balance.At(Balance.Current.tierWarlocks, RenownTier) + GripBase - 1 + BonusGrip - Math.Min(Scars, MaxScarPenalty);
                 grip = Math.Max(1, grip);
                 return GripCap > 0 ? Math.Min(GripCap, grip) : grip;
             }

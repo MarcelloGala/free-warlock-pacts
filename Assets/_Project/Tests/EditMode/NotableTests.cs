@@ -13,6 +13,7 @@ namespace FreeWarlockPacts.Tests
             var s = Session.Create(new SessionSetup { seed = seed, world = "" });
             s.ChooseCandidate(0);
             TestUtil.ChooseAllLevelCards(s);
+            s.Sim.State.Player.Renown = Balance.Current.renownTiers[Balance.Current.renownTiers.Length - 1];
             return s;
         }
 
@@ -50,6 +51,18 @@ namespace FreeWarlockPacts.Tests
             Assert.Greater(region.InfluenceOf(player.Id) + (region.OwnerLordId == player.Id ? 100 : 0), before, "il vescovo semina influenza");
             Assert.Greater(player.Income["notabili"], earnedBefore, "il mercante rende Potere");
             Assert.AreEqual(sim.State.WarlocksOf(player.Id).Count(), sim.State.WarlocksOf(player.Id).Count(), "i notabili non sono warlock");
+        }
+
+        [Test]
+        public void NotablesNeedRenown()
+        {
+            var s = Story();
+            var player = s.Sim.State.Player;
+            player.Renown = 0;
+            player.Power = 500;
+            var lordN = s.Sim.State.Notables.FirstOrDefault(n => n.Kind == NotableKind.Signore);
+            if (lordN == null) Assert.Inconclusive("mappa senza signori");
+            StringAssert.Contains("grado", s.Do(Command.PactNotable(lordN.Id)));
         }
 
         [Test]
