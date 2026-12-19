@@ -39,7 +39,7 @@ namespace FreeWarlockPacts.Game.UI
             var title = Ui.Text($"{r.Name} · {Simulation.CategoryName(r.Category)}" + (owner != null ? $" · di {owner.Name}" : " · libera"), "brief-title", box);
             if (owner != null) title.style.color = Ui.Hex(owner.ColorHex);
             var defense = sim.Defense(r, player.Id);
-            Ui.Text($"Guarnigione {Simulation.Garrison(r)} · mura {Simulation.Walls(r)} · difesa contro di te {defense} · rende {Simulation.ZoneIncome(r)} Potere al giorno" +
+            Ui.Text($"Guarnigione {Simulation.Garrison(r)} · mura {Simulation.Walls(r)}" + (r.Fortification > 0 ? $" · avamposto livello {r.Fortification}" : "") + $" · difesa contro di te {defense} · rende {Simulation.ZoneIncome(r)} Potere al giorno" +
                 (Balance.Current.zoneUpkeep > 0 ? $" · oltre {Balance.Current.zonesFree} zone, ognuna costa {Balance.Current.zoneUpkeep} al giorno di mantenimento" : ""), "k wrap", box);
             var influence = r.Influence.Where(kv => kv.Value > 0).Select(kv => $"{s.Lord(kv.Key)?.Name} {kv.Value}").ToList();
             if (influence.Count > 0) Ui.Text("Influenza: " + string.Join(", ", influence), "k wrap", box);
@@ -57,7 +57,15 @@ namespace FreeWarlockPacts.Game.UI
             }
             if (r.OwnerLordId == player.Id)
             {
-                Ui.Text("È tua. Puoi lasciarci un mostro di guardia.", "k", box);
+                Ui.Text("È tua. Puoi potenziarla o lasciarci un mostro di guardia.", "k", box);
+                var up = sim.OutpostCost(r);
+                if (up > 0)
+                {
+                    var fb = Ui.Btn($"Potenzia l'avamposto a livello {r.Fortification + 1} ({up})", () => game.Act(Command.Fortify(r.Id)), "btn--small btn--gold", box);
+                    fb.SetEnabled(player.Power >= up);
+                    Ui.Text("Ogni livello: +1 mura, +30% guarnigione, e l'influenza degli altri Lord qui cresce più piano.", "k wrap", box);
+                }
+                else Ui.Text("Avamposto potenziato al massimo.", "k", box);
                 MonsterPicker(game, box);
                 var k = Chosen(game);
                 Ui.Btn($"Metti di guardia: {k.Name} ({game.Sim.SummonCost(player.Id, k)})", () => game.Act(Command.Summon(k.Index, SummonTask.Guardia, r.Id)), "btn--small btn--pri", box);

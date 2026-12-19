@@ -154,13 +154,16 @@ namespace FreeWarlockPacts.Core.Lords
         {
             get
             {
-                var grip = 2 + GripThresholds.Count(t => PowerEarnedThisEra >= t) + SealsCompleted + ClashWinsAlive + BonusGrip - Math.Min(Scars, MaxScarPenalty);
+                var grip = GripBase + GripThresholds.Count(t => PowerEarnedThisEra >= t) + SealsCompleted + ClashWinsAlive + BonusGrip - Math.Min(Scars, MaxScarPenalty);
                 grip = Math.Max(1, grip);
                 return GripCap > 0 ? Math.Min(GripCap, grip) : grip;
             }
         }
 
-        /// <summary>Tetto alla Presa (0 = nessuno). In modalità Racconto è 1: un solo warlock.</summary>
+        /// <summary>Presa di partenza: 2 nel Sandbox, più bassa nel Racconto.</summary>
+        public int GripBase { get; set; } = 2;
+
+        /// <summary>Tetto alla Presa (0 = nessuno).</summary>
         public int GripCap { get; set; }
 
         public int SealsCompleted => Seals.Count(s => s.Completed);

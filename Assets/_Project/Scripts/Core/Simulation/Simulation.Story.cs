@@ -10,7 +10,7 @@ using FreeWarlockPacts.Core.World;
 namespace FreeWarlockPacts.Core.Simulation
 {
     /// <summary>
-    /// Modalità Racconto (la fetta verticale): il tuo Lord, un solo warlock che segui, un Lord rivale con il suo.
+    /// Modalità Racconto (la fetta verticale): il tuo Lord e i tuoi warlock (la Presa cresce col Lord), un Lord rivale con i suoi.
     /// Si parte scegliendo il primo patto tra pochi candidati nella stessa locanda.
     /// </summary>
     public sealed partial class Simulation
@@ -46,7 +46,7 @@ namespace FreeWarlockPacts.Core.Simulation
             CreateRelicQuests();
             foreach (var lord in State.Lords)
             {
-                lord.GripCap = 1;
+                lord.GripBase = Balance.Current.storyGripBase;
                 lord.Power = lord.IsPlayer ? 15 : 20;
             }
 
@@ -105,7 +105,7 @@ namespace FreeWarlockPacts.Core.Simulation
             return prayer;
         }
 
-        /// <summary>Il warlock del giocatore (in Racconto ce n'è uno solo).</summary>
+        /// <summary>Il warlock principale del giocatore: quello di livello più alto.</summary>
         public Hero PlayerWarlock => State.WarlocksOf(State.Player.Id).OrderByDescending(h => h.Level).FirstOrDefault();
 
         /// <summary>Una compagnia attorno a un warlock: prende compagni liberi, prima quelli nella sua stessa regione.</summary>

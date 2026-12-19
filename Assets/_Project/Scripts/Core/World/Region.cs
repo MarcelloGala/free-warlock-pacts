@@ -48,6 +48,8 @@ namespace FreeWarlockPacts.Core.World
         public string OwnerLordId { get; set; }
         /// <summary>Guarnigione attuale (difensori). Dopo una conquista riparte bassa e ricresce.</summary>
         public int Garrison { get; set; } = -1;
+        /// <summary>Livello di potenziamento dell'avamposto (0-3): più mura, più difensori, più resistenza all'influenza.</summary>
+        public int Fortification { get; set; }
         /// <summary>Influenza di ogni Lord sul luogo, 0-100. A 100 il luogo si ribella e passa a lui.</summary>
         public Dictionary<string, int> Influence { get; } = new Dictionary<string, int>();
 

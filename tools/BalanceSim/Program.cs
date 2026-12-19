@@ -38,7 +38,7 @@ namespace FreeWarlockPacts.Tools.BalanceSim
 
         public static readonly string[] SpendingSources =
         {
-            "preghiere", "patti", "sigilli", "reliquia_imposta", "evocazioni", "conquista", "mantenimento_zone", "negozio_reliquie", "benedizioni_vecchie", "altro"
+            "preghiere", "patti", "sigilli", "reliquia_imposta", "evocazioni", "conquista", "mantenimento_zone", "avamposti", "rito", "negozio_reliquie", "benedizioni_vecchie", "altro"
         };
 
         public static int Main(string[] args)
@@ -342,8 +342,20 @@ namespace FreeWarlockPacts.Tools.BalanceSim
                 }
             }
 
-            // Potere avanzato: guardiani sulle zone più ricche (contro il rivale), come farebbe una persona vera.
-            if (me.Power > (style == Style.Aggressivo ? 100 : 150))
+            // Rito Finale: durante il tuo respingi i Cacciatori; con 5 Sigilli metti da parte il Potere.
+            if (st.Ritual.HasValue && st.Ritual.Value.lordId == me.Id)
+            {
+                if (me.Power >= sim.WardCost && sim.RitualHunters().Count > 0) s.Do(Command.Ward());
+                return;
+            }
+            if (me.DesignComplete) return;
+
+            // Potere avanzato: prima si potenzia l'avamposto più ricco, poi guardiani (contro il rivale).
+            var keep = style == Style.Aggressivo ? 100 : 150;
+            var outpost = st.Map.Regions.Where(r => r.OwnerLordId == me.Id && sim.SiegeAt(r.Id) == null && sim.OutpostCost(r) > 0)
+                .OrderByDescending(Simulation.ZoneIncome).ThenBy(r => r.Fortification).ThenBy(r => r.Id).FirstOrDefault();
+            if (outpost != null && me.Power - sim.OutpostCost(outpost) >= keep) s.Do(Command.Fortify(outpost.Id));
+            if (me.Power > keep)
             {
                 var zone = st.Map.Regions.Where(r => r.OwnerLordId == me.Id && !sim.GuardsAt(r.Id).Any(m => m.LordId == me.Id) && sim.SiegeAt(r.Id) == null)
                     .OrderByDescending(Simulation.ZoneIncome).ThenBy(r => r.Id).FirstOrDefault();

@@ -19,7 +19,13 @@ namespace FreeWarlockPacts.Core.Simulation
     /// <summary>Le azioni del giocatore: tutto ciò che il Lord può fare oltre a rispondere alle preghiere.</summary>
     public sealed partial class Simulation
     {
-        public int OfferCost(Hero hero) => Balance.Current.offerBase + (hero?.Level ?? 1) * Balance.Current.offerPerLevel;
+        /// <summary>Prezzo di un patto: cresce col livello di chi lo riceve e con quanti warlock il Lord ha già.</summary>
+        public int OfferCost(Hero hero, Lord lord = null)
+        {
+            var b = Balance.Current;
+            var owned = State.WarlocksOf((lord ?? State.Player).Id).Count();
+            return b.offerBase + (hero?.Level ?? 1) * b.offerPerLevel + owned * b.offerPerOwned;
+        }
 
         public static int BlessingCost(Blessing b) => b switch
         {

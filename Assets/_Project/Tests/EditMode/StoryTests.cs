@@ -51,7 +51,7 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void StoryKeepsOneWarlockPerLordAndOnlyWarlockParties()
+        public void StoryKeepsWarlocksWithinGripAndOnlyWarlockParties()
         {
             var s = NewStory(7);
             s.ChooseCandidate(0);
@@ -60,7 +60,9 @@ namespace FreeWarlockPacts.Tests
             {
                 sim.Tick();
                 foreach (var p in sim.State.Altar.Open.ToList()) s.Do(Command.Answer(p.Id, PrayerAnswer.Taci, 0, 0));
-                foreach (var lord in sim.State.Lords) Assert.LessOrEqual(sim.State.WarlocksOf(lord.Id).Count(), 1, lord.Name);
+                // Dopo la fine di un'Era la Presa riparte bassa: i patti in più si sfilacciano (FrayCheck).
+                if (sim.State.Era == 1)
+                    foreach (var lord in sim.State.Lords) Assert.LessOrEqual(sim.State.WarlocksOf(lord.Id).Count(), System.Math.Max(1, lord.Grip), lord.Name);
                 foreach (var p in sim.State.Parties.Where(p => p.Mission == MissionType.Avventura))
                     Assert.IsTrue(sim.State.Members(p).Any(h => h.IsWarlock) || sim.State.Members(p).Count() == 0 || p.State == PartyState.Battaglia,
                         "in Racconto partono solo compagnie con un warlock");

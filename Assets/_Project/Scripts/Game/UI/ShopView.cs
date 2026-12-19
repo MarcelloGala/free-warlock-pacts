@@ -310,7 +310,21 @@ namespace FreeWarlockPacts.Game.UI
             var s = _game.S;
             var player = s.Player;
             Ui.Text($"{player.Name}: {player.DesignText}", "wrap", _content);
-            Ui.Text($"Sigilli {player.SealsCompleted}/5. Con 5 Sigilli si apre il Rito Finale: un tuo warlock lo celebra e tutti i rivali gli mandano contro i Cacciatori.", "k", _content);
+            var ritual = _game.Sim.RitualCost(player);
+            Ui.Text($"Sigilli {player.SealsCompleted}/5. Con 5 Sigilli si apre il Rito Finale: costa {ritual} Potere e parte appena li hai. Un tuo warlock lo celebra e tutti i rivali gli mandano contro i Cacciatori.", "k wrap", _content);
+            if (s.Ritual.HasValue && s.Ritual.Value.lordId == player.Id)
+            {
+                var hunters = _game.Sim.RitualHunters().Count;
+                Ui.Text($"Il Rito è in corso: finisce il giorno {s.Ritual.Value.endDay}. Cacciatori in marcia: {hunters}.", "gold", _content);
+                if (hunters > 0)
+                {
+                    var cost = _game.Sim.WardCost;
+                    var wb = Ui.Btn($"Respingi una compagnia di Cacciatori ({cost})", () => _game.Act(Command.Ward()), "btn--gold btn--small", _content);
+                    wb.SetEnabled(player.Power >= cost);
+                }
+            }
+            else if (player.DesignComplete && player.Power < ritual)
+                Ui.Text($"Hai i 5 Sigilli: mancano {ritual - player.Power} Potere per il Rito.", "gold", _content);
 
             foreach (var seal in player.Seals)
             {

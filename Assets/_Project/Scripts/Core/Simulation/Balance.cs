@@ -38,6 +38,22 @@ namespace FreeWarlockPacts.Core.Simulation
         // ---------------------------------------------------------------- Potere: uscite
         public int offerBase = 10;
         public int offerPerLevel = 2;
+        /// <summary>Ogni warlock che hai già rende il patto successivo più caro.</summary>
+        public int offerPerOwned = 15;
+        /// <summary>Presa di partenza nel Racconto (poi cresce con il Potere guadagnato e i Sigilli).</summary>
+        public int storyGripBase = 1;
+
+        // ---------------------------------------------------------------- avamposti e Rito
+        /// <summary>Potenziare un avamposto: prezzo per tipo di luogo (disabitato, villaggio, città, castello, capitale) × livello da raggiungere.</summary>
+        public int[] outpostCost = { 25, 35, 60, 60, 100 };
+        public int outpostMaxLevel = 3;
+        /// <summary>Guarnigione in più per livello (0.3 = +30%).</summary>
+        public float outpostGarrison = 0.3f;
+        /// <summary>Potere per far partire il Rito Finale con 5 Sigilli.</summary>
+        public int ritualCost = 300;
+        /// <summary>Respingere una compagnia di Cacciatori durante il Rito: prezzo base, cresce di questo ogni volta.</summary>
+        public int ritualWardCost = 40;
+        public int ritualWardStep = 20;
         public int pleaCost = 5;
         public int temptationCost = 8;
         public int intercessionCost = 10;

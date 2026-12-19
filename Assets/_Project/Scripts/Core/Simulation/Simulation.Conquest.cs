@@ -108,13 +108,14 @@ namespace FreeWarlockPacts.Core.Simulation
 
         // ------------------------------------------------------------------ zone
 
-        public static int Walls(Region r) => Balance.At(Balance.Current.walls, (int)r.Category);
+        public static int Walls(Region r) => Balance.At(Balance.Current.walls, (int)r.Category) + r.Fortification;
 
         public static int ZoneIncome(Region r) => Balance.At(Balance.Current.zoneIncome, (int)r.Category);
 
         /// <summary>Guarnigione piena. Nei luoghi disabitati liberi sono i mostri che ci vivono: dipende dal Pericolo.</summary>
         public static int BaseGarrison(Region r) =>
-            Balance.At(Balance.Current.garrison, (int)r.Category) + (r.Category == ZoneCategory.Disabitato && r.OwnerLordId == null ? r.Threat / 2 : 0);
+            (int)Math.Round(Balance.At(Balance.Current.garrison, (int)r.Category) * (1 + Balance.Current.outpostGarrison * r.Fortification))
+            + (r.Category == ZoneCategory.Disabitato && r.OwnerLordId == null ? r.Threat / 2 : 0);
 
         public static int Garrison(Region r)
         {
@@ -187,6 +188,8 @@ namespace FreeWarlockPacts.Core.Simulation
             // Chi perde la zona perde anche i suoi guardiani lì.
             State.Summons.RemoveAll(m => m.Task == SummonTask.Guardia && m.RegionId == r.Id && m.LordId != lord.Id);
             r.OwnerLordId = lord.Id;
+            // Le mura potenziate escono malconce dalla conquista: si perde un livello.
+            r.Fortification = Math.Max(0, r.Fortification - 1);
             StealItems(r, lord);
             r.Garrison = Math.Max(1, BaseGarrison(r) / 4);
             r.Influence.Remove(lord.Id);
@@ -531,7 +534,9 @@ namespace FreeWarlockPacts.Core.Simulation
                 foreach (var lordId in r.Influence.Keys.Concat(spreading.Keys).Distinct().ToList())
                 {
                     var v = r.InfluenceOf(lordId);
-                    v = spreading.TryGetValue(lordId, out var str) ? v + (int)Math.Ceiling(str / 6.0 * (Has(lordId, Boon.Sussurri) ? 1.5 : 1)) : v - 1;
+                    // Un avamposto potenziato resiste all'influenza degli altri Lord.
+                    var resist = r.OwnerLordId != null && r.OwnerLordId != lordId ? 1 + r.Fortification : 1;
+                    v = spreading.TryGetValue(lordId, out var str) ? v + (int)Math.Ceiling(str / 6.0 * (Has(lordId, Boon.Sussurri) ? 1.5 : 1) / resist) : v - 1;
                     v = Math.Max(0, Math.Min(100, v));
                     if (v == 0) r.Influence.Remove(lordId);
                     else r.Influence[lordId] = v;

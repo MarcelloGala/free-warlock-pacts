@@ -82,16 +82,35 @@ namespace FreeWarlockPacts.Core.Simulation
                 return;
             }
 
-            var ready = State.Lords.FirstOrDefault(l => !l.InOblivion && l.DesignComplete);
+            // Con 5 Sigilli il Rito parte appena il Lord ha il Potere per pagarlo.
+            var ready = State.Lords.FirstOrDefault(l => !l.InOblivion && l.DesignComplete && l.Power >= RitualCost(l));
             if (ready == null) return;
-            var best = State.WarlocksOf(ready.Id).Where(h => h.CanFight && h.PartyId == null).OrderByDescending(h => h.Level).FirstOrDefault();
+            // Il celebrante: il warlock più forte libero, o richiamato da un'avventura (non da uno scontro o da un'altra missione).
+            var best = State.WarlocksOf(ready.Id).Where(h => h.CanFight && (h.PartyId == null || IsOnAdventure(h)))
+                .OrderByDescending(h => h.Level).FirstOrDefault();
             if (best == null) return;
+            var old = State.Party(best.PartyId);
+            if (old != null)
+            {
+                old.MemberIds.Remove(best.Id);
+                best.PartyId = null;
+                old.AddLog($"{best.Name} sente il richiamo del Rito e se ne va.");
+                if (!State.Members(old).Any()) Disband(old, "sciolta");
+            }
             var place = ready.Seals.Last().RegionId;
+            ready.Spend(RitualCost(ready), "rito");
+            State.RitualWards = 0;
             var p = CreateParty(new[] { best }, place, MissionType.Rito, "celebrare il Rito Finale", ready.Id);
             State.Ritual = (ready.Id, p.Id, day + RitualDays + State.Map.Path(best.RegionId, place).Count * 2);
             Emit("rito", new[] { best }, place, ready.Id);
             // Tutti i rivali gli mandano contro i loro Cacciatori.
             foreach (var other in State.Lords.Where(l => l != ready && !l.InOblivion)) SendHunters(other, best, force: true);
+        }
+
+        private bool IsOnAdventure(Hero h)
+        {
+            var p = State.Party(h.PartyId);
+            return p != null && p.Mission == MissionType.Avventura && p.State != PartyState.Battaglia && p.State != PartyState.Fermo;
         }
 
         private void EndEra(Lord winner)
@@ -123,7 +142,7 @@ namespace FreeWarlockPacts.Core.Simulation
                     Emit("ritorno", null, null, lord.Id);
                     continue;
                 }
-                if (State.WarlocksOf(lord.Id).Any() || lord.Power >= OfferCost(null)) continue;
+                if (State.WarlocksOf(lord.Id).Any() || lord.Power >= OfferCost(null, lord)) continue;
 
                 lord.Scars++;
                 Emit("oblio", null, null, lord.Id);
@@ -166,8 +185,17 @@ namespace FreeWarlockPacts.Core.Simulation
             foreach (var lord in State.Rivals.Where(l => !l.InOblivion).ToList())
             {
                 PursueSeal(lord);
+                if (State.Ritual.HasValue && State.Ritual.Value.lordId == lord.Id)
+                {
+                    // Durante il suo Rito spende tutto per respingere i Cacciatori.
+                    if (lord.Power >= WardCost) WardRitual(lord.Id);
+                    continue;
+                }
+                // Con 5 Sigilli mette da parte il Potere per il Rito.
+                if (lord.DesignComplete) continue;
                 GuardWithSurplus(lord);
-                if (State.WarlocksOf(lord.Id).Count() < lord.Grip && lord.Power >= OfferCost(null) + 5 && R.Chance(0.3)) AiNewPact(lord);
+                AiFortify(lord, Balance.Current.rivalGuardAbove);
+                if (State.WarlocksOf(lord.Id).Count() < lord.Grip && lord.Power >= OfferCost(null, lord) + 5 && R.Chance(0.3)) AiNewPact(lord);
             }
 
             // Bilanciamento dinamico: vale per tutti, giocatore compreso.
@@ -236,7 +264,7 @@ namespace FreeWarlockPacts.Core.Simulation
             var pool = State.Alive.Where(h => !h.IsWarlock && !h.Dying && h.RenouncedLordId != lord.Id).ToList();
             var local = seal == null ? null : pool.FirstOrDefault(h => h.RegionId == seal.RegionId);
             var hero = local ?? (pool.Count > 0 ? R.Pick(pool) : null);
-            if (hero == null || !lord.Spend(OfferCost(hero), "patti")) return;
+            if (hero == null || !lord.Spend(OfferCost(hero, lord), "patti")) return;
             Bind(hero, lord);
             CreatePrayer(hero, PrayerType.Voto, 3, "ha appena stretto il patto");
         }

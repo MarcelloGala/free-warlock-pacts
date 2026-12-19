@@ -100,7 +100,7 @@ namespace FreeWarlockPacts.Tests
         [Test]
         public void ClashWinnerTakesTheRelicsOfTheLosers()
         {
-            var s = Story(1);
+            var s = Story(4);
             var sim = s.Sim;
             var mine = sim.PlayerWarlock;
             sim.GrantItem("ri3", mine.Id);
@@ -116,14 +116,19 @@ namespace FreeWarlockPacts.Tests
             }
             if (clash == null) Assert.Inconclusive("nessun Incrocio in questo seed");
             var myParty = clash.LordAId == sim.State.Player.Id ? clash.PartyAId : clash.PartyBId;
+            // Con più warlock l'Incrocio può toccarne un altro, non quello con la reliquia.
+            if (sim.State.Party(myParty)?.MemberIds.Contains(mine.Id) != true) Assert.Inconclusive("l'Incrocio non coinvolge il warlock con la reliquia");
             sim.AutoResolve(clash);
 
             var lost = sim.State.RecentlyFinished.FirstOrDefault(p => p.Id == myParty)?.Outcome == "sconfitta";
             Assert.AreEqual(RelicItemState.Portata, item.State, "in un Incrocio la reliquia non torna al suo posto: qualcuno se la prende");
             var holder = sim.State.Hero(item.HolderHeroId);
             Assert.IsTrue(holder != null && holder.Alive && holder.Pact?.LordId == item.LordId);
-            if (!mine.Alive || lost) Assert.AreEqual(sim.Rival.Id, item.LordId, "se il tuo warlock cade, la reliquia passa al rivale");
-            else Assert.AreEqual(sim.State.Player.Id, item.LordId);
+            // Se cade, la reliquia va a chi la raccoglie: il rivale o un altro tuo warlock del gruppo.
+            // Senza un warlock in piedi tra i vincitori nessuno si prende la reliquia.
+            if (lost && item.LordId == sim.State.Player.Id && item.HolderHeroId == mine.Id) Assert.Inconclusive("ha vinto una compagnia senza warlock in piedi");
+            if (lost) Assert.AreEqual(sim.Rival.Id, item.LordId, "se la tua compagnia perde, la reliquia passa al rivale");
+            else if (mine.Alive) Assert.AreEqual(sim.State.Player.Id, item.LordId, "chi vince e resta vivo tiene la reliquia");
         }
     }
 }

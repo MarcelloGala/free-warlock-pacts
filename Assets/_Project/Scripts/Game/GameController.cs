@@ -270,7 +270,7 @@ namespace FreeWarlockPacts.Game
             FollowMyWarlock();
         }
 
-        /// <summary>In Racconto si segue un solo personaggio: salta da lui.</summary>
+        /// <summary>Salta dal tuo warlock principale (quello di livello più alto).</summary>
         public void FollowMyWarlock()
         {
             var hero = Sim.PlayerWarlock;
