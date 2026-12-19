@@ -60,6 +60,9 @@ namespace FreeWarlockPacts.Core.Simulation
         public static Command Fortify(string regionId) => new Command { kind = "fortify", a = regionId };
         public static Command PactNotable(string notableId) => new Command { kind = "notable", a = notableId };
         public static Command Ward() => new Command { kind = "ward" };
+        /// <summary>Assolda una scorta (indice in SummonKind.All) per un warlock.</summary>
+        public static Command Escort(string heroId, int kind) => new Command { kind = "escort", a = heroId, i = kind };
+        public static Command Dismiss(string summonId) => new Command { kind = "dismiss", a = summonId };
         public static Command Judge(string judgmentId, int option) => new Command { kind = "judge", a = judgmentId, i = option };
     }
 
@@ -129,6 +132,8 @@ namespace FreeWarlockPacts.Core.Simulation
                 case "relic": return Sim.BuyRelic((Relic)c.i);
                 case "summon": return Sim.SummonMonster(Sim.State.Player.Id, c.i, (SummonTask)c.j, c.a);
                 case "claim": return Sim.Claim(Sim.State.Player.Id, c.a, c.i);
+                case "escort": return Sim.HireEscort(Sim.State.Player.Id, c.a, c.i);
+                case "dismiss": return Sim.DismissEscort(Sim.State.Player.Id, c.a);
                 case "siege": return Sim.StartSiege(Sim.State.Player.Id, c.a, c.b);
                 case "assault":
                 {

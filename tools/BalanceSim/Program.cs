@@ -38,7 +38,7 @@ namespace FreeWarlockPacts.Tools.BalanceSim
 
         public static readonly string[] SpendingSources =
         {
-            "preghiere", "patti", "sigilli", "reliquia_imposta", "evocazioni", "conquista", "mantenimento_zone", "mantenimento_avamposti", "mantenimento_notabili", "avamposti", "rito", "notabili", "negozio_reliquie", "benedizioni_vecchie", "altro"
+            "preghiere", "patti", "sigilli", "reliquia_imposta", "evocazioni", "conquista", "mantenimento_zone", "mantenimento_avamposti", "mantenimento_notabili", "mantenimento_scorte", "scorte", "avamposti", "rito", "notabili", "negozio_reliquie", "benedizioni_vecchie", "altro"
         };
 
         public static int Main(string[] args)
@@ -71,7 +71,7 @@ namespace FreeWarlockPacts.Tools.BalanceSim
 
             var head = "seed,stile,giorno,lord,potere,entrate,uscite," +
                        string.Join(",", IncomeSources.Select(x => "in_" + x)) + "," + string.Join(",", SpendingSources.Select(x => "out_" + x)) +
-                       ",warlock,livello,xp_totale,stress,devozione,diffidenza,dominio,marchi,zone,sigilli,trame_attive,morti,rinomanza,grado";
+                       ",warlock,livello,xp_totale,stress,devozione,diffidenza,dominio,marchi,zone,sigilli,trame_attive,morti,rinomanza,grado,scorte";
             File.WriteAllLines(Path.Combine(opt.Out, "giorni.csv"), new[] { head }.Concat(days.OrderBy(x => x)));
             File.WriteAllLines(Path.Combine(opt.Out, "partite.csv"),
                 new[] { "seed,stile,giorni,primo_sigillo,prima_conquista,primo_marchio,sigilli,sigilli_rivale,zone,zone_rivale,morti,livello,rifiuti,ordini,ere_vinte,ere_perse,cicatrici,cicatrici_rivale" }
@@ -224,6 +224,7 @@ namespace FreeWarlockPacts.Tools.BalanceSim
             cells.Add(st.Dead.Count(d => d.LordId == lord.Id).ToString());
             cells.Add(lord.Renown.ToString());
             cells.Add(lord.RenownTier.ToString());
+            cells.Add(st.Summons.Count(m => m.Task == SummonTask.Scorta && m.LordId == lord.Id).ToString());
             return string.Join(",", cells);
         }
 
@@ -385,6 +386,19 @@ namespace FreeWarlockPacts.Tools.BalanceSim
                     .OrderByDescending(n => st.Region(n.RegionId)?.OwnerLordId == me.Id ? 2 : n.Kind == NotableKind.Mercante ? 1 : 0)
                     .ThenBy(n => sim.NotableCost(n)).ThenBy(n => n.Id).FirstOrDefault();
                 if (pick != null && me.Power - sim.NotableCost(pick) >= keep / 2) s.Do(Command.PactNotable(pick.Id));
+            }
+            // Scorte: il Potere che avanza diventa mostri al seguito del warlock più forte,
+            // finché il mantenimento resta sotto una quota della rendita media.
+            if (day % 5 == 2)
+            {
+                var cap = sim.EscortCap(me);
+                var lead = st.WarlocksOf(me.Id).Where(h => h.CanFight && sim.EscortsOf(h.Id).Count() < cap
+                                                             && st.Party(h.PartyId)?.State != PartyState.Battaglia)
+                    .OrderByDescending(h => h.Level).ThenBy(h => h.Id).FirstOrDefault();
+                var room = (int)(sim.AverageIncome(me) * Balance.Current.escortIncomeShare) - sim.EscortUpkeep(me);
+                var kind = SummonKind.All.Where(k => sim.SummonCost(me.Id, k) <= me.Power - keep / 2 && Balance.At(Balance.Current.escortUpkeep, k.Index) <= room)
+                    .OrderByDescending(k => k.Strength).FirstOrDefault();
+                if (lead != null && kind != null) s.Do(Command.Escort(lead.Id, kind.Index));
             }
             if (me.Power > keep)
             {

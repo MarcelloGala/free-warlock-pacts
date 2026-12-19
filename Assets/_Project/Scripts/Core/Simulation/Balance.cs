@@ -173,6 +173,16 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>Quando il rivale ha più di questo Potere, lo spende in guardiani sulle sue zone.</summary>
         public int rivalGuardAbove = 150;
 
+        // Scorte: mostri evocati che seguono un warlock (come le truppe di Bannerlord).
+        /// <summary>Mantenimento al giorno per tipo di mostro (stesso ordine di SummonKind.All).</summary>
+        public int[] escortUpkeep = { 1, 1, 1, 2, 2, 3, 4 };
+        /// <summary>Quante scorte può avere ogni warlock, per grado di Rinomanza.</summary>
+        public int[] tierEscorts = { 1, 1, 2, 2, 3, 4, 5 };
+        /// <summary>Le IA assoldano scorte solo con il Potere oltre questa riserva...</summary>
+        public int escortReserve = 120;
+        /// <summary>...e finché il mantenimento delle scorte resta sotto questa quota della rendita media.</summary>
+        public float escortIncomeShare = 0.75f;
+
         public static int At(int[] values, int index) =>
             values == null || values.Length == 0 ? 0 : values[Math.Max(0, Math.Min(values.Length - 1, index))];
         public static double At(double[] values, int index) =>

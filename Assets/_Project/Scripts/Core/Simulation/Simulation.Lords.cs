@@ -200,6 +200,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 if (lord.DesignComplete && lord.Power < RitualCost(lord) + Balance.Current.rivalGuardAbove) continue;
                 GuardWithSurplus(lord);
                 AiFortify(lord, Balance.Current.rivalGuardAbove);
+                AiEscort(lord, Balance.Current.escortReserve);
                 if (day % 5 == 0) AiNotable(lord, Balance.Current.rivalGuardAbove / 2);
             }
 
@@ -399,8 +400,8 @@ namespace FreeWarlockPacts.Core.Simulation
             // Il party del giocatore (se c'è) sta a destra.
             var (mine, theirs) = Allegiance(b) == State.Player.Id ? (b, a) : (a, b);
             var battle = new Battle(R,
-                State.Standing(mine).Select(h => Combatant.ForHero(h, BattleSide.Party)),
-                State.Standing(theirs).Select(h => Combatant.ForHero(h, BattleSide.Foes)),
+                SideOf(mine, BattleSide.Party),
+                SideOf(theirs, BattleSide.Foes),
                 Math.Max(mine.Danger, theirs.Danger));
             mine.OpponentPartyId = theirs.Id;
             theirs.OpponentPartyId = mine.Id;

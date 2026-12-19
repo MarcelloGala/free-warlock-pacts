@@ -152,6 +152,7 @@ namespace FreeWarlockPacts.Core.Simulation
             FormParty();
             RelicDay();
             NotablesDay();
+            EscortsDay();
             ConquestDay();
             ItemsDay();
             BoonDay();

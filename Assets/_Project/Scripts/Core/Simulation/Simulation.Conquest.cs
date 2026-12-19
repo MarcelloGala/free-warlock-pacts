@@ -19,7 +19,9 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>Alza l'Influenza del Lord in un luogo abitato.</summary>
         Influenza,
         /// <summary>Rinforzo di un assedio.</summary>
-        Assedio
+        Assedio,
+        /// <summary>Scorta di un warlock: lo segue e combatte al suo fianco, finché è pagata.</summary>
+        Scorta
     }
 
     /// <summary>Un mostro del mondo del Lord: costo, Forza e com'è fatto in battaglia.</summary>
@@ -69,6 +71,8 @@ namespace FreeWarlockPacts.Core.Simulation
         public SummonTask Task { get; set; }
         public string RegionId { get; set; }
         public string SiegeId { get; set; }
+        /// <summary>Per una scorta: il warlock che segue.</summary>
+        public string HeroId { get; set; }
         /// <summary>Forza rimasta (cala con le perdite).</summary>
         public int Strength { get; set; }
         /// <summary>Giorno in cui torna nel suo mondo (0 = finché serve).</summary>
@@ -203,7 +207,7 @@ namespace FreeWarlockPacts.Core.Simulation
         }
 
         public int AttackForce(Siege s) =>
-            SiegePartyForce(s) + State.Summons.Where(m => m.SiegeId == s.Id).Sum(m => m.Strength);
+            SiegePartyForce(s) + State.Summons.Where(m => m.SiegeId == s.Id).Sum(m => m.Strength) + EscortForce(s);
 
         /// <summary>Il warlock, e il suo gruppo se lo ha seguito: chi è convinto combatte meglio.</summary>
         private int SiegePartyForce(Siege s)
@@ -367,7 +371,7 @@ namespace FreeWarlockPacts.Core.Simulation
                     foes.Add(Combatant.ForMonster("s" + n++, info.Count > 1 ? $"{t.Name} {(char)('A' + i)}" : t.Name, t, danger));
             }
             var level = (int)Math.Round(State.Members(p).Select(h => (double)h.Level).DefaultIfEmpty(1).Average());
-            var battle = new Battle(R, State.Standing(p).Select(h => Combatant.ForHero(h, BattleSide.Party)), foes, Math.Max(level, 1));
+            var battle = new Battle(R, SideOf(p, BattleSide.Party), foes, Math.Max(level, 1));
             StartBattle(p, battle);
             p.AddLog(kind == SpecialFight.Agguato
                 ? $"Agguato! {Narration.TemplateNarrator.JoinNames(foes.Select(f => f.Name).ToList())} sbucano dal nulla."

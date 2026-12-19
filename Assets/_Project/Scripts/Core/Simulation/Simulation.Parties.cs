@@ -193,8 +193,7 @@ namespace FreeWarlockPacts.Core.Simulation
             // Le reliquie hanno un Pericolo fisso; le avventure si adattano alla compagnia.
             if (p.Mission != MissionType.Reliquia) p.Danger = Danger(State, region, State.Members(p));
             var foes = Battle.GenerateMonsters(R, p.Danger);
-            var party = State.Standing(p).Select(h => Combatant.ForHero(h, BattleSide.Party));
-            StartBattle(p, new Battle(R, party, foes, p.Danger));
+            StartBattle(p, new Battle(R, SideOf(p, BattleSide.Party), foes, p.Danger));
             p.AddLog($"Scontro {p.EncountersDone + 1}/{p.EncountersTotal}: {Narration.TemplateNarrator.JoinNames(foes.Select(f => f.Name).ToList())}!");
         }
 
@@ -233,6 +232,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 if (action != null) p.AddLog(action.Text);
             }
 
+            if (b.Outcome != BattleOutcome.Ongoing) SettleEscorts(b);
             switch (b.Outcome)
             {
                 case BattleOutcome.PartyWon:

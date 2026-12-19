@@ -235,5 +235,25 @@
   "rivalSchemesBase": 2,
   "rivalSchemesPowerStep": 200,
   "rivalSchemesMax": 4,
-  "rivalGuardAbove": 150
+  "rivalGuardAbove": 150,
+  "escortUpkeep": [
+    1,
+    1,
+    1,
+    2,
+    2,
+    3,
+    4
+  ],
+  "tierEscorts": [
+    1,
+    1,
+    2,
+    2,
+    3,
+    4,
+    5
+  ],
+  "escortReserve": 120,
+  "escortIncomeShare": 0.75
 }

@@ -318,6 +318,27 @@ namespace FreeWarlockPacts.Game.UI
                 Ui.Btn($"{kind.Name} ({_game.Sim.SummonCost(player.Id, kind)})", () => _game.Act(Command.Summon(kind.Index, SummonTask.Agguato, pid)), "btn--small btn--bad", row);
             }
 
+            Ui.Text("Scorte", "panel-title", _content);
+            var cap = _game.Sim.EscortCap(player);
+            Ui.Text($"Il mostro scelto segue un warlock e combatte al suo fianco in ogni scontro (e negli assedi). Costa {Balance.At(Balance.Current.escortUpkeep, kind.Index)} Potere al giorno; se non paghi se ne va il più caro. Al tuo grado: {cap} scorte per warlock. Mantenimento attuale: {_game.Sim.EscortUpkeep(player)} al giorno.", "k wrap", _content);
+            foreach (var h in s.WarlocksOf(player.Id).ToList())
+            {
+                var row = Ui.El("hero-row", _content);
+                var col = Ui.El("grow", row);
+                var escorts = _game.Sim.EscortsOf(h.Id).ToList();
+                Ui.Text($"{h.FirstName} liv. {h.Level} · scorte {escorts.Count}/{cap}", null, col);
+                foreach (var m in escorts)
+                {
+                    var line = Ui.El("hero-row", col);
+                    Ui.Text($"{m.Info.Name} · {Simulation.EscortUpkeepOf(m)} al giorno", "k grow", line);
+                    var mid = m.Id;
+                    Ui.Btn("Congeda", () => _game.Act(Command.Dismiss(mid)), "btn--small", line);
+                }
+                var hid = h.Id;
+                if (escorts.Count < cap)
+                    Ui.Btn($"Assolda {kind.Name} ({_game.Sim.SummonCost(player.Id, kind)})", () => _game.Act(Command.Escort(hid, kind.Index)), "btn--small btn--pri", row);
+            }
+
             Ui.Text("Assedi", "panel-title", _content);
             if (s.Sieges.Count == 0) Ui.Text("Nessun assedio in corso. Clicca una città o un villaggio sulla mappa per assediarlo con un tuo warlock.", "k wrap", _content);
             foreach (var siege in s.Sieges.ToList()) ConquestUi.SiegePanel(_game, siege, _content);
@@ -339,7 +360,7 @@ namespace FreeWarlockPacts.Game.UI
             var mine = s.Summons.Where(m => m.LordId == player.Id).ToList();
             if (mine.Count == 0) Ui.Text("Nessun mostro in servizio.", "k", _content);
             foreach (var m in mine)
-                Ui.Text($"{m.Info.Name} (Forza {m.Strength}) · {m.Task.ToString().ToLowerInvariant()} a {s.Region(m.RegionId)?.Name}" + (m.UntilDay > 0 ? $" · fino al giorno {m.UntilDay}" : ""), "k", _content);
+                Ui.Text($"{m.Info.Name} (Forza {m.Strength}) · {m.Task.ToString().ToLowerInvariant()}" + (m.Task == SummonTask.Scorta ? $" di {s.Hero(m.HeroId)?.FirstName}" : "") + $" a {s.Region(m.RegionId)?.Name}" + (m.UntilDay > 0 ? $" · fino al giorno {m.UntilDay}" : ""), "k", _content);
         }
 
         private void Seals()

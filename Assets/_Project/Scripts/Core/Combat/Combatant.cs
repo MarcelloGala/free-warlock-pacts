@@ -100,10 +100,10 @@ namespace FreeWarlockPacts.Core.Combat
         public static Combatant ForHero(Hero hero, BattleSide side) =>
             new Combatant(hero.Id, hero.Name, side, hero, null, 0, 0);
 
-        public static Combatant ForMonster(string id, string name, MonsterTemplate t, int danger)
+        public static Combatant ForMonster(string id, string name, MonsterTemplate t, int danger, BattleSide side = BattleSide.Foes)
         {
             var hp = (int)Math.Round(t.Hp * (1 + danger * 0.04));
-            return new Combatant(id, name, BattleSide.Foes, null, t, hp, danger);
+            return new Combatant(id, name, side, null, t, hp, danger);
         }
 
         public bool IsHero => Hero != null;
