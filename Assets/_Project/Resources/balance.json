@@ -14,6 +14,9 @@
   ],
   "pillageDays": 5,
   "sealReward": 20,
+  "sealCostBase": 30,
+  "sealCostPerDone": 40,
+  "sealDays": 12,
   "relicReward": 25,
   "altarPerLevel": 2,
   "ascensionReward": 50,
@@ -88,5 +91,6 @@
   "rivalSchemeChance": 0.25,
   "rivalSchemesBase": 2,
   "rivalSchemesPowerStep": 200,
-  "rivalSchemesMax": 4
+  "rivalSchemesMax": 4,
+  "rivalGuardAbove": 150
 }

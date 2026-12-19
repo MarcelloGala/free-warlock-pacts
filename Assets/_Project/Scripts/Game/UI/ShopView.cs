@@ -326,7 +326,8 @@ namespace FreeWarlockPacts.Game.UI
                 {
                     var hid = h.Id;
                     var sid = seal.Id;
-                    var extra = h.Pact.ObeysWithoutDistrust ? "" : " (+2 Diffidenza)";
+                    var cost = Simulation.SealCost(player, seal);
+                    var extra = (cost > 0 ? $" · {cost} Potere" : "") + (h.Pact.ObeysWithoutDistrust ? "" : " (+2 Diffidenza)");
                     Ui.Btn($"Manda {h.FirstName}{extra}", () => _game.Act(Command.Seal(hid, sid)), "btn--small", row);
                 }
                 var rid = seal.RegionId;

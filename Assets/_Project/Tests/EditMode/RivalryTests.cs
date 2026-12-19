@@ -39,7 +39,9 @@ namespace FreeWarlockPacts.Tests
                 }
                 var state = s.Sim.State;
                 Assert.IsFalse(state.Events.Any(e => e.Type == "trama"), "nessun avviso: i complotti sono segreti");
-                Assert.AreEqual(state.Schemes.Count(x => x.Discovered), state.Events.Count(e => e.Type == "complotto"), "in cronaca solo quelli scoperti");
+                // La cronaca tiene solo gli ultimi eventi: ogni complotto in cronaca è uno scoperto, mai uno segreto.
+                Assert.LessOrEqual(state.Events.Count(e => e.Type == "complotto"), state.Schemes.Count(x => x.Discovered), "in cronaca solo quelli scoperti");
+                Assert.IsTrue(state.Schemes.Where(x => x.Discovered).All(x => !string.IsNullOrEmpty(x.DiscoveredBy)));
                 Assert.IsTrue(state.Schemes.All(x => !string.IsNullOrEmpty(x.Purpose)), "ogni mossa ha uno scopo");
                 executed += state.Schemes.Count(x => x.Outcome == "eseguito");
                 forSeal += state.Schemes.Count(x => x.Purpose.StartsWith("per il Sigillo"));
@@ -53,7 +55,7 @@ namespace FreeWarlockPacts.Tests
         {
             var uncovered = 0;
             var tried = 0;
-            foreach (var seed in Enumerable.Range(1, 8))
+            foreach (var seed in Enumerable.Range(1, 16))
             {
                 var s = Story(seed);
                 var sim = s.Sim;

@@ -323,7 +323,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 LoseBattle(p);
                 return;
             }
-            foreach (var h in State.Standing(p)) GainXp(h, 6);
+            foreach (var h in State.Standing(p).ToList()) GainXp(h, 6);
             InterrogateAfterWin(p, enemyLord, 0.5);
             p.AddLog(kind == SpecialFight.Agguato ? "Respinto l'agguato. Si riparte." : "I guardiani sono caduti.");
             p.State = kind == SpecialFight.Agguato ? p.ResumeState : PartyState.Viaggio;

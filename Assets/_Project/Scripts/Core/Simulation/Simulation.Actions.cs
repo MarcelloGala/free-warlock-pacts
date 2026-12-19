@@ -115,6 +115,17 @@ namespace FreeWarlockPacts.Core.Simulation
             return already;
         }
 
+        /// <summary>Quanto costa mandare un warlock a un Sigillo: sale con i Sigilli già compiuti.</summary>
+        public static int SealCost(Lord lord, SealQuest seal = null) => seal?.Paid == true ? 0 : Balance.Current.sealCostBase + Balance.Current.sealCostPerDone * (lord?.SealsCompleted ?? 0);
+
+        private static bool PaySeal(Lord lord, SealQuest seal)
+        {
+            if (seal.Paid) return true;
+            if (!lord.Spend(SealCost(lord), "sigilli")) return false;
+            seal.Paid = true;
+            return true;
+        }
+
         /// <summary>Ordina a un tuo warlock di lasciare tutto e andare a compiere un Sigillo.</summary>
         public string OrderToSeal(string heroId, string sealId)
         {
@@ -124,6 +135,7 @@ namespace FreeWarlockPacts.Core.Simulation
             if (seal == null || seal.Completed) return "Sigillo non disponibile.";
             if (!hero.CanFight) return "Non è in condizione di viaggiare.";
             if (State.Party(hero.PartyId)?.State == PartyState.Battaglia) return "Sta combattendo: aspetta la fine dello scontro.";
+            if (!PaySeal(State.Player, seal)) return $"Servono {SealCost(State.Player)} Potere.";
             Order(hero, seal.RegionId, MissionType.Sigillo, $"compiere il Sigillo: {seal.Name}", seal.Id);
             return null;
         }

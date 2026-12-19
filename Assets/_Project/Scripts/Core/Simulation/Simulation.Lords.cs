@@ -166,6 +166,7 @@ namespace FreeWarlockPacts.Core.Simulation
             foreach (var lord in State.Rivals.Where(l => !l.InOblivion).ToList())
             {
                 PursueSeal(lord);
+                GuardWithSurplus(lord);
                 if (State.WarlocksOf(lord.Id).Count() < lord.Grip && lord.Power >= OfferCost(null) + 5 && R.Chance(0.3)) AiNewPact(lord);
             }
 
@@ -198,18 +199,34 @@ namespace FreeWarlockPacts.Core.Simulation
 
         private void PursueSeal(Lord lord)
         {
-            var seal = lord.Seals.FirstOrDefault(s => !s.Completed && State.Parties.All(p => p.SealId != s.Id));
-            if (seal == null) return;
-            var candidate = State.WarlocksOf(lord.Id)
-                // Come il giocatore, può richiamare il warlock da un'avventura (non da uno scontro o da un'altra missione).
-                .Where(h => h.CanFight && seal.Qualifies(h)
-                            && (h.PartyId == null || State.Party(h.PartyId) is Party pp && pp.Mission == MissionType.Avventura
-                                && pp.State != PartyState.Battaglia && pp.State != PartyState.Fermo))
-                .OrderBy(h => State.Map.Path(h.RegionId, seal.RegionId).Count)
+            // Come il giocatore, guarda tutti i Sigilli che gli mancano e manda il warlock adatto più vicino.
+            var free = State.WarlocksOf(lord.Id)
+                // Può richiamare il warlock da un'avventura (non da uno scontro o da un'altra missione).
+                .Where(h => h.CanFight && (h.PartyId == null || State.Party(h.PartyId) is Party pp && pp.Mission == MissionType.Avventura
+                                                                 && pp.State != PartyState.Battaglia && pp.State != PartyState.Fermo))
+                .ToList();
+            var pick = lord.Seals.Where(s => !s.Completed && State.Parties.All(p => p.SealId != s.Id))
+                .SelectMany(s => free.Where(s.Qualifies).Select(h => (seal: s, hero: h)))
+                .OrderBy(x => State.Map.Path(x.hero.RegionId, x.seal.RegionId).Count)
                 .FirstOrDefault();
-            if (candidate == null) return;
-            if (candidate.RegionId == seal.RegionId) return; // è già lì: il Sigillo avanza da solo
+            if (pick.seal == null) return;
+            var seal = pick.seal;
+            var candidate = pick.hero;
+            if (candidate.RegionId == seal.RegionId && candidate.PartyId == null) return; // è già lì: il Sigillo avanza da solo
+            if (!PaySeal(lord, seal)) return;
             Order(candidate, seal.RegionId, MissionType.Sigillo, $"compiere il Sigillo: {seal.Name}", seal.Id);
+        }
+
+        /// <summary>Con troppo Potere fermo il rivale mette guardiani sulle sue zone, le più ricche per prime.</summary>
+        private void GuardWithSurplus(Lord lord)
+        {
+            var above = Balance.Current.rivalGuardAbove;
+            if (above <= 0 || lord.Power <= above) return;
+            var zone = State.Map.Regions.Where(r => r.OwnerLordId == lord.Id && !GuardsAt(r.Id).Any(m => m.LordId == lord.Id) && SiegeAt(r.Id) == null)
+                .OrderByDescending(ZoneIncome).ThenBy(r => r.Id).FirstOrDefault();
+            if (zone == null) return;
+            var kind = StrongestAffordable(lord, lord.Power - above);
+            if (kind != null) SummonMonster(lord.Id, kind.Index, SummonTask.Guardia, zone.Id);
         }
 
         private void AiNewPact(Lord lord)
@@ -394,7 +411,7 @@ namespace FreeWarlockPacts.Core.Simulation
 
             if (winner != null)
             {
-                foreach (var h in State.Standing(winner)) GainXp(h, winner.Danger * 3 + 4);
+                foreach (var h in State.Standing(winner).ToList()) GainXp(h, winner.Danger * 3 + 4);
                 if (winnerLord != null) winnerLord.ClashWinsAlive++;
                 if (winnerLord?.IsPlayer == true && loser != null) AddGrudge(Allegiance(loser), 10);
                 LootItems(winner, loser);

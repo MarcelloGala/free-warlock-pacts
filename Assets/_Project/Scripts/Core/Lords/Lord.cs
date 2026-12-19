@@ -48,7 +48,9 @@ namespace FreeWarlockPacts.Core.Lords
         public bool Completed { get; set; }
         /// <summary>Giorni di presenza accumulati da un warlock idoneo. Servono <see cref="DaysToComplete"/>.</summary>
         public int Progress { get; set; }
-        public const int DaysToComplete = 10;
+        /// <summary>Il prezzo per aprire il Sigillo è già stato pagato in quest'Era (si paga una volta sola).</summary>
+        public bool Paid { get; set; }
+        public static int DaysToComplete => FreeWarlockPacts.Core.Simulation.Balance.Current.sealDays;
 
         public SealQuest(string id, string lordId, string name, string regionId, bool localCounts, params Tag[] requiredTags)
         {
@@ -139,7 +141,7 @@ namespace FreeWarlockPacts.Core.Lords
         {
             PowerEarnedThisEra = 0;
             ClashWinsAlive = 0;
-            foreach (var s in Seals) { s.Completed = false; s.Progress = 0; }
+            foreach (var s in Seals) { s.Completed = false; s.Progress = 0; s.Paid = false; }
         }
 
         /// <summary>Le Cicatrici pesano al massimo -3 sulla Presa, così un Lord sconfitto può sempre risalire.</summary>

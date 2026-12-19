@@ -38,7 +38,7 @@ namespace FreeWarlockPacts.Tools.BalanceSim
 
         public static readonly string[] SpendingSources =
         {
-            "preghiere", "patti", "reliquia_imposta", "evocazioni", "conquista", "mantenimento_zone", "negozio_reliquie", "benedizioni_vecchie", "altro"
+            "preghiere", "patti", "sigilli", "reliquia_imposta", "evocazioni", "conquista", "mantenimento_zone", "negozio_reliquie", "benedizioni_vecchie", "altro"
         };
 
         public static int Main(string[] args)
@@ -114,6 +114,13 @@ namespace FreeWarlockPacts.Tools.BalanceSim
                 {
                     var h0 = st.WarlocksOf(player.Id).FirstOrDefault();
                     Console.Error.WriteLine($"d{day} P{player.Power} lv{h0?.Level} xp{h0?.Xp} lock{h0?.LevelLocked} pend{h0?.PendingChoices.Count} altar{st.Altar.Open.Count()} [{string.Join(";", st.Altar.Open.Select(a => a.Type + ":" + a.HeroId))}] mis{st.Party(h0?.PartyId)?.Mission}/{st.Party(h0?.PartyId)?.State} x[{string.Join(";", st.Crossings.Select(c => c.Id + ":" + c.StartDay + ":" + c.Opened + ":" + c.Resolved))}] cid{st.Party(h0?.PartyId)?.CrossingId}");
+                }
+                if (Environment.GetEnvironmentVariable("FWP_TRACE") == "2" && day % 10 == 0 && sim.Rival != null)
+                {
+                    var rv = sim.Rival;
+                    var rw = st.WarlocksOf(rv.Id).FirstOrDefault();
+                    Console.Error.WriteLine($"d{day} R{rv.Power} lv{rw?.Level} region {rw?.RegionId} mis {st.Party(rw?.PartyId)?.Mission}/{st.Party(rw?.PartyId)?.State} seals " +
+                        string.Join(" ", rv.Seals.Select(x => $"{x.Id}@{x.RegionId}:{(x.Completed ? "OK" : x.Progress.ToString())}{(rw != null && x.Qualifies(rw) ? "*" : "")}")));
                 }
                 if (t.FirstSeal < 0 && player.Seals.Any(x => x.Completed)) t.FirstSeal = day;
                 // Sigilli cumulativi: un'Era chiusa o l'Oblio li azzerano, qui li contiamo tutti.
@@ -311,6 +318,16 @@ namespace FreeWarlockPacts.Tools.BalanceSim
                     var kind = SummonKind.All.Where(k => sim.SummonCost(me.Id, k) <= me.Power).OrderByDescending(k => k.Strength).FirstOrDefault();
                     if (kind != null) s.Do(Command.Summon(kind.Index, SummonTask.Assedio, mine.Id));
                 }
+            }
+
+            // Potere avanzato: guardiani sulle zone più ricche (contro il rivale), come farebbe una persona vera.
+            if (me.Power > (style == Style.Aggressivo ? 100 : 150))
+            {
+                var zone = st.Map.Regions.Where(r => r.OwnerLordId == me.Id && !sim.GuardsAt(r.Id).Any(m => m.LordId == me.Id) && sim.SiegeAt(r.Id) == null)
+                    .OrderByDescending(Simulation.ZoneIncome).ThenBy(r => r.Id).FirstOrDefault();
+                var budget = me.Power - (style == Style.Aggressivo ? 100 : 150);
+                var kind = SummonKind.All.Where(k => sim.SummonCost(me.Id, k) <= budget).OrderByDescending(k => k.Strength).FirstOrDefault();
+                if (zone != null && kind != null) s.Do(Command.Summon(kind.Index, SummonTask.Guardia, zone.Id));
             }
 
             // Influenza: il medio la usa ogni tanto su una città vicina.

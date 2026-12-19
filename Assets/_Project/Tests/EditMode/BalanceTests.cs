@@ -24,6 +24,24 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
+        public void SealsCostMoreAfterEachOneAndArePaidOnce()
+        {
+            Balance.Current = new Balance { sealCostBase = 30, sealCostPerDone = 40 };
+            var lord = new Lord("x", "X", "", "", null, "#fff", default);
+            var a = new SealQuest("a", "x", "A", "r1", false);
+            var b = new SealQuest("b", "x", "B", "r2", false);
+            lord.Seals.Add(a);
+            lord.Seals.Add(b);
+            Assert.AreEqual(30, Simulation.SealCost(lord, b));
+            a.Completed = true;
+            Assert.AreEqual(70, Simulation.SealCost(lord, b));
+            b.Paid = true;
+            Assert.AreEqual(0, Simulation.SealCost(lord, b), "un Sigillo già aperto non si ripaga");
+            lord.ResetEra();
+            Assert.IsFalse(b.Paid);
+        }
+
+        [Test]
         public void LedgerSplitsIncomeAndSpendingBySource()
         {
             var lord = new Lord("x", "X", "", "", null, "#fff", default);

@@ -115,6 +115,8 @@ namespace FreeWarlockPacts.Core.Simulation
         private Hero FreeRivalWarlock(Lord lord) =>
             State.WarlocksOf(lord.Id).Where(h => h.CanFight && !h.IsHunter && State.Party(h.PartyId)?.State != PartyState.Battaglia
                                                    && State.Party(h.PartyId)?.Mission != MissionType.Intercetta
+                                                   // Chi lavora a un Sigillo non viene distolto: è il suo obiettivo principale.
+                                                   && State.Party(h.PartyId)?.Mission != MissionType.Sigillo
                                                    && State.Sieges.All(x => x.HeroId != h.Id))
                 .OrderByDescending(h => h.Level).FirstOrDefault();
 
@@ -129,6 +131,8 @@ namespace FreeWarlockPacts.Core.Simulation
         {
             var options = new List<(RivalScheme s, int weight)>();
             var warlock = FreeRivalWarlock(lord);
+            // Se il suo warlock può già compiere un Sigillo, non lo spreca in assedi o reliquie: ci pensa PursueSeal.
+            if (warlock != null && lord.Seals.Any(x => !x.Completed && x.Qualifies(warlock))) warlock = null;
             var seal = lord.Seals.FirstOrDefault(x => !x.Completed);
             var sealRegion = seal == null ? null : State.Region(seal.RegionId);
             var forSeal = seal == null ? null : "per il Sigillo: " + seal.Name;

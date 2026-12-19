@@ -25,6 +25,11 @@ namespace FreeWarlockPacts.Core.Simulation
         public int[] zoneIncome = { 1, 2, 3, 3, 6 };
         public int pillageDays = 5;
         public int sealReward = 20;
+        /// <summary>Mandare un warlock a un Sigillo costa: base + per ogni Sigillo già compiuto in quest'Era.</summary>
+        public int sealCostBase = 30;
+        public int sealCostPerDone = 40;
+        /// <summary>Giorni di presenza per compiere un Sigillo.</summary>
+        public int sealDays = 12;
         public int relicReward = 25;
         public int altarPerLevel = 2;
         public int ascensionReward = 50;
@@ -82,6 +87,8 @@ namespace FreeWarlockPacts.Core.Simulation
         public int rivalSchemesBase = 2;
         public int rivalSchemesPowerStep = 200;
         public int rivalSchemesMax = 4;
+        /// <summary>Quando il rivale ha più di questo Potere, lo spende in guardiani sulle sue zone.</summary>
+        public int rivalGuardAbove = 150;
 
         public static int At(int[] values, int index) =>
             values == null || values.Length == 0 ? 0 : values[Math.Max(0, Math.Min(values.Length - 1, index))];
