@@ -175,6 +175,9 @@ namespace FreeWarlockPacts.Core.Simulation
             return Resolve(prayer, answer, alternativeIndex: alternativeIndex, priceIndex: priceIndex);
         }
 
+        /// <summary>Giorni in cui i Lord del computer hanno salvato ogni warlock (si ricostruisce rigiocando il salvataggio).</summary>
+        private readonly Dictionary<string, List<int>> _aiGraces = new Dictionary<string, List<int>>();
+
         private void AiAnswer(Lord lord, Prayer prayer)
         {
             var options = prayer.AllowedAnswers
@@ -188,6 +191,18 @@ namespace FreeWarlockPacts.Core.Simulation
             var useful = seal == null || seal.RequiredTags.Count == 0 ? -1
                 : cards.Select((c, i) => (c, i)).Where(x => x.c != null && x.c.HasAnyTag(seal.RequiredTags)).Select(x => x.i).DefaultIfEmpty(-1).First();
             var pick = useful >= 0 ? useful : cards.Count > 1 ? R.Range(0, cards.Count) : 0;
+            // Una supplica la ascolta se può, ma non all'infinito: al terzo salvataggio in 5 giorni lo lascia al suo destino.
+            if (prayer.Type == PrayerType.Supplica)
+            {
+                if (!_aiGraces.TryGetValue(prayer.HeroId, out var days)) _aiGraces[prayer.HeroId] = days = new List<int>();
+                days.RemoveAll(d => d < State.Day - 5);
+                if (days.Count >= 3) options.Clear();
+                else if (options.Any(a => a != PrayerAnswer.Taci))
+                {
+                    options.RemoveAll(a => a == PrayerAnswer.Taci);
+                    days.Add(State.Day);
+                }
+            }
             var choice = options.Count > 0 ? R.Pick(options) : PrayerAnswer.Taci;
             // Una carta utile non la lascia cadere, se può pagarla.
             if (useful >= 0 && choice == PrayerAnswer.Taci && prayer.AllowedAnswers.Contains(PrayerAnswer.Concedi)

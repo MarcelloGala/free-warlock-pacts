@@ -366,6 +366,8 @@ namespace FreeWarlockPacts.Game.UI
                     if (rival != null)
                     {
                         Ui.Text("Un altro Lord si è svegliato insieme a te. Ha il suo Disegno: " + rival.DesignText, "intro-text", box);
+                        var others = s.Rivals.Where(l => l != rival).Select(l => l.Name).ToList();
+                        if (others.Count > 0) Ui.Text($"E non è il solo: si sono svegliati anche {string.Join(" e ", others)}. Ognuno ha il suo prescelto e il suo Disegno.", "intro-text", box);
                         if (rivalHero != null)
                         {
                             var row = Ui.El("row", box);

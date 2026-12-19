@@ -13,11 +13,11 @@ namespace FreeWarlockPacts.Tests
         private static Session NewStory(int seed = 42) => Session.Create(new SessionSetup { seed = seed, mode = SessionSetup.ModeStory });
 
         [Test]
-        public void StoryStartsWithTwoLordsAndCandidatesButNoPacts()
+        public void StoryStartsWithAllLordsAndCandidatesButNoPacts()
         {
             var s = NewStory();
             var state = s.Sim.State;
-            Assert.AreEqual(2, state.Lords.Count);
+            Assert.AreEqual(1 + Balance.Current.storyRivals, state.Lords.Count, "il tuo Lord e i rivali");
             Assert.AreEqual(Simulation.StoryCandidates, s.Sim.Candidates.Count);
             Assert.IsTrue(s.Sim.Candidates.All(h => h.RegionId == Simulation.StoryStartRegion));
             Assert.IsTrue(s.Sim.Candidates.All(h => h.IsCommoner && h.ClassName == "Senza classe"), "i candidati non hanno classe");
@@ -40,7 +40,7 @@ namespace FreeWarlockPacts.Tests
             Assert.AreEqual(PrayerType.Crescita, prayer.Type);
             Assert.AreEqual(CardKind.Pacchetto, prayer.ChoiceKind);
             Assert.IsNotNull(state.Altar.Find(prayer.Id));
-            Assert.AreEqual(2, state.Parties.Count, "la tua compagnia e quella del rivale");
+            Assert.AreEqual(1 + Balance.Current.storyRivals, state.Parties.Count, "la tua compagnia e quelle dei rivali");
             Assert.IsTrue(state.Parties.All(p => state.Members(p).Any(h => h.IsWarlock)));
             var pure = s.Sim.PlayerWarlock;
             Assert.AreEqual(HeroClass.Warlock, pure.Class, "il prescelto diventa un warlock puro");

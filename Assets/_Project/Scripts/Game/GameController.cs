@@ -134,7 +134,7 @@ namespace FreeWarlockPacts.Game
             Session = Session.Create(setup, Narrator, map);
             AfterSessionLoaded();
             Save();
-            Debug.Log($"[FWP] Nuova partita nello slot {slot + 1}, seed {actualSeed}. Rivale: {Sim.Rival?.Name}.");
+            Debug.Log($"[FWP] Nuova partita nello slot {slot + 1}, seed {actualSeed}. Rivali: {string.Join(", ", S.Rivals.Select(l => l.Name))}.");
             Phase = Phase.Scelta;
             _screens.ShowSelect();
         }

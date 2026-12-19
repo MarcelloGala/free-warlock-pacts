@@ -25,6 +25,7 @@
   "offerPerLevel": 2,
   "offerPerOwned": 15,
   "storyGripBase": 1,
+  "storyRivals": 3,
   "renownTiers": [
     0,
     50,

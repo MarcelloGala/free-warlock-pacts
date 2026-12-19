@@ -83,7 +83,9 @@ namespace FreeWarlockPacts.Tools.BalanceSim
         private sealed class Tally
         {
             public int FirstSeal = -1, FirstConquest = -1, FirstMark = -1, Deaths, Refusals, Orders, LastSeen;
-            public int SealsTotal, RivalSealsTotal, PrevSeals, PrevRivalSeals, Era, ErasWon, ErasLost;
+            public int SealsTotal, RivalSealsTotal, PrevSeals, Era, ErasWon, ErasLost;
+            /// <summary>Sigilli cumulativi di ogni rivale (si riporta il migliore).</summary>
+            public Dictionary<string, int> RivalSeals = new Dictionary<string, int>(), PrevRival = new Dictionary<string, int>();
         }
 
         private static (List<string> days, string game) Run(int seed, Style style, Options opt, string worldJson)
@@ -148,11 +150,15 @@ namespace FreeWarlockPacts.Tools.BalanceSim
                 if (t.FirstSeal < 0 && player.Seals.Any(x => x.Completed)) t.FirstSeal = day;
                 // Sigilli cumulativi: un'Era chiusa o l'Oblio li azzerano, qui li contiamo tutti.
                 var ps = player.SealsCompleted;
-                var rs = sim.Rival?.SealsCompleted ?? 0;
                 t.SealsTotal += Math.Max(0, ps - t.PrevSeals);
-                t.RivalSealsTotal += Math.Max(0, rs - t.PrevRivalSeals);
                 t.PrevSeals = ps;
-                t.PrevRivalSeals = rs;
+                foreach (var rv in st.Rivals)
+                {
+                    var rs = rv.SealsCompleted;
+                    t.RivalSeals[rv.Id] = (t.RivalSeals.TryGetValue(rv.Id, out var acc) ? acc : 0) + Math.Max(0, rs - (t.PrevRival.TryGetValue(rv.Id, out var pr) ? pr : 0));
+                    t.PrevRival[rv.Id] = rs;
+                }
+                t.RivalSealsTotal = t.RivalSeals.Values.DefaultIfEmpty(0).Max();
                 if (st.Era != t.Era)
                 {
                     t.Era = st.Era;
@@ -164,12 +170,20 @@ namespace FreeWarlockPacts.Tools.BalanceSim
                 var dead = st.Dead.Count(d => d.LordId == player.Id);
                 t.Deaths += Math.Max(0, dead - knownDead);
                 knownDead = dead;
-                if (day % opt.Every == 0 || day == 1) foreach (var lord in new[] { player, sim.Rival }.Where(l => l != null)) rows.Add(Row(sim, seed, style, day, lord));
+                if (day % opt.Every == 0 || day == 1)
+                {
+                    rows.Add(Row(sim, seed, style, day, player, "giocatore"));
+                    // "rivale" = il rivale più avanti nei Sigilli (poi nella Rinomanza); "rivale1..3" = ognuno.
+                    var rivals = st.Rivals.ToList();
+                    var best = rivals.OrderByDescending(l => l.SealsCompleted).ThenByDescending(l => l.Renown).FirstOrDefault();
+                    if (best != null) rows.Add(Row(sim, seed, style, day, best, "rivale"));
+                    for (var i = 0; i < rivals.Count; i++) rows.Add(Row(sim, seed, style, day, rivals[i], "rivale" + (i + 1)));
+                }
             }
 
             if (logEvents) File.WriteAllLines(Path.Combine(opt.Out, $"eventi_{seed}_{style}.csv"), log);
             var p = st.Player;
-            var rival = sim.Rival;
+            var rival = st.Rivals.OrderByDescending(l => st.Map.Regions.Count(r => r.OwnerLordId == l.Id)).FirstOrDefault();
             var top = st.WarlocksOf(p.Id).OrderByDescending(h => h.Level).FirstOrDefault();
             var game = string.Join(",", seed, style, opt.Days, t.FirstSeal, t.FirstConquest, t.FirstMark,
                 t.SealsTotal, t.RivalSealsTotal,
@@ -178,7 +192,7 @@ namespace FreeWarlockPacts.Tools.BalanceSim
             return (rows, game);
         }
 
-        private static string Row(Simulation sim, int seed, Style style, int day, Lord lord)
+        private static string Row(Simulation sim, int seed, Style style, int day, Lord lord, string label)
         {
             var st = sim.State;
             var w = st.WarlocksOf(lord.Id).Where(h => !h.IsHunter).OrderByDescending(h => h.Level).ToList();
@@ -187,7 +201,7 @@ namespace FreeWarlockPacts.Tools.BalanceSim
                 .Concat(SpendingSources.Select(src => lord.Spending.TryGetValue(src, out var v) ? v : 0)).ToList();
             var cells = new List<string>
             {
-                seed.ToString(), style.ToString(), day.ToString(), lord.IsPlayer ? "giocatore" : "rivale", lord.Power.ToString(),
+                seed.ToString(), style.ToString(), day.ToString(), label, lord.Power.ToString(),
                 lord.Income.Values.Sum().ToString(), lord.Spending.Values.Sum().ToString()
             };
             cells.AddRange(ledger.Select(v => v.ToString()));

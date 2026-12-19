@@ -58,7 +58,7 @@ def series(days):
                     out[(style, k)][d].append(float(r[k]))
                 out[(style, "entrate_giorno")][d].append(per_day)
                 out[(style, "sigilli_cum")][d].append(cum)
-            else:
+            elif lord == "rivale":  # il rivale più avanti (rivale1..3 sono i singoli Lord)
                 out[(style, "sigilli_rivale_cum")][d].append(cum)
                 out[(style, "potere_rivale")][d].append(float(r["potere"]))
     return out

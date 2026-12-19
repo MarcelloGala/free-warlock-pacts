@@ -42,6 +42,8 @@ namespace FreeWarlockPacts.Core.Simulation
         public int offerPerOwned = 15;
         /// <summary>Presa di partenza nel Racconto (poi cresce con il Potere guadagnato e i Sigilli).</summary>
         public int storyGripBase = 1;
+        /// <summary>Quanti Lord rivali nel Racconto (1-3).</summary>
+        public int storyRivals = 3;
 
         // ---------------------------------------------------------------- Rinomanza (gradi del Lord)
         /// <summary>Rinomanza per raggiungere ogni grado (0..6).</summary>

@@ -40,6 +40,9 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>I Lord del computer potenziano gli avamposti che rendono di più, con il Potere che avanza.</summary>
         private void AiFortify(Lord lord, int keep)
         {
+            // Non si lega a mura che non può mantenere: il mantenimento degli avamposti resta sotto un terzo della rendita delle zone.
+            var zoneIncome = State.Map.Regions.Where(r => r.OwnerLordId == lord.Id).Sum(ZoneIncome);
+            if ((OutpostUpkeep(lord) + Balance.Current.outpostUpkeep) * 3 > zoneIncome) return;
             var zone = State.Map.Regions.Where(r => r.OwnerLordId == lord.Id && SiegeAt(r.Id) == null && OutpostCost(r) > 0)
                 .OrderByDescending(ZoneIncome).ThenBy(r => r.Fortification).ThenBy(r => r.Id).FirstOrDefault();
             if (zone != null && lord.Power - OutpostCost(zone) >= keep) Fortify(lord.Id, zone.Id);
