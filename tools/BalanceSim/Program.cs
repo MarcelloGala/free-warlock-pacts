@@ -140,6 +140,9 @@ namespace FreeWarlockPacts.Tools.BalanceSim
                     var h0 = st.WarlocksOf(player.Id).FirstOrDefault();
                     Console.Error.WriteLine($"d{day} P{player.Power} lv{h0?.Level} xp{h0?.Xp} lock{h0?.LevelLocked} pend{h0?.PendingChoices.Count} altar{st.Altar.Open.Count()} [{string.Join(";", st.Altar.Open.Select(a => a.Type + ":" + a.HeroId))}] mis{st.Party(h0?.PartyId)?.Mission}/{st.Party(h0?.PartyId)?.State} x[{string.Join(";", st.Crossings.Select(c => c.Id + ":" + c.StartDay + ":" + c.Opened + ":" + c.Resolved))}] cid{st.Party(h0?.PartyId)?.CrossingId}");
                 }
+                if (Environment.GetEnvironmentVariable("FWP_TRACE") == "3" && day % 60 == 0)
+                    foreach (var lord in st.Lords)
+                        Console.Error.WriteLine($"d{day} {lord.Id} P{lord.Power} grip{lord.Grip} tier{lord.RenownTier} scars{lord.Scars} w{st.WarlocksOf(lord.Id).Count()} cost{sim.OfferCost(null, lord)} pool{st.Alive.Count(h => !h.IsWarlock && !h.Dying && !h.IsHunter && h.RenouncedLordId != lord.Id)} oblio{lord.InOblivion} design{lord.DesignComplete}");
                 if (Environment.GetEnvironmentVariable("FWP_TRACE") == "2" && day % 10 == 0 && sim.Rival != null)
                 {
                     var rv = sim.Rival;
@@ -288,9 +291,11 @@ namespace FreeWarlockPacts.Tools.BalanceSim
             // Altri patti quando la Presa lo permette e avanza Potere (il doppio del costo).
             if (st.Day % 7 == 0 && st.WarlocksOf(me.Id).Count() < me.Grip)
             {
-                var free = st.Alive.Where(h => !h.IsWarlock && !h.IsHunter && h.RenouncedLordId != me.Id)
-                    .OrderBy(h => sim.OfferCost(h)).FirstOrDefault();
-                if (free != null && me.Power >= sim.OfferCost(free) * (style == Style.Aggressivo ? 1 : 2)) s.Do(Command.Offer(free.Id));
+                // Il più esperto che può permettersi con margine: un novellino muore al primo scontro.
+                var margin = style == Style.Aggressivo ? 1 : 2;
+                var free = st.Alive.Where(h => !h.IsWarlock && !h.IsHunter && !h.Dying && h.RenouncedLordId != me.Id && me.Power >= sim.OfferCost(h) * margin)
+                    .OrderByDescending(h => h.Level).ThenBy(h => h.Id).FirstOrDefault();
+                if (free != null) s.Do(Command.Offer(free.Id));
             }
 
             var hero = st.WarlocksOf(me.Id).OrderByDescending(h => h.Level).FirstOrDefault();

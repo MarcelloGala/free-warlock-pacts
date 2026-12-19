@@ -63,6 +63,8 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>Missione Consegna: quale reliquia porta.</summary>
         public string ItemId { get; set; }
         public string TargetHeroId { get; set; }
+        /// <summary>Quante volte il Lord ha rialzato ogni eroe nello scontro in corso (si azzera a ogni scontro).</summary>
+        public Dictionary<string, int> Graces { get; } = new Dictionary<string, int>();
         public string TargetPartyId { get; set; }
         public string CrossingId { get; set; }
 

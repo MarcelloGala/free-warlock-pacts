@@ -82,9 +82,14 @@ namespace FreeWarlockPacts.Tests
             Assert.IsFalse(sim.State.Ritual.HasValue && sim.State.Ritual.Value.lordId == player.Id, "senza il Potere il Rito non parte");
 
             player.Power = sim.RitualCost(player) + 50;
-            for (var t = 0; t < Calendar.TicksPerDay * 3 && !sim.State.Ritual.HasValue; t++) sim.Tick();
+            for (var t = 0; t < Calendar.TicksPerDay * 3 && !sim.State.Ritual.HasValue; t++)
+            {
+                // Il celebrante dev'essere libero o in viaggio: niente scontri in mezzo.
+                foreach (var p in sim.State.Parties.Where(p => p.Mission != MissionType.Rito && p.MemberIds.Contains(sim.PlayerWarlock?.Id)).ToList()) sim.Disband(p, "test");
+                sim.Tick();
+            }
             Assert.IsTrue(sim.State.Ritual.HasValue && sim.State.Ritual.Value.lordId == player.Id);
-            Assert.Less(player.Power, 60 + 20, "il Rito si paga");
+            Assert.Less(player.Power, sim.RitualCost(player), "il Rito si paga");
         }
 
         [Test]

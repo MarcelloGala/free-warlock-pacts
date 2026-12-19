@@ -201,6 +201,7 @@ namespace FreeWarlockPacts.Core.Simulation
         private void StartBattle(Party p, Battle battle)
         {
             p.Battle = battle;
+            p.Graces.Clear();
             p.State = PartyState.Battaglia;
             p.Talk = null;
             battle.HeroDowned += (hero, by) => OnHeroDowned(p, hero, by);

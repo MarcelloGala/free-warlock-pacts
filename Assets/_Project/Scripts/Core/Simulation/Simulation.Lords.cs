@@ -195,7 +195,7 @@ namespace FreeWarlockPacts.Core.Simulation
                     continue;
                 }
                 // I patti con nuovi warlock non si fermano mai: senza warlock un Lord non fa niente.
-                if (State.WarlocksOf(lord.Id).Count() < lord.Grip && lord.Power >= OfferCost(null, lord) + 5 && R.Chance(0.3)) AiNewPact(lord);
+                if (State.WarlocksOf(lord.Id).Count() < lord.Grip && lord.Power >= OfferCost(null, lord) + 5 && (lord.Power >= 3 * OfferCost(null, lord) || R.Chance(0.3))) AiNewPact(lord);
                 // Con 5 Sigilli mette da parte il prezzo del Rito, e spende solo quello che avanza.
                 if (lord.DesignComplete && lord.Power < RitualCost(lord) + Balance.Current.rivalGuardAbove) continue;
                 GuardWithSurplus(lord);
@@ -266,9 +266,10 @@ namespace FreeWarlockPacts.Core.Simulation
         private void AiNewPact(Lord lord)
         {
             var seal = lord.Seals.FirstOrDefault(s => !s.Completed);
-            var pool = State.Alive.Where(h => !h.IsWarlock && !h.Dying && h.RenouncedLordId != lord.Id).ToList();
-            var local = seal == null ? null : pool.FirstOrDefault(h => h.RegionId == seal.RegionId);
-            var hero = local ?? (pool.Count > 0 ? R.Pick(pool) : null);
+            // Sceglie il più esperto che può permettersi (un novellino muore al primo scontro), meglio se nato dove serve.
+            var pool = State.Alive.Where(h => !h.IsWarlock && !h.Dying && !h.IsHunter && h.RenouncedLordId != lord.Id && OfferCost(h, lord) <= lord.Power)
+                .OrderByDescending(h => seal != null && h.RegionId == seal.RegionId ? 1 : 0).ThenByDescending(h => h.Level).ThenBy(h => h.Id).ToList();
+            var hero = pool.FirstOrDefault();
             if (hero == null || !lord.Spend(OfferCost(hero, lord), "patti")) return;
             Bind(hero, lord);
             CreatePrayer(hero, PrayerType.Voto, 3, "ha appena stretto il patto");
@@ -309,7 +310,11 @@ namespace FreeWarlockPacts.Core.Simulation
             var preyLord = prey.Pact?.LordId;
             var key = hunter.Id + ">" + preyLord;
             if (!force && State.LastHuntDay.TryGetValue(key, out var last) && State.Day - last < HuntCooldownDays) return null;
+            // Con più rivali la stessa preda non viene braccata da tutti insieme: una caccia alla volta per Lord.
+            var anyKey = "*>" + preyLord;
+            if (!force && State.LastHuntDay.TryGetValue(anyKey, out var lastAny) && State.Day - lastAny < HuntCooldownDays) return null;
             State.LastHuntDay[key] = State.Day;
+            State.LastHuntDay[anyKey] = State.Day;
 
             // I Cacciatori sono nuovi avventurieri legati al Lord, del livello della preda. Non contano nella Presa.
             var start = State.Map.Regions.OrderBy(_ => R.NextDouble()).First(r => r.Id != prey.RegionId);

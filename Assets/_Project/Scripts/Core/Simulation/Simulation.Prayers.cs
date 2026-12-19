@@ -400,6 +400,10 @@ namespace FreeWarlockPacts.Core.Simulation
 
             hero.Dying = false;
             var help = prayer.Choice(choice)?.Id ?? "aiuto_rialzati";
+            // Nello stesso scontro il Lord rialza un eroe al massimo maxGracesPerBattle volte: poi può solo farlo fuggire.
+            var times = party != null && party.Graces.TryGetValue(hero.Id, out var g) ? g : 0;
+            if (times >= Balance.Current.maxGracesPerBattle && help != "aiuto_fuga") help = "aiuto_fuga";
+            if (party != null) party.Graces[hero.Id] = times + 1;
             string text;
             switch (help)
             {

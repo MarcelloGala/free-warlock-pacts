@@ -174,7 +174,7 @@ namespace FreeWarlockPacts.Core.Lords
             foreach (var s in Seals) { s.Completed = false; s.Progress = 0; s.Paid = false; }
         }
 
-        /// <summary>Le Cicatrici pesano al massimo -3 sulla Presa, così un Lord sconfitto può sempre risalire.</summary>
+        /// <summary>Tetto storico al peso delle Cicatrici sulla Presa (ora lo decide Balance.scarGripPenalty).</summary>
         public const int MaxScarPenalty = 3;
 
 
@@ -184,7 +184,7 @@ namespace FreeWarlockPacts.Core.Lords
             get
             {
                 // La Presa viene dal grado di Rinomanza (GripBase 2 nel Sandbox dà un warlock in più).
-                var grip = Balance.At(Balance.Current.tierWarlocks, RenownTier) + GripBase - 1 + BonusGrip - Math.Min(Scars, MaxScarPenalty);
+                var grip = Balance.At(Balance.Current.tierWarlocks, RenownTier) + GripBase - 1 + BonusGrip - Math.Min(Scars, Balance.Current.scarGripPenalty);
                 grip = Math.Max(1, grip);
                 return GripCap > 0 ? Math.Min(GripCap, grip) : grip;
             }

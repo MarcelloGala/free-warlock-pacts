@@ -47,7 +47,7 @@ namespace FreeWarlockPacts.Core.Simulation
 
         // ---------------------------------------------------------------- Rinomanza (gradi del Lord)
         /// <summary>Rinomanza per raggiungere ogni grado (0..6).</summary>
-        public int[] renownTiers = { 0, 50, 150, 300, 550, 900, 1400 };
+        public int[] renownTiers = { 0, 35, 100, 200, 360, 600, 950 };
         /// <summary>Warlock massimi per grado (Presa).</summary>
         public int[] tierWarlocks = { 1, 2, 3, 4, 5, 7, 9 };
         /// <summary>Zone massime per grado.</summary>
@@ -57,6 +57,8 @@ namespace FreeWarlockPacts.Core.Simulation
         public int[] tierForCategory = { 2, 3, 4, 4, 5 };
         /// <summary>Grado minimo per celebrare il Rito Finale.</summary>
         public int ritualMinTier = 4;
+        /// <summary>Le Cicatrici tolgono al massimo questi posti di Presa, così un Lord caduto può sempre risalire.</summary>
+        public int scarGripPenalty = 1;
         /// <summary>Notabili massimi per grado.</summary>
         public int[] tierNotables = { 1, 2, 3, 5, 7, 9, 12 };
         /// <summary>Grado minimo per tipo di notabile: signore, vescovo, mercante.</summary>
@@ -98,6 +100,8 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>Il signore col patto: +/- questa quota sulla difesa del suo luogo.</summary>
         public float notableLordDefense = 0.5f;
         public int pleaCost = 5;
+        /// <summary>Quante volte nello stesso scontro una supplica può rialzare un eroe (poi solo la fuga).</summary>
+        public int maxGracesPerBattle = 2;
         public int temptationCost = 8;
         public int intercessionCost = 10;
         /// <summary>Prezzo delle carte nelle preghiere per rarità: comune, raro, epico, leggendario.</summary>

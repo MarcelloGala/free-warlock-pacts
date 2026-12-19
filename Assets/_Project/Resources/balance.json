@@ -28,12 +28,12 @@
   "storyRivals": 3,
   "renownTiers": [
     0,
-    50,
-    150,
-    300,
-    550,
-    900,
-    1400
+    35,
+    100,
+    200,
+    360,
+    600,
+    950
   ],
   "tierWarlocks": [
     1,
@@ -61,6 +61,7 @@
     5
   ],
   "ritualMinTier": 4,
+  "scarGripPenalty": 1,
   "tierNotables": [
     1,
     2,
@@ -117,6 +118,7 @@
   "notableLordInfluence": 1,
   "notableLordDefense": 0.5,
   "pleaCost": 5,
+  "maxGracesPerBattle": 2,
   "temptationCost": 8,
   "intercessionCost": 10,
   "cardPrice": [

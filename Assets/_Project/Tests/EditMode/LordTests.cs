@@ -34,7 +34,7 @@ namespace FreeWarlockPacts.Tests
             Assert.AreEqual(b.tierWarlocks[3] + 1, lord.Grip);
             Assert.AreEqual(b.tierZones[3], lord.ZoneCap);
             lord.Scars = 10;
-            Assert.AreEqual(b.tierWarlocks[3] + 1 - Lord.MaxScarPenalty, lord.Grip, "le cicatrici pesano al massimo -3");
+            Assert.AreEqual(b.tierWarlocks[3] + 1 - b.scarGripPenalty, lord.Grip, "le cicatrici pesano poco, così si risale");
         }
 
         [Test]
