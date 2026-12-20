@@ -61,16 +61,23 @@ namespace FreeWarlockPacts.Core.Combat
         /// Pesca la difficoltà: gli scontri facili e medi sono la regola, i difficili capitano, i letali sono rari.
         /// La minaccia del luogo (0-100) sposta i pesi verso l'alto.
         /// </summary>
-        public static EncounterDifficulty PickDifficulty(IRandom random, IReadOnlyList<double> weights, int threat = 0)
+        public static EncounterDifficulty PickDifficulty(IRandom random, IReadOnlyList<double> weights, int threat = 0, double lethalMax = 0.04)
         {
             var w = new double[4];
             for (var i = 0; i < 4; i++) w[i] = i < weights.Count ? Math.Max(0, weights[i]) : 0;
             // Ogni 25 punti di minaccia un quinto del peso facile passa ai difficili.
             var shift = Math.Min(w[0], w[0] * 0.2 * (threat / 25));
             w[0] -= shift;
-            w[2] += shift * 0.7;
-            w[3] += shift * 0.3;
+            w[2] += shift * 0.9;
+            w[3] += shift * 0.1;
             var total = w.Sum();
+            // Il letale resta raro anche nelle zone peggiori: l'eccesso diventa difficile.
+            if (total > 0 && w[3] > total * lethalMax)
+            {
+                var excess = w[3] - total * lethalMax;
+                w[3] -= excess;
+                w[2] += excess;
+            }
             if (total <= 0) return EncounterDifficulty.Media;
             var roll = random.Range(0, 10000) / 10000.0 * total;
             for (var i = 0; i < 4; i++)

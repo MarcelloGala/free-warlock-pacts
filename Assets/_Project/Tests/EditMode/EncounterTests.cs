@@ -51,14 +51,15 @@ namespace FreeWarlockPacts.Tests
         public void DeadlyFightsAreRare()
         {
             var r = new SeededRandom(3);
-            var weights = new[] { 0.40, 0.40, 0.15, 0.05 };
+            var weights = new[] { 0.40, 0.40, 0.19, 0.01 };
             var rolls = Enumerable.Range(0, 4000).Select(_ => Encounters.PickDifficulty(r, weights)).ToList();
             var deadly = rolls.Count(d => d == EncounterDifficulty.Letale) / 4000.0;
             var easy = rolls.Count(d => d == EncounterDifficulty.Facile) / 4000.0;
-            Assert.That(deadly, Is.InRange(0.03, 0.07));
+            Assert.That(deadly, Is.InRange(0.003, 0.02));
             Assert.That(easy, Is.InRange(0.36, 0.44));
             var threatened = Enumerable.Range(0, 4000).Select(_ => Encounters.PickDifficulty(r, weights, 100)).Count(d => d == EncounterDifficulty.Letale) / 4000.0;
             Assert.Greater(threatened, deadly, "i luoghi minacciosi sono più pericolosi");
+            Assert.LessOrEqual(threatened, 0.05, "il letale resta sotto il tetto anche lì");
         }
 
         [Test]

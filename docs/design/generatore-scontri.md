@@ -12,8 +12,8 @@
 - Costruzione: un capo (XP ≤ budget, GS ≤ livello max +3), poi gregari dello stesso tipo, max 6 nemici.
 
 ## Pool pesata
-- Pesi base (balance.json `encounterWeights`): Facile 40%, Media 40%, Difficile 15%, Letale 5%.
-- Ogni 25 punti di Minaccia della regione (+25 se un compagno è caduto) spostano il 20% del peso "facile" verso Difficile (70%) e Letale (30%).
+- Pesi base (balance.json `encounterWeights`): Facile 40%, Media 40%, Difficile 19%, Letale 1% (scelta utente).
+- Ogni 25 punti di Minaccia della regione (+25 se un compagno è caduto) spostano il 20% del peso "facile" verso Difficile (90%) e Letale (10%). Tetto letale 4% (`encounterLethalMax`).
 
 ## Reliquie: scontri preimpostati
 Guardiani fissi; il livello consigliato si ricava dagli XP dei guardiani (budget Alto, party da 4) +1.

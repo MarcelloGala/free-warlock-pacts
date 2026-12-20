@@ -210,7 +210,7 @@ namespace FreeWarlockPacts.Core.Simulation
             else
             {
                 // Le avventure pescano dalla pool: facili e medie spesso, difficili ogni tanto, letali di rado.
-                var d = Encounters.PickDifficulty(R, Balance.Current.encounterWeights, region.Threat + (region.Fallen ? 25 : 0));
+                var d = Encounters.PickDifficulty(R, Balance.Current.encounterWeights, region.Threat + (region.Fallen ? 25 : 0), Balance.Current.encounterLethalMax);
                 enc = Encounters.Build(R, levels, d, region.Kind);
                 p.Danger = DangerOf(levels, d);
             }
