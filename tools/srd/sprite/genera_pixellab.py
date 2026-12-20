@@ -37,7 +37,12 @@ ANIM_GRUPPO = {
     "popolano": [IDLE, WALK, HIT, DEATH, SIT],
     "notabile": [IDLE, WALK, SIT],
     "sovrano": [IDLE, WALK],
+    # Lord: idle lungo e lento, sempre attivo nel pannello in basso a destra.
+    "lord": [("idle", 16, 6, True, "slow ominous idle loop: breathing, eyes glowing and dimming, small movements of the body and aura, returns to the first pose")],
 }
+
+def direzione(r):
+    return "south" if r.get("gruppo") == "lord" else "east"
 
 TABELLE = {"mostri": "prompt_mostri.csv", "personaggi": "prompt_personaggi.csv", "manufatti": "prompt_manufatti.csv"}
 
@@ -153,7 +158,7 @@ def genera(r, stato, indice):
     if "character_id" not in st:
         risp = chiama("POST", "/create-character-v3", {
             "description": r["prompt"], "name": "fwp-" + id_, "image_size": {"width": s, "height": s},
-            "view": "side", "template_id": r["corpo"], "no_background": True,
+            "view": "low top-down" if r.get("gruppo") == "lord" else "side", "template_id": r["corpo"], "no_background": True,
             "outline": "single color black outline", "detail": "medium detail"})
         st["character_id"] = risp["character_id"]; scrivi_stato(stato)
         aspetta(risp["background_job_id"])
@@ -163,14 +168,14 @@ def genera(r, stato, indice):
         risp = chiama("POST", "/characters/animations", {
             "character_id": cid, "mode": "pixminimax", "animation_name": nome,
             "action_description": azione.format(a=r.get("attacco", "weapon")), "frame_count": nf,
-            "directions": ["east"], "keep_first_frame": False})
+            "directions": [direzione(r)], "keep_first_frame": False})
         for j in risp.get("background_job_ids", []): aspetta(j)
         st[nome] = "generato"; scrivi_stato(stato)
     info = chiama("GET", f"/characters/{cid}")
     for nome, nf, fps, loop, _ in anims(r):
         gruppo = next((g for g in info.get("animations", []) if (g.get("display_name") or g.get("animation_type")) == nome), None)
         if not gruppo: raise RuntimeError(f"{id_}: animazione {nome} non trovata")
-        est = next(d for d in gruppo["directions"] if d["direction"] == "east")
+        est = next(d for d in gruppo["directions"] if d["direction"] == direzione(r))
         salva(r, nome, [scarica(u) for u in est["frames"]], fps, loop, indice)
         st[nome] = "fatto"
     st["fatto"] = True; scrivi_stato(stato)

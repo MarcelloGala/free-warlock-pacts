@@ -60,6 +60,15 @@ RE = [
     ("marinalta", "Marca di Marinalta", "umani", "m", "human sea margrave with a tricorne crown, weathered face, navy coat with gold buttons, cutlass"),
 ]
 
+# I 4 Lord (Lords/LordCatalog.cs): ritratto frontale 128x128, solo idle lungo, per il pannello in basso a destra.
+STILE_LORD = "dark fantasy pixel art, eldritch god portrait, front view facing the viewer, upper body filling the frame, dark outline, limited palette, dramatic shading, transparent background"
+LORDS = [
+    ("divoratore", "Il Divoratore", "ancient bloated eldritch god of hunger and greed, enormous mouth splitting its torso lined with rows of golden teeth, many small hungry eyes, ochre and rust colored skin, gold coins and bones sinking into its flesh, spindly clawed arms reaching forward, orange glow from inside the mouth"),
+    ("tessitrice", "La Tessitrice di Sogni", "elegant eldritch goddess of desire and illusion, a pale faceless head crowned with a halo of silver needles, six long thin arms weaving glowing violet threads, body made of drifting veils and moths, shimmering lilac and silver, dreamy mist around her"),
+    ("re_di_cenere", "Il Re di Cenere", "towering eldritch king of fury and change, a body of cracked black charcoal with molten orange veins, a crown of burning embers, blazing white eyes, mantle of smoke and falling ash, one hand holding a broken scepter of fire"),
+    ("custode", "Il Custode Immoto", "colossal silent eldritch guardian of fear and stasis, a hooded figure of grey stone and frost, no face only a dark void with one cold blue eye, chains and keys hanging from its robes, hands clasped over a great iron lock, icy mist at its base"),
+]
+
 def razza(r, sesso, k):
     m, f, testo, pelli = RAZZE[r]
     pelle = pelli[k % len(pelli)]
@@ -92,6 +101,9 @@ def main():
                                   f"{nm if s == 'm' else nf} {nome_r}", f"{corpo_r}, {testo}"))
     for id_, regno, r, s, testo in RE:
         righe.append(riga(f"sovrano-{id_}", "sovrano", f"Sovrano: {regno}", testo))
+    for id_, nome, testo in LORDS:
+        righe.append({"id": f"lord-{id_}", "gruppo": "lord", "nome": nome, "riquadro": 128, "corpo": "custom",
+                      "attacco": "", "prompt": f"{testo}, {STILE_LORD}"})
     out = os.path.join(QUI, "prompt_personaggi.csv")
     with open(out, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(righe[0].keys())); w.writeheader(); w.writerows(righe)

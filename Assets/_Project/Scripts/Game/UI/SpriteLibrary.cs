@@ -121,6 +121,13 @@ namespace FreeWarlockPacts.Game.UI
             return "goblin";
         }
 
+        /// <summary>Vero se esiste proprio quella striscia (senza ripieghi).</summary>
+        public static bool Has(string key, string anim)
+        {
+            Load();
+            return _strips.ContainsKey(key + "_" + anim);
+        }
+
         public static Strip Get(string key, string anim)
         {
             Load();

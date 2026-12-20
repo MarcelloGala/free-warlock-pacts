@@ -95,6 +95,7 @@
 /* pannello del Lord */
 .lord { height: 46%; margin-top: 8px; flex-direction: column; }
 .lord-head { flex-direction: row; align-items: center; }
+.lord-portrait { width: 96px; height: 96px; margin-right: 10px; flex-shrink: 0; }
 .lord-eye { width: 36px; height: 36px; border-radius: 18px; background-color: #5ad1b0; margin-right: 10px; border-width: 4px; border-color: #14121c; }
 .lord-name { font-size: 17px; -unity-font-style: bold; }
 .threat-row { flex-direction: row; align-items: center; margin: 1px 0; }
