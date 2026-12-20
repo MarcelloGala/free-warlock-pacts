@@ -104,6 +104,7 @@ namespace FreeWarlockPacts.Game.UI
             }, "title-btn", menu);
             cont.SetEnabled(compatible);
             Ui.Btn("Opzioni", BuildOptions, "title-btn", menu);
+            Ui.Btn("Crediti", BuildCredits, "title-btn", menu);
             Ui.Btn("Esci", () => _game.QuitGame(), "title-btn", menu);
 
             var right = Ui.El("title-right", root);
@@ -197,6 +198,28 @@ namespace FreeWarlockPacts.Game.UI
             Ui.Text(Application.persistentDataPath, "k", box);
 
             var bottom = Ui.El("row", box);
+            bottom.style.marginTop = 14;
+            Ui.Btn("Indietro", BuildTitle, "btn--pri", bottom);
+        }
+
+        private void BuildCredits()
+        {
+            var root = Begin("title-screen");
+            var scroll = new ScrollView();
+            scroll.AddToClassList("panel");
+            scroll.AddToClassList("options");
+            root.Add(scroll);
+            Ui.Text("Crediti", "modal-title", scroll);
+            Ui.Text("Free Warlock Pacts", "panel-title", scroll);
+            foreach (var c in FreeWarlockPacts.Core.Util.Credits.All)
+            {
+                Ui.Text(c.Title, "panel-title", scroll);
+                Ui.Text(c.What, "k wrap", scroll);
+                Ui.Text(c.Notice, "k wrap", scroll);
+            }
+            Ui.Text(FreeWarlockPacts.Core.Util.Credits.Disclaimer, "k wrap", scroll);
+
+            var bottom = Ui.El("row", scroll);
             bottom.style.marginTop = 14;
             Ui.Btn("Indietro", BuildTitle, "btn--pri", bottom);
         }
