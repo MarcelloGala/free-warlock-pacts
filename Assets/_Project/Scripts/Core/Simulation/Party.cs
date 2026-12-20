@@ -81,6 +81,10 @@ namespace FreeWarlockPacts.Core.Simulation
 
         public List<string> Log { get; } = new List<string>();
         public (string heroId, string text, long until)? Talk { get; set; }
+        /// <summary>Un momento importante appena vissuto: alla prima sosta può nascere un bivacco.</summary>
+        public string CampfireReason { get; set; }
+        /// <summary>Tick di viaggio dall'ultima sosta (per i viaggi lunghi).</summary>
+        public int TripTicks { get; set; }
         public string Outcome { get; set; }
         public int StartDay { get; set; }
 

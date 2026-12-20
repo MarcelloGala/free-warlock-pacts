@@ -59,6 +59,8 @@ namespace FreeWarlockPacts.Core.Simulation
         public string OtherId { get; set; }
         public CampfireTopic Topic { get; set; }
         public string About { get; set; }
+        /// <summary>Cosa ha portato al bivacco: battaglia, missione, sconfitta, viaggio.</summary>
+        public string Reason { get; set; }
         public int Day { get; set; }
         public List<CampfireLine> Lines { get; } = new List<CampfireLine>();
         public List<Whisper> Options { get; } = new List<Whisper>();
@@ -68,34 +70,47 @@ namespace FreeWarlockPacts.Core.Simulation
     {
         public Campfire OpenCampfire => State.Campfires.FirstOrDefault();
 
-        /// <summary>Ogni pochi giorni, un bivacco per uno dei tuoi party (quello che segui, se c'è).</summary>
+        /// <summary>Chi non risponde in tempo sceglie il silenzio (conta solo fuori da Unity, dove il bivacco ferma il mondo).</summary>
         private void CampfireDay(int day)
         {
-            var b = Balance.Current;
-            // Chi non risponde in tempo sceglie il silenzio.
-            foreach (var old in State.Campfires.Where(c => day - c.Day >= b.campfireExpireDays).ToList()) ApplyWhisper(old, WhisperKind.Silenzio);
-            if (b.campfireEvery <= 0 || State.Campfires.Count > 0 || day < State.LastCampfireDay + b.campfireEvery) return;
-
-            var player = State.Player;
-            var party = State.Parties
-                .Where(p => p.State != PartyState.Battaglia && p.State != PartyState.Finita && p.OpponentPartyId == null)
-                .Where(p => State.Members(p).Any(h => h.IsWarlock && !h.IsHunter && h.Pact.LordId == player.Id) && State.Standing(p).Count() >= 2)
-                .OrderByDescending(p => p.Id == State.FocusPartyId ? 1 : 0)
-                .ThenBy(p => State.Members(p).Where(h => h.IsWarlock && h.Pact.LordId == player.Id).Min(h => h.Pact.SignedOnDay))
-                .ThenBy(p => p.Id)
-                .FirstOrDefault();
-            if (party == null) return;
-            var fire = BuildCampfire(party);
-            if (fire == null) return;
-            State.LastCampfireDay = day;
-            State.Campfires.Add(fire);
-            party.AddLog("Si accampano per la notte. Il fuoco scoppietta, qualcuno ha voglia di parlare.");
+            foreach (var old in State.Campfires.Where(c => day - c.Day >= Balance.Current.campfireExpireDays).ToList()) ApplyWhisper(old, WhisperKind.Silenzio);
         }
+
+        /// <summary>
+        /// Dopo un momento importante (battaglia dura, missione finita, viaggio lungo) un tuo party può fermarsi
+        /// attorno al fuoco. Succede di rado: non due volte di fila e non sempre.
+        /// </summary>
+        private void TryCampfire(Party p, string reason)
+        {
+            var b = Balance.Current;
+            var player = State.Player;
+            if (State.Campfires.Count > 0 || p.OpponentPartyId != null) return;
+            if (State.LastCampfireDay > 0 && State.Day - State.LastCampfireDay < b.campfireMinGap) return;
+            if (!State.Members(p).Any(h => h.IsWarlock && !h.IsHunter && h.Pact.LordId == player.Id && h.CanFight)) return;
+            if (State.Standing(p).Count(h => !h.IsHunter) < 2) return;
+            if (!R.Chance(b.campfireChance)) return;
+            var fire = BuildCampfire(p);
+            if (fire == null) return;
+            fire.Reason = reason;
+            State.LastCampfireDay = Math.Max(1, State.Day);
+            State.Campfires.Add(fire);
+            State.CampfiresHeld++;
+            p.AddLog("Si accampano per la notte. Il fuoco scoppietta, qualcuno ha voglia di parlare.");
+        }
+
+        public static string CampfireIntro(string reason) => reason switch
+        {
+            "battaglia" => "Dopo la battaglia nessuno ha sonno.",
+            "missione" => "La missione è finita. Prima di separarsi, un'ultima sera attorno al fuoco.",
+            "sconfitta" => "Sono vivi, ed è già qualcosa. Il fuoco è piccolo, i silenzi lunghi.",
+            "viaggio" => "Giorni di strada alle spalle. Finalmente ci si ferma.",
+            _ => "Il fuoco scoppietta."
+        };
 
         private Campfire BuildCampfire(Party p)
         {
             var player = State.Player;
-            var members = State.Standing(p).ToList();
+            var members = State.Standing(p).Where(h => !h.IsHunter).ToList();
             var w = members.Where(h => h.IsWarlock && !h.IsHunter && h.Pact.LordId == player.Id).OrderBy(h => h.Pact.SignedOnDay).ThenBy(h => h.Id).FirstOrDefault();
             var others = members.Where(h => h != w).ToList();
             if (w == null || others.Count == 0) return null;
@@ -332,7 +347,11 @@ namespace FreeWarlockPacts.Core.Simulation
                             log = $"All'alba {o.FirstName} non c'è più. Ha preso la sua parte di provviste, e qualcosa in più.";
                             Emit("abbandona", new[] { o, w }, w.RegionId, pact.LordId);
                         }
-                        else log = $"{o?.FirstName} resta, ma non parla più con nessuno.";
+                        else
+                        {
+                            AddAffinity(State.Hero(f.About) ?? w, o, -3);
+                            log = $"{o?.FirstName} resta, ma non parla più con nessuno.";
+                        }
                     }
                     else
                     {

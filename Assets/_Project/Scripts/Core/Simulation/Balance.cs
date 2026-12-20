@@ -174,8 +174,14 @@ namespace FreeWarlockPacts.Core.Simulation
         public int rivalGuardAbove = 150;
 
         // Legami e bivacchi.
-        /// <summary>Ogni quanti giorni c'è un bivacco per uno dei tuoi party (0 = mai).</summary>
-        public int campfireEvery = 3;
+        /// <summary>Giorni minimi tra un bivacco e l'altro: nascono solo dopo momenti importanti, e non sempre.</summary>
+        public int campfireMinGap = 6;
+        /// <summary>Probabilità che un momento importante diventi un bivacco.</summary>
+        public float campfireChance = 0.6f;
+        /// <summary>Un viaggio è lungo da questi giorni in su.</summary>
+        public int campfireLongTrip = 4;
+        /// <summary>Una battaglia è importante se il Pericolo supera di tanto il livello medio della compagnia.</summary>
+        public int campfireBattleDanger = 2;
         /// <summary>Dopo quanti giorni un bivacco senza risposta si chiude col silenzio.</summary>
         public int campfireExpireDays = 2;
         /// <summary>Probabilità in più di essere seguito negli ordini, per punto di legame medio coi compagni.</summary>

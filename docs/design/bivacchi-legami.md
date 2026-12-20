@@ -10,7 +10,7 @@ Più avanti il gioco si allarga a tanti party e tanti warlock, e i nuovi warlock
 - Morte: chi lo amava Stress +6 e un ricordo di vendetta; un amico Stress +3.
 
 ## Bivacchi (Simulation.Campfire.cs, Game/UI/CampfireDialog.cs)
-- Ogni 3 giorni (campfireEvery) per uno dei tuoi party (prima quello che segui), fuori dalle battaglie.
+- Solo dopo un momento importante: battaglia dura (qualcuno a terra o morto, agguato, guardiani, scontro tra compagnie, nemico forte), missione finita (anche sconfitta), viaggio di 4+ giorni. Non più di uno ogni 6 giorni e solo nel 60% dei casi.
 - Argomento, dal più pesante: lutto, marchio nuovo, compagno che chiede il patto, debito di vita, lite, confidenza, paura del Lord.
 - 3-5 battute scritte dal gioco; il narratore integrato può riscriverle (stesso senso, regole fisse dei personaggi).
 - Il mondo si ferma finché la scena è aperta. Senza risposta in 2 giorni (solo fuori da Unity) vale il silenzio.

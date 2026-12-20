@@ -57,6 +57,7 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>Bivacchi in attesa del sussurro del Lord (al massimo uno).</summary>
         public List<Campfire> Campfires { get; } = new List<Campfire>();
         public int LastCampfireDay { get; set; }
+        public int CampfiresHeld { get; set; }
         /// <summary>Argomenti già usati ai bivacchi (per non ripetersi).</summary>
         public List<string> TopicsSeen { get; } = new List<string>();
         public Dictionary<Relic, int> Relics { get; } = new Dictionary<Relic, int> { [Relic.Altare] = 0, [Relic.Occhio] = 0, [Relic.Sussurro] = 0 };

@@ -90,12 +90,18 @@ namespace FreeWarlockPacts.Core.Simulation
         private void StepParty(Party p, bool focus)
         {
             if (DisbandIfLeaderless(p)) return;
+            if (p.CampfireReason != null && p.State != PartyState.Battaglia)
+            {
+                TryCampfire(p, p.CampfireReason);
+                p.CampfireReason = null;
+            }
             p.LocalTick++;
             TalkStep(p);
 
             switch (p.State)
             {
                 case PartyState.Viaggio:
+                    p.TripTicks++;
                     Travel(p, focus);
                     break;
                 case PartyState.Pausa:
@@ -144,6 +150,8 @@ namespace FreeWarlockPacts.Core.Simulation
         private void Arrive(Party p)
         {
             var region = State.Region(p.TargetRegionId);
+            if (p.TripTicks >= Balance.Current.campfireLongTrip * Calendar.TicksPerDay) p.CampfireReason ??= "viaggio";
+            p.TripTicks = 0;
             if (p.Mission != MissionType.Cacciatori && p.Mission != MissionType.Intercetta && GuardsBlock(p)) return;
             switch (p.Mission)
             {
@@ -234,7 +242,15 @@ namespace FreeWarlockPacts.Core.Simulation
 
             if (b.Outcome != BattleOutcome.Ongoing) SettleEscorts(b);
             if (b.Outcome == BattleOutcome.PartyWon)
-                BondAfterWin(p, b.PartySide.Where(c => c.IsHero && c.Hero.Alive && c.Hero.Hp <= 1 && c.Hero.PartyId == p.Id).Select(c => c.Hero).ToList());
+            {
+                var wereDown = b.PartySide.Where(c => c.IsHero && c.Hero.Alive && c.Hero.Hp <= 1 && c.Hero.PartyId == p.Id).Select(c => c.Hero).ToList();
+                BondAfterWin(p, wereDown);
+                // Una battaglia importante: qualcuno è finito a terra o è morto, agguato o guardiani, scontro tra compagnie, nemico più forte del solito.
+                var avg = State.Members(p).Select(h => (double)h.Level).DefaultIfEmpty(1).Average();
+                if (wereDown.Count > 0 || b.PartySide.Any(c => c.IsHero && !c.Hero.Alive) || p.Special != SpecialFight.Nessuno
+                    || p.OpponentPartyId != null || p.Danger >= avg + Balance.Current.campfireBattleDanger)
+                    p.CampfireReason = "battaglia";
+            }
             switch (b.Outcome)
             {
                 case BattleOutcome.PartyWon:
@@ -334,6 +350,8 @@ namespace FreeWarlockPacts.Core.Simulation
 
         public void Disband(Party p, string outcome)
         {
+            // Missione finita (bene o male): l'ultima sera insieme.
+            if (CampfireOutcomes.Contains(outcome)) TryCampfire(p, outcome == "sconfitta" ? "sconfitta" : "missione");
             foreach (var h in State.Members(p).ToList())
             {
                 h.PartyId = null;
@@ -349,6 +367,9 @@ namespace FreeWarlockPacts.Core.Simulation
             if (State.RecentlyFinished.Count > 5) State.RecentlyFinished.RemoveAt(5);
             if (State.FocusPartyId == p.Id) State.FocusPartyId = null;
         }
+
+        private static readonly HashSet<string> CampfireOutcomes = new HashSet<string>
+            { "vittoria", "sconfitta", "consegna", "conquista", "indagine conclusa", "rito compiuto" };
 
         private void Vanish(Hero hero)
         {

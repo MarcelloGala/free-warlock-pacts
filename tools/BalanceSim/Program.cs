@@ -74,7 +74,7 @@ namespace FreeWarlockPacts.Tools.BalanceSim
                        ",warlock,livello,xp_totale,stress,devozione,diffidenza,dominio,marchi,zone,sigilli,trame_attive,morti,rinomanza,grado,scorte";
             File.WriteAllLines(Path.Combine(opt.Out, "giorni.csv"), new[] { head }.Concat(days.OrderBy(x => x)));
             File.WriteAllLines(Path.Combine(opt.Out, "partite.csv"),
-                new[] { "seed,stile,giorni,primo_sigillo,prima_conquista,primo_marchio,sigilli,sigilli_rivale,zone,zone_rivale,morti,livello,rifiuti,ordini,ere_vinte,ere_perse,cicatrici,cicatrici_rivale" }
+                new[] { "seed,stile,giorni,primo_sigillo,prima_conquista,primo_marchio,sigilli,sigilli_rivale,zone,zone_rivale,morti,livello,rifiuti,ordini,ere_vinte,ere_perse,cicatrici,cicatrici_rivale,bivacchi" }
                     .Concat(games.OrderBy(x => x)));
             Console.WriteLine($"{jobs.Count} partite da {opt.Days} giorni in {(DateTime.Now - started).TotalSeconds:F0} s -> {opt.Out}/");
             return 0;
@@ -191,7 +191,7 @@ namespace FreeWarlockPacts.Tools.BalanceSim
             var game = string.Join(",", seed, style, opt.Days, t.FirstSeal, t.FirstConquest, t.FirstMark,
                 t.SealsTotal, t.RivalSealsTotal,
                 st.Map.Regions.Count(r => r.OwnerLordId == p.Id), rival == null ? 0 : st.Map.Regions.Count(r => r.OwnerLordId == rival.Id),
-                t.Deaths, top?.Level ?? 0, t.Refusals, t.Orders, t.ErasWon, t.ErasLost, p.Scars, rival?.Scars ?? 0);
+                t.Deaths, top?.Level ?? 0, t.Refusals, t.Orders, t.ErasWon, t.ErasLost, p.Scars, rival?.Scars ?? 0, st.CampfiresHeld);
             return (rows, game);
         }
 

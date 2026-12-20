@@ -82,7 +82,7 @@ namespace FreeWarlockPacts.Game.UI
             var s = _game.S;
             var w = s.Hero(f.WarlockId);
             Ui.Text("Bivacco", "modal-title", _box);
-            Ui.Text($"{s.Region(w?.RegionId)?.Name ?? "Lungo la strada"} · giorno {s.Day}. Il fuoco scoppietta.", "k", _box);
+            Ui.Text($"{s.Region(w?.RegionId)?.Name ?? "Lungo la strada"} · giorno {s.Day}. {Simulation.CampfireIntro(f.Reason)}", "k wrap", _box);
 
             for (var i = 0; i < _shown && i < f.Lines.Count; i++)
             {
