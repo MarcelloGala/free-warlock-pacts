@@ -116,11 +116,13 @@ namespace FreeWarlockPacts.Core.Combat
         public int DamageBonus => IsHero ? Hero.DamageBonus : _danger / 4;
         public int CritOn => IsHero ? Hero.Class.CritOn : 20;
         public int Speed => IsHero ? Hero.Kit.Speed : Monster.Speed;
-        public bool Standing => IsHero ? Hero.CanFight : _monsterHp > 0;
+        /// <summary>È fuggito dallo scontro (Fuga nell'Ombra): non combatte, non si colpisce, non tiene aperta la battaglia.</summary>
+        public bool Fled { get; set; }
+        public bool Standing => !Fled && (IsHero ? Hero.CanFight : _monsterHp > 0);
         /// <summary>A terra in attesa di una Supplica (solo chi ha un patto).</summary>
-        public bool Down => IsHero && Hero.Dying;
+        public bool Down => !Fled && IsHero && Hero.Dying;
         /// <summary>Svenuto: 0 PF, tira contro la morte (chi non ha un patto).</summary>
-        public bool Unconscious => IsHero && Hero.Alive && !Hero.Dying && Hero.Hp <= 0;
+        public bool Unconscious => !Fled && IsHero && Hero.Alive && !Hero.Dying && Hero.Hp <= 0;
         public bool Raging => RageRounds > 0;
         public bool Has(Condition c) => (Conditions & c) != 0;
         public bool IsRanged => IsHero ? Hero.Kit.WeaponRanged : Monster.RangedOnly;
