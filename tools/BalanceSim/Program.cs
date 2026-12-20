@@ -38,7 +38,7 @@ namespace FreeWarlockPacts.Tools.BalanceSim
 
         public static readonly string[] SpendingSources =
         {
-            "preghiere", "patti", "sigilli", "reliquia_imposta", "evocazioni", "conquista", "mantenimento_zone", "mantenimento_avamposti", "mantenimento_notabili", "mantenimento_scorte", "scorte", "avamposti", "rito", "notabili", "negozio_reliquie", "benedizioni_vecchie", "altro"
+            "preghiere", "patti", "sigilli", "reliquia_imposta", "evocazioni", "conquista", "mantenimento_zone", "mantenimento_avamposti", "mantenimento_notabili", "mantenimento_scorte", "scorte", "avamposti", "rito", "notabili", "opere", "favori", "negozio_reliquie", "benedizioni_vecchie", "altro"
         };
 
         public static int Main(string[] args)
@@ -318,11 +318,14 @@ namespace FreeWarlockPacts.Tools.BalanceSim
             var hero = st.WarlocksOf(me.Id).OrderByDescending(h => h.Level).FirstOrDefault();
             var day = st.Day;
 
-            // Sigilli: se il warlock ha quello che serve, ci va.
-            if (hero != null && st.Party(hero.PartyId)?.Mission != MissionType.Sigillo)
+            // Sigilli: come il rivale, cerca tra tutti i suoi warlock e tutti i Sigilli (uno alla volta).
+            if (!st.WarlocksOf(me.Id).Any(h => st.Party(h.PartyId)?.Mission == MissionType.Sigillo))
             {
-                var seal = me.Seals.FirstOrDefault(x => !x.Completed && x.Qualifies(hero));
-                if (seal != null && st.Sieges.All(x => x.HeroId != hero.Id)) s.Do(Command.Seal(hero.Id, seal.Id));
+                var pick = (from w in st.WarlocksOf(me.Id).Where(h => h.CanFight && st.Sieges.All(x => x.HeroId != h.Id))
+                            from seal in me.Seals.Where(x => !x.Completed && x.Qualifies(w))
+                            orderby w.Level descending, w.Id, seal.Id
+                            select (w, seal)).FirstOrDefault();
+                if (pick.w != null && me.Power >= Simulation.SealCost(me, pick.seal)) s.Do(Command.Seal(pick.w.Id, pick.seal.Id));
             }
 
             // Reliquie imposte.
@@ -378,6 +381,32 @@ namespace FreeWarlockPacts.Tools.BalanceSim
                     var kind = SummonKind.All.Where(k => sim.SummonCost(me.Id, k) <= me.Power).OrderByDescending(k => k.Strength).FirstOrDefault();
                     if (kind != null) s.Do(Command.Summon(kind.Index, SummonTask.Assedio, mine.Id));
                 }
+            }
+
+            // Favori della corte: signori e mercanti sull'assedio in corso, vescovi contro il rivale più grande.
+            if (day % 5 == 1)
+            {
+                var siegeNow = st.Sieges.FirstOrDefault(x => x.LordId == me.Id);
+                foreach (var n in sim.NotablesOf(me.Id).Where(n => day >= sim.FavorReadyDay(n)).ToList())
+                {
+                    if (me.Power - sim.FavorCost(n.Kind) < 60) break;
+                    if (n.Kind == NotableKind.Vescovo)
+                    {
+                        var victim = st.Rivals.Where(l => !l.InOblivion).OrderByDescending(sim.OwnedZones).ThenBy(l => l.Id).FirstOrDefault();
+                        if (victim != null && sim.OwnedZones(victim) > 0) s.Do(Command.Favor(n.Id, victim.Id));
+                    }
+                    else if (siegeNow != null) s.Do(Command.Favor(n.Id, siegeNow.Id));
+                }
+            }
+            // Opere: Profezia ogni tanto, Carestia sul rivale più grande, Eclissi sul proprio assedio.
+            if (day % 5 == 3 && style != Style.Passivo && sim.WorkError(me, WorkKind.Profezia) == null)
+            {
+                var reserve = style == Style.Aggressivo ? 80 : 150;
+                var siegeNow = st.Sieges.FirstOrDefault(x => x.LordId == me.Id);
+                var big = st.Rivals.Where(l => !l.InOblivion).OrderByDescending(sim.OwnedZones).ThenBy(l => l.Id).FirstOrDefault();
+                if (siegeNow != null && me.Power - sim.WorkCost(WorkKind.Eclissi) >= reserve) s.Do(Command.Work(WorkKind.Eclissi, siegeNow.RegionId));
+                else if (big != null && sim.OwnedZones(big) >= 3 && me.Power - sim.WorkCost(WorkKind.Carestia) >= reserve) s.Do(Command.Work(WorkKind.Carestia, big.Id));
+                else if (sim.ActiveSchemes.Any(x => x.LordId != me.Id && !x.Discovered) && me.Power - sim.WorkCost(WorkKind.Profezia) >= reserve) s.Do(Command.Work(WorkKind.Profezia, null));
             }
 
             // Rito Finale: durante il tuo respingi i Cacciatori; con 5 Sigilli metti da parte il Potere.

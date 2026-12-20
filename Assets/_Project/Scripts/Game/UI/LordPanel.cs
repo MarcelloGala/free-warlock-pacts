@@ -44,7 +44,8 @@ namespace FreeWarlockPacts.Game.UI
             _name.style.color = Ui.Hex(me.ColorHex);
             var next = me.RenownToNext;
             _stats.text = $"{me.Power} Potere · Rinomanza {me.Renown}, grado {me.RenownTier} ({Simulation.TierName(me.RenownTier)})" + (next > 0 ? $", {next} al prossimo" : "") +
-                $" · zone {_game.Sim.OwnedZones(me)}/{me.ZoneCap} · Presa {mine.Count}/{me.Grip} · notabili {_game.Sim.NotablesOf(me.Id).Count()} · Sigilli {me.SealsCompleted}/5 · Diffidenza media {avgDistrust:0.#} · caduti {s.Dead.Count(d => d.LordId == me.Id)}";
+                $" · zone {_game.Sim.OwnedZones(me)}/{me.ZoneCap} · Presa {mine.Count}/{me.Grip} · notabili {_game.Sim.NotablesOf(me.Id).Count()} · Sigilli {me.SealsCompleted}/5 · Diffidenza media {avgDistrust:0.#} · caduti {s.Dead.Count(d => d.LordId == me.Id)}" +
+                (_game.Sim.CoalitionAgainst(me.Id) is { } coal ? $" · i regni ti muovono guerra (crociata il giorno {coal.NextCrusadeDay})" : "");
 
             // Minaccia: chi è in testa diventa il bersaglio di tutti.
             _threats.Clear();

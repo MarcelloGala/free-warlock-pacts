@@ -154,6 +154,7 @@ namespace FreeWarlockPacts.Core.Simulation
             NotablesDay();
             EscortsDay();
             CampfireDay(day);
+            WorldReacts(day);
             ConquestDay();
             ItemsDay();
             BoonDay();

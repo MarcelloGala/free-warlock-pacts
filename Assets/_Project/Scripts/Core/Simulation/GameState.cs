@@ -52,6 +52,10 @@ namespace FreeWarlockPacts.Core.Simulation
         public List<BoonOffer> BoonOffers { get; } = new List<BoonOffer>();
         /// <summary>Signori, vescovi e mercanti: patti che non vanno all'avventura.</summary>
         public List<Notable> Notables { get; } = new List<Notable>();
+        public List<ActiveWork> Works { get; } = new List<ActiveWork>();
+        public List<Coalition> Coalitions { get; } = new List<Coalition>();
+        /// <summary>Ricariche: "opera:lord", "favore:notabile", "pausa:notabile" → giorno.</summary>
+        public Dictionary<string, int> Cooldowns { get; } = new Dictionary<string, int>();
         /// <summary>Legami tra personaggi (amicizia, rivalità, debiti, amore).</summary>
         public List<Bond> Bonds { get; } = new List<Bond>();
         /// <summary>Bivacchi in attesa del sussurro del Lord (al massimo uno).</summary>

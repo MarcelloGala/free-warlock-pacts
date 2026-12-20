@@ -93,6 +93,8 @@ namespace FreeWarlockPacts.Core.Simulation
         public int Days { get; set; }
         public int Supplies { get; set; }
         public int Equipment { get; set; }
+        /// <summary>Uomini prestati da un signore col patto (favore).</summary>
+        public int Levy { get; set; }
     }
 
     /// <summary>Esito di uno scontro d'assedio (per il messaggio alla UI).</summary>
@@ -191,7 +193,7 @@ namespace FreeWarlockPacts.Core.Simulation
         public int Defense(Region r, string attackerLordId)
         {
             var guards = GuardsAt(r.Id).Where(m => m.LordId != attackerLordId && (r.OwnerLordId == null || m.LordId == r.OwnerLordId)).Sum(m => m.Strength);
-            var raw = Garrison(r) * (1 + 0.25 * Walls(r)) * (r.OwnerLordId != null && Has(r.OwnerLordId, Boon.Mura) ? 1.25 : 1) * NotableDefenseFactor(r, attackerLordId) + guards;
+            var raw = Garrison(r) * (1 + 0.25 * Walls(r)) * (r.OwnerLordId != null && Has(r.OwnerLordId, Boon.Mura) ? 1.25 : 1) * NotableDefenseFactor(r, attackerLordId) * EclipseFactor(r, attackerLordId) + guards;
             var discount = 1 - Math.Min(100, r.InfluenceOf(attackerLordId)) / 200.0;
             // Più zone hai, più il mondo si stringe contro di te.
             if (attackerLordId != null && r.OwnerLordId != attackerLordId)
@@ -207,7 +209,7 @@ namespace FreeWarlockPacts.Core.Simulation
         }
 
         public int AttackForce(Siege s) =>
-            SiegePartyForce(s) + State.Summons.Where(m => m.SiegeId == s.Id).Sum(m => m.Strength) + EscortForce(s);
+            SiegePartyForce(s) + State.Summons.Where(m => m.SiegeId == s.Id).Sum(m => m.Strength) + EscortForce(s) + s.Levy;
 
         /// <summary>Il warlock, e il suo gruppo se lo ha seguito: chi è convinto combatte meglio.</summary>
         private int SiegePartyForce(Siege s)
@@ -564,7 +566,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 {
                     var owner = State.Lord(r.OwnerLordId);
                     if (owner == null) r.OwnerLordId = null;
-                    else if (!owner.InOblivion) owner.Earn(ZoneIncome(r), "zone");
+                    else if (!owner.InOblivion) owner.Earn((int)Math.Round(ZoneIncome(r) * FamineFactor(owner)), "zone");
                 }
                 if (SiegeAt(r.Id)?.Arrived == true) continue;
                 var full = BaseGarrison(r);
@@ -588,7 +590,7 @@ namespace FreeWarlockPacts.Core.Simulation
                     var v = r.InfluenceOf(lordId);
                     // Un avamposto potenziato resiste all'influenza degli altri Lord.
                     var resist = r.OwnerLordId != null && r.OwnerLordId != lordId ? 1 + r.Fortification : 1;
-                    v = spreading.TryGetValue(lordId, out var str) ? v + (int)Math.Ceiling(str / 6.0 * (Has(lordId, Boon.Sussurri) ? 1.5 : 1) / resist) : v - 1;
+                    v = spreading.TryGetValue(lordId, out var str) ? v + (int)Math.Ceiling(str / 6.0 * (Has(lordId, Boon.Sussurri) ? 1.5 : 1) * CoalitionInfluenceFactor(lordId) / resist) : v - 1;
                     v = Math.Max(0, Math.Min(100, v));
                     if (v == 0) r.Influence.Remove(lordId);
                     else r.Influence[lordId] = v;

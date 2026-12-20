@@ -14,8 +14,6 @@
   ],
   "pillageDays": 5,
   "sealReward": 20,
-  "sealCostBase": 30,
-  "sealCostPerDone": 40,
   "sealDays": 12,
   "relicReward": 25,
   "altarPerLevel": 2,
@@ -264,5 +262,43 @@
     5
   ],
   "escortReserve": 120,
-  "escortIncomeShare": 0.75
+  "escortIncomeShare": 0.75,
+  "sealCostByTier": [
+    25,
+    30,
+    40,
+    55,
+    75,
+    100,
+    130
+  ],
+  "workCost": [
+    150,
+    200,
+    120,
+    250
+  ],
+  "workMinTier": 3,
+  "workCooldown": 30,
+  "eclipseDays": 10,
+  "eclipseDefense": 0.5,
+  "dreamInfluence": 25,
+  "famineDays": 20,
+  "famineFactor": 0.5,
+  "favorCost": [
+    20,
+    40,
+    0
+  ],
+  "favorCooldown": 30,
+  "favorLevy": 30,
+  "favorFinance": 3,
+  "favorMerchantPause": 15,
+  "favorCrusadeInfluence": 30,
+  "coalitionZones": 6,
+  "coalitionEvery": 20,
+  "coalitionBase": 40,
+  "coalitionPerZone": 12,
+  "coalitionInfluence": 0.5,
+  "renownCrusadeRepelled": 8
 }

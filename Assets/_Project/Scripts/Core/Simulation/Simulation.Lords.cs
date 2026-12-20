@@ -149,11 +149,13 @@ namespace FreeWarlockPacts.Core.Simulation
 
                 lord.Scars++;
                 Emit("oblio", null, null, lord.Id);
+                // Cadere nell'Oblio costa l'ultimo Sigillo compiuto, non tutto il Disegno: vale per tutti i Lord.
+                var lost = lord.Seals.LastOrDefault(s => s.Completed);
+                if (lost != null) { lost.Completed = false; lost.Progress = 0; lost.Paid = false; }
                 if (lord.IsPlayer)
                 {
-                    // Il giocatore non resta fermo un mese: torna subito, più debole, e si apre una nuova Era per lui.
+                    // Il giocatore non resta fermo un mese: torna subito, più debole.
                     lord.Power = 15;
-                    lord.ResetEra();
                     Emit("ritorno", null, null, lord.Id);
                 }
                 else
@@ -202,6 +204,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 AiFortify(lord, Balance.Current.rivalGuardAbove);
                 AiEscort(lord, Balance.Current.escortReserve);
                 if (day % 5 == 0) AiNotable(lord, Balance.Current.rivalGuardAbove / 2);
+                if (day % 5 == 2) AiLateGame(lord, Balance.Current.rivalGuardAbove);
             }
 
             // Bilanciamento dinamico: vale per tutti, giocatore compreso.

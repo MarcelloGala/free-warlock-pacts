@@ -30,7 +30,7 @@ namespace FreeWarlockPacts.Game.UI
             var s = _game.S;
             var titles = new System.Collections.Generic.Dictionary<string, string>
             {
-                ["patti"] = "Patti", ["benedizioni"] = "Benedizioni", ["missioni"] = "Missioni", ["evocazioni"] = "Evocazioni", ["sigilli"] = "Il tuo Disegno"
+                ["patti"] = "Patti", ["benedizioni"] = "Benedizioni", ["missioni"] = "Missioni", ["evocazioni"] = "Evocazioni", ["sigilli"] = "Il tuo Disegno", ["opere"] = "Opere e corte"
             };
             Ui.Text(titles.TryGetValue(_game.ShopTab, out var t) ? t : "Negozio", "shop-title", _content);
             Ui.Text($"Il mondo è fermo mentre sei nel negozio. Hai {s.Player.Power} Potere, Presa {s.WarlocksOf(s.Player.Id).Count()}/{s.Player.Grip}.", "k", _content);
@@ -42,6 +42,109 @@ namespace FreeWarlockPacts.Game.UI
                 case "missioni": Missions(); break;
                 case "evocazioni": Summons(); break;
                 case "sigilli": Seals(); break;
+                case "opere": Works(); break;
+            }
+        }
+
+        /// <summary>Opere del Lord, favori dei notabili e coalizioni dei regni: il tardo gioco.</summary>
+        private void Works()
+        {
+            var s = _game.S;
+            var sim = _game.Sim;
+            var player = s.Player;
+            var bal = Balance.Current;
+
+            // Coalizioni.
+            var against = sim.CoalitionAgainst(player.Id);
+            if (against != null)
+                Ui.Text($"I regni sono coalizzati contro di te dal giorno {against.SinceDay}: la prossima crociata (Forza {sim.CrusadeStrength(player)}) arriva il giorno {against.NextCrusadeDay} sulla tua zona più debole, e l'influenza ti cresce la metà. Torna sotto {bal.coalitionZones - 1} zone per scioglierla.", "blood wrap", _content);
+            else
+                Ui.Text($"Se arrivi a {bal.coalitionZones} zone i regni si coalizzano contro di te. Ora ne hai {sim.OwnedZones(player)}.", "k wrap", _content);
+            foreach (var c in s.Coalitions.Where(c => c.LordId != player.Id))
+                Ui.Text($"I regni sono coalizzati contro {s.Lord(c.LordId)?.Name} ({c.Crusades} crociate).", "k", _content);
+
+            // Opere.
+            Ui.Text("Opere del Lord", "panel-title", _content);
+            var ready = sim.WorkReadyDay(player);
+            Ui.Text($"Grandi gesti sul mondo, una alla volta (poi {bal.workCooldown} giorni di attesa). Si sbloccano al grado {bal.workMinTier}." + (s.Day < ready ? $" Prossima Opera dal giorno {ready}." : ""), "k wrap", _content);
+            foreach (var kind in new[] { WorkKind.Eclissi, WorkKind.Sogno, WorkKind.Profezia, WorkKind.Carestia })
+            {
+                var box = Ui.El("brief", _content);
+                Ui.Text($"{Simulation.WorkName(kind)} ({sim.WorkCost(kind)} Potere)", "brief-title gold", box);
+                Ui.Text(Simulation.WorkText(kind), "k wrap", box);
+                var err = sim.WorkError(player, kind);
+                if (err != null) { Ui.Text(err, "k", box); continue; }
+                var row = Ui.El("row-wrap", box);
+                var k = kind;
+                switch (kind)
+                {
+                    case WorkKind.Profezia:
+                        Ui.Btn("Compi", () => _game.Act(Command.Work(k, null)), "btn--small btn--gold", row);
+                        break;
+                    case WorkKind.Carestia:
+                        foreach (var rival in s.Rivals.Where(l => !l.InOblivion))
+                        {
+                            var rid = rival.Id;
+                            Ui.Btn($"Su {rival.Name} ({sim.OwnedZones(rival)} zone)", () => _game.Act(Command.Work(k, rid)), "btn--small", row);
+                        }
+                        break;
+                    case WorkKind.Eclissi:
+                        // I luoghi che stai assediando, poi quelli dei rivali più vicini al tuo grado.
+                        var targets = s.Sieges.Where(x => x.LordId == player.Id).Select(x => s.Region(x.RegionId))
+                            .Concat(s.Map.Regions.Where(r => r.Inhabited && r.OwnerLordId != player.Id && sim.HasZoneRoom(player, r)).OrderBy(r => sim.Defense(r, player.Id)).Take(4))
+                            .Where(r => r != null).Distinct().Take(6);
+                        foreach (var r in targets)
+                        {
+                            var rid = r.Id;
+                            Ui.Btn($"{r.Name} (difesa {sim.Defense(r, player.Id)})", () => _game.Act(Command.Work(k, rid)), "btn--small", row);
+                        }
+                        break;
+                    case WorkKind.Sogno:
+                        foreach (var g in s.Map.Regions.Where(r => r.Inhabited && r.OwnerLordId != player.Id).GroupBy(r => r.KingdomId))
+                        {
+                            var first = g.OrderBy(r => r.Id).First();
+                            var name = s.Map.Kingdom(g.Key)?.Name ?? "Tutte le terre";
+                            var rid = first.Id;
+                            Ui.Btn($"{name} ({g.Count()} luoghi)", () => _game.Act(Command.Work(k, rid)), "btn--small", row);
+                        }
+                        break;
+                }
+            }
+
+            // Favori dei notabili.
+            Ui.Text("La tua corte", "panel-title", _content);
+            var mine = sim.NotablesOf(player.Id).ToList();
+            if (mine.Count == 0) { Ui.Text("Nessun notabile ha un patto con te: li trovi nella scheda Patti.", "k", _content); return; }
+            var sieges = s.Sieges.Where(x => x.LordId == player.Id).ToList();
+            foreach (var n in mine)
+            {
+                var box = Ui.El("brief", _content);
+                var home = s.Region(n.RegionId);
+                var cost = sim.FavorCost(n.Kind);
+                Ui.Text($"{n.Name}, {n.Title} di {home?.Name}: {Simulation.FavorName(n.Kind)}" + (cost > 0 ? $" ({cost} Potere)" : " (gratis)"), "brief-title", box);
+                Ui.Text(Simulation.FavorText(n.Kind), "k wrap", box);
+                if (s.Day < sim.FavorReadyDay(n)) { Ui.Text($"Ti ha già aiutato: di nuovo dal giorno {sim.FavorReadyDay(n)}.", "k", box); continue; }
+                var row = Ui.El("row-wrap", box);
+                var nid = n.Id;
+                if (n.Kind == NotableKind.Vescovo)
+                {
+                    foreach (var rival in s.Rivals.Where(l => !l.InOblivion))
+                    {
+                        var rid = rival.Id;
+                        var b = Ui.Btn($"Contro {rival.Name}", () => _game.Act(Command.Favor(nid, rid)), "btn--small", row);
+                        b.SetEnabled(player.Power >= cost);
+                    }
+                }
+                else if (sieges.Count == 0) Ui.Text("Serve un tuo assedio in corso.", "k", box);
+                else
+                {
+                    foreach (var siege in sieges)
+                    {
+                        var sid = siege.Id;
+                        var b = Ui.Btn($"Per l'assedio di {s.Region(siege.RegionId)?.Name}", () => _game.Act(Command.Favor(nid, sid)), "btn--small", row);
+                        b.SetEnabled(player.Power >= cost);
+                    }
+                }
             }
         }
 

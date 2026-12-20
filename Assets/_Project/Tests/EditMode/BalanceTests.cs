@@ -24,9 +24,9 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void SealsCostMoreAfterEachOneAndArePaidOnce()
+        public void SealsCostByRenownTierAndArePaidOnce()
         {
-            Balance.Current = new Balance { sealCostBase = 30, sealCostPerDone = 40 };
+            Balance.Current = new Balance { sealCostByTier = new[] { 30, 70, 100 } };
             var lord = new Lord("x", "X", "", "", null, "#fff", default);
             var a = new SealQuest("a", "x", "A", "r1", false);
             var b = new SealQuest("b", "x", "B", "r2", false);
@@ -34,7 +34,9 @@ namespace FreeWarlockPacts.Tests
             lord.Seals.Add(b);
             Assert.AreEqual(30, Simulation.SealCost(lord, b));
             a.Completed = true;
-            Assert.AreEqual(70, Simulation.SealCost(lord, b));
+            Assert.AreEqual(30, Simulation.SealCost(lord, b), "i Sigilli compiuti non alzano il prezzo");
+            lord.Renown = Balance.Current.renownTiers[1];
+            Assert.AreEqual(70, Simulation.SealCost(lord, b), "sale con il grado");
             b.Paid = true;
             Assert.AreEqual(0, Simulation.SealCost(lord, b), "un Sigillo già aperto non si ripaga");
             lord.ResetEra();

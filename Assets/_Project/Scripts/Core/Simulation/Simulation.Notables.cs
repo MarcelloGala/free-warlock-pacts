@@ -136,7 +136,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 switch (n.Kind)
                 {
                     case NotableKind.Mercante:
-                        lord.Earn(b.merchantIncome + (r.Category == ZoneCategory.Citta || r.Category == ZoneCategory.Capitale ? 1 : 0), "notabili");
+                        if (!MerchantPaused(n)) lord.Earn(b.merchantIncome + (r.Category == ZoneCategory.Citta || r.Category == ZoneCategory.Capitale ? 1 : 0), "notabili");
                         AddInfluence(r, lord.Id, b.merchantInfluence);
                         break;
                     case NotableKind.Vescovo:
@@ -154,7 +154,7 @@ namespace FreeWarlockPacts.Core.Simulation
         {
             if (amount <= 0 || r.OwnerLordId == lordId) return;
             var resist = r.OwnerLordId != null ? 1 + r.Fortification : 1;
-            var gain = Math.Max(1, amount / resist);
+            var gain = Math.Max(1, (int)Math.Round(amount * CoalitionInfluenceFactor(lordId) / resist));
             r.Influence[lordId] = Math.Min(100, r.InfluenceOf(lordId) + gain);
         }
 

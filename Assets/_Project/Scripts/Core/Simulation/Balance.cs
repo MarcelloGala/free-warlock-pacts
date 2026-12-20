@@ -25,9 +25,6 @@ namespace FreeWarlockPacts.Core.Simulation
         public int[] zoneIncome = { 1, 2, 3, 3, 6 };
         public int pillageDays = 5;
         public int sealReward = 20;
-        /// <summary>Mandare un warlock a un Sigillo costa: base + per ogni Sigillo già compiuto in quest'Era.</summary>
-        public int sealCostBase = 30;
-        public int sealCostPerDone = 40;
         /// <summary>Giorni di presenza per compiere un Sigillo.</summary>
         public int sealDays = 12;
         public int relicReward = 25;
@@ -202,6 +199,38 @@ namespace FreeWarlockPacts.Core.Simulation
         public int escortReserve = 120;
         /// <summary>...e finché il mantenimento delle scorte resta sotto questa quota della rendita media.</summary>
         public float escortIncomeShare = 0.75f;
+
+        // Tardo gioco: Opere del Lord, favori dei notabili, coalizioni dei regni.
+        /// <summary>Prezzo di un Sigillo per grado di Rinomanza (non più per Sigilli già compiuti).</summary>
+        public int[] sealCostByTier = { 25, 30, 40, 55, 75, 100, 130 };
+        /// <summary>Opere, nell'ordine: Eclissi, Sogno, Profezia, Carestia.</summary>
+        public int[] workCost = { 150, 200, 120, 250 };
+        public int workMinTier = 3;
+        /// <summary>Giorni tra un'Opera e la successiva dello stesso Lord.</summary>
+        public int workCooldown = 30;
+        public int eclipseDays = 10;
+        /// <summary>Quota di difesa persa sotto Eclissi.</summary>
+        public float eclipseDefense = 0.5f;
+        public int dreamInfluence = 25;
+        public int famineDays = 20;
+        /// <summary>Rendita delle zone sotto Carestia.</summary>
+        public float famineFactor = 0.5f;
+        /// <summary>Favori per tipo di notabile: signore, vescovo, mercante.</summary>
+        public int[] favorCost = { 20, 40, 0 };
+        public int favorCooldown = 30;
+        public int favorLevy = 30;
+        public int favorFinance = 3;
+        public int favorMerchantPause = 15;
+        public int favorCrusadeInfluence = 30;
+        /// <summary>Zone da cui i regni si coalizzano contro un Lord.</summary>
+        public int coalitionZones = 6;
+        /// <summary>Giorni tra una crociata e l'altra.</summary>
+        public int coalitionEvery = 20;
+        public int coalitionBase = 40;
+        public int coalitionPerZone = 12;
+        /// <summary>Sotto coalizione l'influenza del Lord cresce di questa quota.</summary>
+        public float coalitionInfluence = 0.5f;
+        public int renownCrusadeRepelled = 8;
 
         public static int At(int[] values, int index) =>
             values == null || values.Length == 0 ? 0 : values[Math.Max(0, Math.Min(values.Length - 1, index))];

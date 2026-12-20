@@ -127,8 +127,8 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>L'esito dell'ultimo ordine dato dal giocatore (per l'interfaccia e il simulatore).</summary>
         public OrderOutcome LastOrder { get; private set; }
 
-        /// <summary>Quanto costa mandare un warlock a un Sigillo: sale con i Sigilli già compiuti.</summary>
-        public static int SealCost(Lord lord, SealQuest seal = null) => seal?.Paid == true ? 0 : Balance.Current.sealCostBase + Balance.Current.sealCostPerDone * (lord?.SealsCompleted ?? 0);
+        /// <summary>Quanto costa mandare un warlock a un Sigillo: sale con il grado di Rinomanza, non con i Sigilli già compiuti.</summary>
+        public static int SealCost(Lord lord, SealQuest seal = null) => seal?.Paid == true ? 0 : Balance.At(Balance.Current.sealCostByTier, lord?.RenownTier ?? 0);
 
         private static bool PaySeal(Lord lord, SealQuest seal)
         {
