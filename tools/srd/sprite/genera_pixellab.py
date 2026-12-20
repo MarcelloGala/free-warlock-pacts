@@ -7,7 +7,7 @@ Per ogni mostro (ordine di prompt_mostri.csv, prima i più frequenti):
 Riprende da dove si era fermato (stato in .stato_pixellab.json).
 
 Token: variabile PIXELLAB_TOKEN, oppure il segreto di rete dell'ambiente cloud (header già aggiunto dal proxy).
-Uso (dalla radice del repo):
+Uso (dalla radice del repo; --tabella mostri|personaggi|manufatti, default mostri):
   python3 -I tools/srd/sprite/genera_pixellab.py --stima            # quante generazioni servono, non spende nulla
   python3 -I tools/srd/sprite/genera_pixellab.py --primi 10         # i 10 mostri più frequenti
   python3 -I tools/srd/sprite/genera_pixellab.py --ids goblin,troll
@@ -21,13 +21,36 @@ INDICE = os.path.join(SPRITES, "sprites_index.json")
 STATO = os.path.join(QUI, ".stato_pixellab.json")
 API = "https://api.pixellab.ai/v2"
 
-ANIMAZIONI = [
-    # nome, frame, fps, loop, azione ({a} = arma principale)
-    ("idle", 4, 5, True, "idle breathing, standing in place, slight movement"),
-    ("attack", 8, 10, False, "attacks forward to the right with its {a}, strong strike then returns to stance"),
-    ("hit", 4, 10, False, "gets hit, flinches and recoils backwards, then recovers"),
-    ("death", 8, 8, False, "is mortally wounded, staggers and collapses to the ground, lying still"),
-]
+# nome, frame, fps, loop, azione ({a} = arma principale)
+IDLE = ("idle", 4, 5, True, "idle breathing, standing in place, slight movement")
+WALK = ("walk", 8, 8, True, "walking forward to the right, steady pace")
+ATTACK = ("attack", 8, 10, False, "attacks forward to the right with its {a}, strong strike then returns to stance")
+CAST = ("cast", 8, 10, False, "casts a spell forward to the right, raising a hand with glowing magic, then lowers it")
+HIT = ("hit", 4, 10, False, "gets hit, flinches and recoils backwards, then recovers")
+DEATH = ("death", 8, 8, False, "is mortally wounded, staggers and collapses to the ground, lying still")
+SIT = ("sit", 4, 4, True, "sitting on a bench at an inn, relaxed, small idle movement")
+
+ANIMAZIONI = [IDLE, ATTACK, HIT, DEATH]  # mostri
+ANIM_GRUPPO = {
+    "avventuriero": [IDLE, WALK, ATTACK, CAST, HIT, DEATH, SIT],
+    "warlock": [IDLE, WALK, ATTACK, CAST, HIT, DEATH, SIT],
+    "popolano": [IDLE, WALK, HIT, DEATH, SIT],
+    "notabile": [IDLE, WALK, SIT],
+    "sovrano": [IDLE, WALK],
+}
+
+TABELLE = {"mostri": "prompt_mostri.csv", "personaggi": "prompt_personaggi.csv", "manufatti": "prompt_manufatti.csv"}
+
+def anims(r):
+    return ANIM_GRUPPO.get(r.get("gruppo", ""), ANIMAZIONI)
+
+def cartella(r):
+    g = r.get("gruppo", "")
+    if g == "manufatto": return "Manufatti"
+    return "Personaggi" if g else "Nemici/Srd"
+
+def chiave(r):
+    return r["id"] if r.get("gruppo") else "srd-" + r["id"]
 
 def token():
     return os.environ.get("PIXELLAB_TOKEN") or "segreto-del-proxy"
@@ -69,7 +92,9 @@ def stima(righe):
         s = int(r["riquadro"])
         crea = 1 + math.ceil(s * s * 8 / 65536)
         # pixminimax: 64x64 a 8 frame = 1 generazione; scala con area e frame (stima prudente)
-        anim = sum(max(1, math.ceil((s * s) / (64 * 64) * f / 8)) for _, f, *_ in ANIMAZIONI)
+        if r.get("gruppo") == "manufatto":
+            tot += 1; continue
+        anim = sum(max(1, math.ceil((s * s) / (64 * 64) * f / 8)) for _, f, *_ in anims(r))
         tot += crea + anim
     return tot
 
@@ -82,15 +107,47 @@ def striscia(frames_png):
         out.paste(im, (k * w + (w - im.width) // 2, h - im.height))
     return out, w, h
 
-def salva(id_, anim, frames_png, fps, loop, indice):
+def salva(r, anim, frames_png, fps, loop, indice):
     img, w, h = striscia(frames_png)
-    rel = f"Nemici/Srd/{id_}/srd-{id_}_{anim}_{w}x{h}.png"
+    base = f"{cartella(r)}/{r['id']}/{chiave(r)}_{anim}_"
+    rel = f"{base}{w}x{h}.png"
     os.makedirs(os.path.dirname(os.path.join(SPRITES, rel)), exist_ok=True)
     img.save(os.path.join(SPRITES, rel))
-    indice[:] = [e for e in indice if not e["file"].startswith(f"Nemici/Srd/{id_}/srd-{id_}_{anim}_")]
+    indice[:] = [e for e in indice if not e["file"].startswith(base)]
     indice.append({"file": rel, "anim": anim, "frames": len(frames_png), "w": w, "h": h, "fps": fps, "loop": loop})
 
+def immagine_da_job(j):
+    """Le risposte dei job portano l'immagine come base64 o come URL: prende la prima che trova."""
+    import base64
+    def cerca(x):
+        if isinstance(x, dict):
+            if x.get("type") == "base64" and x.get("base64"): return base64.b64decode(x["base64"])
+            for k in ("base64", "image_base64"):
+                if isinstance(x.get(k), str) and len(x[k]) > 100: return base64.b64decode(x[k].split(",")[-1])
+            for k in ("url", "image_url"):
+                if isinstance(x.get(k), str) and x[k].startswith("http"): return scarica(x[k])
+            for v in x.values():
+                b = cerca(v)
+                if b: return b
+        if isinstance(x, list):
+            for v in x:
+                b = cerca(v)
+                if b: return b
+        return None
+    return cerca(j.get("last_response") or j)
+
+def genera_oggetto(r, stato, indice):
+    s = int(r["riquadro"])
+    risp = chiama("POST", "/map-objects", {"description": r["prompt"], "image_size": {"width": s, "height": s},
+                                          "view": "side", "outline": "single color black outline", "detail": "medium detail"})
+    job = risp.get("background_job_id") or risp.get("job_id") or risp.get("id")
+    png = immagine_da_job(aspetta(job)) if job else immagine_da_job(risp)
+    if not png: raise RuntimeError(f"{r['id']}: immagine non trovata nella risposta")
+    salva(r, "icon", [png], 1, False, indice)
+    stato.setdefault(r["id"], {})["fatto"] = True; scrivi_stato(stato); scrivi_indice(indice)
+
 def genera(r, stato, indice):
+    if r.get("gruppo") == "manufatto": return genera_oggetto(r, stato, indice)
     id_ = r["id"]; s = int(r["riquadro"])
     st = stato.setdefault(id_, {})
     if "character_id" not in st:
@@ -101,20 +158,20 @@ def genera(r, stato, indice):
         st["character_id"] = risp["character_id"]; scrivi_stato(stato)
         aspetta(risp["background_job_id"])
     cid = st["character_id"]
-    for nome, nf, fps, loop, azione in ANIMAZIONI:
-        if st.get(nome) == "fatto": continue
+    for nome, nf, fps, loop, azione in anims(r):
+        if st.get(nome) in ("fatto", "generato"): continue
         risp = chiama("POST", "/characters/animations", {
             "character_id": cid, "mode": "pixminimax", "animation_name": nome,
-            "action_description": azione.format(a=r["attacco"]), "frame_count": nf,
+            "action_description": azione.format(a=r.get("attacco", "weapon")), "frame_count": nf,
             "directions": ["east"], "keep_first_frame": False})
         for j in risp.get("background_job_ids", []): aspetta(j)
         st[nome] = "generato"; scrivi_stato(stato)
     info = chiama("GET", f"/characters/{cid}")
-    for nome, nf, fps, loop, _ in ANIMAZIONI:
+    for nome, nf, fps, loop, _ in anims(r):
         gruppo = next((g for g in info.get("animations", []) if (g.get("display_name") or g.get("animation_type")) == nome), None)
         if not gruppo: raise RuntimeError(f"{id_}: animazione {nome} non trovata")
         est = next(d for d in gruppo["directions"] if d["direction"] == "east")
-        salva(id_, nome, [scarica(u) for u in est["frames"]], fps, loop, indice)
+        salva(r, nome, [scarica(u) for u in est["frames"]], fps, loop, indice)
         st[nome] = "fatto"
     st["fatto"] = True; scrivi_stato(stato)
     scrivi_indice(indice)
@@ -130,11 +187,12 @@ def main():
     ap.add_argument("--stima", action="store_true")
     ap.add_argument("--primi", type=int, default=0)
     ap.add_argument("--ids", default="")
+    ap.add_argument("--tabella", choices=list(TABELLE), default="mostri")
     a = ap.parse_args()
-    righe = list(csv.DictReader(open(os.path.join(QUI, "prompt_mostri.csv"), encoding="utf-8")))
+    righe = list(csv.DictReader(open(os.path.join(QUI, TABELLE[a.tabella]), encoding="utf-8")))
     if a.ids: righe = [r for r in righe if r["id"] in a.ids.split(",")]
     elif a.primi: righe = righe[:a.primi]
-    print(f"{len(righe)} mostri, circa {stima(righe)} generazioni (stima)")
+    print(f"{len(righe)} voci, circa {stima(righe)} generazioni (stima)")
     if a.stima: return
     print("credito:", chiama("GET", "/balance"))
     stato = json.load(open(STATO)) if os.path.exists(STATO) else {}
