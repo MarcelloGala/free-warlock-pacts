@@ -233,6 +233,8 @@ namespace FreeWarlockPacts.Core.Simulation
             }
 
             if (b.Outcome != BattleOutcome.Ongoing) SettleEscorts(b);
+            if (b.Outcome == BattleOutcome.PartyWon)
+                BondAfterWin(p, b.PartySide.Where(c => c.IsHero && c.Hero.Alive && c.Hero.Hp <= 1 && c.Hero.PartyId == p.Id).Select(c => c.Hero).ToList());
             switch (b.Outcome)
             {
                 case BattleOutcome.PartyWon:

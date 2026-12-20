@@ -276,6 +276,22 @@ namespace FreeWarlockPacts.Tools.BalanceSim
                 s.Do(Command.Judge(j.Id, punish ? 0 : 99));
             }
 
+            // Bivacchi: il passivo tace; gli altri accolgono il compagno che chiede il patto, poi sostengono (medio) o dividono (aggressivo).
+            var fire = sim.OpenCampfire;
+            if (fire != null && style != Style.Passivo)
+            {
+                var order = style == Style.Aggressivo
+                    ? new[] { WhisperKind.OffriPatto, WhisperKind.Dividi, WhisperKind.Consola }
+                    : new[] { WhisperKind.OffriPatto, WhisperKind.Sostieni, WhisperKind.Avvicina, WhisperKind.Consola };
+                var done = false;
+                foreach (var k in order)
+                {
+                    var i = fire.Options.FindIndex(o => o.Kind == k);
+                    if (i >= 0 && s.Do(Command.Whisper(fire.Id, i)) == null) { done = true; break; }
+                }
+                if (!done) s.Do(Command.Whisper(fire.Id, fire.Options.Count - 1));
+            }
+
             // Senza warlock si cerca subito un nuovo patto.
             if (!st.WarlocksOf(me.Id).Any())
             {

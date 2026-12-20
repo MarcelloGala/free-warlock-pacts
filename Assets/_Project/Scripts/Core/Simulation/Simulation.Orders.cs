@@ -73,7 +73,7 @@ namespace FreeWarlockPacts.Core.Simulation
         {
             if (hero == null || Companions(hero).Count == 0) return 0;
             var b = Balance.Current;
-            var p = Balance.At(b.followChance, (int)hero.Attitude) + b.followPerCharisma * hero.Mod(Combat.Ability.Car);
+            var p = Balance.At(b.followChance, (int)hero.Attitude) + b.followPerCharisma * hero.Mod(Combat.Ability.Car) + BondFollowBonus(hero);
             return Math.Max(0.05, Math.Min(0.95, p));
         }
 
@@ -86,8 +86,10 @@ namespace FreeWarlockPacts.Core.Simulation
             var lord = State.Lord(hero.Pact.LordId);
             if (R.Chance(OrderRefusalChance(hero, mission, difficulty)))
                 return RefuseOrder(hero, lord, text, null);
-            var hadCompanions = Companions(hero).Count > 0;
+            var companions = Companions(hero);
+            var hadCompanions = companions.Count > 0;
             var follow = hadCompanions && R.Chance(FollowChance(hero));
+            BondAfterOrder(hero, companions, follow);
             var p = Order(hero, regionId, mission, text, sealId, withParty: follow);
             if (hadCompanions && !follow) p.AddLog(R.Pick(AloneLines[hero.Attitude]));
             return new OrderOutcome { Party = p, Followed = follow, Line = R.Pick(AcceptLines[hero.Attitude]) };

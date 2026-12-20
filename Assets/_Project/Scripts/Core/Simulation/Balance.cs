@@ -173,6 +173,20 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>Quando il rivale ha più di questo Potere, lo spende in guardiani sulle sue zone.</summary>
         public int rivalGuardAbove = 150;
 
+        // Legami e bivacchi.
+        /// <summary>Ogni quanti giorni c'è un bivacco per uno dei tuoi party (0 = mai).</summary>
+        public int campfireEvery = 3;
+        /// <summary>Dopo quanti giorni un bivacco senza risposta si chiude col silenzio.</summary>
+        public int campfireExpireDays = 2;
+        /// <summary>Probabilità in più di essere seguito negli ordini, per punto di legame medio coi compagni.</summary>
+        public float bondFollowPerPoint = 0.03f;
+        /// <summary>In più se tra i compagni c'è chi gli deve la vita (e altrettanto per chi lo ama).</summary>
+        public float bondFollowDebt = 0.15f;
+        /// <summary>Legame minimo perché un compagno diventi candidato al patto.</summary>
+        public int bondPactThreshold = 5;
+        /// <summary>Sconto sul patto per un compagno con un legame forte con un tuo warlock.</summary>
+        public float companionPactDiscount = 0.5f;
+
         // Scorte: mostri evocati che seguono un warlock (come le truppe di Bannerlord).
         /// <summary>Mantenimento al giorno per tipo di mostro (stesso ordine di SummonKind.All).</summary>
         public int[] escortUpkeep = { 1, 1, 1, 2, 2, 3, 4 };

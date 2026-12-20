@@ -61,6 +61,8 @@ namespace FreeWarlockPacts.Core.Narration
             ["velo"] = new[] { "Il Rito si difende: {A} e i suoi Cacciatori si perdono nella nebbia.", "Una nebbia senza fine inghiotte i Cacciatori di {A}." },
             ["conquista"] = new[] { "{R} ora appartiene a {W}: {K}.", "Sulle mura di {R} sventola il segno di {W} ({K})." },
             ["agguato"] = new[] { "Dal nulla, {M} piombano su {P}. È opera di {W}.", "{P} cadono in un agguato: {M}, mandati da {W}." },
+            ["amore"] = new[] { "Tra {P} c'è qualcosa, ormai lo sanno tutti tranne loro.", "{P}: al bivacco si siedono sempre più vicini." },
+            ["abbandona"] = new[] { "{A} lascia la compagnia nella notte, senza salutare.", "Una lite di troppo: {A} se ne va per la sua strada." },
             ["scorta"] = new[] { "{K} si mette al seguito di {A}. Mangia molto, chiede poco.", "Da oggi {A} non viaggia più solo: {K} gli cammina dietro." },
             ["scorta_persa"] = new[] { "Il Potere non basta più: {K} lascia {A} e torna nel suo mondo.", "Niente paga, niente scorta. {K} abbandona {A}." },
             ["guardia"] = new[] { "{W} lascia {K} di guardia a {R}. Chi passa, paga.", "A {R} ora veglia {K}, per conto di {W}." },
@@ -87,7 +89,7 @@ namespace FreeWarlockPacts.Core.Narration
             ["evocazione"] = EventTone.Gold, ["sigillo"] = EventTone.Gold, ["rito"] = EventTone.Gold, ["ascensione"] = EventTone.Gold,
             ["preghiera"] = EventTone.Gold, ["era"] = EventTone.Gold, ["reliquia"] = EventTone.Gold,
             ["rifiuto"] = EventTone.Dark, ["marchio"] = EventTone.Dark,
-            ["conquista"] = EventTone.Gold, ["avamposto"] = EventTone.Gold, ["notabile"] = EventTone.Gold, ["deposto"] = EventTone.Dark, ["rivolta"] = EventTone.Dark, ["grado"] = EventTone.Gold, ["scorta"] = EventTone.Gold, ["scorta_persa"] = EventTone.Dark, ["velo"] = EventTone.Gold, ["consegna"] = EventTone.Gold, ["custodia"] = EventTone.Gold,
+            ["conquista"] = EventTone.Gold, ["avamposto"] = EventTone.Gold, ["notabile"] = EventTone.Gold, ["deposto"] = EventTone.Dark, ["rivolta"] = EventTone.Dark, ["grado"] = EventTone.Gold, ["scorta"] = EventTone.Gold, ["amore"] = EventTone.Gold, ["abbandona"] = EventTone.Dark, ["scorta_persa"] = EventTone.Dark, ["velo"] = EventTone.Gold, ["consegna"] = EventTone.Gold, ["custodia"] = EventTone.Gold,
             ["agguato"] = EventTone.Dark, ["assalto_fallito"] = EventTone.Dark, ["reliquia_persa"] = EventTone.Dark, ["reliquia_rubata"] = EventTone.Dark,
             ["complotto"] = EventTone.Dark, ["furto"] = EventTone.Dark
         };

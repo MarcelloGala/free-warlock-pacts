@@ -236,6 +236,12 @@
   "rivalSchemesPowerStep": 200,
   "rivalSchemesMax": 4,
   "rivalGuardAbove": 150,
+  "campfireEvery": 3,
+  "campfireExpireDays": 2,
+  "bondFollowPerPoint": 0.03,
+  "bondFollowDebt": 0.15,
+  "bondPactThreshold": 5,
+  "companionPactDiscount": 0.5,
   "escortUpkeep": [
     1,
     1,

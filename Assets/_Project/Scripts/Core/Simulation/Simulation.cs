@@ -153,6 +153,7 @@ namespace FreeWarlockPacts.Core.Simulation
             RelicDay();
             NotablesDay();
             EscortsDay();
+            CampfireDay(day);
             ConquestDay();
             ItemsDay();
             BoonDay();
@@ -236,6 +237,7 @@ namespace FreeWarlockPacts.Core.Simulation
             State.Dead.Add(new DeadRecord { Name = hero.Name, Level = hero.Level, Day = State.Day, LordId = lordId, Cause = cause });
             State.Altar.RemoveAllFor(hero.Id);
             State.Heroes.Remove(hero);
+            BondAfterDeath(hero);
             var e = Emit(cause == "abbandono" ? "abbandono" : "morte", new[] { hero }, hero.RegionId, lordId);
             e.Extra["nemico"] = enemy ?? "il destino";
 
@@ -248,6 +250,9 @@ namespace FreeWarlockPacts.Core.Simulation
             if (lordId != null && State.Lord(lordId) is Lord l && l.ClashWinsAlive > 0 && hero.Kills > 0)
                 l.ClashWinsAlive = Math.Max(0, l.ClashWinsAlive - 1);
         }
+
+        /// <summary>Uccide un eroe (per i test e il debug).</summary>
+        public void KillHero(Hero hero, string cause = "morte") => Kill(hero, cause);
 
         /// <summary>Dà esperienza a un eroe (per i test e il debug); le salite di livello aprono le scelte.</summary>
         public void GiveXp(Hero hero, int amount) => GainXp(hero, amount);

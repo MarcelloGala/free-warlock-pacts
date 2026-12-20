@@ -24,7 +24,10 @@ namespace FreeWarlockPacts.Core.Simulation
         {
             var b = Balance.Current;
             var owned = State.WarlocksOf((lord ?? State.Player).Id).Count();
-            return b.offerBase + (hero?.Level ?? 1) * b.offerPerLevel + owned * b.offerPerOwned;
+            var cost = b.offerBase + (hero?.Level ?? 1) * b.offerPerLevel + owned * b.offerPerOwned;
+            // Un compagno legato a un tuo warlock costa meno: il patto nasce dal party.
+            if (hero != null && IsCompanionCandidate(lord ?? State.Player, hero)) cost = (int)Math.Round(cost * (1 - b.companionPactDiscount));
+            return cost;
         }
 
         public static int BlessingCost(Blessing b) => b switch

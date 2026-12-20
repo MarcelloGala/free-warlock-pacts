@@ -269,7 +269,8 @@ namespace FreeWarlockPacts.Core.Simulation
             var seal = lord.Seals.FirstOrDefault(s => !s.Completed);
             // Sceglie il più esperto che può permettersi (un novellino muore al primo scontro), meglio se nato dove serve.
             var pool = State.Alive.Where(h => !h.IsWarlock && !h.Dying && !h.IsHunter && h.RenouncedLordId != lord.Id && OfferCost(h, lord) <= lord.Power)
-                .OrderByDescending(h => seal != null && h.RegionId == seal.RegionId ? 1 : 0).ThenByDescending(h => h.Level).ThenBy(h => h.Id).ToList();
+                .OrderByDescending(h => IsCompanionCandidate(lord, h) ? 1 : 0)
+                .ThenByDescending(h => seal != null && h.RegionId == seal.RegionId ? 1 : 0).ThenByDescending(h => h.Level).ThenBy(h => h.Id).ToList();
             var hero = pool.FirstOrDefault();
             if (hero == null || !lord.Spend(OfferCost(hero, lord), "patti")) return;
             Bind(hero, lord);

@@ -52,6 +52,13 @@ namespace FreeWarlockPacts.Core.Simulation
         public List<BoonOffer> BoonOffers { get; } = new List<BoonOffer>();
         /// <summary>Signori, vescovi e mercanti: patti che non vanno all'avventura.</summary>
         public List<Notable> Notables { get; } = new List<Notable>();
+        /// <summary>Legami tra personaggi (amicizia, rivalità, debiti, amore).</summary>
+        public List<Bond> Bonds { get; } = new List<Bond>();
+        /// <summary>Bivacchi in attesa del sussurro del Lord (al massimo uno).</summary>
+        public List<Campfire> Campfires { get; } = new List<Campfire>();
+        public int LastCampfireDay { get; set; }
+        /// <summary>Argomenti già usati ai bivacchi (per non ripetersi).</summary>
+        public List<string> TopicsSeen { get; } = new List<string>();
         public Dictionary<Relic, int> Relics { get; } = new Dictionary<Relic, int> { [Relic.Altare] = 0, [Relic.Occhio] = 0, [Relic.Sussurro] = 0 };
         public HeroFactory HeroFactory { get; }
 
