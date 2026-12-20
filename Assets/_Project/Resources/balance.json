@@ -14,7 +14,7 @@
   ],
   "pillageDays": 5,
   "sealReward": 20,
-  "sealDays": 12,
+  "sealDays": 20,
   "relicReward": 25,
   "altarPerLevel": 2,
   "ascensionReward": 50,
@@ -26,12 +26,12 @@
   "storyRivals": 3,
   "renownTiers": [
     0,
-    35,
-    100,
-    200,
-    360,
-    600,
-    950
+    45,
+    130,
+    260,
+    470,
+    780,
+    1235
   ],
   "tierWarlocks": [
     1,
@@ -263,6 +263,12 @@
   ],
   "escortReserve": 120,
   "escortIncomeShare": 0.75,
+  "encounterWeights": [
+    0.4,
+    0.4,
+    0.15,
+    0.05
+  ],
   "sealCostByTier": [
     25,
     30,

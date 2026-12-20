@@ -69,6 +69,8 @@ namespace FreeWarlockPacts.Core.Simulation
         public string CrossingId { get; set; }
 
         public int Danger { get; set; }
+        /// <summary>Quanto era duro l'ultimo scontro pescato.</summary>
+        public Combat.EncounterDifficulty Difficulty { get; set; }
         public string ExpectedEnemy { get; set; }
         public int EncountersDone { get; set; }
         public int EncountersTotal { get; set; }

@@ -16,11 +16,22 @@ namespace FreeWarlockPacts.Core.Simulation
         public string Flavor { get; }
         public string RegionId { get; }
         /// <summary>Pericolo della sfida (come il Pericolo delle avventure, 1-14).</summary>
-        public int Difficulty { get; }
+        public int Difficulty { get; private set; }
         /// <summary>L'oggetto che si conquista.</summary>
         public RelicItem Item { get; }
         public bool Completed { get; set; }
         public string CompletedByLordId { get; set; }
+        /// <summary>I guardiani della reliquia: uno scontro fisso (id dei mostri SRD), più duro quanto più vale la reliquia.</summary>
+        public IReadOnlyList<string> Guardians { get; private set; } = Array.Empty<string>();
+        public int GuardiansXp => Guardians.Select(Combat.MonsterTemplate.ById).Where(m => m != null).Sum(m => m.Xp);
+
+        /// <summary>Una reliquia difesa da guardiani fissi: il Pericolo viene da quanto valgono (livello consigliato + 1).</summary>
+        public RelicQuest(string id, string name, string flavor, string regionId, RelicItem item, params string[] guardians)
+            : this(id, name, flavor, regionId, 1, item)
+        {
+            Guardians = guardians;
+            Difficulty = Combat.Encounters.RecommendedLevel(GuardiansXp) + 1;
+        }
 
         public RelicQuest(string id, string name, string flavor, string regionId, int difficulty, RelicItem item)
         {
@@ -67,18 +78,18 @@ namespace FreeWarlockPacts.Core.Simulation
         {
             State.RelicQuests.AddRange(new[]
             {
-                new RelicQuest("rq1", "La campana annegata", "Nel porto suona una campana che nessuno vede. Chi la tira fuori dall'acqua non dorme più.", "porto", 3,
-                    RelicItem.Deliver("ri1", Relic.Occhio)),
-                new RelicQuest("rq2", "Il calice delle offerte", "Un calice d'oro in fondo alle cripte. Si riempie da solo, di cosa non si sa.", "cripte", 4,
-                    RelicItem.Guard("ri2", 4)),
-                new RelicQuest("rq3", "La lingua del profeta", "Un santone del bosco è morto da cento anni ma continua a parlare. Gli serve una lingua nuova.", "bosco", 6,
-                    RelicItem.Wear("ri3", attack: 2, power: 1, tribute: 0.25f)),
-                new RelicQuest("rq4", "L'altare spezzato", "Metà di un altare antico, tra le rovine. L'altra metà sei tu.", "rovine", 8,
-                    RelicItem.Deliver("ri4", Relic.Altare)),
-                new RelicQuest("rq5", "L'occhio del gigante", "Lassù tra i picchi c'è un occhio grande come una porta. Ti guarda.", "picchi", 10,
-                    RelicItem.Wear("ri5", attack: 3, power: 2, tribute: 0.5f)),
-                new RelicQuest("rq6", "Il cuore di palude", "Batte ancora, sotto il fango di Brago. Chi lo custodisce non ha più fame di niente.", "palude", 7,
-                    RelicItem.Guard("ri6", 6)),
+                new RelicQuest("rq1", "La campana annegata", "Nel porto suona una campana che nessuno vede. Chi la tira fuori dall'acqua non dorme più.", "porto",
+                    RelicItem.Deliver("ri1", Relic.Occhio), "merrow", "sahuagin", "sahuagin"),
+                new RelicQuest("rq2", "Il calice delle offerte", "Un calice d'oro in fondo alle cripte. Si riempie da solo, di cosa non si sa.", "cripte",
+                    RelicItem.Guard("ri2", 4), "ghast", "ghoul", "ghoul", "ghoul"),
+                new RelicQuest("rq3", "La lingua del profeta", "Un santone del bosco è morto da cento anni ma continua a parlare. Gli serve una lingua nuova.", "bosco",
+                    RelicItem.Wear("ri3", attack: 2, power: 1, tribute: 0.25f), "green-hag", "awakened-tree", "awakened-tree", "ettercap", "ettercap"),
+                new RelicQuest("rq4", "L'altare spezzato", "Metà di un altare antico, tra le rovine. L'altra metà sei tu.", "rovine",
+                    RelicItem.Deliver("ri4", Relic.Altare), "wraith", "wraith", "wight", "wight", "mummy"),
+                new RelicQuest("rq5", "L'occhio del gigante", "Lassù tra i picchi c'è un occhio grande come una porta. Ti guarda.", "picchi",
+                    RelicItem.Wear("ri5", attack: 3, power: 2, tribute: 0.5f), "cloud-giant", "stone-giant", "ogre", "ogre"),
+                new RelicQuest("rq6", "Il cuore di palude", "Batte ancora, sotto il fango di Brago. Chi lo custodisce non ha più fame di niente.", "palude",
+                    RelicItem.Guard("ri6", 6), "hydra", "lizardfolk", "lizardfolk", "lizardfolk", "green-hag"),
             });
         }
 
@@ -169,7 +180,7 @@ namespace FreeWarlockPacts.Core.Simulation
             party.RelicQuestId = q.Id;
             party.EncountersTotal = 1;
             party.Danger = q.Difficulty;
-            party.ExpectedEnemy = MonsterTemplate.All[MonsterTemplate.TierFor(q.Difficulty)].Name;
+            party.ExpectedEnemy = MonsterTemplate.ById(q.Guardians.FirstOrDefault() ?? "")?.Name ?? MonsterTemplate.All[MonsterTemplate.TierFor(q.Difficulty)].Name;
             party.State = PartyState.Pausa;
             party.Wait = 3;
             party.AddLog($"Sfida della reliquia: {q.Name}. Pericolo {q.Difficulty}, livello consigliato {RecommendedLevel(q.Difficulty)}.");

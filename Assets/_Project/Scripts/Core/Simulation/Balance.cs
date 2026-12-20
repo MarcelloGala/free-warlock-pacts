@@ -26,7 +26,7 @@ namespace FreeWarlockPacts.Core.Simulation
         public int pillageDays = 5;
         public int sealReward = 20;
         /// <summary>Giorni di presenza per compiere un Sigillo.</summary>
-        public int sealDays = 12;
+        public int sealDays = 20;
         public int relicReward = 25;
         public int altarPerLevel = 2;
         public int ascensionReward = 50;
@@ -44,7 +44,7 @@ namespace FreeWarlockPacts.Core.Simulation
 
         // ---------------------------------------------------------------- Rinomanza (gradi del Lord)
         /// <summary>Rinomanza per raggiungere ogni grado (0..6).</summary>
-        public int[] renownTiers = { 0, 35, 100, 200, 360, 600, 950 };
+        public int[] renownTiers = { 0, 45, 130, 260, 470, 780, 1235 };
         /// <summary>Warlock massimi per grado (Presa).</summary>
         public int[] tierWarlocks = { 1, 2, 3, 4, 5, 7, 9 };
         /// <summary>Zone massime per grado.</summary>
@@ -199,6 +199,9 @@ namespace FreeWarlockPacts.Core.Simulation
         public int escortReserve = 120;
         /// <summary>...e finché il mantenimento delle scorte resta sotto questa quota della rendita media.</summary>
         public float escortIncomeShare = 0.75f;
+
+        /// <summary>Pesi della pool degli scontri d'avventura: facile, medio, difficile, letale (la minaccia del luogo li sposta in alto).</summary>
+        public double[] encounterWeights = { 0.40, 0.40, 0.15, 0.05 };
 
         // Tardo gioco: Opere del Lord, favori dei notabili, coalizioni dei regni.
         /// <summary>Prezzo di un Sigillo per grado di Rinomanza (non più per Sigilli già compiuti).</summary>

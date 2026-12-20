@@ -93,6 +93,17 @@ namespace FreeWarlockPacts.Game.UI
 
         public static string KeyForHero(string className) => HeroSprite.TryGetValue(className, out var k) ? k : "guerriero";
 
+        /// <summary>Sprite di un mostro: quelli SRD senza un disegno loro usano quello della loro famiglia.</summary>
+        public static string KeyForMonster(Core.Combat.MonsterTemplate t) =>
+            t.IsSrd && !MonsterSprite.ContainsKey(t.Name) ? t.Sprite : KeyForMonster(t.Name);
+
+        /// <summary>Tinta di un mostro: i mostri SRD senza disegno proprio prendono il colore del loro tipo.</summary>
+        public static Color MonsterTint(Core.Combat.MonsterTemplate t)
+        {
+            if (!t.IsSrd || MonsterSprite.ContainsKey(t.Name)) return MonsterTint(t.Name);
+            return ColorUtility.TryParseHtmlString(t.ColorHex, out var c) ? Color.Lerp(Color.white, c, 0.6f) : Color.white;
+        }
+
         public static string KeyForMonster(string monster)
         {
             foreach (var kv in MonsterSprite)

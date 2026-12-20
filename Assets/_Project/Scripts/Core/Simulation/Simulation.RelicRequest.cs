@@ -141,7 +141,7 @@ namespace FreeWarlockPacts.Core.Simulation
             party.RelicQuestId = q.Id;
             party.EncountersTotal = 1;
             party.Danger = q.Difficulty;
-            party.ExpectedEnemy = MonsterTemplate.All[MonsterTemplate.TierFor(q.Difficulty)].Name;
+            party.ExpectedEnemy = MonsterTemplate.ById(q.Guardians.FirstOrDefault() ?? "")?.Name ?? MonsterTemplate.All[MonsterTemplate.TierFor(q.Difficulty)].Name;
             party.AddLog($"Sfida della reliquia: {q.Name}. Pericolo {q.Difficulty}, livello consigliato {RecommendedLevel(q.Difficulty)}.");
         }
 

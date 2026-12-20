@@ -102,18 +102,21 @@ namespace FreeWarlockPacts.Core.Combat
 
         public static Combatant ForMonster(string id, string name, MonsterTemplate t, int danger, BattleSide side = BattleSide.Foes)
         {
-            var hp = (int)Math.Round(t.Hp * (1 + danger * 0.04));
+            // I mostri SRD hanno i loro PF; quelli storici crescono col Pericolo.
+            var hp = t.IsSrd ? t.Hp : (int)Math.Round(t.Hp * (1 + danger * 0.04));
             return new Combatant(id, name, side, null, t, hp, danger);
         }
 
         public bool IsHero => Hero != null;
-        public int Level => IsHero ? Hero.Level : 1 + _danger;
+        public int Level => IsHero ? Hero.Level : Monster.IsSrd ? Math.Max(1, (int)Math.Ceiling(Monster.Cr)) : 1 + _danger;
+        /// <summary>Quanto il Pericolo rinforza un mostro storico (i mostri SRD hanno già i loro bonus).</summary>
+        private int Boost => Monster?.IsSrd == true ? 0 : _danger / 4;
         public int Hp => IsHero ? Hero.Hp : _monsterHp;
         public int MaxHp => IsHero ? Hero.MaxHp : _monsterMaxHp;
         public int ArmorClass => (IsHero ? Hero.ArmorClass : Monster.ArmorClass) + WardArmor;
         public int AttackBonus => IsHero ? Hero.AttackBonus : Monster.Attack;
         public int DamageDie => IsHero ? Hero.WeaponDie : Monster.DamageDie;
-        public int DamageBonus => IsHero ? Hero.DamageBonus : _danger / 4;
+        public int DamageBonus => IsHero ? Hero.DamageBonus : Boost;
         public int CritOn => IsHero ? Hero.Class.CritOn : 20;
         public int Speed => IsHero ? Hero.Kit.Speed : Monster.Speed;
         /// <summary>È fuggito dallo scontro (Fuga nell'Ombra): non combatte, non si colpisce, non tiene aperta la battaglia.</summary>
@@ -127,12 +130,12 @@ namespace FreeWarlockPacts.Core.Combat
         public bool Has(Condition c) => (Conditions & c) != 0;
         public bool IsRanged => IsHero ? Hero.Kit.WeaponRanged : Monster.RangedOnly;
 
-        public int Proficiency => IsHero ? Hero.ProficiencyBonus : 2 + _danger / 4;
+        public int Proficiency => IsHero ? Hero.ProficiencyBonus : Monster.IsSrd ? 2 + Math.Max(0, (int)Math.Ceiling(Monster.Cr) - 1) / 4 : 2 + _danger / 4;
 
         /// <summary>Bonus al tiro salvezza: caratteristica + competenza se la classe ce l'ha; i mostri hanno un bonus unico.</summary>
         public int SaveBonus(Ability a)
         {
-            if (!IsHero) return Monster.SaveBonus + _danger / 4;
+            if (!IsHero) return Monster.SaveBonus + Boost;
             var bonus = Hero.Mod(a);
             if (Array.IndexOf(Hero.Kit.Saves, a) >= 0) bonus += Hero.ProficiencyBonus;
             return bonus;

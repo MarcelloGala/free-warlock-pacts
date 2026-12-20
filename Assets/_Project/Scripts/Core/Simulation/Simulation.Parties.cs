@@ -75,7 +75,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 EncountersTotal = mission == MissionType.Avventura ? 2 + (R.Chance(0.4) ? 1 : 0) : 1,
             };
             p.Danger = Danger(State, target, members);
-            p.ExpectedEnemy = MonsterTemplate.All[MonsterTemplate.TierFor(p.Danger)].Name;
+            p.ExpectedEnemy = ExpectedEnemy(target, members);
             foreach (var h in members)
             {
                 h.PartyId = p.Id;
@@ -198,11 +198,51 @@ namespace FreeWarlockPacts.Core.Simulation
         private void StartBattle(Party p)
         {
             var region = State.Region(p.TargetRegionId);
-            // Le reliquie hanno un Pericolo fisso; le avventure si adattano alla compagnia.
-            if (p.Mission != MissionType.Reliquia) p.Danger = Danger(State, region, State.Members(p));
-            var foes = Battle.GenerateMonsters(R, p.Danger);
+            var levels = State.Standing(p).Select(h => h.Level).DefaultIfEmpty(1).ToList();
+            var quest = p.Mission == MissionType.Reliquia ? State.RelicQuests.FirstOrDefault(q => q.Id == p.RelicQuestId) : null;
+            Encounter enc;
+            if (quest != null && quest.Guardians.Count > 0)
+            {
+                // Le reliquie hanno guardiani fissi: più vale la reliquia, più sono forti.
+                enc = Encounters.Preset(levels, quest.Guardians.ToArray());
+                p.Danger = quest.Difficulty;
+            }
+            else
+            {
+                // Le avventure pescano dalla pool: facili e medie spesso, difficili ogni tanto, letali di rado.
+                var d = Encounters.PickDifficulty(R, Balance.Current.encounterWeights, region.Threat + (region.Fallen ? 25 : 0));
+                enc = Encounters.Build(R, levels, d, region.Kind);
+                p.Danger = DangerOf(levels, d);
+            }
+            p.Difficulty = enc.Difficulty;
+            var foes = Encounters.Spawn(enc, p.Danger);
             StartBattle(p, new Battle(R, SideOf(p, BattleSide.Party), foes, p.Danger));
-            p.AddLog($"Scontro {p.EncountersDone + 1}/{p.EncountersTotal}: {Narration.TemplateNarrator.JoinNames(foes.Select(f => f.Name).ToList())}!");
+            p.AddLog($"Scontro {p.EncountersDone + 1}/{p.EncountersTotal} ({DifficultyName(enc.Difficulty)}): {Narration.TemplateNarrator.JoinNames(foes.Select(f => f.Name).ToList())}!");
+        }
+
+        public static string DifficultyName(EncounterDifficulty d) => d switch
+        {
+            EncounterDifficulty.Facile => "facile",
+            EncounterDifficulty.Media => "medio",
+            EncounterDifficulty.Difficile => "difficile",
+            _ => "letale"
+        };
+
+        /// <summary>Il Pericolo (premi, esperienza, tributo) di uno scontro: livello medio del gruppo più quanto è duro.</summary>
+        public static int DangerOf(IReadOnlyList<int> levels, EncounterDifficulty d)
+        {
+            var avg = (int)Math.Round(levels.DefaultIfEmpty(1).Average());
+            var bonus = d switch { EncounterDifficulty.Facile => -1, EncounterDifficulty.Media => 0, EncounterDifficulty.Difficile => 1, _ => 3 };
+            return Math.Max(1, avg - 1 + bonus);
+        }
+
+        /// <summary>Chi si aspettano di incontrare: un mostro tipico del luogo, all'altezza del gruppo.</summary>
+        private string ExpectedEnemy(Region target, IEnumerable<Hero> members)
+        {
+            var level = (int)Math.Round(members.Select(h => h.Level).DefaultIfEmpty(1).Average());
+            var pool = Encounters.PoolFor(target?.Kind).Where(m => m.Cr <= Math.Max(0.25, level - 1) && m.Cr >= Math.Max(0, level - 4)).ToList();
+            if (pool.Count == 0) pool = Encounters.PoolFor(target?.Kind);
+            return R.Pick(pool).Name;
         }
 
         private void StartBattle(Party p, Battle battle)
