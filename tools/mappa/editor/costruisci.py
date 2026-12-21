@@ -20,6 +20,8 @@ def png(nome):
     return "data:image/png;base64," + base64.b64encode(open(os.path.join(mappa, nome), "rb").read()).decode()
 
 
+decori = {n[:-4]: png(os.path.join("decori", n)) for n in sorted(os.listdir(os.path.join(mappa, "decori"))) if n.endswith(".png")}
+html = html.replace("{/*DECORI*/}", json.dumps(decori)).replace("/*ALBERI_HD*/", png("alberi_hd.png"))
 html = html.replace("/*MONDO*/", mondo).replace("/*SITI*/", png("siti.png")).replace("/*ALBERI*/", png("alberi.png"))
 open(uscita, "w", encoding="utf-8").write(html)
 print(uscita, len(html) // 1024, "KB")

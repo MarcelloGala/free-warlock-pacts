@@ -112,7 +112,7 @@ const MNT = ["..s..", ".srR.", "rrrRR", "rrRRR"], HIL = [".hh.", "hhhH"];
 let world, W, H, height, biome, kingdom, river, biomes, L, kingdoms, wild, sites, roads;
 let terrainPx, provinces = null, provDirty = true, forest = null;
 const S = { tool: "sposta", brush: 4, fill: false, biome: 4, hpreset: 1, kingdom: 1, riverErase: false, view: "terreno",
-  trees: true, icons: true, names: true, provLines: true, sel: null, roadFrom: null, addType: "", zoom: 2, ox: 0, oy: 0 };
+  trees: true, hd: true, icons: true, names: true, provLines: true, sel: null, roadFrom: null, addType: "", zoom: 2, ox: 0, oy: 0 };
 const undo = [], redo = [];
 const TYPES = [["capitale", "Capitale"], ["citta", "Città"], ["castello", "Castello"], ["villaggio", "Villaggio"], ["porto", "Porto"], ["rovine", "Rovine"], ["dungeon", "Dungeon"], ["caverna", "Caverna"], ["locanda", "Locanda"], ["capanna", "Capanna"], ["accampamento", "Accampamento"]];
 const KIND = { capitale: "Citta", citta: "Citta", castello: "Citta", villaggio: "Valle", porto: "Porto", rovine: "Rovine", dungeon: "Cripta", caverna: "Monti", locanda: "Valle", capanna: "Bosco", accampamento: "Valle" };
@@ -208,6 +208,207 @@ function forestMask() {
   }
   return m;
 }
+// ------------------------------------------------------------------ alta qualità (uguale a HdTerrainPainter.cs)
+// Il terreno come nel gioco: 8 pixel per cella, texture, luce dal rilievo, acqua a fasce, decori PixelLab.
+// Si calcola a riquadri di 40x40 celle, solo dove si guarda, e si rifà dopo ogni modifica.
+const HD = 8, HD_TILE = 40, HD_PAD = 4;
+const HD_BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16);
+const HD_PAL = {
+  deserto: [0xb89a58, 0xd4b36c, 0xe6c886, 0xa8844a], brulla: [0x9a8a66, 0xb2a27c, 0xc4b690, 0x7e6e50],
+  savana: [0xa09a46, 0xb8b052, 0xccc46a, 0x8a7a3a], prateria: [0x4e7a32, 0x65913c, 0x7ca84a, 0x9ab85a],
+  boscaglia: [0x44702c, 0x587f34, 0x6c923e, 0x86a04a], bosco: [0x2e5426, 0x3c6a2e, 0x4c7a36, 0x5e8a3e],
+  giungla: [0x22501e, 0x2e6426, 0x3c7a2c, 0x4c8a34], foresta_umida: [0x2a4e32, 0x36603a, 0x446e42, 0x547e4a],
+  taiga: [0x324a3e, 0x3e5a48, 0x4c6a54, 0x5c7a62], tundra: [0x7e8a7e, 0x929e90, 0xa6b0a2, 0x6a7468],
+  ghiacciaio: [0xc6d2e0, 0xdce6f0, 0xf0f4fa, 0xa8b8cc], palude: [0x3a4e3a, 0x4a5e44, 0x5a6e4e, 0x2e4a4a],
+  corrotta: [0x3a2e48, 0x4a3a5a, 0x5a4a6a, 0x7a3a6a],
+};
+const HD_WATER = [0x3e66b4, 0x33569c, 0x2a4684, 0x22386c];
+const HD_FOAM = 0x8eb2e6, HD_FOAM2 = 0x4a78c4, HD_GLINT = 0x7a9ad8, HD_RIVER = 0x3e6cb0, HD_POOL = 0x2c4458, HD_OUT = 0x1a1220;
+const HD_GRASSY = new Set(["prateria", "boscaglia", "savana", "bosco", "foresta_umida", "taiga", "giungla"]);
+const HD_DRY = new Set(["deserto", "brulla", "savana", "tundra"]);
+const hdDecor = {}; // nome -> {w, h, px (ARGB)}
+let hdTrees = null;
+function hdNoise(px, py, f, salt) {
+  const fx = px * f, fy = py * f, ix = Math.floor(fx), iy = Math.floor(fy);
+  let tx = fx - ix, ty = fy - iy; tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+  const v00 = rnd(ix, iy, salt), v10 = rnd(ix + 1, iy, salt), v01 = rnd(ix, iy + 1, salt), v11 = rnd(ix + 1, iy + 1, salt);
+  const a = v00 + (v10 - v00) * tx, b = v01 + (v11 - v01) * tx;
+  return a + (b - a) * ty;
+}
+const hdMul = (c, f) => { const ch = s => Math.max(0, Math.min(255, Math.trunc(((c >>> s) & 255) * f))); return (0xff000000 | ch(16) << 16 | ch(8) << 8 | ch(0)) >>> 0; };
+function hdOver(d, s) {
+  const a = (s >>> 24) & 255; if (!a) return d; if (a === 255) return s;
+  const ch = sh => Math.trunc((((s >>> sh) & 255) * a + ((d >>> sh) & 255) * (255 - a)) / 255);
+  return (0xff000000 | ch(16) << 16 | ch(8) << 8 | ch(0)) >>> 0;
+}
+let hdSmooth = null, hdLandCells = null;
+function hdPrepare() {
+  const k = [0.0044, 0.054, 0.242, 0.399, 0.242, 0.054, 0.0044], n = W * H, tmp = new Float32Array(n), out = new Float32Array(n);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0, ws = 0; for (let d = -3; d <= 3; d++) { s += height[y * W + Math.max(0, Math.min(W - 1, x + d))] * k[d + 3]; ws += k[d + 3]; } tmp[y * W + x] = s / ws; }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0, ws = 0; for (let d = -3; d <= 3; d++) { s += tmp[Math.max(0, Math.min(H - 1, y + d)) * W + x] * k[d + 3]; ws += k[d + 3]; } out[y * W + x] = s / ws; }
+  hdSmooth = out; hdLandCells = new Float32Array(n); for (let i = 0; i < n; i++) hdLandCells[i] = isLand(i) ? 1 : 0;
+}
+function hdBil(a, u, v) {
+  u = Math.max(0, Math.min(W - 1, u)); v = Math.max(0, Math.min(H - 1, v));
+  const x0 = Math.floor(u), y0 = Math.floor(v), x1 = Math.min(W - 1, x0 + 1), y1 = Math.min(H - 1, y0 + 1), tx = u - x0, ty = v - y0;
+  const top = a[y0 * W + x0] + (a[y0 * W + x1] - a[y0 * W + x0]) * tx, bot = a[y1 * W + x0] + (a[y1 * W + x1] - a[y1 * W + x0]) * tx;
+  return top + (bot - top) * ty;
+}
+const isRiv = (x, y) => inb(x, y) && river[y * W + x] !== 0;
+const rivPt = (cx, cy) => [cx * HD + HD / 2 + (hdNoise(cx * HD, cy * HD, 1 / 9, 51) - 0.5) * 3, cy * HD + HD / 2 + (hdNoise(cx * HD, cy * HD, 1 / 9, 52) - 0.5) * 3];
+function hdWaterDist(land, w, h) {
+  const d = new Int32Array(w * h);
+  for (let i = 0; i < d.length; i++) d[i] = land[i] ? 0 : 1000;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; if (!d[i]) continue; let v = d[i];
+    if (x > 0) v = Math.min(v, d[i - 1] + 3);
+    if (y > 0) { v = Math.min(v, d[i - w] + 3); if (x > 0) v = Math.min(v, d[i - w - 1] + 4); if (x < w - 1) v = Math.min(v, d[i - w + 1] + 4); }
+    d[i] = v;
+  }
+  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) {
+    const i = y * w + x; if (!d[i]) continue; let v = d[i];
+    if (x < w - 1) v = Math.min(v, d[i + 1] + 3);
+    if (y < h - 1) { v = Math.min(v, d[i + w] + 3); if (x < w - 1) v = Math.min(v, d[i + w + 1] + 4); if (x > 0) v = Math.min(v, d[i + w - 1] + 4); }
+    d[i] = v;
+  }
+  return d;
+}
+function hdPlacements(cx0, cy0, cw, ch) {
+  const items = [];
+  for (let y = Math.max(0, cy0); y < Math.min(H, cy0 + ch); y++) for (let x = Math.max(0, cx0); x < Math.min(W, cx0 + cw); x++) {
+    const i = y * W + x; if (!isLand(i) || coast(x, y)) continue;
+    const hv = height[i], b = bdef(i).id, r = rnd(x, y, 71), r2 = hash(x, y, 72), jx = hash(x, y, 73) % 5 - 2, jy = hash(x, y, 74) % 5 - 2;
+    let name = null;
+    if (hv >= L.mountain) { if (x % 4 === 0 && y % 3 === 0) name = hv >= L.snow || b === "ghiacciaio" || b === "tundra" ? (r2 % 2 === 0 ? "montagna_neve_a" : "montagna_neve_b") : ["montagna_a", "montagna_b", "montagna_c"][r2 % 3]; }
+    else if (hv >= L.hill) { if (x % 5 === 0 && y % 4 === 0 && r < 0.35 && HD_DRY.has(b)) name = "collina_secca"; }
+    if (!name && b === "palude" && !river[i] && r < 0.12 && (x + y) % 2 === 0) name = "canne";
+    if (!name && (b === "brulla" || b === "tundra" || b === "deserto") && r < 0.03) name = b !== "deserto" || r2 % 2 === 1 ? "roccia" : "cactus";
+    if (name) items.push([y * HD + HD / 2 + jy, x * HD + HD / 2 + jx, name]);
+  }
+  items.sort((a, c) => a[0] !== c[0] ? a[0] - c[0] : a[1] - c[1]);
+  return items;
+}
+function hdPaint(cx0, cy0, cw, ch) {
+  if (!hdSmooth) hdPrepare();
+  const S8 = HD, pw = cw * S8, ph = ch * S8, n = pw * ph, col = new Uint32Array(n), land = new Uint8Array(n), hs = new Float32Array(n), bio = new Uint8Array(n);
+  const hill = L.hill, ids = biomes.map(b => b.id), pal = ids.map(id => HD_PAL[id] || HD_PAL.prateria);
+  for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
+    const i = y * pw + x, ax = x + cx0 * S8, ay = y + cy0 * S8;
+    const wx = (hdNoise(ax, ay, 1 / 22, 11) - 0.5) * 1.5 + (hdNoise(ax, ay, 1 / 7, 12) - 0.5) * 0.5;
+    const wy = (hdNoise(ax, ay, 1 / 22, 13) - 0.5) * 1.5 + (hdNoise(ax, ay, 1 / 7, 14) - 0.5) * 0.5;
+    const u = (ax + 0.5) / S8 - 0.5 + wx, v = (ay + 0.5) / S8 - 0.5 + wy;
+    const ui = Math.max(0, Math.min(W - 1, Math.floor(u + 0.5))), vi = Math.max(0, Math.min(H - 1, Math.floor(v + 0.5)));
+    bio[i] = biome[vi * W + ui];
+    land[i] = hdBil(hdLandCells, u, v) >= 0.5 ? 1 : 0;
+    const h0 = hdBil(hdSmooth, (ax + 0.5) / S8 - 0.5, (ay + 0.5) / S8 - 0.5);
+    const hilly = Math.max(0, Math.min(1, (h0 - hill + 4) / 8));
+    hs[i] = h0 + (hdNoise(ax, ay, 1 / 5, 21) - 0.5) * 3 + (hdNoise(ax, ay, 1 / 11, 22) - 0.5) * 22 * hilly;
+  }
+  const hsAt = (x, y) => hs[Math.max(0, Math.min(ph - 1, y)) * pw + Math.max(0, Math.min(pw - 1, x))];
+  for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
+    const i = y * pw + x; if (!land[i]) continue;
+    const ax = x + cx0 * S8, ay = y + cy0 * S8, bay = HD_BAYER[(ay & 3) * 4 + (ax & 3)];
+    const b = bio[i], id = ids[b] || "prateria", pl = pal[Math.min(b, pal.length - 1)];
+    const tex = hdNoise(ax, ay, 1 / 6, 31) * 0.6 + hdNoise(ax, ay, 1 / 2.5, 32) * 0.4;
+    let c = pl[Math.max(0, Math.min(2, Math.floor((tex + (bay - 0.5) * 0.35) * 3.2 - 0.6)))];
+    const spark = rnd(ax, ay, 41);
+    if (spark < 0.035 && HD_GRASSY.has(id)) c = pl[3];
+    if (id === "deserto" && Math.sin(ax * 0.35 + ay * 0.9 + hdNoise(ax, ay, 1 / 10, 42) * 6) > 0.85) c = pl[0];
+    if (id === "palude" && hdNoise(ax, ay, 1 / 4, 43) > 0.72) c = HD_POOL;
+    if (id === "corrotta" && spark < 0.02) c = pl[3];
+    const gx = (hsAt(x + 2, y) - hsAt(x - 2, y)) / 4, gy = (hsAt(x, y + 2) - hsAt(x, y - 2)) / 4;
+    const lv = Math.max(-2, Math.min(2, Math.floor(-(gx + gy) * 0.55 * 2.2 + bay)));
+    col[i] = hdMul((0xff000000 | c) >>> 0, (1 + lv * 0.11) * (1 + Math.max(0, Math.min(0.25, (hs[i] - hill) / 40))));
+  }
+  const riv = new Uint8Array(n);
+  for (let cy = Math.max(0, cy0 - 2); cy < Math.min(H, cy0 + ch + 2); cy++) for (let cx = Math.max(0, cx0 - 2); cx < Math.min(W, cx0 + cw + 2); cx++) {
+    if (!river[cy * W + cx]) continue;
+    for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+      const nx = cx + dx, ny = cy + dy; if (!isRiv(nx, ny)) continue;
+      if (dx && dy && (isRiv(cx + dx, cy) || isRiv(cx, cy + dy))) continue;
+      const [x0, y0] = rivPt(cx, cy), [x1, y1] = rivPt(nx, ny), steps = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2) + 1;
+      for (let k = 0; k <= steps; k++) {
+        const t = k / steps, px = Math.floor(x0 + (x1 - x0) * t) - cx0 * S8, py = Math.floor(y0 + (y1 - y0) * t) - cy0 * S8;
+        for (let oy = -1; oy <= 0; oy++) for (let ox = -1; ox <= 0; ox++) { const qx = px + ox, qy = py + oy; if (qx >= 0 && qy >= 0 && qx < pw && qy < ph && land[qy * pw + qx]) riv[qy * pw + qx] = 1; }
+      }
+    }
+  }
+  for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
+    const i = y * pw + x; if (!land[i] || riv[i]) continue;
+    if ((x > 0 && riv[i - 1]) || (x < pw - 1 && riv[i + 1]) || (y > 0 && riv[i - pw]) || (y < ph - 1 && riv[i + pw])) col[i] = hdMul(col[i], 0.78);
+  }
+  for (let i = 0; i < n; i++) if (riv[i]) col[i] = (0xff000000 | HD_RIVER) >>> 0;
+  const dist = hdWaterDist(land, pw, ph);
+  for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
+    const i = y * pw + x; if (land[i]) continue;
+    const ax = x + cx0 * S8, ay = y + cy0 * S8, bay = HD_BAYER[(ay & 3) * 4 + (ax & 3)], d = dist[i] / 3;
+    const wt = Math.max(0, Math.min(3, Math.floor(Math.min(1, d / 26) * 4 + (bay - 0.5) * 0.9)));
+    let c = (0xff000000 | HD_WATER[wt]) >>> 0;
+    if (x >= 3 && y >= 3 && land[(y - 3) * pw + x - 3]) c = hdMul(c, 0.78);
+    if (d <= 2.2 && hdNoise(ax, ay, 1 / 3, 61) > 0.38) c = (0xff000000 | HD_FOAM) >>> 0;
+    else if (d > 4 && d < 6 && hdNoise(ax, ay, 1 / 5, 62) > 0.8) c = (0xff000000 | HD_FOAM2) >>> 0;
+    else if (d > 9 && rnd(ax, ay, 41) < 0.0025) c = (0xff000000 | HD_GLINT) >>> 0;
+    col[i] = c;
+  }
+  for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
+    const i = y * pw + x; if (!land[i]) continue;
+    if ((x > 0 && !land[i - 1]) || (x < pw - 1 && !land[i + 1]) || (y > 0 && !land[i - pw]) || (y < ph - 1 && !land[i + pw])) col[i] = (0xff000000 | HD_OUT) >>> 0;
+  }
+  for (const [by, bx, name] of hdPlacements(cx0 - 6, cy0 - 6, cw + 12, ch + 12)) {
+    const sp = hdDecor[name]; if (!sp) continue;
+    const ox = bx - cx0 * S8 - (sp.w >> 1), oy = by - cy0 * S8 - sp.h + 4 + (sp.w >= 48 ? 4 : 0);
+    for (let y = 0; y < sp.h; y++) { const dy = oy + y; if (dy < 0 || dy >= ph) continue;
+      for (let x = 0; x < sp.w; x++) { const dx = ox + x; if (dx < 0 || dx >= pw) continue; col[dy * pw + dx] = hdOver(col[dy * pw + dx], sp.px[y * sp.w + x]); } }
+  }
+  return { w: pw, h: ph, px: col };
+}
+// riquadri calcolati: "tx,ty" -> canvas (HD_TILE*8 pixel di lato)
+const hdTiles = new Map(); let hdQueue = [], hdTimer = 0, hdWait = 0;
+function hdReset() { hdTiles.clear(); hdSmooth = null; hdWait = performance.now() + 300; }
+function hdTile(tx, ty) {
+  const cx0 = tx * HD_TILE - HD_PAD, cy0 = ty * HD_TILE - HD_PAD, cw = HD_TILE + 2 * HD_PAD;
+  const img = hdPaint(cx0, cy0, cw, cw), side = HD_TILE * HD, c = document.createElement("canvas"); c.width = c.height = side;
+  const g = c.getContext("2d"), id = g.createImageData(side, side), u = new Uint32Array(id.data.buffer), o = HD_PAD * HD;
+  for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) { const p = img.px[(y + o) * img.w + x + o]; u[y * side + x] = ((p >>> 24) << 24 | (p & 255) << 16 | ((p >>> 8) & 255) << 8 | ((p >>> 16) & 255)) >>> 0; }
+  g.putImageData(id, 0, 0);
+  return c;
+}
+function hdPump() {
+  hdTimer = 0;
+  if (performance.now() < hdWait) { hdTimer = setTimeout(hdPump, hdWait - performance.now()); return; }
+  const t0 = performance.now();
+  while (hdQueue.length && performance.now() - t0 < 60) {
+    const key = hdQueue.shift(); if (hdTiles.has(key)) continue;
+    const [tx, ty] = key.split(",").map(Number); hdTiles.set(key, hdTile(tx, ty));
+  }
+  redraw();
+  if (hdQueue.length) hdTimer = setTimeout(hdPump, 0);
+}
+function hdDraw(r) {
+  const [x0, y0] = toMap(0, 0), [x1, y1] = toMap(r.width, r.height), want = [];
+  const side = HD_TILE * S.zoom;
+  for (let ty = Math.max(0, Math.floor(y0 / HD_TILE)); ty <= Math.min(Math.ceil(H / HD_TILE) - 1, Math.floor(y1 / HD_TILE)); ty++)
+    for (let tx = Math.max(0, Math.floor(x0 / HD_TILE)); tx <= Math.min(Math.ceil(W / HD_TILE) - 1, Math.floor(x1 / HD_TILE)); tx++) {
+      const key = tx + "," + ty, c = hdTiles.get(key);
+      if (c) { const [sx, sy] = toScr(tx * HD_TILE, ty * HD_TILE); ctx.drawImage(c, sx, sy, side, side); } else want.push([key, Math.hypot(tx - (x0 + x1) / 2 / HD_TILE, ty - (y0 + y1) / 2 / HD_TILE)]);
+    }
+  hdQueue = want.sort((a, b) => a[1] - b[1]).map(w => w[0]);
+  if (hdQueue.length && !hdTimer) hdTimer = setTimeout(hdPump, 0);
+  if (hdTiles.size > 160) hdTiles.clear();
+}
+const HD_DECORI = {/*DECORI*/};
+const HD_ALBERI = "/*ALBERI_HD*/";
+for (const [name, src] of Object.entries(HD_DECORI)) {
+  const im = new Image();
+  im.onload = () => {
+    const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const g = c.getContext("2d"); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, im.width, im.height).data, px = new Uint32Array(im.width * im.height);
+    for (let i = 0; i < px.length; i++) px[i] = (d[i * 4 + 3] << 24 | d[i * 4] << 16 | d[i * 4 + 1] << 8 | d[i * 4 + 2]) >>> 0;
+    hdDecor[name] = { w: im.width, h: im.height, px }; hdTiles.clear(); redraw();
+  };
+  im.src = src;
+}
+if (HD_ALBERI.startsWith("data:")) { hdTrees = new Image(); hdTrees.onload = () => redraw(); hdTrees.src = HD_ALBERI; }
 // Province: ogni terra al luogo più vicino a piedi (uguale a WorldGrid.ComputeProvinces).
 const DX = [1, -1, 0, 0, 1, -1, 1, -1], DY = [0, 0, 1, -1, 1, 1, -1, -1];
 function snapLand(x, y) {
@@ -253,7 +454,7 @@ function toImage(c, px) {
 }
 function rebuild() {
   if (terrainDirty) {
-    terrainPx = paint();
+    terrainPx = paint(); hdReset();
     toImage(base, S.view === "regni" ? paintKingdoms(terrainPx) : terrainPx);
     terrainDirty = false; forest = null;
   }
@@ -291,18 +492,21 @@ function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = "#0d0a12"; ctx.fillRect(0, 0, r.width, r.height);
   ctx.drawImage(base, S.ox, S.oy, W * S.zoom, H * S.zoom);
+  const hdOn = S.hd && S.view === "terreno" && S.zoom >= 2.5;
+  if (hdOn) hdDraw(r);
   if (S.view === "province" || S.provLines) ctx.drawImage(over, S.ox, S.oy, W * S.zoom, H * S.zoom);
   // alberi, come nel gioco da vicino
   if (S.trees && S.view !== "province" && imgAlberi.complete && imgAlberi.naturalWidth && S.zoom >= 2.5) {
     forest = forest || forestMask();
-    const th = S.zoom * 4.5, tw = th * 2 / 3, step = Math.max(2, Math.round(0.65 * tw / S.zoom / 2) * 2);
+    const th = hdOn ? S.zoom * 4 : S.zoom * 4.5, tw = hdOn ? th * 0.8 : th * 2 / 3, step = Math.max(2, Math.round(0.65 * tw / S.zoom / 2) * 2);
     const [x0, y0] = toMap(0, 0), [x1, y1] = toMap(r.width, r.height);
     for (let y = Math.max(0, Math.floor(y0 / step) * step); y < Math.min(H, y1 + 3); y += step)
       for (let x = Math.max(0, Math.floor(x0 / step) * step); x < Math.min(W, x1 + 1); x += step) {
         const v = forest[y * W + x]; if (!v) continue;
         const hv = hash(x, y, 11), variant = v === 64 ? hv % 2 : v === 128 ? 2 + hv % 2 : v === 192 ? 4 : 5;
         const [sx, sy] = toScr(x + 0.5, y + 1);
-        ctx.drawImage(imgAlberi, variant * 16, 0, 16, 24, sx - tw / 2, sy - th, tw, th);
+        if (hdOn && hdTrees && hdTrees.naturalWidth) ctx.drawImage(hdTrees, variant * 32, 0, 32, 32, sx - th / 2, sy - th * 0.9, th, th);
+        else ctx.drawImage(imgAlberi, variant * 16, 0, 16, 24, sx - tw / 2, sy - th, tw, th);
       }
   }
   // strade
@@ -326,7 +530,7 @@ function draw() {
     if (S.icons && cell && imgSiti.complete && imgSiti.naturalWidth) ctx.drawImage(imgSiti, cell[0] * cs, cell[1] * cs, cs, cs, sx - size / 2, sy - size / 2, size, size);
     else { ctx.fillStyle = "#e0a040"; ctx.beginPath(); ctx.arc(sx, sy, 5, 0, 7); ctx.fill(); }
     if (s.id === (S.sel && S.sel.id) || s.id === S.roadFrom) { ctx.strokeStyle = "#ffd070"; ctx.lineWidth = 2; ctx.strokeRect(sx - size / 2 - 2, sy - size / 2 - 2, size + 4, size + 4); }
-    if (S.names && (S.zoom >= 2 || s.type === "capitale" || s === S.sel)) {
+    if (S.names && ((S.zoom >= 2 && (!["locanda", "capanna", "accampamento"].includes(s.type) || S.zoom >= 5)) || s.type === "capitale" || s === S.sel)) {
       ctx.lineWidth = 3; ctx.strokeStyle = "#14101c"; ctx.strokeText(s.name, sx, sy + size / 2 + 12);
       ctx.fillStyle = "#f4ecdc"; ctx.fillText(s.name, sx, sy + size / 2 + 12);
     }
@@ -512,6 +716,7 @@ function buildTools() {
   nav.innerHTML = TOOLS.map(([id, name, key]) => `<button data-t="${id}" class="${S.tool === id ? "on" : ""}">${key} · ${name}</button>`).join("") +
     `<h2>Vista</h2>` + [["terreno", "Terreno"], ["regni", "Regni"], ["province", "Province"]].map(([v, n]) => `<button data-v="${v}" class="${S.view === v ? "on" : ""}">${n}</button>`).join("") +
     `<label class="check"><input type="checkbox" id="vProv" ${S.provLines ? "checked" : ""}>Confini province</label>` +
+    `<label class="check" title="Il terreno come nel gioco (da vicino): texture, luce dal rilievo, mare a fasce, montagne disegnate"><input type="checkbox" id="vHd" ${S.hd ? "checked" : ""}>Alta qualità</label>` +
     `<label class="check"><input type="checkbox" id="vTrees" ${S.trees ? "checked" : ""}>Alberi</label>` +
     `<label class="check"><input type="checkbox" id="vIcons" ${S.icons ? "checked" : ""}>Icone</label>` +
     `<label class="check"><input type="checkbox" id="vNames" ${S.names ? "checked" : ""}>Nomi</label>` +
@@ -519,6 +724,7 @@ function buildTools() {
   nav.querySelectorAll("[data-t]").forEach(b => b.onclick = () => setTool(b.dataset.t));
   nav.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { S.view = b.dataset.v; allDirty(); buildTools(); redraw(); });
   nav.querySelector("#vProv").onchange = e => { S.provLines = e.target.checked; provDirty = true; redraw(); };
+  nav.querySelector("#vHd").onchange = e => { S.hd = e.target.checked; redraw(); };
   nav.querySelector("#vTrees").onchange = e => { S.trees = e.target.checked; redraw(); };
   nav.querySelector("#vIcons").onchange = e => { S.icons = e.target.checked; redraw(); };
   nav.querySelector("#vNames").onchange = e => { S.names = e.target.checked; redraw(); };
