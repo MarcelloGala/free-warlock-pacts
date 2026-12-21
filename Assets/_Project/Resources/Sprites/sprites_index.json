@@ -835,5 +835,725 @@
   "h": 48,
   "fps": 5,
   "loop": true
+ },
+ {
+  "file": "Personaggi/avv-barbaro-orchi-m/avv-barbaro-orchi-m_attack_68x68.png",
+  "anim": "attack",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-barbaro-orchi-m/avv-barbaro-orchi-m_cast_68x68.png",
+  "anim": "cast",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-barbaro-orchi-m/avv-barbaro-orchi-m_death_68x68.png",
+  "anim": "death",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-barbaro-orchi-m/avv-barbaro-orchi-m_hit_68x68.png",
+  "anim": "hit",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-barbaro-orchi-m/avv-barbaro-orchi-m_idle_68x68.png",
+  "anim": "idle",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/avv-barbaro-orchi-m/avv-barbaro-orchi-m_sit_68x68.png",
+  "anim": "sit",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 4,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/avv-barbaro-orchi-m/avv-barbaro-orchi-m_walk_68x68.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/avv-bardo-tiefling-f/avv-bardo-tiefling-f_attack_68x68.png",
+  "anim": "attack",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-bardo-tiefling-f/avv-bardo-tiefling-f_cast_68x68.png",
+  "anim": "cast",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-bardo-tiefling-f/avv-bardo-tiefling-f_death_68x68.png",
+  "anim": "death",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-bardo-tiefling-f/avv-bardo-tiefling-f_hit_68x68.png",
+  "anim": "hit",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-bardo-tiefling-f/avv-bardo-tiefling-f_idle_68x68.png",
+  "anim": "idle",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/avv-bardo-tiefling-f/avv-bardo-tiefling-f_sit_68x68.png",
+  "anim": "sit",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 4,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/avv-bardo-tiefling-f/avv-bardo-tiefling-f_walk_68x68.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/avv-chierico-dragonidi-m/avv-chierico-dragonidi-m_attack_64x64.png",
+  "anim": "attack",
+  "frames": 8,
+  "w": 64,
+  "h": 64,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-chierico-dragonidi-m/avv-chierico-dragonidi-m_cast_64x64.png",
+  "anim": "cast",
+  "frames": 8,
+  "w": 64,
+  "h": 64,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-chierico-dragonidi-m/avv-chierico-dragonidi-m_death_64x64.png",
+  "anim": "death",
+  "frames": 8,
+  "w": 64,
+  "h": 64,
+  "fps": 8,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-chierico-dragonidi-m/avv-chierico-dragonidi-m_hit_64x64.png",
+  "anim": "hit",
+  "frames": 4,
+  "w": 64,
+  "h": 64,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-chierico-dragonidi-m/avv-chierico-dragonidi-m_idle_64x64.png",
+  "anim": "idle",
+  "frames": 4,
+  "w": 64,
+  "h": 64,
+  "fps": 5,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/avv-chierico-dragonidi-m/avv-chierico-dragonidi-m_sit_64x64.png",
+  "anim": "sit",
+  "frames": 4,
+  "w": 64,
+  "h": 64,
+  "fps": 4,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/avv-chierico-dragonidi-m/avv-chierico-dragonidi-m_walk_64x64.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 64,
+  "h": 64,
+  "fps": 8,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/avv-guerriero-umani-m/avv-guerriero-umani-m_attack_68x68.png",
+  "anim": "attack",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-guerriero-umani-m/avv-guerriero-umani-m_cast_68x68.png",
+  "anim": "cast",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-guerriero-umani-m/avv-guerriero-umani-m_death_68x68.png",
+  "anim": "death",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-guerriero-umani-m/avv-guerriero-umani-m_hit_68x68.png",
+  "anim": "hit",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-guerriero-umani-m/avv-guerriero-umani-m_idle_68x68.png",
+  "anim": "idle",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/avv-guerriero-umani-m/avv-guerriero-umani-m_sit_68x68.png",
+  "anim": "sit",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 4,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/avv-guerriero-umani-m/avv-guerriero-umani-m_walk_68x68.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/avv-ladro-halfling-m/avv-ladro-halfling-m_attack_64x64.png",
+  "anim": "attack",
+  "frames": 8,
+  "w": 64,
+  "h": 64,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-ladro-halfling-m/avv-ladro-halfling-m_cast_64x64.png",
+  "anim": "cast",
+  "frames": 8,
+  "w": 64,
+  "h": 64,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-ladro-halfling-m/avv-ladro-halfling-m_death_64x64.png",
+  "anim": "death",
+  "frames": 8,
+  "w": 64,
+  "h": 64,
+  "fps": 8,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-ladro-halfling-m/avv-ladro-halfling-m_hit_64x64.png",
+  "anim": "hit",
+  "frames": 4,
+  "w": 64,
+  "h": 64,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-ladro-halfling-m/avv-ladro-halfling-m_idle_64x64.png",
+  "anim": "idle",
+  "frames": 4,
+  "w": 64,
+  "h": 64,
+  "fps": 5,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/avv-ladro-halfling-m/avv-ladro-halfling-m_sit_64x64.png",
+  "anim": "sit",
+  "frames": 4,
+  "w": 64,
+  "h": 64,
+  "fps": 4,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/avv-ladro-halfling-m/avv-ladro-halfling-m_walk_64x64.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 64,
+  "h": 64,
+  "fps": 8,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/avv-mago-gnomi-f/avv-mago-gnomi-f_attack_64x64.png",
+  "anim": "attack",
+  "frames": 8,
+  "w": 64,
+  "h": 64,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-mago-gnomi-f/avv-mago-gnomi-f_cast_64x64.png",
+  "anim": "cast",
+  "frames": 8,
+  "w": 64,
+  "h": 64,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-mago-gnomi-f/avv-mago-gnomi-f_death_64x64.png",
+  "anim": "death",
+  "frames": 8,
+  "w": 64,
+  "h": 64,
+  "fps": 8,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-mago-gnomi-f/avv-mago-gnomi-f_hit_64x64.png",
+  "anim": "hit",
+  "frames": 4,
+  "w": 64,
+  "h": 64,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-mago-gnomi-f/avv-mago-gnomi-f_idle_64x64.png",
+  "anim": "idle",
+  "frames": 4,
+  "w": 64,
+  "h": 64,
+  "fps": 5,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/avv-mago-gnomi-f/avv-mago-gnomi-f_sit_64x64.png",
+  "anim": "sit",
+  "frames": 4,
+  "w": 64,
+  "h": 64,
+  "fps": 4,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/avv-mago-gnomi-f/avv-mago-gnomi-f_walk_64x64.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 64,
+  "h": 64,
+  "fps": 8,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/avv-paladino-nani-f/avv-paladino-nani-f_attack_68x68.png",
+  "anim": "attack",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-paladino-nani-f/avv-paladino-nani-f_cast_68x68.png",
+  "anim": "cast",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-paladino-nani-f/avv-paladino-nani-f_death_68x68.png",
+  "anim": "death",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-paladino-nani-f/avv-paladino-nani-f_hit_68x68.png",
+  "anim": "hit",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-paladino-nani-f/avv-paladino-nani-f_idle_68x68.png",
+  "anim": "idle",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/avv-paladino-nani-f/avv-paladino-nani-f_sit_68x68.png",
+  "anim": "sit",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 4,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/avv-paladino-nani-f/avv-paladino-nani-f_walk_68x68.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/avv-ranger-elfi-f/avv-ranger-elfi-f_attack_68x68.png",
+  "anim": "attack",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-ranger-elfi-f/avv-ranger-elfi-f_cast_68x68.png",
+  "anim": "cast",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-ranger-elfi-f/avv-ranger-elfi-f_death_68x68.png",
+  "anim": "death",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-ranger-elfi-f/avv-ranger-elfi-f_hit_68x68.png",
+  "anim": "hit",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/avv-ranger-elfi-f/avv-ranger-elfi-f_idle_68x68.png",
+  "anim": "idle",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/avv-ranger-elfi-f/avv-ranger-elfi-f_sit_68x68.png",
+  "anim": "sit",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 4,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/avv-ranger-elfi-f/avv-ranger-elfi-f_walk_64x64.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 64,
+  "h": 64,
+  "fps": 8,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/popolano-umani-f/popolano-umani-f_death_68x68.png",
+  "anim": "death",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/popolano-umani-f/popolano-umani-f_hit_68x68.png",
+  "anim": "hit",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/popolano-umani-f/popolano-umani-f_idle_68x68.png",
+  "anim": "idle",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/popolano-umani-f/popolano-umani-f_sit_68x68.png",
+  "anim": "sit",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 4,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/popolano-umani-f/popolano-umani-f_walk_68x68.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/popolano-umani-m/popolano-umani-m_death_68x68.png",
+  "anim": "death",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/popolano-umani-m/popolano-umani-m_hit_68x68.png",
+  "anim": "hit",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/popolano-umani-m/popolano-umani-m_idle_68x68.png",
+  "anim": "idle",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/popolano-umani-m/popolano-umani-m_sit_68x68.png",
+  "anim": "sit",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 4,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/popolano-umani-m/popolano-umani-m_walk_68x68.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/warlock-divoratore-umani-f/warlock-divoratore-umani-f_attack_68x68.png",
+  "anim": "attack",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/warlock-divoratore-umani-f/warlock-divoratore-umani-f_cast_68x68.png",
+  "anim": "cast",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/warlock-divoratore-umani-f/warlock-divoratore-umani-f_death_68x68.png",
+  "anim": "death",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/warlock-divoratore-umani-f/warlock-divoratore-umani-f_hit_68x68.png",
+  "anim": "hit",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/warlock-divoratore-umani-f/warlock-divoratore-umani-f_idle_68x68.png",
+  "anim": "idle",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/warlock-divoratore-umani-f/warlock-divoratore-umani-f_sit_68x68.png",
+  "anim": "sit",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 4,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/warlock-divoratore-umani-f/warlock-divoratore-umani-f_walk_68x68.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/warlock-tessitrice-elfi-m/warlock-tessitrice-elfi-m_attack_68x68.png",
+  "anim": "attack",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/warlock-tessitrice-elfi-m/warlock-tessitrice-elfi-m_cast_68x68.png",
+  "anim": "cast",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/warlock-tessitrice-elfi-m/warlock-tessitrice-elfi-m_death_68x68.png",
+  "anim": "death",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/warlock-tessitrice-elfi-m/warlock-tessitrice-elfi-m_hit_68x68.png",
+  "anim": "hit",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Personaggi/warlock-tessitrice-elfi-m/warlock-tessitrice-elfi-m_idle_68x68.png",
+  "anim": "idle",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/warlock-tessitrice-elfi-m/warlock-tessitrice-elfi-m_sit_68x68.png",
+  "anim": "sit",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 4,
+  "loop": true
+ },
+ {
+  "file": "Personaggi/warlock-tessitrice-elfi-m/warlock-tessitrice-elfi-m_walk_68x68.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": true
  }
 ]

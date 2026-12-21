@@ -26,7 +26,8 @@ API = "https://api.pixellab.ai/v2"
 
 # nome, frame, fps, loop, azione ({a} = arma principale)
 IDLE = ("idle", 4, 5, True, "idle breathing, standing in place, slight movement")
-WALK = ("walk", 8, 8, True, "walking forward to the right, steady pace")
+# La camminata dei personaggi è di lato (est): sulla mappa e nelle scene si specchia quando vanno a sinistra.
+WALK = ("walk", 8, 8, True, "walking to the right, steady pace, arms swinging", "east")
 ATTACK = ("attack", 8, 10, False, "attacks forward to the right with its {a}, strong strike then returns to stance")
 CAST = ("cast", 8, 10, False, "casts a spell forward to the right, raising a hand with glowing magic, then lowers it")
 HIT = ("hit", 4, 10, False, "gets hit, flinches and recoils backwards, then recovers")
@@ -44,9 +45,9 @@ ANIM_GRUPPO = {
     "lord": [("idle", 16, 6, True, "slow ominous idle loop: breathing, eyes glowing and dimming, small movements of the body and aura, returns to the first pose")],
 }
 
-def direzione(r):
-    # Tutti frontali, come gli sprite disegnati a mano già nella scena (scelta dell'utente).
-    return "south"
+def direzione(r, a=None):
+    # Tutti frontali, come gli sprite disegnati a mano già nella scena (scelta dell'utente); la camminata di lato.
+    return a[5] if a is not None and len(a) > 5 else "south"
 
 TABELLE = {"mostri": "prompt_mostri.csv", "personaggi": "prompt_personaggi.csv", "manufatti": "prompt_manufatti.csv"}
 
@@ -173,9 +174,10 @@ def genera(r, stato, indice):
         st["character_id"] = risp["character_id"]; scrivi_stato(stato)
         aspetta(risp["background_job_id"])
     cid = st["character_id"]
-    d = direzione(r)
     gruppi = None
-    for nome, nf, fps, loop, azione in anims(r):
+    for a in anims(r):
+        nome, nf, fps, loop, azione = a[:5]
+        d = direzione(r, a)
         if st.get(f"{nome}:{d}") in ("fatto", "generato"): continue
         if gruppi is None:  # animazioni già fatte in un'altra direzione: si aggiunge la direzione allo stesso gruppo
             gruppi = {(g.get("display_name") or g.get("animation_type")): g.get("animation_group_id")
@@ -190,7 +192,9 @@ def genera(r, stato, indice):
     # I frame stanno su un altro host: lo ZIP del personaggio arriva invece dall'API.
     import zipfile
     zf = zipfile.ZipFile(io.BytesIO(scarica_api(f"/characters/{cid}/zip")))
-    for nome, nf, fps, loop, _ in anims(r):
+    for a in anims(r):
+        nome, nf, fps, loop = a[:4]
+        d = direzione(r, a)
         cart = f"/animations/{nome}/{d}/"
         file = sorted(n for n in zf.namelist() if cart in n and n.endswith(".png"))
         if not file: raise RuntimeError(f"{id_}: animazione {nome} ({d}) non trovata nello ZIP")
@@ -225,7 +229,7 @@ def main():
     indice = json.load(open(INDICE))
     def uno(r):
         st = stato.get(r["id"], {})
-        if st.get("fatto") and all(st.get(f"{n}:{direzione(r)}") == "fatto" for n, *_ in anims(r)): return
+        if st.get("fatto") and all(st.get(f"{x[0]}:{direzione(r, x)}") == "fatto" for x in anims(r)): return
         print("->", r.get("ordine", ""), r["id"], flush=True)
         try:
             genera(r, stato, indice)
