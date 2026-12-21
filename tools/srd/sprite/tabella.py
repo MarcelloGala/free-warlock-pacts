@@ -56,7 +56,8 @@ def main():
         a = asp.get(id_) or drago(id_)
         w = armi(m)
         att = ("attacks with its " + " and ".join(w)) if w else ""
-        prompt = ", ".join(x for x in [a, att, STILE] if x)
+        stile = STILE.replace("single creature", "a whole swarm of many tiny creatures, no single big creature") if id_.startswith("swarm-") else STILE
+        prompt = ", ".join(x for x in [a, att, stile] if x)
         righe.append({
             "ordine": freq.get(id_, 999), "id": id_, "nome": nome_it(m["name"]), "inglese": m["name"],
             "taglia": m["size"], "riquadro": CANVAS[m["size"]], "corpo": corpo(m, id_),

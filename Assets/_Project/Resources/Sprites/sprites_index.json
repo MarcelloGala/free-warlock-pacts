@@ -1,6 +1,51 @@
 [
  {
-  "file": "Eroi/Guerriero/guerriero_idle_32x32.png",
+  "file": "Eroi/Chierico/chierico_attack_32x32.png",
+  "anim": "attack",
+  "frames": 4,
+  "w": 32,
+  "h": 32,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Eroi/Chierico/chierico_cast_32x32.png",
+  "anim": "cast",
+  "frames": 4,
+  "w": 32,
+  "h": 32,
+  "fps": 8,
+  "loop": false
+ },
+ {
+  "file": "Eroi/Chierico/chierico_death_32x32.png",
+  "anim": "death",
+  "frames": 4,
+  "w": 32,
+  "h": 32,
+  "fps": 8,
+  "loop": false
+ },
+ {
+  "file": "Eroi/Chierico/chierico_down_32x32.png",
+  "anim": "down",
+  "frames": 2,
+  "w": 32,
+  "h": 32,
+  "fps": 2,
+  "loop": true
+ },
+ {
+  "file": "Eroi/Chierico/chierico_hit_32x32.png",
+  "anim": "hit",
+  "frames": 2,
+  "w": 32,
+  "h": 32,
+  "fps": 8,
+  "loop": false
+ },
+ {
+  "file": "Eroi/Chierico/chierico_idle_32x32.png",
   "anim": "idle",
   "frames": 4,
   "w": 32,
@@ -9,7 +54,16 @@
   "loop": true
  },
  {
-  "file": "Eroi/Guerriero/guerriero_walk_32x32.png",
+  "file": "Eroi/Chierico/chierico_sit_32x32.png",
+  "anim": "sit",
+  "frames": 4,
+  "w": 32,
+  "h": 32,
+  "fps": 4,
+  "loop": true
+ },
+ {
+  "file": "Eroi/Chierico/chierico_walk_32x32.png",
   "anim": "walk",
   "frames": 4,
   "w": 32,
@@ -27,9 +81,9 @@
   "loop": false
  },
  {
-  "file": "Eroi/Guerriero/guerriero_hit_32x32.png",
-  "anim": "hit",
-  "frames": 2,
+  "file": "Eroi/Guerriero/guerriero_death_32x32.png",
+  "anim": "death",
+  "frames": 4,
   "w": 32,
   "h": 32,
   "fps": 8,
@@ -45,13 +99,22 @@
   "loop": true
  },
  {
-  "file": "Eroi/Guerriero/guerriero_death_32x32.png",
-  "anim": "death",
-  "frames": 4,
+  "file": "Eroi/Guerriero/guerriero_hit_32x32.png",
+  "anim": "hit",
+  "frames": 2,
   "w": 32,
   "h": 32,
   "fps": 8,
   "loop": false
+ },
+ {
+  "file": "Eroi/Guerriero/guerriero_idle_32x32.png",
+  "anim": "idle",
+  "frames": 4,
+  "w": 32,
+  "h": 32,
+  "fps": 5,
+  "loop": true
  },
  {
   "file": "Eroi/Guerriero/guerriero_sit_32x32.png",
@@ -63,16 +126,7 @@
   "loop": true
  },
  {
-  "file": "Eroi/Ladra/ladra_idle_32x32.png",
-  "anim": "idle",
-  "frames": 4,
-  "w": 32,
-  "h": 32,
-  "fps": 5,
-  "loop": true
- },
- {
-  "file": "Eroi/Ladra/ladra_walk_32x32.png",
+  "file": "Eroi/Guerriero/guerriero_walk_32x32.png",
   "anim": "walk",
   "frames": 4,
   "w": 32,
@@ -90,9 +144,9 @@
   "loop": false
  },
  {
-  "file": "Eroi/Ladra/ladra_hit_32x32.png",
-  "anim": "hit",
-  "frames": 2,
+  "file": "Eroi/Ladra/ladra_death_32x32.png",
+  "anim": "death",
+  "frames": 4,
   "w": 32,
   "h": 32,
   "fps": 8,
@@ -108,13 +162,22 @@
   "loop": true
  },
  {
-  "file": "Eroi/Ladra/ladra_death_32x32.png",
-  "anim": "death",
-  "frames": 4,
+  "file": "Eroi/Ladra/ladra_hit_32x32.png",
+  "anim": "hit",
+  "frames": 2,
   "w": 32,
   "h": 32,
   "fps": 8,
   "loop": false
+ },
+ {
+  "file": "Eroi/Ladra/ladra_idle_32x32.png",
+  "anim": "idle",
+  "frames": 4,
+  "w": 32,
+  "h": 32,
+  "fps": 5,
+  "loop": true
  },
  {
   "file": "Eroi/Ladra/ladra_sit_32x32.png",
@@ -126,16 +189,7 @@
   "loop": true
  },
  {
-  "file": "Eroi/Maga/maga_idle_32x32.png",
-  "anim": "idle",
-  "frames": 4,
-  "w": 32,
-  "h": 32,
-  "fps": 5,
-  "loop": true
- },
- {
-  "file": "Eroi/Maga/maga_walk_32x32.png",
+  "file": "Eroi/Ladra/ladra_walk_32x32.png",
   "anim": "walk",
   "frames": 4,
   "w": 32,
@@ -162,9 +216,9 @@
   "loop": false
  },
  {
-  "file": "Eroi/Maga/maga_hit_32x32.png",
-  "anim": "hit",
-  "frames": 2,
+  "file": "Eroi/Maga/maga_death_32x32.png",
+  "anim": "death",
+  "frames": 4,
   "w": 32,
   "h": 32,
   "fps": 8,
@@ -180,13 +234,22 @@
   "loop": true
  },
  {
-  "file": "Eroi/Maga/maga_death_32x32.png",
-  "anim": "death",
-  "frames": 4,
+  "file": "Eroi/Maga/maga_hit_32x32.png",
+  "anim": "hit",
+  "frames": 2,
   "w": 32,
   "h": 32,
   "fps": 8,
   "loop": false
+ },
+ {
+  "file": "Eroi/Maga/maga_idle_32x32.png",
+  "anim": "idle",
+  "frames": 4,
+  "w": 32,
+  "h": 32,
+  "fps": 5,
+  "loop": true
  },
  {
   "file": "Eroi/Maga/maga_sit_32x32.png",
@@ -198,16 +261,7 @@
   "loop": true
  },
  {
-  "file": "Eroi/Chierico/chierico_idle_32x32.png",
-  "anim": "idle",
-  "frames": 4,
-  "w": 32,
-  "h": 32,
-  "fps": 5,
-  "loop": true
- },
- {
-  "file": "Eroi/Chierico/chierico_walk_32x32.png",
+  "file": "Eroi/Maga/maga_walk_32x32.png",
   "anim": "walk",
   "frames": 4,
   "w": 32,
@@ -216,7 +270,7 @@
   "loop": true
  },
  {
-  "file": "Eroi/Chierico/chierico_attack_32x32.png",
+  "file": "Nemici/Bandito/bandito_attack_32x32.png",
   "anim": "attack",
   "frames": 4,
   "w": 32,
@@ -225,34 +279,7 @@
   "loop": false
  },
  {
-  "file": "Eroi/Chierico/chierico_cast_32x32.png",
-  "anim": "cast",
-  "frames": 4,
-  "w": 32,
-  "h": 32,
-  "fps": 8,
-  "loop": false
- },
- {
-  "file": "Eroi/Chierico/chierico_hit_32x32.png",
-  "anim": "hit",
-  "frames": 2,
-  "w": 32,
-  "h": 32,
-  "fps": 8,
-  "loop": false
- },
- {
-  "file": "Eroi/Chierico/chierico_down_32x32.png",
-  "anim": "down",
-  "frames": 2,
-  "w": 32,
-  "h": 32,
-  "fps": 2,
-  "loop": true
- },
- {
-  "file": "Eroi/Chierico/chierico_death_32x32.png",
+  "file": "Nemici/Bandito/bandito_death_32x32.png",
   "anim": "death",
   "frames": 4,
   "w": 32,
@@ -261,13 +288,13 @@
   "loop": false
  },
  {
-  "file": "Eroi/Chierico/chierico_sit_32x32.png",
-  "anim": "sit",
-  "frames": 4,
+  "file": "Nemici/Bandito/bandito_hit_32x32.png",
+  "anim": "hit",
+  "frames": 2,
   "w": 32,
   "h": 32,
-  "fps": 4,
-  "loop": true
+  "fps": 8,
+  "loop": false
  },
  {
   "file": "Nemici/Bandito/bandito_idle_32x32.png",
@@ -288,7 +315,7 @@
   "loop": true
  },
  {
-  "file": "Nemici/Bandito/bandito_attack_32x32.png",
+  "file": "Nemici/Ghoul/ghoul_attack_32x32.png",
   "anim": "attack",
   "frames": 4,
   "w": 32,
@@ -297,18 +324,18 @@
   "loop": false
  },
  {
-  "file": "Nemici/Bandito/bandito_hit_32x32.png",
-  "anim": "hit",
-  "frames": 2,
+  "file": "Nemici/Ghoul/ghoul_death_32x32.png",
+  "anim": "death",
+  "frames": 4,
   "w": 32,
   "h": 32,
   "fps": 8,
   "loop": false
  },
  {
-  "file": "Nemici/Bandito/bandito_death_32x32.png",
-  "anim": "death",
-  "frames": 4,
+  "file": "Nemici/Ghoul/ghoul_hit_32x32.png",
+  "anim": "hit",
+  "frames": 2,
   "w": 32,
   "h": 32,
   "fps": 8,
@@ -333,7 +360,7 @@
   "loop": true
  },
  {
-  "file": "Nemici/Ghoul/ghoul_attack_32x32.png",
+  "file": "Nemici/Goblin/goblin_attack_32x32.png",
   "anim": "attack",
   "frames": 4,
   "w": 32,
@@ -342,18 +369,18 @@
   "loop": false
  },
  {
-  "file": "Nemici/Ghoul/ghoul_hit_32x32.png",
-  "anim": "hit",
-  "frames": 2,
+  "file": "Nemici/Goblin/goblin_death_32x32.png",
+  "anim": "death",
+  "frames": 4,
   "w": 32,
   "h": 32,
   "fps": 8,
   "loop": false
  },
  {
-  "file": "Nemici/Ghoul/ghoul_death_32x32.png",
-  "anim": "death",
-  "frames": 4,
+  "file": "Nemici/Goblin/goblin_hit_32x32.png",
+  "anim": "hit",
+  "frames": 2,
   "w": 32,
   "h": 32,
   "fps": 8,
@@ -369,7 +396,7 @@
   "loop": true
  },
  {
-  "file": "Nemici/Goblin/goblin_attack_32x32.png",
+  "file": "Nemici/Lupo/lupo_attack_32x32.png",
   "anim": "attack",
   "frames": 4,
   "w": 32,
@@ -378,18 +405,18 @@
   "loop": false
  },
  {
-  "file": "Nemici/Goblin/goblin_hit_32x32.png",
-  "anim": "hit",
-  "frames": 2,
+  "file": "Nemici/Lupo/lupo_death_32x32.png",
+  "anim": "death",
+  "frames": 4,
   "w": 32,
   "h": 32,
   "fps": 8,
   "loop": false
  },
  {
-  "file": "Nemici/Goblin/goblin_death_32x32.png",
-  "anim": "death",
-  "frames": 4,
+  "file": "Nemici/Lupo/lupo_hit_32x32.png",
+  "anim": "hit",
+  "frames": 2,
   "w": 32,
   "h": 32,
   "fps": 8,
@@ -414,38 +441,362 @@
   "loop": true
  },
  {
-  "file": "Nemici/Lupo/lupo_attack_32x32.png",
+  "file": "Nemici/Srd/cult-fanatic/srd-cult-fanatic_attack_68x68.png",
   "anim": "attack",
-  "frames": 4,
-  "w": 32,
-  "h": 32,
+  "frames": 8,
+  "w": 68,
+  "h": 68,
   "fps": 10,
   "loop": false
  },
  {
-  "file": "Nemici/Lupo/lupo_hit_32x32.png",
-  "anim": "hit",
-  "frames": 2,
-  "w": 32,
-  "h": 32,
-  "fps": 8,
-  "loop": false
- },
- {
-  "file": "Nemici/Lupo/lupo_death_32x32.png",
+  "file": "Nemici/Srd/cult-fanatic/srd-cult-fanatic_death_68x68.png",
   "anim": "death",
-  "frames": 4,
-  "w": 32,
-  "h": 32,
+  "frames": 8,
+  "w": 68,
+  "h": 68,
   "fps": 8,
   "loop": false
  },
  {
-  "file": "Nemici/Troll/troll_idle_48x48.png",
+  "file": "Nemici/Srd/cult-fanatic/srd-cult-fanatic_hit_68x68.png",
+  "anim": "hit",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/cult-fanatic/srd-cult-fanatic_idle_68x68.png",
   "anim": "idle",
   "frames": 4,
-  "w": 48,
-  "h": 48,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true
+ },
+ {
+  "file": "Nemici/Srd/giant-toad/srd-giant-toad_attack_84x84.png",
+  "anim": "attack",
+  "frames": 8,
+  "w": 84,
+  "h": 84,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/giant-toad/srd-giant-toad_death_84x84.png",
+  "anim": "death",
+  "frames": 8,
+  "w": 84,
+  "h": 84,
+  "fps": 8,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/giant-toad/srd-giant-toad_hit_84x84.png",
+  "anim": "hit",
+  "frames": 4,
+  "w": 84,
+  "h": 84,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/giant-toad/srd-giant-toad_idle_84x84.png",
+  "anim": "idle",
+  "frames": 4,
+  "w": 84,
+  "h": 84,
+  "fps": 5,
+  "loop": true
+ },
+ {
+  "file": "Nemici/Srd/goblin/srd-goblin_attack_44x44.png",
+  "anim": "attack",
+  "frames": 8,
+  "w": 44,
+  "h": 44,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/goblin/srd-goblin_death_44x44.png",
+  "anim": "death",
+  "frames": 8,
+  "w": 44,
+  "h": 44,
+  "fps": 8,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/goblin/srd-goblin_hit_44x44.png",
+  "anim": "hit",
+  "frames": 4,
+  "w": 44,
+  "h": 44,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/goblin/srd-goblin_idle_44x44.png",
+  "anim": "idle",
+  "frames": 4,
+  "w": 44,
+  "h": 44,
+  "fps": 5,
+  "loop": true
+ },
+ {
+  "file": "Nemici/Srd/green-hag/srd-green-hag_attack_68x68.png",
+  "anim": "attack",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/green-hag/srd-green-hag_death_68x68.png",
+  "anim": "death",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/green-hag/srd-green-hag_hit_68x68.png",
+  "anim": "hit",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/green-hag/srd-green-hag_idle_68x68.png",
+  "anim": "idle",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true
+ },
+ {
+  "file": "Nemici/Srd/harpy/srd-harpy_attack_68x68.png",
+  "anim": "attack",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/harpy/srd-harpy_death_68x68.png",
+  "anim": "death",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/harpy/srd-harpy_hit_68x68.png",
+  "anim": "hit",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/harpy/srd-harpy_idle_68x68.png",
+  "anim": "idle",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true
+ },
+ {
+  "file": "Nemici/Srd/imp/srd-imp_attack_40x40.png",
+  "anim": "attack",
+  "frames": 8,
+  "w": 40,
+  "h": 40,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/imp/srd-imp_death_40x40.png",
+  "anim": "death",
+  "frames": 8,
+  "w": 40,
+  "h": 40,
+  "fps": 8,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/imp/srd-imp_hit_40x40.png",
+  "anim": "hit",
+  "frames": 4,
+  "w": 40,
+  "h": 40,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/imp/srd-imp_idle_40x40.png",
+  "anim": "idle",
+  "frames": 4,
+  "w": 40,
+  "h": 40,
+  "fps": 5,
+  "loop": true
+ },
+ {
+  "file": "Nemici/Srd/reef-shark/srd-reef-shark_attack_60x60.png",
+  "anim": "attack",
+  "frames": 8,
+  "w": 60,
+  "h": 60,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/reef-shark/srd-reef-shark_death_60x60.png",
+  "anim": "death",
+  "frames": 8,
+  "w": 60,
+  "h": 60,
+  "fps": 8,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/reef-shark/srd-reef-shark_hit_60x60.png",
+  "anim": "hit",
+  "frames": 4,
+  "w": 60,
+  "h": 60,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/reef-shark/srd-reef-shark_idle_60x60.png",
+  "anim": "idle",
+  "frames": 4,
+  "w": 60,
+  "h": 60,
+  "fps": 5,
+  "loop": true
+ },
+ {
+  "file": "Nemici/Srd/swarm-of-insects/srd-swarm-of-insects_attack_64x64.png",
+  "anim": "attack",
+  "frames": 8,
+  "w": 64,
+  "h": 64,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/swarm-of-insects/srd-swarm-of-insects_death_64x64.png",
+  "anim": "death",
+  "frames": 8,
+  "w": 64,
+  "h": 64,
+  "fps": 8,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/swarm-of-insects/srd-swarm-of-insects_hit_64x64.png",
+  "anim": "hit",
+  "frames": 4,
+  "w": 64,
+  "h": 64,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/swarm-of-insects/srd-swarm-of-insects_idle_64x64.png",
+  "anim": "idle",
+  "frames": 4,
+  "w": 64,
+  "h": 64,
+  "fps": 5,
+  "loop": true
+ },
+ {
+  "file": "Nemici/Srd/thug/srd-thug_attack_64x64.png",
+  "anim": "attack",
+  "frames": 8,
+  "w": 64,
+  "h": 64,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/thug/srd-thug_death_64x64.png",
+  "anim": "death",
+  "frames": 8,
+  "w": 64,
+  "h": 64,
+  "fps": 8,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/thug/srd-thug_hit_64x64.png",
+  "anim": "hit",
+  "frames": 4,
+  "w": 64,
+  "h": 64,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/thug/srd-thug_idle_64x64.png",
+  "anim": "idle",
+  "frames": 4,
+  "w": 64,
+  "h": 64,
+  "fps": 5,
+  "loop": true
+ },
+ {
+  "file": "Nemici/Srd/wolf/srd-wolf_attack_68x68.png",
+  "anim": "attack",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/wolf/srd-wolf_death_68x68.png",
+  "anim": "death",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/wolf/srd-wolf_hit_68x68.png",
+  "anim": "hit",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false
+ },
+ {
+  "file": "Nemici/Srd/wolf/srd-wolf_idle_68x68.png",
+  "anim": "idle",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
   "fps": 5,
   "loop": true
  },
@@ -459,6 +810,15 @@
   "loop": false
  },
  {
+  "file": "Nemici/Troll/troll_death_48x48.png",
+  "anim": "death",
+  "frames": 4,
+  "w": 48,
+  "h": 48,
+  "fps": 8,
+  "loop": false
+ },
+ {
   "file": "Nemici/Troll/troll_hit_48x48.png",
   "anim": "hit",
   "frames": 2,
@@ -468,12 +828,12 @@
   "loop": false
  },
  {
-  "file": "Nemici/Troll/troll_death_48x48.png",
-  "anim": "death",
+  "file": "Nemici/Troll/troll_idle_48x48.png",
+  "anim": "idle",
   "frames": 4,
   "w": 48,
   "h": 48,
-  "fps": 8,
-  "loop": false
+  "fps": 5,
+  "loop": true
  }
 ]

@@ -12,7 +12,10 @@ Uso (dalla radice del repo; --tabella mostri|personaggi|manufatti, default mostr
   python3 -I tools/srd/sprite/genera_pixellab.py --primi 10         # i 10 mostri più frequenti
   python3 -I tools/srd/sprite/genera_pixellab.py --ids goblin,troll
 """
-import argparse, csv, io, json, math, os, sys, time, urllib.request, urllib.error
+import argparse, csv, io, json, math, os, sys, threading, time, urllib.request, urllib.error
+from concurrent.futures import ThreadPoolExecutor
+
+BLOCCO = threading.RLock()
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.abspath(os.path.join(QUI, "..", "..", ".."))
@@ -82,6 +85,11 @@ def scarica(url):
     with urllib.request.urlopen(req, timeout=120) as r:
         return r.read()
 
+def scarica_api(percorso):
+    req = urllib.request.Request(API + percorso, headers={"Authorization": "Bearer " + token(), "User-Agent": "fwp-sprite-tool"})
+    with urllib.request.urlopen(req, timeout=180) as r:
+        return r.read()
+
 def aspetta(job_id, limite=900):
     inizio = time.time()
     while time.time() - inizio < limite:
@@ -113,13 +121,14 @@ def striscia(frames_png):
     return out, w, h
 
 def salva(r, anim, frames_png, fps, loop, indice):
-    img, w, h = striscia(frames_png)
-    base = f"{cartella(r)}/{r['id']}/{chiave(r)}_{anim}_"
-    rel = f"{base}{w}x{h}.png"
-    os.makedirs(os.path.dirname(os.path.join(SPRITES, rel)), exist_ok=True)
-    img.save(os.path.join(SPRITES, rel))
-    indice[:] = [e for e in indice if not e["file"].startswith(base)]
-    indice.append({"file": rel, "anim": anim, "frames": len(frames_png), "w": w, "h": h, "fps": fps, "loop": loop})
+    with BLOCCO:
+        img, w, h = striscia(frames_png)
+        base = f"{cartella(r)}/{r['id']}/{chiave(r)}_{anim}_"
+        rel = f"{base}{w}x{h}.png"
+        os.makedirs(os.path.dirname(os.path.join(SPRITES, rel)), exist_ok=True)
+        img.save(os.path.join(SPRITES, rel))
+        indice[:] = [e for e in indice if not e["file"].startswith(base)]
+        indice.append({"file": rel, "anim": anim, "frames": len(frames_png), "w": w, "h": h, "fps": fps, "loop": loop})
 
 def immagine_da_job(j):
     """Le risposte dei job portano l'immagine come base64 o come URL: prende la prima che trova."""
@@ -171,21 +180,25 @@ def genera(r, stato, indice):
             "directions": [direzione(r)], "keep_first_frame": False})
         for j in risp.get("background_job_ids", []): aspetta(j)
         st[nome] = "generato"; scrivi_stato(stato)
-    info = chiama("GET", f"/characters/{cid}")
+    # I frame stanno su un altro host: lo ZIP del personaggio arriva invece dall'API.
+    import zipfile
+    zf = zipfile.ZipFile(io.BytesIO(scarica_api(f"/characters/{cid}/zip")))
     for nome, nf, fps, loop, _ in anims(r):
-        gruppo = next((g for g in info.get("animations", []) if (g.get("display_name") or g.get("animation_type")) == nome), None)
-        if not gruppo: raise RuntimeError(f"{id_}: animazione {nome} non trovata")
-        est = next(d for d in gruppo["directions"] if d["direction"] == direzione(r))
-        salva(r, nome, [scarica(u) for u in est["frames"]], fps, loop, indice)
+        cart = f"/animations/{nome}/{direzione(r)}/"
+        file = sorted(n for n in zf.namelist() if cart in n and n.endswith(".png"))
+        if not file: raise RuntimeError(f"{id_}: animazione {nome} non trovata nello ZIP")
+        salva(r, nome, [zf.read(n) for n in file], fps, loop, indice)
         st[nome] = "fatto"
     st["fatto"] = True; scrivi_stato(stato)
     scrivi_indice(indice)
 
 def scrivi_stato(stato):
-    json.dump(stato, open(STATO, "w"), indent=1)
+    with BLOCCO:
+        json.dump(stato, open(STATO, "w"), indent=1)
 
 def scrivi_indice(indice):
-    json.dump(indice, open(INDICE, "w"), indent=1, ensure_ascii=False)
+    with BLOCCO:
+        json.dump(sorted(indice, key=lambda e: e["file"]), open(INDICE, "w"), indent=1, ensure_ascii=False)
 
 def main():
     ap = argparse.ArgumentParser()
@@ -193,6 +206,7 @@ def main():
     ap.add_argument("--primi", type=int, default=0)
     ap.add_argument("--ids", default="")
     ap.add_argument("--tabella", choices=list(TABELLE), default="mostri")
+    ap.add_argument("--paralleli", type=int, default=5)
     a = ap.parse_args()
     righe = list(csv.DictReader(open(os.path.join(QUI, TABELLE[a.tabella]), encoding="utf-8")))
     if a.ids: righe = [r for r in righe if r["id"] in a.ids.split(",")]
@@ -202,13 +216,16 @@ def main():
     print("credito:", chiama("GET", "/balance"))
     stato = json.load(open(STATO)) if os.path.exists(STATO) else {}
     indice = json.load(open(INDICE))
-    for r in righe:
-        if stato.get(r["id"], {}).get("fatto"): continue
-        print("->", r["ordine"], r["id"], flush=True)
+    def uno(r):
+        if stato.get(r["id"], {}).get("fatto"): return
+        print("->", r.get("ordine", ""), r["id"], flush=True)
         try:
             genera(r, stato, indice)
+            print("   ok", r["id"], flush=True)
         except Exception as e:
-            print("   ERRORE", e, flush=True)
+            print("   ERRORE", r["id"], e, flush=True)
+    with ThreadPoolExecutor(max_workers=max(1, a.paralleli)) as ex:
+        list(ex.map(uno, righe))
     print("credito:", chiama("GET", "/balance"))
 
 if __name__ == "__main__":
