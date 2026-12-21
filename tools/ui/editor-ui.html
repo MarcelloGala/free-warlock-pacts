@@ -6,7 +6,7 @@
 <title>Editor della UI</title>
 <meta name="claude:search" content="Editor per disegnare a mano le tavole della UI in pixel art di un gioco gestionale fantasy prima di generarle. Si trascinano e ridimensionano rettangoli, cerchi e poligoni su una tela, si scrivono stile, palette e stati dei pulsanti, poi si esporta un file JSON per il generatore. Simile a un editor di wireframe con tema scuro.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Silkscreen&family=VT323&family=Press+Start+2P&family=Jersey+10&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#14121c;--pan:#1d1a29;--pan2:#262236;--line:#3a3450;--ink:#e8e4f0;--dim:#8b8fa3;--acc:#5ad1b0;--gold:#e9c46a;--blood:#ec5b73}
 :root[data-theme=light]{color-scheme:light;--bg:#f2eff7;--pan:#fff;--pan2:#ebe7f3;--line:#cfc8e0;--ink:#1d1a29;--dim:#5d6072;--acc:#1f8a70;--gold:#9a6f00;--blood:#c0304a}
@@ -50,6 +50,16 @@ svg#tela{width:100%;height:auto;max-height:72vh;touch-action:none;user-select:no
 pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;font-size:12px;max-height:240px;overflow:auto;white-space:pre-wrap}
 .muted{color:var(--dim);font-size:13px}
 #stileImg{max-width:100%;image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;margin-top:6px;display:none}
+#anteprima{position:fixed;inset:0;z-index:20;background:#0b0a10f2;display:flex;flex-direction:column}
+#anteprima[hidden]{display:none}
+.ant-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--pan)}
+#antModi button.on{border-color:var(--acc);background:#1f4a40;color:#e8fff8}
+.ant-wrap{flex:1;position:relative;overflow:hidden}
+#antStage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;overflow:hidden}
+#antStage .e{position:absolute;display:flex;align-items:center;overflow:hidden;cursor:pointer;line-height:1.15;overflow-wrap:anywhere}
+#antStage .e:hover{outline:2px solid #e9c46a;outline-offset:1px;z-index:5}
+#antStage .e.over{box-shadow:inset 0 0 0 2px #ec5b73}
+#antStage .ico{position:absolute;left:50%;top:50%;translate:-50% -50%;color:#e9c46a;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 </head>
@@ -58,6 +68,7 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:
   <h1>Editor della UI</h1>
   <p>Disegna a mano le forme di ogni tavola, scrivi stile e stati, poi salva il file per il generatore PixelLab. Niente viene generato da qui.</p>
   <div class="row">
+    <button id="bSchermata" class="gold">Vedi la schermata di gioco</button>
     <button id="bAnnulla" title="Ctrl+Z">Annulla</button>
     <button id="bRifai" title="Ctrl+Y">Rifai</button>
     <button id="bImporta">Apri file…</button>
@@ -91,10 +102,13 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:
       <label class="row" style="margin:0;color:var(--ink)"><input type="checkbox" id="griglia" checked style="width:auto"> Griglia</label>
       <label class="row" style="margin:0;color:var(--ink)"><input type="checkbox" id="calamita" checked style="width:auto"> Aggancia a 4</label>
       <label class="row" style="margin:0;color:var(--ink)"><input type="checkbox" id="nomi" checked style="width:auto"> Nomi</label>
+      <label class="row" style="margin:0;color:var(--ink)"><input type="checkbox" id="testi" checked style="width:auto"> Testi</label>
+      <label class="row" style="margin:0;color:var(--ink)"><input type="checkbox" id="spazi" style="width:auto"> Spazio testo</label>
+      <label for="font" style="margin:0;color:var(--ink)">Font</label><select id="font" style="width:auto"><option>Pixelify Sans</option><option>Silkscreen</option><option>VT323</option><option>Press Start 2P</option><option>Jersey 10</option><option>Inter</option></select>
     </div>
     <div class="wrap"><svg id="tela" xmlns="http://www.w3.org/2000/svg"></svg></div>
     <p class="hint" id="info"></p>
-    <p class="hint">Trascina per spostare, il quadratino giallo ridimensiona. Canc elimina, frecce spostano di 1 (Maiusc 8), Ctrl+D duplica. Un pezzo senza “disegna dentro” diventa una cornice vuota (giusto per pulsanti e pannelli, il testo lo mette il gioco). Se il disegno contiene “icon”, PixelLab ci disegna un'icona.</p>
+    <p class="hint">Il riquadro tratteggiato verde è lo spazio del testo; diventa rosso se la scritta non ci sta. Trascina per spostare, il quadratino giallo ridimensiona. Canc elimina, frecce spostano di 1 (Maiusc 8), Ctrl+D duplica. Un pezzo senza “disegna dentro” diventa una cornice vuota (giusto per pulsanti e pannelli, il testo lo mette il gioco). Se il disegno contiene “icon”, PixelLab ci disegna un'icona.</p>
   </main>
 
   <aside class="box" id="ispettore">
@@ -126,6 +140,16 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:
     <h3>Cosa parte verso PixelLab</h3>
     <pre id="payload"></pre>
   </aside>
+</div>
+<div id="anteprima" hidden>
+  <div class="ant-bar">
+    <h2 style="margin:0">Schermata di gioco</h2>
+    <div class="row" id="antModi"></div>
+    <span style="flex:1"></span>
+    <span class="muted">Clicca un elemento per modificarlo</span>
+    <button id="antChiudi">Chiudi</button>
+  </div>
+  <div class="ant-wrap"><div id="antStage"></div></div>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -176,9 +200,29 @@ function partenza(){return {versione:1,stile:STILE,tavole:[
   [C("regione",80,80,40,"","region"),C("regione-tua",200,80,40,"gold crown rim","region--owned"),C("regione-caduta",320,80,40,"cracked red rim","region--fallen"),C("gruppo",440,80,30,"icon tiny banner","party-marker"),P("sigillo",80,220,40,8,0,"gold seal star","seal-mark"),R("legenda",160,180,330,300,10,"","map-legend")])
 ]}}
 
+// Testi di esempio presi dal gioco: [testo, grandezza, margini sx/su/dx/giù, allineamento]
+const TESTI = {
+ "titolo":["Il tuo Lord",18,[10,6,10,6],"center"],"cornice-grande":["Mappa del mondo",18,[14,10,14,10],"left"],"cornice-piccola":["Eventi",16,[10,8,10,8],"left"],
+ "btn":["Mappa",15,[12,6,12,6],"center"],"btn-pri":["Prendi",15,[12,6,12,6],"center"],"btn-bad":["Salva ed esci",15,[12,6,12,6],"center"],"btn-gold":["Il mio warlock",15,[12,6,12,6],"center"],"btn-small":["Scheda",12,[8,4,8,4],"center"],"tab":["Patti",14,[10,6,10,6],"center"],"tab-on":["Missioni",14,[10,6,10,6],"center"],
+ "orologio":["Giorno 12",15,[34,6,8,6],"left"],"potere":["42 Potere",20,[40,6,10,6],"right"],
+ "ico-patti":["Patti",10,[2,46,2,2],"center"],"ico-benedizioni":["Benedizioni",9,[2,46,2,2],"center"],"ico-missioni":["Missioni",10,[2,46,2,2],"center"],"ico-evocazioni":["Evocazioni",9,[2,46,2,2],"center"],"ico-sigilli":["Sigilli",10,[2,46,2,2],"center"],"ico-opere":["Opere",10,[2,46,2,2],"center"],
+ "targa-nome":["L'Occhio Velato",16,[10,6,10,6],"center"],"supplica":["Supplica di Mirel",14,[10,6,10,6],"left"],"altare":["Altare",16,[12,8,12,8],"left"],
+ "finestra":["Mirel ti prega: «Signore, la cripta è piena di non morti. Dammi la forza di andare avanti.»",15,[22,22,22,22],"left"],"risposta-1":["Concedi il dono",13,[10,6,10,6],"left"],"risposta-2":["Chiedi un prezzo",13,[10,6,10,6],"left"],"risposta-3":["Taci",13,[10,6,10,6],"left"],"sussurro":["«Lascia indietro il nano.»",12,[10,8,10,8],"left"],
+ "carta-livello":["Invocazione: Lama del Patto",14,[12,130,12,12],"center"],"carta-patto":["Patto del Tomo",14,[12,130,12,12],"center"],"carta-segno":["Corna",14,[12,130,12,12],"center"],
+ "notifica":["Il gruppo di Mirel ha raggiunto Valfosca",14,[70,10,14,10],"left"],"notifica-urgente":["Mirel sta morendo!",15,[70,10,14,10],"left"],"evento":["Giorno 12 · Un mercante è stato derubato",13,[12,6,12,6],"left"],"evento-oro":["Sigillo spezzato a Torre Grigia",13,[12,6,12,6],"left"],"etichetta":["Nuovo",12,[8,4,8,4],"center"],
+ "banner":["Battaglia!",22,[16,10,16,10],"center"],"fumetto":["Per il Patto!",13,[12,8,12,8],"center"],"chip-turno":["3",12,[0,0,0,0],"center"],
+ "logo":["Free Warlock Pacts",22,[14,10,14,10],"center"],"menu-1":["Nuova partita",15,[10,6,10,6],"center"],"menu-2":["Continua",15,[10,6,10,6],"center"],"menu-3":["Esci",15,[10,6,10,6],"center"],
+ "slot-1":["Slot 1 · Giorno 40",13,[12,8,12,8],"left"],"slot-2":["Slot 2 · vuoto",13,[12,8,12,8],"left"],"slot-3":["Slot 3 · vuoto",13,[12,8,12,8],"left"],
+ "regione":["Valfosca",11,[0,84,0,0],"center"],"legenda":["Legenda",15,[12,10,12,10],"left"]
+};
+const IN_ALTO=new Set(["cornice-grande","cornice-piccola","altare","finestra","sussurro","legenda","logo"]);
+function testoBase(id){const d=TESTI[id];return d?{t:d[0],size:d[1],m:d[2].slice(),al:d[3],va:IN_ALTO.has(id)?"top":"middle",col:"#e8e4f0"}:null}
+function conTesti(s){for(const t of s.tavole)for(const p of t.pezzi)if(p.testo===undefined)p.testo=testoBase(p.id);return s}
 let st, cur = 0, sel = null, storia = [], futuro = [];
 try { st = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
 if (!st || !Array.isArray(st.tavole) || !st.tavole.length) st = partenza();
+conTesti(st);
+try{const f=localStorage.getItem(KEY+"-font");if(f)document.getElementById("font").value=f}catch(e){}
 
 const $ = i => document.getElementById(i);
 const svg = $("tela"), NS = "http://www.w3.org/2000/svg";
@@ -207,6 +251,11 @@ function disegna(){
     else el("polygon",{points:poliPunti(p),fill,stroke,"stroke-width":sw},g);
     if(p.label&&/icon/i.test(p.label)){const b=bbox(p);el("text",{x:b.x+b.w/2,y:b.y+b.h/2+5,"text-anchor":"middle","font-size":Math.min(18,b.h*.5),fill:oro,"font-family":"Pixelify Sans"},g).textContent="✦"}
     if($("nomi").checked){const b=bbox(p);const tondo=p.kind!=="rounded_rect";const tx=el("text",{x:tondo?b.x+b.w/2:b.x+4,y:tondo?b.y+b.h/2+(p.label&&/icon/i.test(p.label)?Math.min(18,b.h*.5):4):b.y+12,"text-anchor":tondo?"middle":"start","font-size":10,fill:testo,opacity:.85,"font-family":"Inter","pointer-events":"none"},g);tx.textContent=p.id+(p.label&&!tondo&&b.w>140?" · "+p.label:"")}
+    if(p.testo&&p.testo.t!=null){const b=bbox(p),m=p.testo.m||[0,0,0,0],a={x:b.x+m[0],y:b.y+m[1],w:Math.max(1,b.w-m[0]-m[2]),h:Math.max(1,b.h-m[1]-m[3])};
+      if($("spazi").checked||on)el("rect",{x:a.x,y:a.y,width:a.w,height:a.h,fill:"none",stroke:"#5ad1b0","stroke-dasharray":"3 2","stroke-width":1,"pointer-events":"none"},g);
+      if($("testi").checked&&p.testo.t){const fo=el("foreignObject",{x:a.x,y:a.y,width:a.w,height:a.h,"pointer-events":"none"},g);const d=document.createElement("div");
+        const al=p.testo.al||"center";Object.assign(d.style,{width:"100%",height:"100%",display:"flex",alignItems:({top:"flex-start",bottom:"flex-end"})[p.testo.va]||"center",justifyContent:al==="left"?"flex-start":al==="right"?"flex-end":"center",textAlign:al,fontFamily:`"${$("font").value}",Inter,sans-serif`,fontSize:(p.testo.size||14)+"px",lineHeight:"1.15",color:p.testo.col||"#e8e4f0",overflow:"hidden",overflowWrap:"anywhere"});
+        d.textContent=p.testo.t;fo.appendChild(d);const ss=d.scrollHeight>d.clientHeight+1||d.scrollWidth>d.clientWidth+1;if(ss)el("rect",{x:a.x,y:a.y,width:a.w,height:a.h,fill:"none",stroke:"#ec5b73","stroke-width":1.5,"pointer-events":"none"},g)}}
     el("title",{},g).textContent=p.id+(p.label?": "+p.label:" (cornice vuota)");
     if(on){const b=bbox(p);el("rect",{x:b.x+b.w-6,y:b.y+b.h-6,width:12,height:12,fill:oro,stroke:"#000","data-h":i,style:"cursor:nwse-resize"},g)}
   });
@@ -251,8 +300,17 @@ function pannello(){
     let geo=p.kind==="rounded_rect"?`<div class="g4">${campo("pX","X",p.x)}${campo("pY","Y",p.y)}${campo("pW","Larg.",p.w)}${campo("pH","Alt.",p.h)}</div>${campo("pRad","Arrotondamento",p.radius||0)}`
       :`<div class="g4">${campo("pX","Centro X",p.x)}${campo("pY","Centro Y",p.y)}${campo("pR","Raggio",p.r)}${p.kind==="polygon"?campo("pS","Lati",p.sides):""}</div>${p.kind==="polygon"?campo("pF","Rotazione °",Math.round((p.phase||0)*180/Math.PI)):""}`;
     box.innerHTML=`<h3>${esc(p.id)}</h3>${campo("pId","Nome del file","" ,"text")}<label for="pLab">Disegna dentro (vuoto = cornice vuota)</label><input id="pLab"><label for="pRuolo">Elemento del gioco</label><input id="pRuolo" placeholder="es. btn--pri">${geo}
+      
+      <h3>Testo di esempio</h3><p class="muted" style="margin:0">Serve a vedere come starà la scritta: a PixelLab non viene mandato, al gioco sì (spazio del testo = margini interni).</p>
+      <label for="qT">Testo (vuoto = nessuna scritta)</label><textarea id="qT" style="min-height:48px"></textarea>
+      <div class="g2">${campo("qS","Grandezza",(p.testo&&p.testo.size)||14)}<div><label for="qA">Allineamento</label><select id="qA"><option value="left">Sinistra</option><option value="center">Centro</option><option value="right">Destra</option></select></div></div>
+      <label for="qV">In verticale</label><select id="qV"><option value="top">In alto</option><option value="middle">Al centro</option><option value="bottom">In basso</option></select>
+      <label>Spazio del testo: margini sinistra, sopra, destra, sotto</label>
+      <div class="g4">${campo("qL","Sx",0)}${campo("qU","Su",0)}${campo("qR","Dx",0)}${campo("qD","Giù",0)}</div>
+      <div class="row" style="margin-top:6px"><label for="qC" style="margin:0">Colore</label><input id="qC" type="color" style="width:56px;height:36px;padding:2px"><button id="qUguali">Margini uguali</button></div>
       <div class="row" style="margin-top:8px"><button id="pDup">Duplica</button><button id="pSu">Avanti</button><button id="pGiu">Indietro</button><button id="pDel" class="bad">Elimina</button></div>`;
     $("pId").value=p.id;$("pLab").value=p.label||"";$("pRuolo").value=p.ruolo||"";
+    const q=p.testo||{t:"",size:14,m:[8,6,8,6],al:"center",col:"#e8e4f0"};$("qT").value=q.t||"";$("qS").value=q.size||14;$("qA").value=q.al||"center";$("qV").value=q.va||"middle";$("qC").value=q.col||"#e8e4f0";["qL","qU","qR","qD"].forEach((k,i)=>$(k).value=(q.m||[0,0,0,0])[i]);
   } else {
     for(const [id,k] of [["pX","x"],["pY","y"],["pW","w"],["pH","h"],["pR","r"]]) if($(id)&&document.activeElement!==$(id))$(id).value=p[k];
   }
@@ -291,11 +349,15 @@ $("tStileVia").onclick=()=>{snap();tav().stileImg=null;cambiato()};
 $("pezzo").addEventListener("input",e=>{
   const p=tav().pezzi[sel];if(!p)return;const id=e.target.id,v=e.target.value;snapCampo(id);
   if(id==="pId"){const pulito=v.toLowerCase().replace(/[^a-z0-9-]+/g,"-");if(pulito&&!tav().pezzi.some((x,i)=>i!==sel&&x.id===pulito))p.id=pulito}
+  else if(/^q/.test(id)){if(!p.testo)p.testo={t:"",size:14,m:[8,6,8,6],al:"center",col:"#e8e4f0"};const q=p.testo,n=+v;
+    if(id==="qT")q.t=v;else if(id==="qA")q.al=v;else if(id==="qV")q.va=v;else if(id==="qC")q.col=v;else if(id==="qS"){if(n>0)q.size=n}else{const i=["qL","qU","qR","qD"].indexOf(id);if(i>=0&&!isNaN(n))q.m[i]=Math.max(0,n)}}
   else if(id==="pLab")p.label=v;else if(id==="pRuolo")p.ruolo=v;
   else{const n=+v;if(isNaN(n))return;({pX:()=>p.x=n,pY:()=>p.y=n,pW:()=>p.w=Math.max(1,n),pH:()=>p.h=Math.max(1,n),pR:()=>p.r=Math.max(1,n),pRad:()=>p.radius=Math.max(0,n),pS:()=>p.sides=Math.max(3,Math.min(64,Math.round(n))),pF:()=>p.phase=n*Math.PI/180})[id]?.()}
   salvaLocale();disegna();$("pezzi").innerHTML=tav().pezzi.map((p,i)=>`<li><button data-p="${i}" class="${i===sel?"on":""}">${esc(p.id)} <span class="muted">${esc(p.ruolo||"")}</span></button></li>`).join("");$("payload").textContent=JSON.stringify(richiesta(tav()),(k,v)=>k==="base64"?"(immagine)":v,1);
 });
+const box=$("pezzo");$("pezzo").addEventListener("change",e=>{if(e.target.id==="qA"||e.target.id==="qV")e.target.dispatchEvent(new Event("input",{bubbles:true}))});
 $("pezzo").addEventListener("click",e=>{const t=tav(),p=t.pezzi[sel];if(!p)return;const id=e.target.id;
+  if(id==="qUguali"){if(!p.testo)return;snap();const v=p.testo.m[0];p.testo.m=[v,v,v,v];box.dataset.i="";cambiato();return}
   if(id==="pDel"){snap();t.pezzi.splice(sel,1);sel=null}
   else if(id==="pDup")duplicaPezzo();
   else if(id==="pSu"&&sel<t.pezzi.length-1){snap();t.pezzi.splice(sel+1,0,t.pezzi.splice(sel,1)[0]);sel++}
@@ -307,16 +369,18 @@ function duplicaPezzo(){const p=tav().pezzi[sel];if(!p)return;const c=JSON.parse
 $("aRett").onclick=()=>{const{W,H}=vista(tav());aggiungi(R(nuovoId("pezzo"),Math.round(W/2-60),Math.round(H/2-24),120,48,6,"",""))};
 $("aCerchio").onclick=()=>{const{W,H}=vista(tav());aggiungi(C(nuovoId("tondo"),Math.round(W/2),Math.round(H/2),32,"",""))};
 $("aPoli").onclick=()=>{const{W,H}=vista(tav());aggiungi(P(nuovoId("poligono"),Math.round(W/2),Math.round(H/2),36,6,0,"",""))};
-for(const id of ["griglia","nomi"])$(id).addEventListener("change",disegna);
+for(const id of ["griglia","nomi","testi","spazi"])$(id).addEventListener("change",disegna);
+$("font").addEventListener("change",e=>{try{localStorage.setItem(KEY+"-font",e.target.value)}catch(x){}disegna()});
+document.fonts?.ready?.then(()=>disegna());
 $("bNuova").onclick=()=>{snap();const n=st.tavole.length+1;let id="tavola-"+n;while(st.tavole.some(t=>t.id===id))id+="b";st.tavole.push(T(id,"Nuova tavola "+n,"",512,512,"",[],[]));cur=st.tavole.length-1;sel=null;cambiato()};
 $("bDuplica").onclick=()=>{snap();const c=JSON.parse(JSON.stringify(tav()));c.id+="-copia";c.nome+=" (copia)";st.tavole.splice(cur+1,0,c);cur++;sel=null;cambiato()};
 $("bElimina").onclick=()=>{if(st.tavole.length<2){toast("Serve almeno una tavola");return}snap();st.tavole.splice(cur,1);cur=Math.max(0,cur-1);sel=null;cambiato();toast("Tavola eliminata: Annulla la riporta")};
-$("bReset").onclick=()=>{snap();st=partenza();cur=0;sel=null;cambiato();toast("Tavole di partenza ripristinate: Annulla torna indietro")};
+$("bReset").onclick=()=>{snap();st=conTesti(partenza());cur=0;sel=null;cambiato();toast("Tavole di partenza ripristinate: Annulla torna indietro")};
 function annulla(){if(!storia.length)return;futuro.push(JSON.stringify(st));st=JSON.parse(storia.pop());cur=Math.min(cur,st.tavole.length-1);sel=null;cambiato()}
 function rifai(){if(!futuro.length)return;storia.push(JSON.stringify(st));st=JSON.parse(futuro.pop());cur=Math.min(cur,st.tavole.length-1);sel=null;cambiato()}
 $("bAnnulla").onclick=annulla;$("bRifai").onclick=rifai;
 document.addEventListener("keydown",e=>{
-  const tag=document.activeElement.tagName;const scrive=/INPUT|TEXTAREA|SELECT/.test(tag);
+  if(!$("anteprima").hidden)return;const tag=document.activeElement.tagName;const scrive=/INPUT|TEXTAREA|SELECT/.test(tag);
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!scrive){e.preventDefault();e.shiftKey?rifai():annulla();return}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="y"&&!scrive){e.preventDefault();rifai();return}
   if(scrive||sel==null)return;const p=tav().pezzi[sel];if(!p)return;
@@ -325,8 +389,65 @@ document.addEventListener("keydown",e=>{
   else{const d=e.shiftKey?8:1,m={ArrowLeft:[-d,0],ArrowRight:[d,0],ArrowUp:[0,-d],ArrowDown:[0,d]}[e.key];if(m){e.preventDefault();snap();p.x+=m[0];p.y+=m[1];cambiato()}}
 });
 
+// ---------- schermata di gioco ----------
+function trova(id){for(let ti=0;ti<st.tavole.length;ti++){const t=st.tavole[ti],i=t.pezzi.findIndex(p=>p.id===id);if(i>=0)return {t,ti,i,p:t.pezzi[i]}}return null}
+const SCHERMATE={
+ gioco:"Gioco",dialogo:"Dialogo aperto",carte:"Salita di livello",battaglia:"Battaglia",titolo:"Titolo"
+};
+let modo="gioco";
+function E(id,x,y,w,h,testo,extra){return {id,x,y,w,h,testo,extra}}
+function layoutBase(centro){
+  const L=[E("barra-alto",8,8,834,54),E("orologio",16,13,150,44),E("btn-gold",344,14,160,42,"Il mio warlock"),E("btn",510,14,84,42,"Mappa"),E("btn",600,14,78,42,"Pausa"),E("btn",684,14,48,42,"1x"),E("btn-bad",738,14,96,42,"Esci"),
+   E("cornice-grande",8,70,834,556)];
+  L.push(...centro);
+  L.push(E("barra-negozio",8,634,834,78));
+  ["ico-patti","ico-benedizioni","ico-missioni","ico-evocazioni","ico-sigilli","ico-opere"].forEach((id,i)=>L.push(E(id,18+i*72,641,64,64)));
+  L.push(E("potere",640,650,192,46),E("gemma-potere",650,657,32,32,"","tondo"));
+  L.push(E("cornice-piccola",850,8,422,360),E("titolo",862,18,190,40,"Eventi"),E("notifica",862,66,398,76),E("notifica-icona",872,79,50,50,"","tondo"),E("notifica-urgente",862,148,398,76),E("evento",862,232,398,40),E("evento-oro",862,276,398,40),E("evento",862,320,398,40,"Giorno 11 · Partita una carovana"));
+  L.push(E("altare",850,376,422,336),E("cornice-ritratto",866,420,130,130),E("targa-nome",1008,424,252,40),E("barra-minaccia-1",1008,476,252,18,""),E("barra-minaccia-2",1008,502,252,18,""),E("barra-minaccia-3",1008,528,252,18,""),E("supplica",866,566,394,56),E("btn-pri",866,636,190,42,"Esaudisci"),E("btn-bad",1070,636,190,42,"Ignora"));
+  return L;
+}
+function mappa(){return [E("regione",210,230,48,48,null,"tondo"),E("regione-tua",420,330,48,48,"Rocca Nera","tondo"),E("regione-caduta",620,200,48,48,"Torre Grigia","tondo"),E("gruppo",330,420,34,34,"","tondo"),E("sigillo",560,470,48,48,"","tondo"),E("legenda",24,540,220,96)]}
+function costruisci(){
+  let L;
+  if(modo==="titolo")L=[E("cornice-grande",0,0,1280,720,""),E("logo",80,90,520,150),E("menu-1",80,290,300,56),E("menu-2",80,356,300,56),E("menu-3",80,422,300,56),E("slot-1",720,120,460,110),E("slot-2",720,244,460,110),E("slot-3",720,368,460,110)];
+  else if(modo==="battaglia")L=layoutBase([E("iniziativa",24,80,802,60),E("chip-party",40,86,48,48,"","tondo"),E("chip-nemico",96,86,48,48,"","tondo"),E("chip-turno",152,84,52,52,null,"tondo"),E("chip-party",212,86,48,48,"","tondo"),E("banner",290,170,270,70),E("barra-vita",150,420,120,16,""),E("fumetto",140,350,170,56),E("barra-vita",560,400,120,16,""),E("btn",24,600,120,38,"Pausa"),E("btn-small",150,606,90,30,"Log")]);
+  else if(modo==="carte")L=layoutBase(mappa().concat([E("",8,70,834,556,"","sfondo"),E("carta-livello",150,140,170,270),E("carta-patto",340,140,170,270),E("carta-segno",530,140,170,270),E("tab",150,430,160,40,"Mostra mappa"),E("btn-pri",340,430,170,40,"Scegli")]));
+  else L=layoutBase(mappa());
+  if(modo==="dialogo")L.push(E("",0,0,1280,720,"","sfondo"),E("finestra",290,150,700,400),E("chiudi",950,170,28,28,"","tondo"),E("risposta-1",330,360,300,44),E("risposta-2",330,412,300,44),E("risposta-3",330,464,300,44),E("sussurro",660,360,290,148));
+  const S=$("antStage");S.innerHTML="";
+  const font=`"${$("font").value}",Inter,sans-serif`;
+  for(const e of L){
+    const f=trova(e.id),d=document.createElement("div");d.className="e";
+    Object.assign(d.style,{left:e.x+"px",top:e.y+"px",width:e.w+"px",height:e.h+"px"});
+    if(e.extra==="sfondo"){d.style.background="#000a";d.style.cursor="default";S.appendChild(d);continue}
+    if(!f){d.style.border="1px dashed #5a5470";d.title=e.id+" (manca nelle tavole)";S.appendChild(d);continue}
+    const p=f.p,col=f.t.colori.length?f.t.colori:COLORI_GIOCO,q=p.testo||{},m=q.m||[8,6,8,6];
+    Object.assign(d.style,{background:col[1]||"#1d1a29",border:"2px solid "+(col[2]||"#3a3450"),borderRadius:p.kind==="rounded_rect"?(p.radius||0)+"px":"50%",
+      padding:`${m[1]}px ${m[2]}px ${m[3]}px ${m[0]}px`,alignItems:({top:"flex-start",bottom:"flex-end"})[q.va]||"center",fontFamily:font,fontSize:(q.size||14)+"px",color:q.col||"#e8e4f0",justifyContent:q.al==="left"?"flex-start":q.al==="right"?"flex-end":"center",textAlign:q.al||"center"});
+    if(e.id==="cornice-grande"&&modo!=="titolo")d.style.background=col[0]||"#14121c";
+    const testo=e.testo!=null?e.testo:(q.t||"");
+    if(testo){const sp=document.createElement("span");sp.textContent=testo;d.appendChild(sp)}
+    if(p.label&&/icon/i.test(p.label)){const i=document.createElement("span");i.className="ico";i.textContent="✦";i.style.fontSize=Math.min(22,e.h*.45)+"px";if(testo&&q.al==="left"&&m[0]>=24)i.style.left=(m[0]/2)+"px";else if(testo)i.style.top=Math.max(30,(m[1]/2/e.h)*100)+"%";d.appendChild(i)}
+    if(e.extra==="sfondo"){d.style.background="#000a";d.style.border="0";d.style.cursor="default";d.removeAttribute("data-ti");S.appendChild(d);continue}
+    if(e.extra==="tondo"&&testo&&e.id.startsWith("regione")){d.style.overflow="visible";d.style.padding="0";const sp=d.querySelector("span");Object.assign(sp.style,{position:"absolute",top:"100%",left:"50%",translate:"-50% 4px",whiteSpace:"nowrap"})}
+    d.title=p.id+" (tavola "+f.t.nome+")";d.dataset.ti=f.ti;d.dataset.i=f.i;
+    S.appendChild(d);
+    if(d.scrollHeight>d.clientHeight+1||d.scrollWidth>d.clientWidth+1)d.classList.add("over");
+  }
+  adatta();
+}
+function adatta(){const w=document.querySelector(".ant-wrap"),k=Math.min(w.clientWidth/1280,w.clientHeight/720);const S=$("antStage");S.style.transform=`scale(${k})`;S.style.left=Math.max(0,(w.clientWidth-1280*k)/2)+"px";S.style.top=Math.max(0,(w.clientHeight-720*k)/2)+"px"}
+function apriAnteprima(){ $("anteprima").hidden=false;$("antModi").innerHTML=Object.entries(SCHERMATE).map(([k,v])=>`<button data-m="${k}" class="${k===modo?"on":""}">${v}</button>`).join("");costruisci();$("antChiudi").focus()}
+$("bSchermata").onclick=apriAnteprima;
+$("antChiudi").onclick=()=>{$("anteprima").hidden=true};
+$("antModi").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;modo=b.dataset.m;apriAnteprima()});
+$("antStage").addEventListener("click",e=>{const d=e.target.closest(".e[data-ti]");if(!d)return;cur=+d.dataset.ti;sel=+d.dataset.i;$("anteprima").hidden=true;disegna();pannello();document.getElementById("pezzo").scrollIntoView({block:"nearest"})});
+addEventListener("resize",()=>{if(!$("anteprima").hidden)adatta()});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("anteprima").hidden)$("anteprima").hidden=true});
+
 // ---------- file ----------
-function esporta(){return JSON.stringify(Object.assign({},st,{salvato:new Date().toLocaleString("it-IT"),editor:"Editor della UI"}),null,1)}
+function esporta(){return JSON.stringify(Object.assign({},st,{font:$("font").value,salvato:new Date().toLocaleString("it-IT"),editor:"Editor della UI"}),null,1)}
 let dl=null;
 $("bSalva").onclick=async()=>{
   const data=esporta();
@@ -335,9 +456,9 @@ $("bSalva").onclick=async()=>{
 };
 $("bCopia").onclick=async()=>{try{await navigator.clipboard.writeText(esporta());toast("Copiato: incollalo in ui_tavole.json")}catch(e){toast("Copia non permessa dal browser")}};
 $("bImporta").onclick=()=>$("fImporta").click();
-$("fImporta").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;f.text().then(s=>{const d=JSON.parse(s);if(!Array.isArray(d.tavole))throw 0;snap();st={versione:1,stile:d.stile||"",tavole:d.tavole};cur=0;sel=null;cambiato();toast("Aperto "+f.name)}).catch(()=>toast("File non valido"));e.target.value=""});
+$("fImporta").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;f.text().then(s=>{const d=JSON.parse(s);if(!Array.isArray(d.tavole))throw 0;snap();st=conTesti({versione:1,stile:d.stile||"",tavole:d.tavole});cur=0;sel=null;cambiato();toast("Aperto "+f.name)}).catch(()=>toast("File non valido"));e.target.value=""});
 
-function avvia(d){if(d&&d.st&&Array.isArray(d.st.tavole)){st=d.st;cur=Math.min(d.cur|0,st.tavole.length-1)}disegna();pannello()}
+function avvia(d){if(d&&d.st&&Array.isArray(d.st.tavole)){st=conTesti(d.st);cur=Math.min(d.cur|0,st.tavole.length-1)}disegna();pannello()}
 window.claude?.hot?.ready?window.claude.hot.ready(avvia):avvia(window.claude?.hot?.data??{});
 }
 </script>
