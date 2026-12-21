@@ -90,6 +90,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 if (focused.State == PartyState.Battaglia && !State.AutoBattle) return; // a passi: aspetta "Avanti"
                 StepParty(focused, focus: true);
                 DisbandIfLeaderless(focused);
+                UpdateDiscovery();
                 return;
             }
 
@@ -100,6 +101,7 @@ namespace FreeWarlockPacts.Core.Simulation
             foreach (var p in State.Parties.ToList()) StepParty(p, focus: false);
             // Una battaglia appena finita può lasciare una compagnia del Racconto senza warlock (fuga, morte).
             foreach (var p in State.Parties.ToList()) DisbandIfLeaderless(p);
+            UpdateDiscovery();
         }
 
         /// <summary>In focus: un'azione di battaglia (pulsante "Avanti").</summary>

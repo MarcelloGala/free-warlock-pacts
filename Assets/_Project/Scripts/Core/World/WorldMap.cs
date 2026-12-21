@@ -38,6 +38,8 @@ namespace FreeWarlockPacts.Core.World
         /// <summary>Unità mappa per pixel dell'immagine (0 = nessuna immagine di sfondo).</summary>
         public float PixelScale { get; private set; }
         public List<Kingdom> Kingdoms { get; } = new List<Kingdom>();
+        /// <summary>La mappa a celle (biomi, rilievi, regni, province). Null sulla mappa di prova o senza "grid".</summary>
+        public WorldGrid Grid { get; private set; }
         private readonly HashSet<(string, string)> _seaRoads = new HashSet<(string, string)>();
         public bool IsSeaRoad(string a, string b) => _seaRoads.Contains((a, b)) || _seaRoads.Contains((b, a));
         public Kingdom Kingdom(string id) => Kingdoms.FirstOrDefault(k => k.Id == id);
@@ -154,6 +156,25 @@ namespace FreeWarlockPacts.Core.World
                 map.AddRegion(region);
             }
 
+            var grid = WorldGrid.FromJson(root);
+            if (grid != null)
+            {
+                map.Grid = grid;
+                var sites = new List<(string, int, int)>();
+                foreach (Dictionary<string, object> site in (List<object>)root["sites"])
+                    sites.Add((Str(site, "id"), (int)Math.Round(Num(site["x"])), (int)Math.Round(Num(site["y"]))));
+                grid.ComputeProvinces(sites);
+                for (var i = 0; i < grid.ProvinceSites.Count; i++)
+                {
+                    var region = map.Get(grid.ProvinceSites[i]);
+                    if (region == null) continue;
+                    var (biome, rugged, cells) = grid.ProvinceSummary(i);
+                    if (cells == 0 || biome >= grid.Biomes.Count) continue;
+                    region.Biome = grid.Biomes[biome].Id;
+                    region.Habitat = HabitatFor(region.Kind, grid.Biomes[biome].Habitat, rugged);
+                }
+            }
+
             foreach (List<object> road in (List<object>)root["roads"])
             {
                 var a = (string)road[0];
@@ -179,6 +200,18 @@ namespace FreeWarlockPacts.Core.World
             "caverna" => RegionKind.Monti,
             _ => RegionKind.Valle
         };
+
+        /// <summary>
+        /// I luoghi "chiusi" (cripte, rovine, grotte) e le città tengono i loro mostri; villaggi e porti prendono quelli del
+        /// paesaggio attorno: una provincia montuosa per un terzo è Monti.
+        /// </summary>
+        public static RegionKind HabitatFor(RegionKind site, RegionKind biome, float rugged)
+        {
+            if (site == RegionKind.Cripta || site == RegionKind.Rovine || site == RegionKind.Monti || site == RegionKind.Citta) return site;
+            if (rugged >= 0.33f) return RegionKind.Monti;
+            if (site == RegionKind.Porto && biome == RegionKind.Valle) return RegionKind.Porto;
+            return biome;
+        }
 
         /// <summary>Vero se da ogni luogo si arriva a tutti gli altri.</summary>
         public bool IsConnected()

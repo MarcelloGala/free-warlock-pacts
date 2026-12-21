@@ -1,0 +1,117 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using FreeWarlockPacts.Core.Simulation;
+using FreeWarlockPacts.Core.Util;
+using FreeWarlockPacts.Core.World;
+using NUnit.Framework;
+
+namespace FreeWarlockPacts.Tests
+{
+    public class WorldGridTests
+    {
+        [Test]
+        public void RleRoundTrips()
+        {
+            var values = new byte[] { 0, 0, 0, 5, 63, 63, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 1 };
+            var text = WorldGrid.Encode(values);
+            Assert.AreEqual("A3F/2M11B", text);
+            CollectionAssert.AreEqual(values, WorldGrid.Decode(text, values.Length));
+            Assert.Throws<System.FormatException>(() => WorldGrid.Decode(text, values.Length + 1));
+        }
+
+        /// <summary>Due isole: a sinistra pianura e bosco divisi da una catena montuosa, a destra un'isola senza luoghi.</summary>
+        private static WorldGrid TwoIslands()
+        {
+            var g = new WorldGrid(30, 10);
+            g.Biomes.Add(new BiomeDef { Id = "mare", Habitat = RegionKind.Porto });
+            g.Biomes.Add(new BiomeDef { Id = "prateria", Habitat = RegionKind.Valle });
+            g.Biomes.Add(new BiomeDef { Id = "bosco", Trees = "latifoglia", Habitat = RegionKind.Bosco });
+            for (var y = 1; y < 9; y++)
+            for (var x = 1; x < 30; x++)
+            {
+                if (x >= 20 && x <= 22) continue; // stretto di mare
+                var i = y * 30 + x;
+                g.Height[i] = 20;
+                g.Biome[i] = (byte)(x < 10 ? 1 : 2);
+                if (x == 10) g.Height[i] = 45; // montagne
+            }
+            return g;
+        }
+
+        [Test]
+        public void ProvincesFollowTheLandAndStopAtTheSea()
+        {
+            var g = TwoIslands();
+            g.ComputeProvinces(new List<(string, int, int)> { ("ovest", 3, 4), ("est", 16, 4) });
+            Assert.AreEqual(0, g.Province[4 * 30 + 5]);
+            Assert.AreEqual(1, g.Province[4 * 30 + 15]);
+            Assert.AreEqual(-1, g.Province[4 * 30 + 25], "l'isola senza luoghi non è di nessuno");
+            Assert.AreEqual(-1, g.Province[0], "il mare non è una provincia");
+            Assert.AreEqual(0, g.SeaProvince[0], "ma la nebbia sa a chi è vicino");
+            // Le montagne costano: il confine sta dietro di loro, non a metà strada.
+            Assert.AreEqual(1, g.Province[4 * 30 + 10]);
+            var (biome, rugged, cells) = g.ProvinceSummary(1);
+            Assert.AreEqual(2, biome);
+            Assert.Greater(cells, 0);
+            Assert.Greater(rugged, 0f);
+        }
+
+        [Test]
+        public void VillagesTakeTheirMonstersFromTheLandscape()
+        {
+            Assert.AreEqual(RegionKind.Bosco, WorldMap.HabitatFor(RegionKind.Valle, RegionKind.Bosco, 0.1f));
+            Assert.AreEqual(RegionKind.Monti, WorldMap.HabitatFor(RegionKind.Valle, RegionKind.Valle, 0.5f));
+            Assert.AreEqual(RegionKind.Cripta, WorldMap.HabitatFor(RegionKind.Cripta, RegionKind.Bosco, 0.9f));
+            Assert.AreEqual(RegionKind.Citta, WorldMap.HabitatFor(RegionKind.Citta, RegionKind.Palude, 0f));
+        }
+
+        private static string WorldJson()
+        {
+            var dir = TestContext.CurrentContext.TestDirectory;
+            for (var d = new DirectoryInfo(dir); d != null; d = d.Parent)
+            {
+                var p = Path.Combine(d.FullName, "Assets", "_Project", "Resources", "Map", "world.json");
+                if (File.Exists(p)) return File.ReadAllText(p);
+            }
+            return null;
+        }
+
+        [Test]
+        public void TheWorldMapHasAGridAndEverySiteAProvince()
+        {
+            var json = WorldJson();
+            if (json == null) Assert.Ignore("world.json non trovato");
+            var map = WorldMap.FromJson(json, 1f);
+            var g = map.Grid;
+            Assert.IsNotNull(g);
+            Assert.AreEqual(14, g.Biomes.Count);
+            foreach (var r in map.Regions)
+                Assert.IsNotEmpty(r.Biome, $"{r.Name} senza provincia");
+            var terrain = TerrainPainter.Paint(g);
+            Assert.AreEqual(g.W * g.H, terrain.Length);
+            Assert.IsTrue(terrain.All(c => c >> 24 == 0xff));
+            var forest = TerrainPainter.ForestMask(g);
+            Assert.Greater(forest.Count(v => v > 0), 1000);
+            var kingdoms = TerrainPainter.PaintKingdoms(g, terrain, map.Kingdoms.Select(k => WorldGrid.ParseColor(k.ColorHex)).ToList());
+            Assert.AreEqual(terrain.Length, kingdoms.Length);
+        }
+
+        [Test]
+        public void FogLiftsWhereThePlayersWarlocksGo()
+        {
+            var json = WorldJson();
+            if (json == null) Assert.Ignore("world.json non trovato");
+            var map = WorldMap.FromJson(json, 1600f / 480f);
+            var s = Session.Create(new SessionSetup { seed = 3, world = "mondo" }, null, map);
+            s.ChooseCandidate(0);
+            s.Sim.Tick();
+            var known = s.Sim.State.Discovered.Count;
+            Assert.Greater(known, 0);
+            Assert.Less(known, map.Regions.Count, "all'inizio non si vede tutto");
+            Assert.IsTrue(s.Sim.IsDiscovered(s.Sim.PlayerWarlock.RegionId));
+            for (var t = 0; t < 12 * 120; t++) s.Sim.Tick();
+            Assert.GreaterOrEqual(s.Sim.State.Discovered.Count, known);
+        }
+    }
+}

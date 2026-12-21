@@ -212,7 +212,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 // Le avventure pescano dalla pool: facili e medie spesso, difficili ogni tanto, letali di rado.
                 var d = Encounters.PickDifficulty(R, Balance.Current.encounterWeights, region.Threat + (region.Fallen ? 25 : 0), Balance.Current.encounterLethalMax);
                 d = Encounters.Soften(d, HpFraction(p));
-                enc = Encounters.Build(R, levels, d, region.Kind);
+                enc = Encounters.Build(R, levels, d, region.Habitat);
                 p.Danger = DangerOf(levels, d);
             }
             p.Difficulty = enc.Difficulty;
@@ -253,8 +253,8 @@ namespace FreeWarlockPacts.Core.Simulation
         private string ExpectedEnemy(Region target, IEnumerable<Hero> members)
         {
             var level = (int)Math.Round(members.Select(h => h.Level).DefaultIfEmpty(1).Average());
-            var pool = Encounters.PoolFor(target?.Kind).Where(m => m.Cr <= Math.Max(0.25, level - 1) && m.Cr >= Math.Max(0, level - 4)).ToList();
-            if (pool.Count == 0) pool = Encounters.PoolFor(target?.Kind);
+            var pool = Encounters.PoolFor(target?.Habitat).Where(m => m.Cr <= Math.Max(0.25, level - 1) && m.Cr >= Math.Max(0, level - 4)).ToList();
+            if (pool.Count == 0) pool = Encounters.PoolFor(target?.Habitat);
             return R.Pick(pool).Name;
         }
 
