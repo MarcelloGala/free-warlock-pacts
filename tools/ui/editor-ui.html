@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor della UI</title>
+<meta name="claude:search" content="Editor per disegnare a mano le tavole della UI in pixel art di un gioco gestionale fantasy prima di generarle. Si trascinano e ridimensionano rettangoli, cerchi e poligoni su una tela, si scrivono stile, palette e stati dei pulsanti, poi si esporta un file JSON per il generatore. Simile a un editor di wireframe con tema scuro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14121c;--pan:#1d1a29;--pan2:#262236;--line:#3a3450;--ink:#e8e4f0;--dim:#8b8fa3;--acc:#5ad1b0;--gold:#e9c46a;--blood:#ec5b73}
+:root[data-theme=light]{color-scheme:light;--bg:#f2eff7;--pan:#fff;--pan2:#ebe7f3;--line:#cfc8e0;--ink:#1d1a29;--dim:#5d6072;--acc:#1f8a70;--gold:#9a6f00;--blood:#c0304a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Pixelify Sans",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:30px}h2{font-size:18px;margin-bottom:8px}h3{font-size:15px;margin:14px 0 6px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--pan)}
+header p{margin:0;color:var(--dim);flex:1 1 300px;font-size:14px}
+.app{display:grid;grid-template-columns:230px minmax(0,1fr) 340px;gap:12px;padding:12px;max-width:1700px;margin:0 auto}
+#ispettore,.app>aside:first-child{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow:auto}
+@media(max-width:1100px){.app{grid-template-columns:minmax(0,1fr)}#ispettore,.app>aside:first-child{position:static;max-height:none}}
+.box{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:12px}
+button,.btn{font:inherit;font-size:14px;color:var(--ink);background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+button:hover{border-color:var(--acc)}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.pri{background:#1f4a40;border-color:var(--acc);color:#e8fff8}.bad{border-color:var(--blood)}.gold{border-color:var(--gold)}
+input,textarea,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}
+textarea{min-height:72px;resize:vertical}
+label{display:block;font-size:13px;color:var(--dim);margin:8px 0 3px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#tavole{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+#tavole li button{width:100%;text-align:left;display:flex;justify-content:space-between;gap:6px}
+#tavole li button.on{border-color:var(--acc);background:#1f4a40;color:#e8fff8}
+#tavole small{color:var(--dim)}#tavole li button.on small{color:#bfeee0}
+.stage{display:flex;flex-direction:column;gap:8px}
+.tool{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.wrap{background:repeating-conic-gradient(#191623 0 25%,#1f1b2b 0 50%) 0 0/16px 16px;border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;justify-content:center}
+svg#tela{width:100%;height:auto;max-height:72vh;touch-action:none;user-select:none;background:#100e17;image-rendering:pixelated}
+.hint{color:var(--dim);font-size:13px;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{position:relative;width:40px;height:40px;border-radius:6px;border:1px solid var(--line);overflow:hidden}
+.chip input{position:absolute;inset:-6px;width:60px;height:60px;padding:0;border:0;cursor:pointer}
+.chip b{position:absolute;right:0;top:0;width:16px;height:16px;line-height:14px;font-size:12px;text-align:center;background:#000a;color:#fff;cursor:pointer}
+.stati{display:flex;flex-wrap:wrap;gap:4px 12px}.stati label{display:flex;gap:6px;align-items:center;margin:2px 0;color:var(--ink);font-size:14px}.stati input{width:auto}
+#pezzi{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;max-height:220px;overflow:auto}
+#pezzi button{width:100%;text-align:left;min-height:34px;padding:4px 8px;font-size:13px}
+#pezzi button.on{border-color:var(--gold)}
+.toast{position:fixed;left:50%;bottom:20px;translate:-50% 0;background:var(--pan2);border:1px solid var(--acc);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;font-size:12px;max-height:240px;overflow:auto;white-space:pre-wrap}
+.muted{color:var(--dim);font-size:13px}
+#stileImg{max-width:100%;image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;margin-top:6px;display:none}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Editor della UI</h1>
+  <p>Disegna a mano le forme di ogni tavola, scrivi stile e stati, poi salva il file per il generatore PixelLab. Niente viene generato da qui.</p>
+  <div class="row">
+    <button id="bAnnulla" title="Ctrl+Z">Annulla</button>
+    <button id="bRifai" title="Ctrl+Y">Rifai</button>
+    <button id="bImporta">Apri file…</button>
+    <input type="file" id="fImporta" accept=".json,application/json" hidden>
+    <button id="bCopia">Copia</button>
+    <button id="bSalva" class="pri">Salva ui_tavole.json</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="box">
+    <h2>Tavole</h2>
+    <ul id="tavole"></ul>
+    <div class="row" style="margin-top:8px">
+      <button id="bNuova">+ Nuova</button>
+      <button id="bDuplica">Duplica</button>
+      <button id="bElimina" class="bad">Elimina</button>
+    </div>
+    <h3>Stile comune</h3>
+    <textarea id="stileComune" aria-label="Stile comune a tutte le tavole"></textarea>
+    <p class="muted">Va davanti alla descrizione di ogni tavola, così tutta la UI ha lo stesso aspetto. In inglese rende meglio.</p>
+    <button id="bReset" class="bad" style="margin-top:8px">Torna alle tavole di partenza</button>
+  </aside>
+
+  <main class="stage">
+    <div class="tool">
+      <button id="aRett">+ Rettangolo</button>
+      <button id="aCerchio">+ Cerchio</button>
+      <button id="aPoli">+ Poligono</button>
+      <span style="flex:1"></span>
+      <label class="row" style="margin:0;color:var(--ink)"><input type="checkbox" id="griglia" checked style="width:auto"> Griglia</label>
+      <label class="row" style="margin:0;color:var(--ink)"><input type="checkbox" id="calamita" checked style="width:auto"> Aggancia a 4</label>
+      <label class="row" style="margin:0;color:var(--ink)"><input type="checkbox" id="nomi" checked style="width:auto"> Nomi</label>
+    </div>
+    <div class="wrap"><svg id="tela" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <p class="hint" id="info"></p>
+    <p class="hint">Trascina per spostare, il quadratino giallo ridimensiona. Canc elimina, frecce spostano di 1 (Maiusc 8), Ctrl+D duplica. Un pezzo senza “disegna dentro” diventa una cornice vuota (giusto per pulsanti e pannelli, il testo lo mette il gioco). Se il disegno contiene “icon”, PixelLab ci disegna un'icona.</p>
+  </main>
+
+  <aside class="box" id="ispettore">
+    <h2>Tavola</h2>
+    <label for="tNome">Nome</label><input id="tNome">
+    <label for="tUso">Dove si usa nel gioco</label><input id="tUso">
+    <label for="tDesc">Descrizione per PixelLab</label><textarea id="tDesc"></textarea>
+    <div class="g2">
+      <div><label for="tW">Larghezza px</label><input id="tW" type="number" min="192" max="688" step="8"></div>
+      <div><label for="tH">Altezza px</label><input id="tH" type="number" min="192" max="688" step="8"></div>
+    </div>
+    <p class="muted" id="tDimInfo"></p>
+    <label>Colori (la generazione usa solo questi)</label>
+    <div class="chips" id="colori"></div>
+    <div class="row" style="margin-top:6px"><button id="cAggiungi">+ Colore</button><button id="cGioco">Colori del gioco</button><button id="cNessuno">Liberi</button></div>
+    <label for="tPal">Palette a parole</label><input id="tPal" placeholder="es. black iron and gold">
+    <label>Stati da generare per i pezzi</label>
+    <div class="stati" id="stati"></div>
+    <label for="tAltro">Altri stati (separati da virgola)</label><input id="tAltro" placeholder="es. glowing, locked">
+    <label for="tStile">Immagine di riferimento per lo stile (facoltativa)</label>
+    <input type="file" id="tStile" accept="image/png,image/jpeg">
+    <img id="stileImg" alt="Riferimento di stile">
+    <div class="row" style="margin-top:6px"><button id="tStileVia" class="bad">Togli immagine</button></div>
+
+    <h2 style="margin-top:18px">Pezzi</h2>
+    <ul id="pezzi"></ul>
+    <div id="pezzo"></div>
+
+    <h3>Cosa parte verso PixelLab</h3>
+    <pre id="payload"></pre>
+  </aside>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const KEY = "fwp-editor-ui-v1";
+const COLORI_GIOCO = ["#14121c","#1d1a29","#3a3450","#8b8fa3","#e8e4f0","#5ad1b0","#e9c46a","#ec5b73"];
+const STATI = ["hover","pressed","disabled","selected"];
+const STILE = "dark fantasy pixel art game UI, worn black iron and deep violet stone, thin tarnished gold trim, small occult runes, crisp 1px dark outline, flat readable centre, no text, no letters";
+
+function R(id,x,y,w,h,radius,disegno,ruolo){return {id,kind:"rounded_rect",x,y,w,h,radius:radius||0,label:disegno||"",ruolo:ruolo||""}}
+function C(id,x,y,r,disegno,ruolo){return {id,kind:"circle",x,y,r,label:disegno||"",ruolo:ruolo||""}}
+function P(id,x,y,r,sides,phase,disegno,ruolo){return {id,kind:"polygon",x,y,r,sides,phase:phase||0,label:disegno||"",ruolo:ruolo||""}}
+function T(id,nome,uso,w,h,desc,stati,pezzi){return {id,nome,uso,size:{w,h},descrizione:desc,palette:"",colori:COLORI_GIOCO.slice(),stati,altriStati:"",stileImg:null,pezzi}}
+
+function partenza(){return {versione:1,stile:STILE,tavole:[
+ T("pannelli","Pannelli","Cornici di tutti i pannelli (.panel), titolo dei pannelli, separatori",688,384,
+  "set of window frames: big main window, small side panel, title banner, thin divider",[],
+  [R("cornice-grande",12,12,300,262,10,"","panel"),R("cornice-piccola",330,12,170,120,10,"","panel"),R("titolo",330,146,170,40,6,"","panel-title"),R("separatore",330,204,170,12,2,"thin ornamental divider","divider")]),
+ T("pulsanti","Pulsanti","Pulsanti normali, primari (verde), pericolo (rosso), oro, piccoli, schede",512,512,
+  "set of game buttons: neutral, primary teal, danger red, gold highlight, small, tab",["hover","pressed","disabled"],
+  [R("btn",24,24,220,64,8,"","btn"),R("btn-pri",268,24,220,64,8,"teal glowing gem inlay","btn--pri"),R("btn-bad",24,112,220,64,8,"blood red crack inlay","btn--bad"),R("btn-gold",268,112,220,64,8,"gold leaf inlay","btn--gold"),R("btn-small",24,200,140,44,6,"","btn--small"),R("tab",188,200,140,48,6,"","tab"),R("tab-on",352,200,140,48,6,"lit tab","tab--on"),C("btn-pausa",80,330,44,"icon pause","pausa"),C("btn-veloce",200,330,44,"icon fast forward","velocita"),C("btn-chiudi",320,330,44,"icon close cross","chiudi"),C("btn-mappa",440,330,44,"icon map scroll","mappa")]),
+ T("barra-negozio","Barra in alto e negozio","Barra in alto con orologio, barra del negozio con le 6 voci e il contatore del Potere",688,384,
+  "top toolbar strip and a shop bar with six square icon buttons and a power counter",["hover","pressed"],
+  [R("barra-alto",8,8,496,40,6,"","topbar"),R("orologio",16,62,120,40,6,"icon hourglass","clock"),R("barra-negozio",8,230,496,48,6,"","shopbar"),
+   R("ico-patti",16,120,64,64,8,"icon pact scroll with wax seal","shop-patti"),R("ico-benedizioni",96,120,64,64,8,"icon halo blessing","shop-benedizioni"),R("ico-missioni",176,120,64,64,8,"icon crossed swords","shop-missioni"),R("ico-evocazioni",256,120,64,64,8,"icon summoning circle","shop-evocazioni"),R("ico-sigilli",336,120,64,64,8,"icon broken seal","shop-sigilli"),R("ico-opere",416,120,64,64,8,"icon dark tower","shop-opere"),
+   R("potere",340,62,164,44,8,"","power"),C("gemma-potere",364,84,16,"icon glowing violet power gem","power-icon")]),
+ T("lord","Pannello del Lord","Pannello in basso a destra: ritratto del tuo Lord, nome, barre della minaccia dei rivali, altare",512,512,
+  "ancient entity portrait frame with eldritch eye motifs, name plate, three threat bars, offering altar slot",[],
+  [C("cornice-ritratto",150,150,118,"","lord-portrait"),R("targa-nome",300,60,190,44,6,"","lord-name"),R("barra-minaccia-1",300,130,190,22,4,"red threat bar","threat-bar"),R("barra-minaccia-2",300,166,190,22,4,"red threat bar","threat-bar"),R("barra-minaccia-3",300,202,190,22,4,"red threat bar","threat-bar"),R("altare",24,300,464,180,10,"","altar"),R("supplica",44,320,200,60,6,"","plea")]),
+ T("dialoghi","Finestre di dialogo","Preghiera, bivacco, giudizio, scelte di risposta e sussurri del Lord",688,384,
+  "modal dialogue window with heavy ornate border, three answer choice boxes, whisper card, close button",["hover","selected"],
+  [R("finestra",8,8,320,270,12,"","modal"),R("risposta-1",344,16,160,48,6,"","answer"),R("risposta-2",344,72,160,48,6,"","answer"),R("risposta-3",344,128,160,48,6,"","answer"),R("sussurro",344,190,160,80,8,"faint ghostly violet whisper card","whisper-card"),C("chiudi",306,30,14,"icon close cross","chiudi")]),
+ T("carte","Carte","Carte delle salite di livello, carte del patto, segni di corruzione",688,384,
+  "three vertical card frames: level up card, pact card with seal, corruption mark card",["hover","selected"],
+  [R("carta-livello",24,24,140,236,10,"","card"),R("carta-patto",186,24,140,236,10,"wax seal at top","card--patto"),R("carta-segno",348,24,140,236,10,"thorny corrupted border","mark-card")]),
+ T("notifiche","Notifiche ed eventi","Notifiche in alto a destra, righe degli eventi, etichette",512,512,
+  "notification toast frame with icon slot, urgent variant, event log row, small pill tag",["hover"],
+  [R("notifica",16,16,480,96,8,"","notif"),C("notifica-icona",64,64,30,"icon exclamation rune","notif-icon"),R("notifica-urgente",16,132,480,96,8,"pulsing blood red edge","notif--urgent"),R("evento",16,252,480,56,4,"","ev"),R("evento-oro",16,320,480,56,4,"gold edge","ev--gold"),R("etichetta",16,400,140,36,18,"","notif-pill")]),
+ T("battaglia","Battaglia","Barra dell'iniziativa, barre vita, banner di battaglia, fumetti",688,384,
+  "turn order bar with round portrait chips, health bar, battle banner, speech bubble",[],
+  [R("iniziativa",8,8,496,56,8,"","initiative"),C("chip-party",44,36,20,"teal ring","initiative-chip--party"),C("chip-nemico",96,36,20,"red ring","initiative-chip--foe"),C("chip-turno",148,36,24,"gold glowing ring","initiative-chip--now"),R("barra-vita",16,90,200,20,4,"green health bar","sprite-hp"),R("banner",120,130,272,72,6,"torn war banner","battle-banner"),R("fumetto",16,220,200,60,14,"","bubble")]),
+ T("titolo","Schermata del titolo","Logo, menu principale, slot di salvataggio",688,384,
+  "title screen: big logo frame, vertical main menu buttons, three save slot frames",["hover","selected"],
+  [R("logo",16,16,270,100,10,"","title-logo"),R("menu-1",16,130,200,44,6,"","title-btn"),R("menu-2",16,182,200,44,6,"","title-btn"),R("menu-3",16,234,200,44,6,"","title-btn"),R("slot-1",300,16,200,80,8,"","slot"),R("slot-2",300,104,200,80,8,"","slot"),R("slot-3",300,192,200,80,8,"","slot")]),
+ T("mappa","Mappa","Segnalini delle regioni (neutra, tua, caduta), segnalino del gruppo, sigillo, legenda",512,512,
+  "world map markers: neutral region token, owned gold token, fallen red token, party marker, seal star, legend frame",[],
+  [C("regione",80,80,40,"","region"),C("regione-tua",200,80,40,"gold crown rim","region--owned"),C("regione-caduta",320,80,40,"cracked red rim","region--fallen"),C("gruppo",440,80,30,"icon tiny banner","party-marker"),P("sigillo",80,220,40,8,0,"gold seal star","seal-mark"),R("legenda",160,180,330,300,10,"","map-legend")])
+]}}
+
+let st, cur = 0, sel = null, storia = [], futuro = [];
+try { st = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
+if (!st || !Array.isArray(st.tavole) || !st.tavole.length) st = partenza();
+
+const $ = i => document.getElementById(i);
+const svg = $("tela"), NS = "http://www.w3.org/2000/svg";
+const tav = () => st.tavole[cur];
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2200)}
+function vista(t){const{w,h}=t.size;return w>=h?{W:512,H:Math.round(512*h/w)}:{W:Math.round(512*w/h),H:512}}
+function salvaLocale(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function snap(){storia.push(JSON.stringify(st));if(storia.length>80)storia.shift();futuro=[]}
+function cambiato(){salvaLocale();disegna();pannello()}
+
+// ---------- tela ----------
+function el(n,a,p){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function poliPunti(p){const pts=[];for(let i=0;i<p.sides;i++){const a=(p.phase||0)+i*2*Math.PI/p.sides;pts.push((p.x+p.r*Math.cos(a)).toFixed(1)+","+(p.y+p.r*Math.sin(a)).toFixed(1))}return pts.join(" ")}
+function bbox(p){return p.kind==="rounded_rect"?{x:p.x,y:p.y,w:p.w,h:p.h}:{x:p.x-p.r,y:p.y-p.r,w:2*p.r,h:2*p.r}}
+function disegna(){
+  const t=tav(),{W,H}=vista(t),col=t.colori.length?t.colori:COLORI_GIOCO;
+  svg.setAttribute("viewBox",`-8 -8 ${W+16} ${H+16}`);svg.innerHTML="";
+  el("rect",{x:0,y:0,width:W,height:H,fill:col[0]||"#14121c",stroke:"#5a5470","stroke-dasharray":"4 4"},svg);
+  if($("griglia").checked){const g=el("g",{stroke:"#ffffff",opacity:.06},svg);for(let x=16;x<W;x+=16)el("line",{x1:x,y1:0,x2:x,y2:H},g);for(let y=16;y<H;y+=16)el("line",{x1:0,y1:y,x2:W,y2:y},g)}
+  const fill=col[1]||"#1d1a29",bord=col[2]||"#3a3450",oro=col.find(c=>/^#e9c46a$/i.test(c))||col[col.length>6?6:col.length-1]||"#e9c46a",testo=col.find(c=>/^#e8e4f0$/i.test(c))||"#e8e4f0";
+  t.pezzi.forEach((p,i)=>{
+    const g=el("g",{"data-i":i,style:"cursor:move"},svg),on=i===sel,sw=on?3:2,stroke=on?oro:bord;
+    if(p.kind==="rounded_rect")el("rect",{x:p.x,y:p.y,width:p.w,height:p.h,rx:p.radius||0,fill,stroke,"stroke-width":sw},g);
+    else if(p.kind==="circle")el("circle",{cx:p.x,cy:p.y,r:p.r,fill,stroke,"stroke-width":sw},g);
+    else el("polygon",{points:poliPunti(p),fill,stroke,"stroke-width":sw},g);
+    if(p.label&&/icon/i.test(p.label)){const b=bbox(p);el("text",{x:b.x+b.w/2,y:b.y+b.h/2+5,"text-anchor":"middle","font-size":Math.min(18,b.h*.5),fill:oro,"font-family":"Pixelify Sans"},g).textContent="✦"}
+    if($("nomi").checked){const b=bbox(p);const tondo=p.kind!=="rounded_rect";const tx=el("text",{x:tondo?b.x+b.w/2:b.x+4,y:tondo?b.y+b.h/2+(p.label&&/icon/i.test(p.label)?Math.min(18,b.h*.5):4):b.y+12,"text-anchor":tondo?"middle":"start","font-size":10,fill:testo,opacity:.85,"font-family":"Inter","pointer-events":"none"},g);tx.textContent=p.id+(p.label&&!tondo&&b.w>140?" · "+p.label:"")}
+    el("title",{},g).textContent=p.id+(p.label?": "+p.label:" (cornice vuota)");
+    if(on){const b=bbox(p);el("rect",{x:b.x+b.w-6,y:b.y+b.h-6,width:12,height:12,fill:oro,stroke:"#000","data-h":i,style:"cursor:nwse-resize"},g)}
+  });
+  const p=t.pezzi[sel];
+  $("info").textContent=`Tela ${W}×${H} (coordinate di PixelLab) → immagine ${t.size.w}×${t.size.h} px. ${t.pezzi.length} pezzi.`+(p?` Selezionato: ${p.id}.`:"");
+}
+function punto(ev){const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse())}
+const q=v=>$("calamita").checked?Math.round(v/4)*4:Math.round(v);
+let drag=null;
+svg.addEventListener("pointerdown",ev=>{
+  const h=ev.target.closest("[data-h]"),g=ev.target.closest("[data-i]");
+  if(!g){sel=null;disegna();pannello();return}
+  const i=+g.dataset.i;sel=i;const p=tav().pezzi[i],m=punto(ev);
+  snap();drag={i,res:!!h,m,o:JSON.parse(JSON.stringify(p)),mosso:false};
+  svg.setPointerCapture(ev.pointerId);disegna();pannello();ev.preventDefault();
+});
+svg.addEventListener("pointermove",ev=>{
+  if(!drag)return;const p=tav().pezzi[drag.i],m=punto(ev),dx=m.x-drag.m.x,dy=m.y-drag.m.y,o=drag.o;drag.mosso=true;
+  if(drag.res){if(p.kind==="rounded_rect"){p.w=Math.max(8,q(o.w+dx));p.h=Math.max(8,q(o.h+dy))}else p.r=Math.max(4,q(o.r+Math.max(dx,dy)/2))}
+  else{p.x=q(o.x+dx);p.y=q(o.y+dy)}
+  disegna();
+});
+svg.addEventListener("pointerup",()=>{if(drag){if(!drag.mosso)storia.pop();drag=null;cambiato()}});
+
+// ---------- pannello ----------
+function campo(id,lab,val,tipo){return `<div><label for="${id}">${lab}</label><input id="${id}" type="${tipo||"number"}" value="${esc(val)}"></div>`}
+function pannello(){
+  const t=tav();
+  $("tavole").innerHTML=st.tavole.map((x,i)=>`<li><button data-t="${i}" class="${i===cur?"on":""}"><span>${esc(x.nome)}</span><small>${x.pezzi.length}</small></button></li>`).join("");
+  for(const [id,k] of [["tNome","nome"],["tUso","uso"],["tDesc","descrizione"],["tPal","palette"],["tAltro","altriStati"]]) if(document.activeElement!==$(id)) $(id).value=t[k]||"";
+  if(document.activeElement!==$("stileComune"))$("stileComune").value=st.stile;
+  if(document.activeElement!==$("tW"))$("tW").value=t.size.w; if(document.activeElement!==$("tH"))$("tH").value=t.size.h;
+  const lim=limite(t.size.w,t.size.h);$("tDimInfo").textContent=lim||"Pixel veri dell'immagine generata. Più è grande, più dettagli ma pixel più fini.";
+  $("colori").innerHTML=t.colori.map((c,i)=>`<span class="chip" style="background:${esc(c)}"><input type="color" value="${esc(c)}" data-c="${i}" aria-label="Colore ${i+1}"><b data-x="${i}" title="Togli">×</b></span>`).join("")||`<span class="muted">Colori liberi: PixelLab sceglie, guidato dalla palette a parole.</span>`;
+  $("stati").innerHTML=STATI.map(s=>`<label><input type="checkbox" data-s="${s}" ${t.stati.includes(s)?"checked":""}> ${({hover:"Mouse sopra",pressed:"Premuto",disabled:"Disattivato",selected:"Selezionato"})[s]}</label>`).join("");
+  const im=$("stileImg");if(t.stileImg){im.src=t.stileImg;im.style.display="block"}else{im.removeAttribute("src");im.style.display="none"}
+  $("pezzi").innerHTML=t.pezzi.map((p,i)=>`<li><button data-p="${i}" class="${i===sel?"on":""}">${esc(p.id)} <span class="muted">${p.kind==="rounded_rect"?"▭":p.kind==="circle"?"◯":"⬠"} ${esc(p.ruolo||"")}</span></button></li>`).join("");
+  const p=t.pezzi[sel],box=$("pezzo");
+  if(!p){box.innerHTML=`<p class="muted">Clicca un pezzo sulla tela per modificarlo.</p>`}
+  else if(!box.contains(document.activeElement)||box.dataset.i!=String(sel)+cur){
+    box.dataset.i=String(sel)+cur;
+    let geo=p.kind==="rounded_rect"?`<div class="g4">${campo("pX","X",p.x)}${campo("pY","Y",p.y)}${campo("pW","Larg.",p.w)}${campo("pH","Alt.",p.h)}</div>${campo("pRad","Arrotondamento",p.radius||0)}`
+      :`<div class="g4">${campo("pX","Centro X",p.x)}${campo("pY","Centro Y",p.y)}${campo("pR","Raggio",p.r)}${p.kind==="polygon"?campo("pS","Lati",p.sides):""}</div>${p.kind==="polygon"?campo("pF","Rotazione °",Math.round((p.phase||0)*180/Math.PI)):""}`;
+    box.innerHTML=`<h3>${esc(p.id)}</h3>${campo("pId","Nome del file","" ,"text")}<label for="pLab">Disegna dentro (vuoto = cornice vuota)</label><input id="pLab"><label for="pRuolo">Elemento del gioco</label><input id="pRuolo" placeholder="es. btn--pri">${geo}
+      <div class="row" style="margin-top:8px"><button id="pDup">Duplica</button><button id="pSu">Avanti</button><button id="pGiu">Indietro</button><button id="pDel" class="bad">Elimina</button></div>`;
+    $("pId").value=p.id;$("pLab").value=p.label||"";$("pRuolo").value=p.ruolo||"";
+  } else {
+    for(const [id,k] of [["pX","x"],["pY","y"],["pW","w"],["pH","h"],["pR","r"]]) if($(id)&&document.activeElement!==$(id))$(id).value=p[k];
+  }
+  $("payload").textContent=JSON.stringify(richiesta(t),(k,v)=>k==="base64"?"(immagine)":v,1);
+  window.claude?.hot?.snapshot?.(()=>({st,cur}));
+}
+function limite(w,h){if(w<192||h<192||w>688||h>688)return "Ogni lato va da 192 a 688 px.";if(Math.max(w,h)>512&&Math.max(w,h)/Math.min(w,h)<1.5)return "Attenzione: con lati quasi uguali il massimo è circa 512 px (688 solo per forme 16:9 come 688×384).";return ""}
+function richiesta(t){
+  const pezzi=t.pezzi.map(p=>{const o={id:p.id,kind:p.kind,label:p.label||"",x:p.x,y:p.y};if(p.kind==="rounded_rect")Object.assign(o,{w:p.w,h:p.h,radius:p.radius||0});else{o.r=p.r;if(p.kind==="polygon"){o.sides=p.sides;o.phase=p.phase||0}}return o});
+  const r={description:[st.stile,t.descrizione].filter(Boolean).join(". "),image_size:{width:t.size.w,height:t.size.h},pieces:pezzi,no_background:true,name:"fwp-"+t.id};
+  if(t.palette)r.color_palette=t.palette;
+  if(t.colori.length)r.target_palette={colors:t.colori,name:"Free Warlock Pacts"};
+  if(t.stileImg)r.style_image={base64:t.stileImg};
+  const stati=t.stati.concat((t.altriStati||"").split(",").map(s=>s.trim()).filter(Boolean));
+  return {create_ui_asset:r,stati};
+}
+
+// ---------- eventi ----------
+$("tavole").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b)return;cur=+b.dataset.t;sel=null;disegna();pannello()});
+$("pezzi").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;sel=+b.dataset.p;disegna();pannello()});
+const testoTav={tNome:"nome",tUso:"uso",tDesc:"descrizione",tPal:"palette",tAltro:"altriStati"};
+let ultimoCampo=null;
+function snapCampo(id){if(ultimoCampo!==id){snap();ultimoCampo=id}}
+document.addEventListener("focusin",()=>{ultimoCampo=null});
+for(const id in testoTav)$(id).addEventListener("input",e=>{snapCampo(id);tav()[testoTav[id]]=e.target.value;cambiato()});
+$("stileComune").addEventListener("input",e=>{snapCampo("stile");st.stile=e.target.value;cambiato()});
+for(const [id,k] of [["tW","w"],["tH","h"]])$(id).addEventListener("change",e=>{const v=Math.round(+e.target.value);if(!v)return;snap();const t=tav(),{W:W0,H:H0}=vista(t);t.size[k]=Math.max(192,Math.min(688,v));const{W,H}=vista(t);const sx=W/W0,sy=H/H0;if(sx!==1||sy!==1)t.pezzi.forEach(p=>{p.x=Math.round(p.x*sx);p.y=Math.round(p.y*sy);if(p.w!=null){p.w=Math.round(p.w*sx);p.h=Math.round(p.h*sy)}else p.r=Math.round(p.r*Math.min(sx,sy))});cambiato()});
+$("colori").addEventListener("input",e=>{const i=e.target.dataset.c;if(i==null)return;snapCampo("c"+i);tav().colori[+i]=e.target.value;salvaLocale();disegna();e.target.parentElement.style.background=e.target.value;$("payload").textContent=JSON.stringify(richiesta(tav()),(k,v)=>k==="base64"?"(immagine)":v,1)});
+$("colori").addEventListener("click",e=>{const x=e.target.dataset.x;if(x==null)return;snap();tav().colori.splice(+x,1);cambiato()});
+$("cAggiungi").onclick=()=>{snap();tav().colori.push("#888888");cambiato()};
+$("cGioco").onclick=()=>{snap();tav().colori=COLORI_GIOCO.slice();cambiato()};
+$("cNessuno").onclick=()=>{snap();tav().colori=[];cambiato()};
+$("stati").addEventListener("change",e=>{const s=e.target.dataset.s;if(!s)return;snap();const t=tav();t.stati=e.target.checked?t.stati.concat(s):t.stati.filter(x=>x!==s);cambiato()});
+$("tStile").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;if(f.size>1.5e6){toast("Immagine troppo grande (max 1,5 MB)");return}const r=new FileReader();r.onload=()=>{snap();tav().stileImg=r.result;cambiato()};r.readAsDataURL(f);e.target.value=""});
+$("tStileVia").onclick=()=>{snap();tav().stileImg=null;cambiato()};
+$("pezzo").addEventListener("input",e=>{
+  const p=tav().pezzi[sel];if(!p)return;const id=e.target.id,v=e.target.value;snapCampo(id);
+  if(id==="pId"){const pulito=v.toLowerCase().replace(/[^a-z0-9-]+/g,"-");if(pulito&&!tav().pezzi.some((x,i)=>i!==sel&&x.id===pulito))p.id=pulito}
+  else if(id==="pLab")p.label=v;else if(id==="pRuolo")p.ruolo=v;
+  else{const n=+v;if(isNaN(n))return;({pX:()=>p.x=n,pY:()=>p.y=n,pW:()=>p.w=Math.max(1,n),pH:()=>p.h=Math.max(1,n),pR:()=>p.r=Math.max(1,n),pRad:()=>p.radius=Math.max(0,n),pS:()=>p.sides=Math.max(3,Math.min(64,Math.round(n))),pF:()=>p.phase=n*Math.PI/180})[id]?.()}
+  salvaLocale();disegna();$("pezzi").innerHTML=tav().pezzi.map((p,i)=>`<li><button data-p="${i}" class="${i===sel?"on":""}">${esc(p.id)} <span class="muted">${esc(p.ruolo||"")}</span></button></li>`).join("");$("payload").textContent=JSON.stringify(richiesta(tav()),(k,v)=>k==="base64"?"(immagine)":v,1);
+});
+$("pezzo").addEventListener("click",e=>{const t=tav(),p=t.pezzi[sel];if(!p)return;const id=e.target.id;
+  if(id==="pDel"){snap();t.pezzi.splice(sel,1);sel=null}
+  else if(id==="pDup")duplicaPezzo();
+  else if(id==="pSu"&&sel<t.pezzi.length-1){snap();t.pezzi.splice(sel+1,0,t.pezzi.splice(sel,1)[0]);sel++}
+  else if(id==="pGiu"&&sel>0){snap();t.pezzi.splice(sel-1,0,t.pezzi.splice(sel,1)[0]);sel--}
+  else return; cambiato()});
+function nuovoId(base){const ids=new Set(tav().pezzi.map(p=>p.id));let i=1;while(ids.has(base+"-"+i))i++;return base+"-"+i}
+function aggiungi(p){snap();tav().pezzi.push(p);sel=tav().pezzi.length-1;cambiato()}
+function duplicaPezzo(){const p=tav().pezzi[sel];if(!p)return;const c=JSON.parse(JSON.stringify(p));c.id=nuovoId(p.id.replace(/-\d+$/,""));c.x+=12;c.y+=12;aggiungi(c)}
+$("aRett").onclick=()=>{const{W,H}=vista(tav());aggiungi(R(nuovoId("pezzo"),Math.round(W/2-60),Math.round(H/2-24),120,48,6,"",""))};
+$("aCerchio").onclick=()=>{const{W,H}=vista(tav());aggiungi(C(nuovoId("tondo"),Math.round(W/2),Math.round(H/2),32,"",""))};
+$("aPoli").onclick=()=>{const{W,H}=vista(tav());aggiungi(P(nuovoId("poligono"),Math.round(W/2),Math.round(H/2),36,6,0,"",""))};
+for(const id of ["griglia","nomi"])$(id).addEventListener("change",disegna);
+$("bNuova").onclick=()=>{snap();const n=st.tavole.length+1;let id="tavola-"+n;while(st.tavole.some(t=>t.id===id))id+="b";st.tavole.push(T(id,"Nuova tavola "+n,"",512,512,"",[],[]));cur=st.tavole.length-1;sel=null;cambiato()};
+$("bDuplica").onclick=()=>{snap();const c=JSON.parse(JSON.stringify(tav()));c.id+="-copia";c.nome+=" (copia)";st.tavole.splice(cur+1,0,c);cur++;sel=null;cambiato()};
+$("bElimina").onclick=()=>{if(st.tavole.length<2){toast("Serve almeno una tavola");return}snap();st.tavole.splice(cur,1);cur=Math.max(0,cur-1);sel=null;cambiato();toast("Tavola eliminata: Annulla la riporta")};
+$("bReset").onclick=()=>{snap();st=partenza();cur=0;sel=null;cambiato();toast("Tavole di partenza ripristinate: Annulla torna indietro")};
+function annulla(){if(!storia.length)return;futuro.push(JSON.stringify(st));st=JSON.parse(storia.pop());cur=Math.min(cur,st.tavole.length-1);sel=null;cambiato()}
+function rifai(){if(!futuro.length)return;storia.push(JSON.stringify(st));st=JSON.parse(futuro.pop());cur=Math.min(cur,st.tavole.length-1);sel=null;cambiato()}
+$("bAnnulla").onclick=annulla;$("bRifai").onclick=rifai;
+document.addEventListener("keydown",e=>{
+  const tag=document.activeElement.tagName;const scrive=/INPUT|TEXTAREA|SELECT/.test(tag);
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!scrive){e.preventDefault();e.shiftKey?rifai():annulla();return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="y"&&!scrive){e.preventDefault();rifai();return}
+  if(scrive||sel==null)return;const p=tav().pezzi[sel];if(!p)return;
+  if(e.key==="Delete"||e.key==="Backspace"){snap();tav().pezzi.splice(sel,1);sel=null;cambiato();e.preventDefault()}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="d"){e.preventDefault();duplicaPezzo()}
+  else{const d=e.shiftKey?8:1,m={ArrowLeft:[-d,0],ArrowRight:[d,0],ArrowUp:[0,-d],ArrowDown:[0,d]}[e.key];if(m){e.preventDefault();snap();p.x+=m[0];p.y+=m[1];cambiato()}}
+});
+
+// ---------- file ----------
+function esporta(){return JSON.stringify(Object.assign({},st,{salvato:new Date().toLocaleString("it-IT"),editor:"Editor della UI"}),null,1)}
+let dl=null;
+$("bSalva").onclick=async()=>{
+  const data=esporta();
+  try{if(window.claude?.use){dl=dl||await window.claude.use("downloads");if(dl){await dl.save({filename:"ui_tavole.json",data});toast("Salvato ui_tavole.json");return}}}catch(e){if(e&&e.code&&/declin|cancel|reject/i.test(String(e.code)+e.message)){toast("Salvataggio annullato");return}}
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download="ui_tavole.json";document.body.appendChild(a);a.click();a.remove();toast("Salvato (controlla i download)")}catch(e){toast("Il salvataggio non parte qui: usa Copia")}
+};
+$("bCopia").onclick=async()=>{try{await navigator.clipboard.writeText(esporta());toast("Copiato: incollalo in ui_tavole.json")}catch(e){toast("Copia non permessa dal browser")}};
+$("bImporta").onclick=()=>$("fImporta").click();
+$("fImporta").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;f.text().then(s=>{const d=JSON.parse(s);if(!Array.isArray(d.tavole))throw 0;snap();st={versione:1,stile:d.stile||"",tavole:d.tavole};cur=0;sel=null;cambiato();toast("Aperto "+f.name)}).catch(()=>toast("File non valido"));e.target.value=""});
+
+function avvia(d){if(d&&d.st&&Array.isArray(d.st.tavole)){st=d.st;cur=Math.min(d.cur|0,st.tavole.length-1)}disegna();pannello()}
+window.claude?.hot?.ready?window.claude.hot.ready(avvia):avvia(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
