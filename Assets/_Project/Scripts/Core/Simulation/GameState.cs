@@ -82,6 +82,10 @@ namespace FreeWarlockPacts.Core.Simulation
 
         /// <summary>Ultimi giorni in cui due Lord si sono scontrati (per il limite di 1 ogni 10 giorni).</summary>
         public Dictionary<string, int> LastClashDay { get; } = new Dictionary<string, int>();
+        /// <summary>I luoghi che il giocatore conosce (nebbia di guerra): dove sono passati i suoi, più i vicini lungo le strade.</summary>
+        public HashSet<string> Discovered { get; } = new HashSet<string>();
+        /// <summary>I luoghi dove i suoi sono stati davvero (di questi si conoscono anche i vicini).</summary>
+        public HashSet<string> Visited { get; } = new HashSet<string>();
         public Dictionary<string, int> LastHuntDay { get; } = new Dictionary<string, int>();
 
         private int _nextId = 1;

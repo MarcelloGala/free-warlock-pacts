@@ -555,215 +555,2313 @@
    "x": 416,
    "y": 200,
    "danger": 40
+  },
+  {
+   "id": "piemora",
+   "name": "Piemora",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 182,
+   "y": 102,
+   "danger": 24
+  },
+  {
+   "id": "paneverde",
+   "name": "Paneverde",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "pratoquieto",
+   "race": "halfling",
+   "x": 280,
+   "y": 140,
+   "danger": 20
+  },
+  {
+   "id": "pratoverde",
+   "name": "Pratoverde",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "pratoquieto",
+   "race": "halfling",
+   "x": 288,
+   "y": 122,
+   "danger": 17
+  },
+  {
+   "id": "salmora",
+   "name": "Salmora",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 134,
+   "y": 78,
+   "danger": 15
+  },
+  {
+   "id": "altor",
+   "name": "Altor",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 196,
+   "y": 148,
+   "danger": 15
+  },
+  {
+   "id": "thaldum",
+   "name": "Thaldum",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 332,
+   "y": 142,
+   "danger": 20
+  },
+  {
+   "id": "berbruna",
+   "name": "Berbruna",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 156,
+   "y": 80,
+   "danger": 19
+  },
+  {
+   "id": "alforte",
+   "name": "Alforte",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 120,
+   "y": 96,
+   "danger": 23
+  },
+  {
+   "id": "panequieto",
+   "name": "Panequieto",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "pratoquieto",
+   "race": "halfling",
+   "x": 298,
+   "y": 128,
+   "danger": 17
+  },
+  {
+   "id": "monvento",
+   "name": "Monvento",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 120,
+   "y": 84,
+   "danger": 15
+  },
+  {
+   "id": "piegano",
+   "name": "Piegano",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 148,
+   "y": 92,
+   "danger": 19
+  },
+  {
+   "id": "ferfonte",
+   "name": "Ferfonte",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 158,
+   "y": 98,
+   "danger": 22
+  },
+  {
+   "id": "bermora",
+   "name": "Bermora",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 188,
+   "y": 122,
+   "danger": 18
+  },
+  {
+   "id": "faeariel",
+   "name": "Faeariel",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "selvamara",
+   "race": "elfi",
+   "x": 228,
+   "y": 142,
+   "danger": 17
+  },
+  {
+   "id": "ashene",
+   "name": "Ashene",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 332,
+   "y": 216,
+   "danger": 18
+  },
+  {
+   "id": "vexene",
+   "name": "Vexene",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 306,
+   "y": 258,
+   "danger": 24
+  },
+  {
+   "id": "mokdur",
+   "name": "Mokdur",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 150,
+   "y": 254,
+   "danger": 22
+  },
+  {
+   "id": "moroth",
+   "name": "Moroth",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 328,
+   "y": 248,
+   "danger": 23
+  },
+  {
+   "id": "sesira",
+   "name": "Sesira",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 352,
+   "y": 242,
+   "danger": 21
+  },
+  {
+   "id": "malith",
+   "name": "Malith",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 278,
+   "y": 256,
+   "danger": 18
+  },
+  {
+   "id": "nervys",
+   "name": "Nervys",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 294,
+   "y": 266,
+   "danger": 21
+  },
+  {
+   "id": "mokrok",
+   "name": "Mokrok",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 110,
+   "y": 274,
+   "danger": 21
+  },
+  {
+   "id": "urthar",
+   "name": "Urthar",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 66,
+   "y": 256,
+   "danger": 16
+  },
+  {
+   "id": "bucadolce",
+   "name": "Bucadolce",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "pratoquieto",
+   "race": "halfling",
+   "x": 246,
+   "y": 214,
+   "danger": 19
+  },
+  {
+   "id": "zarira",
+   "name": "Zarira",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 382,
+   "y": 216,
+   "danger": 17
+  },
+  {
+   "id": "rivchiara",
+   "name": "Rivchiara",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 196,
+   "y": 166,
+   "danger": 15
+  },
+  {
+   "id": "vexith",
+   "name": "Vexith",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 318,
+   "y": 266,
+   "danger": 18
+  },
+  {
+   "id": "zugrok",
+   "name": "Zugrok",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 126,
+   "y": 264,
+   "danger": 17
+  },
+  {
+   "id": "salchiara",
+   "name": "Salchiara",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 174,
+   "y": 146,
+   "danger": 23
+  },
+  {
+   "id": "korbek",
+   "name": "Korbek",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 326,
+   "y": 132,
+   "danger": 23
+  },
+  {
+   "id": "surnix",
+   "name": "Surnix",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "scagliarossa",
+   "race": "dragonidi",
+   "x": 84,
+   "y": 90,
+   "danger": 15
+  },
+  {
+   "id": "iraene",
+   "name": "Iraene",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 350,
+   "y": 220,
+   "danger": 21
+  },
+  {
+   "id": "salforte",
+   "name": "Salforte",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 210,
+   "y": 166,
+   "danger": 23
+  },
+  {
+   "id": "dungol",
+   "name": "Dungol",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 330,
+   "y": 182,
+   "danger": 15
+  },
+  {
+   "id": "vexakos",
+   "name": "Vexakos",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 318,
+   "y": 254,
+   "danger": 18
+  },
+  {
+   "id": "gormash",
+   "name": "Gormash",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 72,
+   "y": 246,
+   "danger": 15
+  },
+  {
+   "id": "casforte",
+   "name": "Casforte",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 160,
+   "y": 172,
+   "danger": 22
+  },
+  {
+   "id": "korrak",
+   "name": "Korrak",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 382,
+   "y": 160,
+   "danger": 22
+  },
+  {
+   "id": "bardum",
+   "name": "Bardum",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 364,
+   "y": 170,
+   "danger": 19
+  },
+  {
+   "id": "zugmash",
+   "name": "Zugmash",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 138,
+   "y": 222,
+   "danger": 17
+  },
+  {
+   "id": "bucabuono",
+   "name": "Bucabuono",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "pratoquieto",
+   "race": "halfling",
+   "x": 268,
+   "y": 212,
+   "danger": 21
+  },
+  {
+   "id": "korzul",
+   "name": "Korzul",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 364,
+   "y": 146,
+   "danger": 22
+  },
+  {
+   "id": "zugthar",
+   "name": "Zugthar",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 108,
+   "y": 224,
+   "danger": 24
+  },
+  {
+   "id": "drakar",
+   "name": "Drakar",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "scagliarossa",
+   "race": "dragonidi",
+   "x": 94,
+   "y": 84,
+   "danger": 20
+  },
+  {
+   "id": "grombek",
+   "name": "Grombek",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 374,
+   "y": 94,
+   "danger": 19
+  },
+  {
+   "id": "locanda_fiasco_d_oro",
+   "name": "Locanda «Fiasco d'Oro»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 176,
+   "y": 91,
+   "danger": 5
+  },
+  {
+   "id": "locanda_pane_caldo",
+   "name": "Locanda «Pane Caldo»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 184,
+   "y": 110,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_agnese",
+   "name": "Capanna di Agnese",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 331,
+   "y": 126,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_rina",
+   "name": "Capanna di Rina",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 360,
+   "y": 128,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_elda",
+   "name": "Capanna di Elda",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 367,
+   "y": 230,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_nerina",
+   "name": "Capanna di Nerina",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 385,
+   "y": 235,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_rina_2",
+   "name": "Capanna di Rina",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "scagliarossa",
+   "race": "dragonidi",
+   "x": 90,
+   "y": 75,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_ruggero",
+   "name": "Capanna di Ruggero",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "scagliarossa",
+   "race": "dragonidi",
+   "x": 67,
+   "y": 86,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_ugo",
+   "name": "Capanna di Ugo",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "ingranaggi",
+   "race": "gnomi",
+   "x": 118,
+   "y": 68,
+   "danger": 5
+  },
+  {
+   "id": "locanda_pane_caldo_2",
+   "name": "Locanda «Pane Caldo»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 144,
+   "y": 74,
+   "danger": 5
+  },
+  {
+   "id": "locanda_mantello_bagnato",
+   "name": "Locanda «Mantello Bagnato»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 157,
+   "y": 86,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_nerina_2",
+   "name": "Capanna di Nerina",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "pratoquieto",
+   "race": "halfling",
+   "x": 284,
+   "y": 112,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_gaspare",
+   "name": "Capanna di Gaspare",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "pratoquieto",
+   "race": "halfling",
+   "x": 306,
+   "y": 112,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_dei_mercanti",
+   "name": "Accampamento dei Mercanti",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 168,
+   "y": 243,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_teo",
+   "name": "Capanna di Teo",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 155,
+   "y": 252,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_livia",
+   "name": "Capanna di Livia",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 139,
+   "y": 264,
+   "danger": 5
+  },
+  {
+   "id": "locanda_ultimo_ponte",
+   "name": "Locanda «Ultimo Ponte»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 76,
+   "y": 251,
+   "danger": 5
+  },
+  {
+   "id": "locanda_ultimo_ponte_2",
+   "name": "Locanda «Ultimo Ponte»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 91,
+   "y": 260,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_guado",
+   "name": "Accampamento del Guado",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 108,
+   "y": 267,
+   "danger": 5
+  },
+  {
+   "id": "locanda_ultimo_ponte_3",
+   "name": "Locanda «Ultimo Ponte»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "marinalta",
+   "race": "umani",
+   "x": 46,
+   "y": 129,
+   "danger": 5
+  },
+  {
+   "id": "locanda_viandante_stanco",
+   "name": "Locanda «Viandante Stanco»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "marinalta",
+   "race": "umani",
+   "x": 59,
+   "y": 123,
+   "danger": 5
+  },
+  {
+   "id": "locanda_pane_caldo_3",
+   "name": "Locanda «Pane Caldo»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "marinalta",
+   "race": "umani",
+   "x": 41,
+   "y": 121,
+   "danger": 5
+  },
+  {
+   "id": "locanda_ruota_rotta",
+   "name": "Locanda «Ruota Rotta»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "marinalta",
+   "race": "umani",
+   "x": 49,
+   "y": 108,
+   "danger": 5
+  },
+  {
+   "id": "locanda_botte_vuota",
+   "name": "Locanda «Botte Vuota»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "marinalta",
+   "race": "umani",
+   "x": 64,
+   "y": 106,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_amos",
+   "name": "Capanna di Amos",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 362,
+   "y": 177,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_dei_pastori",
+   "name": "Accampamento dei Pastori",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 366,
+   "y": 197,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_berto",
+   "name": "Capanna di Berto",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 323,
+   "y": 265,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_orso",
+   "name": "Capanna di Orso",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 321,
+   "y": 250,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_pozzo",
+   "name": "Accampamento del Pozzo",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 184,
+   "y": 192,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_fonte",
+   "name": "Accampamento della Fonte",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 183,
+   "y": 199,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_passo",
+   "name": "Accampamento del Passo",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 165,
+   "y": 202,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_livia_2",
+   "name": "Capanna di Livia",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 387,
+   "y": 212,
+   "danger": 5
+  },
+  {
+   "id": "locanda_spada_arrugginita",
+   "name": "Locanda «Spada Arrugginita»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 373,
+   "y": 201,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_passo_2",
+   "name": "Accampamento del Passo",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 360,
+   "y": 186,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_teo_2",
+   "name": "Capanna di Teo",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 380,
+   "y": 221,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_vasco",
+   "name": "Capanna di Vasco",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 189,
+   "y": 97,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_ilda",
+   "name": "Capanna di Ilda",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 194,
+   "y": 110,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_fonte_2",
+   "name": "Accampamento della Fonte",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 171,
+   "y": 223,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_delle_pietre",
+   "name": "Accampamento delle Pietre",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 159,
+   "y": 213,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_sentinella",
+   "name": "Accampamento della Sentinella",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 173,
+   "y": 201,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_delle_tende_rosse",
+   "name": "Accampamento delle Tende Rosse",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 177,
+   "y": 217,
+   "danger": 5
+  },
+  {
+   "id": "locanda_cinghiale_zoppo",
+   "name": "Locanda «Cinghiale Zoppo»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "pratoquieto",
+   "race": "halfling",
+   "x": 275,
+   "y": 138,
+   "danger": 5
+  },
+  {
+   "id": "locanda_ruota_rotta_2",
+   "name": "Locanda «Ruota Rotta»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 276,
+   "y": 152,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_orso_2",
+   "name": "Capanna di Orso",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 44,
+   "y": 242,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_ugo_2",
+   "name": "Capanna di Ugo",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 45,
+   "y": 248,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_brando",
+   "name": "Capanna di Brando",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 61,
+   "y": 253,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_teo_3",
+   "name": "Capanna di Teo",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 77,
+   "y": 258,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_sentinella_2",
+   "name": "Accampamento della Sentinella",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 96,
+   "y": 261,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_ilda_2",
+   "name": "Capanna di Ilda",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 113,
+   "y": 266,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_ilda_3",
+   "name": "Capanna di Ilda",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 374,
+   "y": 144,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_berto_2",
+   "name": "Capanna di Berto",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 374,
+   "y": 162,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_ilda_4",
+   "name": "Capanna di Ilda",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 303,
+   "y": 253,
+   "danger": 5
+  },
+  {
+   "id": "locanda_focolare",
+   "name": "Locanda «Focolare»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 294,
+   "y": 228,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_guado_2",
+   "name": "Accampamento del Guado",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 271,
+   "y": 228,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_dei_mercanti_2",
+   "name": "Accampamento dei Mercanti",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 158,
+   "y": 195,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_vecchia_quercia",
+   "name": "Accampamento della Vecchia Quercia",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 157,
+   "y": 176,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_fonte_3",
+   "name": "Accampamento della Fonte",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "marinalta",
+   "race": "umani",
+   "x": 76,
+   "y": 130,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_falo",
+   "name": "Accampamento del Falò",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 90,
+   "y": 126,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_dei_taglialegna",
+   "name": "Accampamento dei Taglialegna",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 151,
+   "y": 175,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_passo_3",
+   "name": "Accampamento del Passo",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 150,
+   "y": 189,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_crocevia",
+   "name": "Accampamento del Crocevia",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "marinalta",
+   "race": "umani",
+   "x": 86,
+   "y": 114,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_dei_pastori_2",
+   "name": "Accampamento dei Pastori",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 114,
+   "y": 116,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_dei_mercanti_3",
+   "name": "Accampamento dei Mercanti",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 136,
+   "y": 134,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_delle_tende_rosse_2",
+   "name": "Accampamento delle Tende Rosse",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 145,
+   "y": 147,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_fonte_4",
+   "name": "Accampamento della Fonte",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 61,
+   "y": 227,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_dei_carovanieri",
+   "name": "Accampamento dei Carovanieri",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 64,
+   "y": 212,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_fonte_5",
+   "name": "Accampamento della Fonte",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 312,
+   "y": 184,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_delle_pietre_2",
+   "name": "Accampamento delle Pietre",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "pratoquieto",
+   "race": "halfling",
+   "x": 298,
+   "y": 206,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_falo_2",
+   "name": "Accampamento del Falò",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 293,
+   "y": 167,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_falo_3",
+   "name": "Accampamento del Falò",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 331,
+   "y": 173,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_dei_pellegrini",
+   "name": "Accampamento dei Pellegrini",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 290,
+   "y": 239,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_delle_pietre_3",
+   "name": "Accampamento delle Pietre",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 275,
+   "y": 240,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_fonte_6",
+   "name": "Accampamento della Fonte",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 75,
+   "y": 160,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_fonte_7",
+   "name": "Accampamento della Fonte",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 71,
+   "y": 178,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_ruggero_2",
+   "name": "Capanna di Ruggero",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 381,
+   "y": 211,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_amos_2",
+   "name": "Capanna di Amos",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 398,
+   "y": 205,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_teo_4",
+   "name": "Capanna di Teo",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 397,
+   "y": 191,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_berto_3",
+   "name": "Capanna di Berto",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 383,
+   "y": 188,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_agnese_2",
+   "name": "Capanna di Agnese",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 366,
+   "y": 181,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_delle_pietre_4",
+   "name": "Accampamento delle Pietre",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 185,
+   "y": 147,
+   "danger": 5
+  },
+  {
+   "id": "locanda_corvo_sazio",
+   "name": "Locanda «Corvo Sazio»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 127,
+   "y": 87,
+   "danger": 5
+  },
+  {
+   "id": "locanda_viandante_stanco_2",
+   "name": "Locanda «Viandante Stanco»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 289,
+   "y": 134,
+   "danger": 5
+  },
+  {
+   "id": "locanda_ruota_rotta_3",
+   "name": "Locanda «Ruota Rotta»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "ingranaggi",
+   "race": "gnomi",
+   "x": 126,
+   "y": 73,
+   "danger": 5
+  },
+  {
+   "id": "locanda_fiasco_d_oro_2",
+   "name": "Locanda «Fiasco d'Oro»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 172,
+   "y": 102,
+   "danger": 5
+  },
+  {
+   "id": "locanda_pane_caldo_4",
+   "name": "Locanda «Pane Caldo»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 187,
+   "y": 114,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_falo_4",
+   "name": "Accampamento del Falò",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 322,
+   "y": 206,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_passo_4",
+   "name": "Accampamento del Passo",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 138,
+   "y": 259,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_livia_3",
+   "name": "Capanna di Livia",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 135,
+   "y": 267,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_brando_2",
+   "name": "Capanna di Brando",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 351,
+   "y": 231,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_passo_5",
+   "name": "Accampamento del Passo",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 268,
+   "y": 248,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_passo_6",
+   "name": "Accampamento del Passo",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "pratoquieto",
+   "race": "halfling",
+   "x": 257,
+   "y": 213,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_sentinella_3",
+   "name": "Accampamento della Sentinella",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "pratoquieto",
+   "race": "halfling",
+   "x": 264,
+   "y": 216,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_elda_2",
+   "name": "Capanna di Elda",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 376,
+   "y": 230,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_delle_pietre_5",
+   "name": "Accampamento delle Pietre",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 185,
+   "y": 156,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_delle_pietre_6",
+   "name": "Accampamento delle Pietre",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 134,
+   "y": 236,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_guado_3",
+   "name": "Accampamento del Guado",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 130,
+   "y": 250,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_delle_tende_rosse_3",
+   "name": "Accampamento delle Tende Rosse",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 164,
+   "y": 153,
+   "danger": 5
+  },
+  {
+   "id": "locanda_spada_arrugginita_2",
+   "name": "Locanda «Spada Arrugginita»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 181,
+   "y": 134,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_ruggero_3",
+   "name": "Capanna di Ruggero",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 368,
+   "y": 216,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_sveva",
+   "name": "Capanna di Sveva",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 203,
+   "y": 157,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_dei_pastori_3",
+   "name": "Accampamento dei Pastori",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 205,
+   "y": 182,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_guado_4",
+   "name": "Accampamento del Guado",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 321,
+   "y": 176,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_dei_carovanieri_2",
+   "name": "Accampamento dei Carovanieri",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 321,
+   "y": 189,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_vasco_2",
+   "name": "Capanna di Vasco",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 326,
+   "y": 260,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_crocevia_2",
+   "name": "Accampamento del Crocevia",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 84,
+   "y": 239,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_delle_tende_rosse_4",
+   "name": "Accampamento delle Tende Rosse",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 96,
+   "y": 231,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_brando_3",
+   "name": "Capanna di Brando",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 371,
+   "y": 166,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_gaspare_2",
+   "name": "Capanna di Gaspare",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 378,
+   "y": 170,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_delle_tende_rosse_5",
+   "name": "Accampamento delle Tende Rosse",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 143,
+   "y": 213,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_delle_pietre_7",
+   "name": "Accampamento delle Pietre",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 123,
+   "y": 223,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_dei_carovanieri_3",
+   "name": "Accampamento dei Carovanieri",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 264,
+   "y": 226,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_orso_3",
+   "name": "Capanna di Orso",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 369,
+   "y": 136,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_gaspare_3",
+   "name": "Capanna di Gaspare",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 373,
+   "y": 153,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_vecchia_quercia_2",
+   "name": "Accampamento della Vecchia Quercia",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 120,
+   "y": 251,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_dei_taglialegna_2",
+   "name": "Accampamento dei Taglialegna",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 114,
+   "y": 237,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_crocevia_3",
+   "name": "Accampamento del Crocevia",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 135,
+   "y": 211,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_vecchia_quercia_3",
+   "name": "Accampamento della Vecchia Quercia",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 121,
+   "y": 217,
+   "danger": 5
   }
  ],
  "roads": [
   [
    "bosco",
+   "locanda_fiasco_d_oro"
+  ],
+  [
+   "locanda_fiasco_d_oro",
    "lanvento"
   ],
   [
    "lanvento",
+   "locanda_pane_caldo"
+  ],
+  [
+   "locanda_pane_caldo",
    "porto_valvento"
   ],
   [
    "barrak",
+   "capanna_di_agnese"
+  ],
+  [
+   "capanna_di_agnese",
    "valcorna"
   ],
   [
    "barrak",
+   "capanna_di_rina"
+  ],
+  [
+   "capanna_di_rina",
    "durdum"
   ],
   [
    "malakos",
+   "capanna_di_elda"
+  ],
+  [
+   "capanna_di_elda",
    "morezar"
   ],
   [
    "morezar",
+   "capanna_di_nerina"
+  ],
+  [
+   "capanna_di_nerina",
    "portosalso"
   ],
   [
    "rhessk",
+   "capanna_di_rina_2"
+  ],
+  [
+   "capanna_di_rina_2",
    "thask"
   ],
   [
    "porto",
+   "capanna_di_ruggero"
+  ],
+  [
+   "capanna_di_ruggero",
    "rhessk"
   ],
   [
    "fizlina",
+   "capanna_di_ugo"
+  ],
+  [
+   "capanna_di_ugo",
    "thask"
   ],
   [
    "fizlina",
+   "locanda_pane_caldo_2"
+  ],
+  [
+   "locanda_pane_caldo_2",
+   "locanda_mantello_bagnato"
+  ],
+  [
+   "locanda_mantello_bagnato",
    "lanvento"
   ],
   [
    "colleverde",
+   "capanna_di_nerina_2"
+  ],
+  [
+   "capanna_di_nerina_2",
    "ficodolce"
   ],
   [
    "ficodolce",
+   "capanna_di_gaspare"
+  ],
+  [
+   "capanna_di_gaspare",
    "valcorna"
   ],
   [
    "porto_grashrok",
+   "accampamento_dei_mercanti"
+  ],
+  [
+   "accampamento_dei_mercanti",
+   "capanna_di_teo"
+  ],
+  [
+   "capanna_di_teo",
+   "capanna_di_livia"
+  ],
+  [
+   "capanna_di_livia",
    "zuggul"
   ],
   [
    "picchi",
+   "locanda_ultimo_ponte"
+  ],
+  [
+   "locanda_ultimo_ponte",
+   "locanda_ultimo_ponte_2"
+  ],
+  [
+   "locanda_ultimo_ponte_2",
+   "accampamento_del_guado"
+  ],
+  [
+   "accampamento_del_guado",
    "zuggul"
   ],
   [
    "altamura",
+   "locanda_ultimo_ponte_3"
+  ],
+  [
+   "locanda_ultimo_ponte_3",
+   "locanda_viandante_stanco"
+  ],
+  [
+   "locanda_viandante_stanco",
    "rovine"
   ],
   [
    "altamura",
+   "locanda_pane_caldo_3"
+  ],
+  [
+   "locanda_pane_caldo_3",
+   "locanda_ruota_rotta"
+  ],
+  [
+   "locanda_ruota_rotta",
    "porto"
   ],
   [
    "porto",
+   "locanda_botte_vuota"
+  ],
+  [
+   "locanda_botte_vuota",
    "rovine"
   ],
   [
    "gromrak",
+   "capanna_di_amos"
+  ],
+  [
+   "capanna_di_amos",
    "tomba_di_durrak"
   ],
   [
    "gromrak",
+   "accampamento_dei_pastori"
+  ],
+  [
+   "accampamento_dei_pastori",
    "malakos"
   ],
   [
    "maloth",
+   "capanna_di_berto"
+  ],
+  [
+   "capanna_di_berto",
    "salici"
   ],
   [
    "grotta_di_nerezar",
+   "capanna_di_orso"
+  ],
+  [
+   "capanna_di_orso",
    "maloth"
   ],
   [
    "castel_zugrok",
+   "accampamento_del_pozzo"
+  ],
+  [
+   "accampamento_del_pozzo",
    "gorthar"
   ],
   [
    "gorthar",
+   "accampamento_della_fonte"
+  ],
+  [
+   "accampamento_della_fonte",
+   "accampamento_del_passo"
+  ],
+  [
+   "accampamento_del_passo",
    "rovine_di_urthar"
   ],
   [
    "portosalso",
+   "capanna_di_livia_2"
+  ],
+  [
+   "capanna_di_livia_2",
+   "locanda_spada_arrugginita"
+  ],
+  [
+   "locanda_spada_arrugginita",
+   "accampamento_del_passo_2"
+  ],
+  [
+   "accampamento_del_passo_2",
    "tomba_di_durrak"
   ],
   [
    "malakos",
+   "capanna_di_teo_2"
+  ],
+  [
+   "capanna_di_teo_2",
    "portosalso"
   ],
   [
    "bosco",
+   "capanna_di_vasco"
+  ],
+  [
+   "capanna_di_vasco",
+   "capanna_di_ilda"
+  ],
+  [
+   "capanna_di_ilda",
    "porto_valvento"
   ],
   [
    "porto_grashrok",
+   "accampamento_della_fonte_2"
+  ],
+  [
+   "accampamento_della_fonte_2",
+   "accampamento_delle_pietre"
+  ],
+  [
+   "accampamento_delle_pietre",
    "rovine_di_urthar"
   ],
   [
    "castel_zugrok",
+   "accampamento_della_sentinella"
+  ],
+  [
+   "accampamento_della_sentinella",
+   "accampamento_delle_tende_rosse"
+  ],
+  [
+   "accampamento_delle_tende_rosse",
    "porto_grashrok"
   ],
   [
    "colleverde",
+   "locanda_cinghiale_zoppo"
+  ],
+  [
+   "locanda_cinghiale_zoppo",
+   "locanda_ruota_rotta_2"
+  ],
+  [
+   "locanda_ruota_rotta_2",
    "cripte"
   ],
   [
    "picchi",
+   "capanna_di_orso_2"
+  ],
+  [
+   "capanna_di_orso_2",
    "urgul"
   ],
   [
    "urgul",
+   "capanna_di_ugo_2"
+  ],
+  [
+   "capanna_di_ugo_2",
+   "capanna_di_brando"
+  ],
+  [
+   "capanna_di_brando",
+   "capanna_di_teo_3"
+  ],
+  [
+   "capanna_di_teo_3",
+   "accampamento_della_sentinella_2"
+  ],
+  [
+   "accampamento_della_sentinella_2",
+   "capanna_di_ilda_2"
+  ],
+  [
+   "capanna_di_ilda_2",
    "zuggul"
   ],
   [
    "durdum",
+   "capanna_di_ilda_3"
+  ],
+  [
+   "capanna_di_ilda_3",
+   "capanna_di_berto_2"
+  ],
+  [
+   "capanna_di_berto_2",
    "gromrak"
   ],
   [
    "grotta_di_nerezar",
+   "capanna_di_ilda_4"
+  ],
+  [
+   "capanna_di_ilda_4",
    "salici"
   ],
   [
    "castel_nerith",
+   "locanda_focolare"
+  ],
+  [
+   "locanda_focolare",
    "grotta_di_nerezar"
   ],
   [
    "castel_nerith",
+   "accampamento_del_guado_2"
+  ],
+  [
+   "accampamento_del_guado_2",
    "rovine_di_zarakos"
   ],
   [
    "castel_zugrok",
+   "accampamento_dei_mercanti_2"
+  ],
+  [
+   "accampamento_dei_mercanti_2",
    "rovine_di_urthar"
   ],
   [
    "castel_zugrok",
+   "accampamento_della_vecchia_quercia"
+  ],
+  [
+   "accampamento_della_vecchia_quercia",
    "forte_monmora"
   ],
   [
    "forte_moknak",
+   "accampamento_della_fonte_3"
+  ],
+  [
+   "accampamento_della_fonte_3",
    "rovine"
   ],
   [
    "forte_casgano",
+   "accampamento_del_falo"
+  ],
+  [
+   "accampamento_del_falo",
    "forte_moknak"
   ],
   [
    "forte_monmora",
+   "accampamento_dei_taglialegna"
+  ],
+  [
+   "accampamento_dei_taglialegna",
+   "accampamento_del_passo_3"
+  ],
+  [
+   "accampamento_del_passo_3",
    "rovine_di_urthar"
   ],
   [
    "forte_casgano",
+   "accampamento_del_crocevia"
+  ],
+  [
+   "accampamento_del_crocevia",
    "rovine"
   ],
   [
    "caverne_di_berchiara",
+   "accampamento_dei_pastori_2"
+  ],
+  [
+   "accampamento_dei_pastori_2",
    "forte_casgano"
   ],
   [
    "caverne_di_berchiara",
+   "accampamento_dei_mercanti_3"
+  ],
+  [
+   "accampamento_dei_mercanti_3",
+   "accampamento_delle_tende_rosse_2"
+  ],
+  [
+   "accampamento_delle_tende_rosse_2",
    "forte_monmora"
   ],
   [
    "picchi",
+   "accampamento_della_fonte_4"
+  ],
+  [
+   "accampamento_della_fonte_4",
+   "accampamento_dei_carovanieri"
+  ],
+  [
+   "accampamento_dei_carovanieri",
    "resti_di_gorrok"
   ],
   [
    "antro_di_thalbek",
+   "accampamento_della_fonte_5"
+  ],
+  [
+   "accampamento_della_fonte_5",
    "cripta_di_korrak"
   ],
   [
    "antro_di_thalbek",
+   "accampamento_delle_pietre_2"
+  ],
+  [
+   "accampamento_delle_pietre_2",
    "castel_nerith"
   ],
   [
    "cripta_di_korrak",
+   "accampamento_del_falo_2"
+  ],
+  [
+   "accampamento_del_falo_2",
    "cripte"
   ],
   [
    "cripta_di_korrak",
+   "accampamento_del_falo_3"
+  ],
+  [
+   "accampamento_del_falo_3",
    "tomba_di_durrak"
   ],
   [
    "grotta_di_nerezar",
+   "accampamento_dei_pellegrini"
+  ],
+  [
+   "accampamento_dei_pellegrini",
+   "accampamento_delle_pietre_3"
+  ],
+  [
+   "accampamento_delle_pietre_3",
    "rovine_di_zarakos"
   ],
   [
    "forte_moknak",
+   "accampamento_della_fonte_6"
+  ],
+  [
+   "accampamento_della_fonte_6",
+   "accampamento_della_fonte_7"
+  ],
+  [
+   "accampamento_della_fonte_7",
    "resti_di_gorrok"
   ],
   [
    "malakos",
+   "capanna_di_ruggero_2"
+  ],
+  [
+   "capanna_di_ruggero_2",
+   "capanna_di_amos_2"
+  ],
+  [
+   "capanna_di_amos_2",
    "palude"
   ],
   [
    "palude",
+   "capanna_di_teo_4"
+  ],
+  [
+   "capanna_di_teo_4",
+   "capanna_di_berto_3"
+  ],
+  [
+   "capanna_di_berto_3",
+   "capanna_di_agnese_2"
+  ],
+  [
+   "capanna_di_agnese_2",
    "tomba_di_durrak"
   ],
   [
@@ -789,6 +2887,511 @@
   [
    "neroth",
    "palude",
+   true
+  ],
+  [
+   "lanvento",
+   "piemora"
+  ],
+  [
+   "bosco",
+   "piemora"
+  ],
+  [
+   "colleverde",
+   "paneverde"
+  ],
+  [
+   "paneverde",
+   "pratoverde"
+  ],
+  [
+   "panequieto",
+   "pratoverde"
+  ],
+  [
+   "colleverde",
+   "pratoverde"
+  ],
+  [
+   "monvento",
+   "salmora"
+  ],
+  [
+   "fizlina",
+   "salmora"
+  ],
+  [
+   "altor",
+   "rivchiara"
+  ],
+  [
+   "altor",
+   "accampamento_delle_pietre_4"
+  ],
+  [
+   "accampamento_delle_pietre_4",
+   "salchiara"
+  ],
+  [
+   "korbek",
+   "thaldum"
+  ],
+  [
+   "barrak",
+   "thaldum"
+  ],
+  [
+   "berbruna",
+   "piegano"
+  ],
+  [
+   "berbruna",
+   "ferfonte"
+  ],
+  [
+   "alforte",
+   "monvento"
+  ],
+  [
+   "alforte",
+   "locanda_corvo_sazio"
+  ],
+  [
+   "locanda_corvo_sazio",
+   "salmora"
+  ],
+  [
+   "panequieto",
+   "valcorna"
+  ],
+  [
+   "panequieto",
+   "locanda_viandante_stanco_2"
+  ],
+  [
+   "locanda_viandante_stanco_2",
+   "paneverde"
+  ],
+  [
+   "monvento",
+   "thask"
+  ],
+  [
+   "fizlina",
+   "locanda_ruota_rotta_3"
+  ],
+  [
+   "locanda_ruota_rotta_3",
+   "monvento"
+  ],
+  [
+   "ferfonte",
+   "piegano"
+  ],
+  [
+   "piegano",
+   "salmora"
+  ],
+  [
+   "ferfonte",
+   "lanvento"
+  ],
+  [
+   "ferfonte",
+   "locanda_fiasco_d_oro_2"
+  ],
+  [
+   "locanda_fiasco_d_oro_2",
+   "piemora"
+  ],
+  [
+   "bermora",
+   "porto_valvento"
+  ],
+  [
+   "bermora",
+   "locanda_pane_caldo_4"
+  ],
+  [
+   "locanda_pane_caldo_4",
+   "piemora"
+  ],
+  [
+   "faeariel",
+   "sylthil"
+  ],
+  [
+   "ashene",
+   "iraene"
+  ],
+  [
+   "antro_di_thalbek",
+   "accampamento_del_falo_4"
+  ],
+  [
+   "accampamento_del_falo_4",
+   "ashene"
+  ],
+  [
+   "vexakos",
+   "vexene"
+  ],
+  [
+   "salici",
+   "vexene"
+  ],
+  [
+   "mokdur",
+   "accampamento_del_passo_4"
+  ],
+  [
+   "accampamento_del_passo_4",
+   "zugrok"
+  ],
+  [
+   "mokdur",
+   "capanna_di_livia_3"
+  ],
+  [
+   "capanna_di_livia_3",
+   "zuggul"
+  ],
+  [
+   "moroth",
+   "vexakos"
+  ],
+  [
+   "maloth",
+   "moroth"
+  ],
+  [
+   "morezar",
+   "sesira"
+  ],
+  [
+   "iraene",
+   "capanna_di_brando_2"
+  ],
+  [
+   "capanna_di_brando_2",
+   "sesira"
+  ],
+  [
+   "malith",
+   "nervys"
+  ],
+  [
+   "malith",
+   "accampamento_del_passo_5"
+  ],
+  [
+   "accampamento_del_passo_5",
+   "rovine_di_zarakos"
+  ],
+  [
+   "nervys",
+   "salici"
+  ],
+  [
+   "nervys",
+   "vexene"
+  ],
+  [
+   "mokrok",
+   "zuggul"
+  ],
+  [
+   "mokrok",
+   "zugrok"
+  ],
+  [
+   "gormash",
+   "urthar"
+  ],
+  [
+   "picchi",
+   "urthar"
+  ],
+  [
+   "bucabuono",
+   "accampamento_del_passo_6"
+  ],
+  [
+   "accampamento_del_passo_6",
+   "bucadolce"
+  ],
+  [
+   "bucadolce",
+   "accampamento_della_sentinella_3"
+  ],
+  [
+   "accampamento_della_sentinella_3",
+   "castel_nerith"
+  ],
+  [
+   "malakos",
+   "zarira"
+  ],
+  [
+   "morezar",
+   "capanna_di_elda_2"
+  ],
+  [
+   "capanna_di_elda_2",
+   "zarira"
+  ],
+  [
+   "rivchiara",
+   "salforte"
+  ],
+  [
+   "rivchiara",
+   "accampamento_delle_pietre_5"
+  ],
+  [
+   "accampamento_delle_pietre_5",
+   "salchiara"
+  ],
+  [
+   "vexakos",
+   "vexith"
+  ],
+  [
+   "salici",
+   "vexith"
+  ],
+  [
+   "zuggul",
+   "zugrok"
+  ],
+  [
+   "zugmash",
+   "accampamento_delle_pietre_6"
+  ],
+  [
+   "accampamento_delle_pietre_6",
+   "accampamento_del_guado_3"
+  ],
+  [
+   "accampamento_del_guado_3",
+   "zugrok"
+  ],
+  [
+   "forte_monmora",
+   "accampamento_delle_tende_rosse_3"
+  ],
+  [
+   "accampamento_delle_tende_rosse_3",
+   "salchiara"
+  ],
+  [
+   "bermora",
+   "locanda_spada_arrugginita_2"
+  ],
+  [
+   "locanda_spada_arrugginita_2",
+   "salchiara"
+  ],
+  [
+   "korbek",
+   "valcorna"
+  ],
+  [
+   "barrak",
+   "korbek"
+  ],
+  [
+   "drakar",
+   "surnix"
+  ],
+  [
+   "rhessk",
+   "surnix"
+  ],
+  [
+   "iraene",
+   "malakos"
+  ],
+  [
+   "iraene",
+   "capanna_di_ruggero_3"
+  ],
+  [
+   "capanna_di_ruggero_3",
+   "zarira"
+  ],
+  [
+   "altor",
+   "capanna_di_sveva"
+  ],
+  [
+   "capanna_di_sveva",
+   "salforte"
+  ],
+  [
+   "gorthar",
+   "accampamento_dei_pastori_3"
+  ],
+  [
+   "accampamento_dei_pastori_3",
+   "salforte"
+  ],
+  [
+   "cripta_di_korrak",
+   "accampamento_del_guado_4"
+  ],
+  [
+   "accampamento_del_guado_4",
+   "dungol"
+  ],
+  [
+   "antro_di_thalbek",
+   "accampamento_dei_carovanieri_2"
+  ],
+  [
+   "accampamento_dei_carovanieri_2",
+   "dungol"
+  ],
+  [
+   "grotta_di_nerezar",
+   "vexakos"
+  ],
+  [
+   "maloth",
+   "capanna_di_vasco_2"
+  ],
+  [
+   "capanna_di_vasco_2",
+   "vexakos"
+  ],
+  [
+   "gormash",
+   "picchi"
+  ],
+  [
+   "gormash",
+   "accampamento_del_crocevia_2"
+  ],
+  [
+   "accampamento_del_crocevia_2",
+   "accampamento_delle_tende_rosse_4"
+  ],
+  [
+   "accampamento_delle_tende_rosse_4",
+   "zugthar"
+  ],
+  [
+   "casforte",
+   "forte_monmora"
+  ],
+  [
+   "casforte",
+   "castel_zugrok"
+  ],
+  [
+   "bardum",
+   "capanna_di_brando_3"
+  ],
+  [
+   "capanna_di_brando_3",
+   "korrak"
+  ],
+  [
+   "gromrak",
+   "capanna_di_gaspare_2"
+  ],
+  [
+   "capanna_di_gaspare_2",
+   "korrak"
+  ],
+  [
+   "bardum",
+   "gromrak"
+  ],
+  [
+   "bardum",
+   "tomba_di_durrak"
+  ],
+  [
+   "rovine_di_urthar",
+   "accampamento_delle_tende_rosse_5"
+  ],
+  [
+   "accampamento_delle_tende_rosse_5",
+   "zugmash"
+  ],
+  [
+   "zugmash",
+   "accampamento_delle_pietre_7"
+  ],
+  [
+   "accampamento_delle_pietre_7",
+   "zugthar"
+  ],
+  [
+   "bucabuono",
+   "castel_nerith"
+  ],
+  [
+   "bucabuono",
+   "accampamento_dei_carovanieri_3"
+  ],
+  [
+   "accampamento_dei_carovanieri_3",
+   "rovine_di_zarakos"
+  ],
+  [
+   "durdum",
+   "capanna_di_orso_3"
+  ],
+  [
+   "capanna_di_orso_3",
+   "korzul"
+  ],
+  [
+   "korrak",
+   "capanna_di_gaspare_3"
+  ],
+  [
+   "capanna_di_gaspare_3",
+   "korzul"
+  ],
+  [
+   "zugrok",
+   "accampamento_della_vecchia_quercia_2"
+  ],
+  [
+   "accampamento_della_vecchia_quercia_2",
+   "accampamento_dei_taglialegna_2"
+  ],
+  [
+   "accampamento_dei_taglialegna_2",
+   "zugthar"
+  ],
+  [
+   "rovine_di_urthar",
+   "accampamento_del_crocevia_3"
+  ],
+  [
+   "accampamento_del_crocevia_3",
+   "accampamento_della_vecchia_quercia_3"
+  ],
+  [
+   "accampamento_della_vecchia_quercia_3",
+   "zugthar"
+  ],
+  [
+   "drakar",
+   "thask"
+  ],
+  [
+   "drakar",
+   "rhessk"
+  ],
+  [
+   "durdum",
+   "grombek",
    true
   ]
  ],
@@ -1003,6 +3606,24 @@
      0,
      7
     ]
+   },
+   "accampamento": {
+    "*": [
+     0,
+     8
+    ]
+   },
+   "capanna": {
+    "*": [
+     1,
+     8
+    ]
+   },
+   "locanda": {
+    "*": [
+     2,
+     8
+    ]
    }
   },
   "note": "'*' = icona unica per tutte le razze"
@@ -1047,5 +3668,122 @@
  "source": {
   "generator": "Azgaar Fantasy Map Generator v1.162.0",
   "url": "https://azgaar.github.io/Fantasy-Map-Generator/"
+ },
+ "biomes": [
+  {
+   "id": "mare",
+   "name": "Mare",
+   "color": "#2f4a8a",
+   "trees": "",
+   "habitat": "Porto"
+  },
+  {
+   "id": "deserto",
+   "name": "Deserto",
+   "color": "#e8c878",
+   "trees": "",
+   "habitat": "Valle"
+  },
+  {
+   "id": "brulla",
+   "name": "Terra brulla",
+   "color": "#c8b890",
+   "trees": "",
+   "habitat": "Valle"
+  },
+  {
+   "id": "savana",
+   "name": "Savana",
+   "color": "#c8c060",
+   "trees": "",
+   "habitat": "Valle"
+  },
+  {
+   "id": "prateria",
+   "name": "Prateria",
+   "color": "#8ab84a",
+   "trees": "",
+   "habitat": "Valle"
+  },
+  {
+   "id": "boscaglia",
+   "name": "Boscaglia",
+   "color": "#7aa03a",
+   "trees": "latifoglia",
+   "habitat": "Bosco"
+  },
+  {
+   "id": "bosco",
+   "name": "Bosco",
+   "color": "#5e8a34",
+   "trees": "latifoglia",
+   "habitat": "Bosco"
+  },
+  {
+   "id": "giungla",
+   "name": "Giungla",
+   "color": "#3e7a2a",
+   "trees": "giungla",
+   "habitat": "Bosco"
+  },
+  {
+   "id": "foresta_umida",
+   "name": "Foresta umida",
+   "color": "#4a7a3a",
+   "trees": "conifera",
+   "habitat": "Bosco"
+  },
+  {
+   "id": "taiga",
+   "name": "Taiga",
+   "color": "#4a6a4a",
+   "trees": "conifera",
+   "habitat": "Bosco"
+  },
+  {
+   "id": "tundra",
+   "name": "Tundra",
+   "color": "#a8b0a0",
+   "trees": "",
+   "habitat": "Monti"
+  },
+  {
+   "id": "ghiacciaio",
+   "name": "Ghiacciaio",
+   "color": "#eef2f8",
+   "trees": "",
+   "habitat": "Monti"
+  },
+  {
+   "id": "palude",
+   "name": "Palude",
+   "color": "#5a7a5a",
+   "trees": "morto",
+   "habitat": "Palude"
+  },
+  {
+   "id": "corrotta",
+   "name": "Terre corrotte",
+   "color": "#5a4a6a",
+   "trees": "morto",
+   "habitat": "Cripta"
+  }
+ ],
+ "grid": {
+  "w": 480,
+  "h": 335,
+  "levels": {
+   "sea": 13,
+   "hill": 30,
+   "high": 32,
+   "mountain": 39,
+   "snow": 47
+  },
+  "note": "RLE: simbolo (valore 0-63 nell'alfabeto) + ripetizioni. regno 0 = terre selvagge, poi l'ordine di kingdoms.",
+  "alphabet": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+,./",
+  "height": "I24100UI475U7I471U10I6U2I2U2I458U10I5U12I453U11I4U13I451U13I3U13I451U30I450U34I445U37I443U37I440U39I440U40I4U3I433U40I3U5I247UI184U50I244U3I181U54IU5I234U9I175U67I227U11I173U71I221UI2U12I172U72I219U18I170U32h7U34I76UI141U19I169U32h8U34I75U4I138U21I168U32h8U34I75U4I137U22I168U32h8fU34I28U2I44U4I134U18h2U5I167U34h3f2hf2U36I25U4I43U4I133U17h4U5I167U34f8U44I17U5I179U17h5U3I167U35f8U44I17U5I178U10f2hf3U2h4U4I167U35f8U46I15U4I8UI2UI166U10f3h4fh5U6I5UI152U32h3U62IUI11U5I5U9I23U4I20U4I112U11f2hf2h8U8IU4I150U33h4U65I10U3I6U12I20U4I20U5I111U11f6h6f2U13I149U32h4U67I9U3I6U15I16U5I19U6I109U13f3h6f2h2fU12I150U31h4f3U67I7U5I5U15I15U6I18U6I109U13f3hp5f3h2f2U9I152U30h4f4U70I2U7I5U15I13U7I6U2I10U7I107U17p7h5f2U8I153U29fh2f5U80I5U15I12U8I3U10I4U7I109U14p9hf2hf2U8I152U30fhf4h2U81I4U15I12U33I108U14p9f6U8I150U32f4h4U81I4U15I12U33I108U14p9h2f4U9I143U2I2U34f5h4U99I12U35I105U15p9hf5U10I141U44h4f2U97I12U35I104U16p9hU16I140U43fh4f3U94I14U36I103U16p9hU16I140U41h5f5U93I15U36I102U24h3U16I140U41h4f6U92I16U35I101U44I141U40h5f6U93I15U34I100U40I146U41h4f7U93I14U35I99U40I144U44h2U101I15U36I99U39I144U44h2U102I13U39I97U6I2U32I128UI14U44h2U102I13U40I97U5I3U31I126U4I13U43h4U101I12U41I92U3I3U4I4U30I125U7I4UI5U39h4fh5f5U89I18U40I93U3I3U4I6U28I124U9I2U45h12f5U87I18U28I6U7I92U4I13U27I122U60h4f12U87I18U28I54U2I9U4I36U4I13U25I122U58p5h2f13U87I17U28I54U4I8U4I37U3I12U26I122U46h2U9p7hf13U86I19U27I46U3I4U7I6U4I37U3I8U30I123U37f6h12p9f13U86I19U25I48U14I6U4I38U3I6U32I122U36f2h17p9U99I20U24I47U16I5U4I38U4I5U33I121U36f2hf2h11f2hp9U99I20U24I46U18I4U4I39U3I5U4I4U24I123U35f6h3f2h4f4p9U99I20U23I46U19I4U4I40U2I5U3I6U4I4U6IU7I124U35f3h5f4h7p9hU99I19U24I45U20I2U3I20U6I13U3I6U4I8U2I4U3I135U35f3h16p9hU101I18U23I44U24I21U8I11U4I5U4I152U33f5h12U6h9U101I18U23I44U23I22U8I3U3I4U5I2U7I152U32f5h9U11f5h3U102I18U21I44U25I20U10IU5I2U14I152U33f5h4U16f6hfU102I18U22I43U26I16U33I154U33f8U17f8U57f6U39I19U21I41U29I12U35I154U34f8U17f8U38f6U12f8U39I18U20I41U32I8U34I157U33f9U62f8U4f6Uf8U39I18U19I42U32I7U34I158U33f8U63f8U3f16U40I17U20I41U35I2U2IU32I159U33f8U63f8U3f16U41I16U20I41U72I158U34f8U48f6U9f8Uf18U42I15U21I40U72I154U38f8U47f4hf3U8f19hU49I15U21I39U73I154U93f5h3U5h3U8f9h4U2h3U44I13U22I37U75I154U93f6h2U4h5U7f9h4fh5U44I13U21I36U76I152U95f4h4U4h5U7hf10h7U44I14U21I34U77I150U98f5h4Uh8U3h5f10h4U46I15U20I33U77I18U2I130U85f6U12h16Uh7U2f6h2U46I18U19I33U77I6U3I9U2I130U84f8U11h24U2f8U45I19U19I33U77I6U3I9U3I129U84f8U11h25U54I19U18I24UI9U77I7U3I8U4I128U84f8U11h4f2h14U2h4U52I19U19I23U3I8U80IU7I2U9I128U84f8U11h3f4h13U4h2U51I19U20I23U5I2UIU81IU21I126U84f8U4f4h23U57I19U20I23U90IU25I122U95f5h8f2h5f2h6U56I21U20I23U86I4U27I119U96f5h7f4h3f4h5U55I22U20I23U117I117U95h5f4h21U56I22U18I25U118I114U95h32U55I23U18I23U120I113U96fh31U54I24U18I23U120I114U95fh2f2h12f2h4f2h7U54I24U19I21U120I8U2I106U94fhf4h10f4h2f4h3U57I24U19I21U120I8U2I109U84h4U3f4h7f2h16U57I23U20I21U120I8U3I108U84h7f4h6f4h10fh4U57I24U20I20U120I9U3I110U76hf4h7f4h19U4hU59I22U22I18U124I6U3I114U66f7h2f2h4f4h21fU64I21U24I16U126IUI3U3I115U64f8hf2h2f2hf5h12f2h2f2hf2U64I21U24I14U136I116U63f16hf5h10f8hfU64I20U26I14U135I118U61f9h32fU64I21U26I13U135I118U61f9h27fh4fU64I21U26I14U54h3U75I121U58f8h12f2h8f4h4U71I20U26I14U52f2h3fU6f6U62I121U57f8h5f2h5f4h6f6h3U71I22U24I14U51f2h7U3f8U10IU49I121U58f5hf3h3f4h16f4h3U73I20U24I14U51hfhf2h5U2f8U4I7U49I123UI2U53f10h22f4U77I19U26I13U38h3U6fh4f4h4U2f8U4IU54I128U52f4h28U82I18U26I13U36h5U5f2h12U2f8U25f6U28I130U50f4h27U83I18U27I12U30h2U4h5U5f2hf2h4f2hf2U2f8U15f17U4h4U20I130U50f2h9f2h17U83I18U27I13U28h4U3h5U5f6h2f6U24f10h3f5U3h6U19I131U49f2hf2h5f3p5h3f2h8U84I15U29I12U28h12U2h2Uf3h10fU22h3f10hf4hfU3h8U18I130U49f6h6p7hf4h8U86I12U29I12U28h12U2h10f3h4U16h6p5f3hf5h17U4h4U12I128U48f4h8p9h12f2U84I12U29I11U31fh9U2fh9U3h4U16h5p7h25U4h4U13I126U49f7h5p9h5f2h9U82I11U30I11U31fh2f2h5U2f2hf2h6U3h3U15fh4p9h24U6h2U14I15U2I104U53f9h3p9f2h2f4h2f2h4U82I12U29I10U32fhf4h6f6h7U18fh5p9f2h18U2hU24I13U3I105U52f10h2p9f3h6f4hfU83I12U29I11U31fh25U16h4f2hw5p5w5h7f2h5U27I13U4I104U52f6h4p11h13f2U83I12U28I11U32f2h23U17h3f3w6p4w6ph5f4h3U29I12U5I106U51f4h3p13h12f2U14f6U63I12U26I13U26f8h23f4U11f2h5pw6p4w6p2h10U30I12U10I102U50f5hp15h12U9f5h5f3U62I12U22I17U7f6U12fh2f2h2f2h24f3hU9f4h4pw6p4w6p2h3f7U29I12U12I101U50f6p15fh11U8f2h7f2hf2U62I15U17I20U5f8U5h2U4fh2f2h3f2h15f2h5f2h3U9f5h3pw9pw6p4hU35I11U16I100U49f5hp15f2h10U8f2hf2h3f4hfU63I14U16I21U5f8U4h4U3fhf4hf4h10f2hf4h3f4h2U9f6h2pw9pw5p6hU32I11U17I102U48f5hp15h12U7f2hf4h9f2U61I16U5I6UI21U6f8U4h3Uh23f4h14U8f3h4p5w11p8U32I11U17I102U46f5h3p15h12U6f3h14f3U61I15U4I27U8f2h4fh2f2h3fU2h41U5h8p6w11p8h3U26I12U22I99U41f5h8p15h11f2U5f2hf2h10f2hf2U62I45U5f6h10f3Uh8f2h2f2h5f2h4f2h14Uf4h7p7w11p8h3f2U23I13U24I98U39f5h3f2h7p9h6f2h3f2hf2U5fhf4h8f4hfU62I44U5f7h8f5Uh7f8h3f4h2f4h13f5h3f2h2p7w11p8h3f3U21I15U23I98U39f5h2f4h2f2h2p9h5f4hf6U5fh8f2h8fU63I44U4f8h3f2hf6U2h13p5h13f2h3f2h2f5h2f4hp12w6p8hf5U21I21U17I98U39f6h2f3hf4hp9h13f2h4Uh9f4h6f2U63I44U4f9hf4h2f4h14p7h11f4hf4h3f4h6p12w5p9f6U20I24U14I99U39f5h2f3h7p9h39U66I43U4f8h25p9h25f4h3p20h3Uf8U19I25U14I100U38f8Ufh7p9h26f2h11U65I44U4f8h25p9h13f2h10f4hf2p20h3Uf8U18I26U15I100U45f2h11f4h4f2h3fh13Uf6h4f2h4U65I44U12h23f2p9f2h10f4h9U2f6hp16h5U26I28UI2U11I100U45f2hf2h5f2h8f7hf2h8U3f2h6f5h2U66I44U11h11f2h4f2h4f3p9f3h3f2h12f2h2fU2f2h4fp16h7U24I32U7I102U46f6h3f4h11f8h5U4fh7f4h2fU65I46U9h11f4h2f4h6p9h5f4hfh5f9U2f2hf4p16Uh7U24I31U4I105U46f5h21f6h5U5h7f7U65I46U9h27p9h6f5h3U3f8U9p16fh8U24I31U3I105U45f5hf2h21f6U8h6f6U67I8U2I35U11h21f2h18f5UhU4f8U8f5h3f3U5fh9U24I140U43f5hf4h3f2h11f2h3f5U7h7f6U67I3U8I34U11h20f4h10f2h5U26f5h2f5U5h3f2h4U23IU2I140U42f5h7f4h5f2hf5hf6U7h6f7U77I34U13h3f2h2f2h2p5h16f4h5U25f5hf6U5h2f4h3U23IU3I139U42f6h5f2h7f7h4f5U7h5f8U76I33U15fhf8p11h20U25f6h4f2U4fh10U22IU3I138U43f5h5f4h8f7hf6U7h5f8U77I31U16fh8p13h20U24f4h5f3U3f3h10U21IU3I138U43f8U6h4fh2f5U18h3f5U80I31U17fh3f2h3p14f2h17U24f5hf2U7f5h8U21IU3I136U60hf3h3fU21f8U79I31U18h3f4h2p14f3p5hp5h4U40f6h6U19I4U4I135U60f5h3U21f8U80I29U18h10p15hp13h3U40f3h8U29I134U60f6h2U18f11U80I29U18h7f2hp30hU29I3U9f2h8U29I135U60f4h2f2U17f8U84I30U18h4U5p30U29I6U11hU3h3U30I133U60f4hf4U16f8U85I30U25h6p25U30I7U13h3U33I25U4I6U3I93U60f8U16f8U85I3U3I24U24h9p23U30I8U12h5w5hU27I23U5I4U5I93U59f8U16f8U91I23U24h9p24U31I8U11h4w6pU27I23U15I93U58f8U16f8U91I23U25h7p25U35I4U3f2h3fUh4pw6p2w5U22I24U14I92U58f8U114I24U26h5p20h3Uh2U41f3h9pw6pw6pU22I26U11I93U177I25U27h5p21hU45f5h7pw6pw6p2U21I26U12I91U177I26U26h6p21hU45f6h6pw5p2w6p2U22I18U3I5U10I92U175I28U25h6fp21h3U43f3h9p8w6p2U23I17U4I4U9I94U174I27U24h7f2p28U39f4h8p5w8p3fU23I13U20I93U175I27U25h8p9h3p17U41f2h11w6p6f2U22I13U19I94U174I28U25f2h8f2h8p18U12f6U21f3h10pw6p6f2U21I6U4I4U19I95U174I22U2I2U26f5h4f4h3f2h3f2h2p13U11f3hf4U18h3f4h8pw6p2f4hfU20I7U6IU19I96U174I22U30f6h9f4hf4hp13Uh2U8h3f2h5U16h4f4h7pw9h5U20I6U26I97U174I22U30f4h21p13Uh3U7h2f4h4U17h14pw9ph5U18I7U26I97U173I23U30f3h22p13h4U6h11U16f2h13p4w6p2h4fU17I7U6f6U13I99U3I5U144IU17I26U33h15fh5p13h5U5h12U12h18p4w6p2h8U12I6U8f2h4f7U7I107U108I4U32IU13I30U33h7f2h5f4h8U2h4f2h6U5h6f2h3U10h7f2h14pw6p2hf2w5h3U7I5U11h3f2h2fh2f4U6I107U111IU32I7U5I32U33h6f4h4f4h3f5U2h5f2h5U6h4f4h2U8h8f4h10f2hpw5p3f2w6ph3Up5I5U11h2f4h3f5U7I103U114IU39IU4I32U32h14f13U2h4f4h5U5h10U8h15Uh5f4p9hpw6p2h2p7I2U13h8f4hfU7I100U117IU39I37U32h7f2h2f16U2h14U6f2hf3h9U2h13U3h8p9hpw6p2hp9U14f7h3f4U8I93U12I3U108IU39I37U34h2f6U2f16h7f2h6U3fh3f2U2h10fU3h9f5h5f5h8pw6p2fp9U20f8U3IU6I92U11I4U107IU39I33U38f8U16f2h6f4h10f5Uh10f2U2h4Uh3f7hf2hf6h7pw5p3fp9U29I5U4I92U11I4U146I33U39f8U16f2hf2h17f5h8f2hf2Uh5U2h2f17h3f2h2p9fp9U4h2U22I7U2I94U9I5U143I37U38f8U16f6h15f6h7f6h5U4hf23hp9fp9hU2h3U21I108U5I5U143I38U61f2h9fU3h11fh18U4f14U4f3hf4U4f2h2fp9h6U20I111U3I5U143I38U61f2h9f2U2h10f4h16U4f8U10f8U7f5h2fh9U19I120U142I39U63h6f5U3h3f2h4f4h3f2h11U37f13h3U19I120U138I44U64h4f6U3h2f4h3f4h2f4hf2h6U4h2U32f3hf9U12I2U6I120U138I45U63fh8f3Uh11f4h6f4h3f3Uh4U32f13U12I3U4I120U138I46U62f2h8f3h13f5h10f4h5U37f8U12I2U4I120U138I46U63f2hf2h5U3h10f2h2f4h9f5h5U50I2U4I4U2I121U138I44U65f6h4U2h10f4h2f3h9f4h6U49I4U3I127U138I40U69f8U5h4f2h9f4h3f2h13U48I5U3I127U137I41U69f8U6h2f4h9f4hf4h15U45I4U3I131U133I42U68f6U7f3h15f3h20U44I5U3I132U131I44U2IU63f8U5f5h3f2h16f2h14fU37I11U3I132U130I50U61f8U5f6hf4h14f4h14fU36I12UI133U130I51U11I4U45f8U5f6h8f2h17f2h4f2hf2U35I147U129I53U9I6U44f8U5f7h3p5f2h15f4h2f6U35I146U130I67U45f8U5f7h2p7h11f4hf2h4f6U34I148U126I32U3I34U38h4U2f6U16hp9h10f9hf7U32I5U3I141U125I33U4I32U39h5Uf8U4hU5hU4hp9h10f8U41I4U4I140U126I31U8I30U40h5f8U3h3U4h6p4w5h11f7U12IU28I4U5I139U127I27U12I30U40h3Uf8U3h13p3w6p6h5f3h4U11I3U29IU9I134U129I26U14I30U43f8Uh15p3w6p7h11Uf6U2I3U44I124U136I26U14I30U43f8U2h14p3w6p8f2h8f8U48I124U136I25U15I29U56h11f3pw6p8f3h6Uf8U50I123U135I22U18I28U58h6f2h5pw5p9h8U2f6h3U50I123U134I19U2IU18I28U57h6f4h4p15h2p5h2Uf4h5f2U50I121U133I20U21I27U57h14p16hp7hUf3h5f4U49I122U132I20U21I26U49hU7h12f2p26h8f5U3f5h4U3hU33I103U3I16U132I16U24I15UI10U47hp5hU2h13f3p11w5hp9h7f6U2f6h9U32I103U4I14U13hU3p5U111I16U24I15U2I9U43h2U2p10h8p5h2p10w6p10h9f2h3Uf6h9U32I82U5I3U4I7U6I14U13h3p7U110I16U24I15U2I8U44h3p12h6p7hp10w6p10h14Uf6h8U32I83U13I6U7I13U12fh2p9U109I16U24I15U2I9U43h3p13h4p19w6p10Uh2U2h9Uf3h11U32I84U31I7U5hf6h3p9U109I16U24I26U44h2p13f2h2p19w6p10U9h5Uf2h5fhU3hU34I83U32I5U6h2f3h4fp9U110I15U25I27U44p13f3hp9h2f7pw5p3f5U15h4Uh4U41I84U31I5U6h3f2h3f2p9U110I14U27I28U42p13h4p9f2hf6p9f5U16h7U42I88U5h2f5U15I4U4f3h2f4h3fp9U110I13U29I28U41p13h4p9f9p11f3U16h3U2hU45I87U4h3f2h3U14I3U4f4h10p9h2fU107I13U29I29U40h4p9h4p9h3f8h3p7f2U17hU51I86U3h3f2h3U21f5h11f2h7f2U105I13U30I29U41h11f2h3U4h4f2hf7hf2hp9U72I84U3fhf4h2U21f6h9f4h3f2hf2U104I14U29I30U41h10f4h2U4h3U9f6p9U37I3U32I84U3f4h3fU21f2h7f2h10f4hfU3p5U95I15U29I30U41h16U4h2U10f2h4p9U32I9U31I84U3f5h3fU19f3h6f8h4f2h7p7U93I16U28I31U41h8fh7U16f3h3p9U30I12U23I3U3I85U5f3h4fU17f3h8f7U3f5h4p9U92I15U29I31U39fh5U6h2U26p9U30I14U21I92U4f2hf2h2f4hfU12f5h5f9U5f2h4p9U91I17U28I31U38f3h4fU33p9U29I17U18I94U3f6h2f2h4U4hU6h2f4h3f7hf2U4f3h4p9U92I18U26I31U38f5h2fU71I18U16I95U3f4h4f3h4Uh3U5h9f9hfU4f7p9U91I20U26I30U38f8U71I17U3IU12I98Uf12h17fh8fh4fU4f7p10U88I22U25I32U37f8U69I19U3I2U11I98U7f6h16U2h13fU4f7p10U87I23U22I35U37f8U68I21UI4U10I98U7f6h11Uh3U4h12U5f8p9U87I22U22I36U113I26U9I101U13f5h2fU9h8f3U10f4p11U85I22U22I34U114I27U9I104U10f8U9h6f5U10f4p12U83I23U22I35U113I27U7I106U10f8U9h5f6U10f3hp13U82I23U24I19U3I12U112I27U6I110U7f8U12fh4f3U12fh5p9U82I26U21I17U5I12U112I27U4I113U26f2h3f3U12fh2f2hp9U81I28U20I16U6I11U113I29UI115U45f6p9U80I30U20I14U5I14U112I146U44f6p9U80I30U20I15U2I15U113I146U44f6p9U80I29U22I31U112I147U12I7U2I6U4I3U14f3h3f2U75I5U2I30U24I29U111I149U7I21UI4U14h3f5U67I2U4I38U25I29U111I149U5I27U15h2f3p10U59I3U3I39U25I30U109I5UI145U3I28U15h4p12U57I5UI39U25I34U105I6U4I174U14h3p14U53I48U23I40U90I3U8I6U7I173U14hp14U47I53U24I42U88I9UI8U7I173U13hp14U46I51U27I42U88I19U7I174U11hp14U45I52U26I50U81I20U6I174U10h2p14U44I45U33I58U72I22U5I176U9hUp14U44I45U33I24UI34U12I2U25I2U28I206U20h4U44I44U34I23U3I32U12I4U24I3U21I211U22h3U42I45U34I24U3I32U13I3U24I4U14IU4I212U23hU44I41U37I25U2I33U12I3U17I3U3I2U9IU6I216U26h3U41I39U36I63U4I11U10I2U4I9U5I6U5I216U3I3U19h5U39I39U37I79U8I3U4I21U4I216U2I6U19h3U24IU13I40U36I26UI53U8I3U4I22U2I231U40I2U9I43U20I2U14I21U7I53U8I4UI257U38I4U6I45U12I4U4I3U12I21U9I54U6I262U38I6U2I46U13I4U4I3U12I20U9I55U6I263U36I7U2I46U14I2U5I3U13I19U8I59U3I264U25I5U4I13U3I39U16IU4I5U11I22UI64U3I265U22I23U4I38U22I5U12I354U20I26U3I38U22I5U12I355U18I28UI36U25I6U11I356U8I2U5I57UI7U27I5U10I359U6I4U4I57U20IU14I5U5I365U5I5U3I59U17I4U12I5U4I367U4I6U2I60U16I7U8I378U3I70U3IU10I8U6I380UI79U2I12U6I474U4I477U2I20925",
+  "biome": "A24100IA475I7A471I10A6I2A2I2A458I10A5I12A453I11A4I13A451I7M2I4A3I13A451I7M2I21A450I7M3I24A445I8M3I26A443I8M2I27A440M3I36A440M4I36A4I3A433I3M2I35A3I5A247IA184I32G6IG3I7GA244I3A181I34G11I5G4AG5A234I9A175MI35G12I4G15A227I11A173IM3I35G12I2G18A221IA2I12A172I2M3I4M2I29G13IG18A219MI10M2I5A170I4M2I3M3I20G41A76IA141M2I9M4I4A169I9M4I19G18EG23A75I4A138M3I8M5I5A168I5M2I2M4I19G18EG23A75I4A137M5I7M5I5A168I4M4IM3I16G2I2G11E2G4E2G24A28G2A44I4A134M9I2M7I7A167I4M9I14G13E6G4E3G6E2G5EG11A25G4A43I4A133M17I9A167I5M4I18G8EGE2GE13G6E3G2E6G16A17G5A179M17I8A167M4I4M2I18G7E20G5E11G16A17G5A178I5M7JM5I8A167M4I24G6E19G6E13G17A15G4A8GA2GA166I6M7J4MI11A5IA152I10MI8G3I10G7E19G7E17G15AGA11G5A5G9A23I4A20I4A112I7M6J8I11AI4A150I19G4I10G4E22G5E19G5E3G11A10G3A6G12A20I4A20I5A111I6M7J10I15A149I19G4I4GI4G4E24G4E19G5E3G12A9G3A6G15A16G2I3A19I6A109I8M8J10I13A150I20G3I2G4I2G4E49G4E3GEG12A7G5A5G15A15G6A18I6A109I11M5J11I11A152I16G18E60G14A2G7A5G15A13G7A6G2A10I7A107I18J11I10A153I15G18E61G23A5G15A12G8A3G10A4I7A109I16J11I10A152I15G18E62G24A4G15A12G28I5A108I16J9GJI10A150I17G17E64G23A4G15A12G20I3G5I5A108I16J2IJ2GJ3G3I10A143I2A2I14G21E66G41A12G20I2G6I7A105I21G10I9A141I16G21E70G5E4G31A12G20I2G6I7A104I22G9I11A140I15G22E70G5E4G29A14G20I4G3I9A103I22G8I12A140I14G15E5G2E72G4E4G5EG22A15G20I5GI10A102I11GI12G3I16A140I8G3I2G13E82G4E4G4E4G19A16G19I16A101I12G3I29A141I3G9E2G9E94GE7G19A15G19I15A100I14G4I22A146G2IG9E3G8E86GE16G19A14G21I14A99I15G4I21A144G15E4G6E21C3E62G2E15G19A15G21I15A99I10G2I2G4I21A144G6E2G3E2G2E3G2E2G3E21C3E62G2E15G20A13G23IG3I12A97I6A2I2G3IG11I15A128GA14G5E10G4E4GE22C4E61G3E15G19A13G26I14A97I5A3IG20I10A126G4A13G3E12G4E28C3E63GE17G17A12G27I14A92G3A3I4A4G20I10A125G7A4GA5G4E12G4E29C2E63GE16G12A18G23I2G2I13A93G3A3I4A6G18I10A124G9A2G11E14G2E30C3E61G2E15G11A18G24I3GA6I7A92G4A13G19I8A122G26E40C8E59G4E14G12A18G23I5A54G2A9I4A36G4A13G19I6A122G29E37C10E59G5E12G13A17G24I4A54G4A8I4A37G3A12G20I6A122G26E39C11E9C3E46G6E11G13A19G22I5A46G3A4G7A6I4A37G3A8G27I3A123G23E32JE7C11E5B5C3E63G13A19G22I3A48G14A6I4A38G3A6G29I3A122G23E32J3E5C11E3C2B5C3E63G13A20G22I2A47G16A5I4A38G4A5G30I3A121G23E31CJ3EJE2C17B4C4E64G12A20G24A46G18A4I4A39G3A5I2G2A4G22I2A123G23E28C4J4C19B4C4E66G10A20G23A46G19A4I4A40G2A5I2GA6G4A4G6AG6IA124G13E4G6E21C2EC2E2C4J4C19B7CE67G10A19G24A45G20A2I3A20G6A13I3A6I4A8G2A4G3A135G12E32C5EC6J2C20B8E67G12A18G23A44G24A21G8A11I4A5I4A152G13E32C12JC22B7E67G12A18G23A44G23A22G8A3I3A4I5A2I7A152G7E38C35B7E68G12A18G21A44G25A20G10AI5A2I14A152G8E34C40B6E71G9A18G22A43G26A16G14I3G3I13A154G8E34C40B5E72G9A19G21A41G29A12G17I3G5I10A154G8E35C21B2C17B4E72G11A18G20A41G32A8G19I3G4I8A157G8E35C19B4C18B3E72G11A18G19A42G32A7G26I3G2I3A158G9E34C20B4C17B2E73G5EG6A17G3E3G14A41G13E3G19A2G2AG25I3G2I2A159G9E32B3C20B3C16B3E74GE5G6A16E6G14A41G12E7G48IGI3A158G10E31B4C20B3C16B4E79G7A15E6G15A40G11E9G47I5A154G14E31B4C4BC16BC17B4E79G7A15E7G3EG10A39E6G2E13G47I5A154G11E34B10C5BC29B3E78G8A13E9GE4G8A37G4E19G47I5A154G9E35B17C34ECE72G11A13E14G7A36G6E21G44I5A152G11E36B16C36E71G11A14E14G7A34G9E21G43I4A150G14E36B16C10BC18B3C9E66G11A15E13G7A33G10E20G43I4A18I2A130G15E33B20C8B4C14B5C9E67G8A18E10G9A33G7E22G6EG37I4A6G3A9I2A130G15E33B20C8B4C14B5C9E11CE55G7A19E10G9A33G7E22G5E3G37I3A6G3A9I3A129G15E33B20C8B3C16B3C10E3C3E4C2E56G6A19E11G7A24GA9G6E23G4E4G40A7G3A8G4A128G14E34B19C9BC4B2C12B3C10EC6E2C6E54G4A19E12G7A23G3A8G6E24G2E6G42AG7A2G9A128G13E37B18C12B4C11B4C16EC7E50G3E2G2A19E15G5A23G5A2GAG9E31G8E2G2E4G25AG21A126G12E39B19C2B6CB5C11B5C23E49G4E4A19E16G4A23G19E30G8E7G26AG24IA122G12E39B33C11B5C23E49G5E2A21E14G6A23G17E31G8E7G23A4G24I3A119G13E37B34C12B5C23E52G2EA22E14G6A23G11E3G2E33G7E13G45I3A117G17E31B38C14BC24E54G2A22E13G5A25G10E4GE38G3E14G6EG37I4A114G22E27B32C2B4C40E54GA23E11G7A23G8E48G2E21G32I3GI5A113G24E26B32C3B3C40E54A24E10G8A23G7E71G33I9A114G24E9D2E14B33C2B3C40E54A24E10G9A21G7E72G33I8A8M2A106G22E5D9E12B33C2B4C36B3E54A24E11G8A21G4E75G33I8A8M2A109G16E7D10E12B39C36B4E53A23E12G8A21G3E76G35I3M3A8M3A108G15E8D9E11B41C36B5E52A24E10G10A20G3E77G34I3M3A9MI2A110G12E9D7E12B36CB4C33BCB6E3BE49A22E11G11A18G3E77G34I4M4I2A6I3A114G9E8D7E13B34C4B2C33B13E48A21E12G12A16G4E77G30I4M5I6AIA3I3A115G8E7D10E11B33C5BC33B15E47A21G3E10G11A14G4E79G30I4M5I14A116G8E6D12E10B32C39B16E46A20G4E11G11A14G3E78G31I4M5I14A118G6E4D14E8B34C39B18E44A21G4E10G12A13G4E77G30I6M2I4M3I9A118G7ED17E5B37C30BC4B22E10D3E30A21G5E10G11A14G2D2E75G27I2GI8M9IMI4A121G7D17E4B38C30B28EB2E5D5E30A20G5E12G9A14D5E73G28I11M12I3A121G8D16E3B38C31B32E2D7E30A22G4E12G8A14D5E73G3AG24I12M11I2A121G11D14ED2B35CB2C31B34D7E23D3E3G3A20E4D3E9G8A14D4E71A7G4E2G4EG13I12M13A123GA2G5D18B34C2BC29B37D10E20D5EG4A19E4D4E8G10A13D3E71AE3G7E8G12I14M10A128G4D18B34C28B2CB38D2B3D5E12D4E4D5G6A18D8E8G10A13D3E75G6E10G12I14M9A130GD19B34C27B48D5E10D5E5D4G6A18D7E13G7A12D4E76G4E10G12I14M10A130D16B36C28B48D5E5B2E3D5E5D3E2G5A18D6E14G7A13D4E76G3E10G11I17M8A131D15B36C29B47D5BE3B4E2D5E5D3E3G6A15E21G8A12D4E89G11I10G2I7M7A130D16B35C30B46D5B3EB4D7ED7E3G9A12E21G8A12D4E89G15I4G4I6M10A128D16B36C29B46D5B7D17E3G8A12E21G8A11D5E89G15I4G4I6M11A126G3D15B35CB2C30B42D5B3D21ED4G6A11E22G2F6A11D5E91G13I4G6I4M12A15M2A104F3G3D15B39C30B43D4B2D22ED4G6A12E8GE9G4F7A10D6E30CE4C3E54G4EG9IG12M12A13M3A105F4GD15B39C25BC2B49D8B3D18G6A12E6G16F7A11D4E27BE3C9E40JE2JE9G2E3G2EG19M12A13M4A104F5D14B39C26BCB50D8B3D17G7A12G23F5A11D5E25B4C11E40J4E17G20M12A12M5A106F4D11B40C25B52D10B2D16G8A12G23F3A13D5E26B3C11E8C4E23CE4J4E3JE13G20M12A12M10A102F2D11B41C25B18C5B20D3B6D28G8A12G19FG2A17D5E21C2E2C2B2C12E6C6E3B5E4B5EC6E3J4EJ3E8G25F2H3M6A12M12A101D13B42C24B17C7B8ED4B5D38G8A15G13F4A20D5E20C2E2C3BC15E3C6EB7E4B5EC6ECEJ4EJ3E8G25F2H5M3A11HM12H3A100D11B43C24B17C8B6E2D4B3D40G9A14G13F3A21D5E20C23EC8B8E4B4C10L2J7E9G23F3H5MA11H4M11H2A102D10B43C24B17C9B5E3D4B2D40G10A16G5A6FA21D6E21C31B8E4B4C10L3J6E9G22F4H5MA11H4M13A102D10B41C26B17C8B5E10D37G14A15G4A27F4D3E22C35B6EB5C11L2JL6E6G23F5H3A12H8M14A99D10B36C31B12CB2C9B5E11D37G15A45F4D2E23B2C32B13C11L2JL7E5G22F7HA13H9M15A98D8B36C32B11C13B5E10D38G15A44F6E24B3C31B13C11L11E3G24F6A15H8M15A98D8B36C3B2C29B9C13B5E10D38FG15A44F4E25B3C28B2CB11C13L6EL2K2E4G23F6A21H2M4HM10A98D12B32C3B3C28B7C11BCB9E7D38F4GF3G6F3A44F3E27B2C28B14C10J4LE6K5EG23HFHF3A24MH7M6A99D13B31C2B3C30B5C12B11E5D37F21A43E31C29B15C10J3E8K5G23H4FA25H8M6A100D12B36C31B4C12B11E5D37F16HF3A44E31C29B15C10J2E9K5G23H4A26H8M7A100D11B36C24BC9BC3B3C2BC4B11E3BD36F5DF11H4A44E31C30B14C9EJ2E12K2G10IG4HG3H7A28HA2H3M8A100D10B37C22B3C11B5C2B16EB4D32F7D4F2G3F3GH4A44E4DE22CE2C32B13C4B4E17G9I5H13A32H2M5A102D11B37CB2C19B3CB2CBC5B5C3B21D32F6D6G11A46ED3E17C2E2C26B2C2BC5B13CB6E18G9I5H14A31H3MA105D10B43C19B6C5B5C3B21D32F4D8G11A46D4E15C32B5C3B23E16G11I4GH14A31H2MA105D10B46C17B15C4B20D32F4D9G10A8F2A35D4E16C32EB5CB25E15G10I3G4H2G3HM3H4A140D9B46C16B15C4B24D29F2D13G8A3G3F5A34D4E9C2E4C33E3B28E16G9I3G11M3H2AH2A140D8B46C12BCB45D44G14F4A34E2D3E8C3E2C36E4B17D5B4E17GEG6I3G11M3H2AH3A139D9B46C9BCB46D5B5D35G14F3A33DE5DE9C6B2C32E6B14D7BE21G6I3G10M4H2AH3A138D10B47C8B48D5B5D35G14F4A31D3E4D2E4BE3C6B3C32E2DE3B12D8E22G7IG11M4H2AHM2A138D10B47C4B52D3B7D36G13F3A31G3D2ED5E3B3EC5B6C25B5ED3E2D3B3D3B2D9E4D2E16G9F6GH5M4AM3A136D13B47CB52D4B8D35G15FA31F2G3D8E2B6CB8C25B4E2D26E2D4E15G9F5H8A4M4A135D13B100D3B14D30G14F3A29F7D8B16C25B4E3D7B2D16E2D9E9G10F5IH7M9A134D15B98D3B17D27G13F4A29F7D8B15C27B2E4D6B4D15A3D11E8G8F5IH7M8A135D16B96D3B18D10E3D19GD2G4F5A30F6D8B15C26B4E3D4B7D13A6D11E7G7F3GI2H11M5HA133D16B96D3B18D10E5D21G3F6A30F5D8B16C22BC2B6D5B8D5ED7A7D4BD4E7G12I2H3G3H4M3H4M2A25H4A6M3A93D15B96DB19D10E6D21G3F6A3F3A24F4D9B16C22B9D4B8D6E2D6A8DB4D3E6J4G10IH2G5H3M3H3M5A23H5A4M5A93D14B96D3B16D10E8D20G4F11A23F3D10B17C22B10D2B10D4E4D6A8B4D3E4C2J4G18H3M2G2HM3H3A23H4M11A93D12B97D5B14D10E8D21G3F11A23F3D9B19C22B22D3E7D7A4B8E2C3J3G5K4G9IGH2MG3H8A24H2M12A92D13B96D4B17D4E10D22G2F12A24F3D9B19C23B23E8D9B11C5J2LG3LK5G4I4G8H9A26M11A93D13B96D3B18D3E9D22G4F9A25F4D10B17C23B24E2B4E3D8B11C5K2LGLGLK5G4I4G8H9A26M12A91D15B94D5B16D4E9D22G4F8A26F3D10B18C23B31EB4D4B13C4K4L2K6G4I4G8H10A18H3A5M10A92D15B88D4BD6B16D4E4D3ED22G6F5A28F3D9B17C27B35D3B13C5K3L4K3JG16H11A17H4A4M9A94D12B89D17B11D5E3D26G6F5A27F4D8B17C31B48C5K2CL4K2J3G15H12A13H8M12A93D14B87D18B10D36G5F5A27F4D8B17C30B50C8L3J5G15H12A13H7M12A94D14B83D22B10D35G5F5A28F5D7B17C30B51CB2C5L3J4G15H11A6H4A4H6M13A95D13B82D23B3DB3D34G5F10A22F2A2F7D6E4B13C15B2C2BC10B55C4L3J4G15H4M2H4A7H5MAH5M14A96D13B82D28BD36G4F10A22F10D6E5B13C4B2C9B5C10B5C2B49C3L3J4G15H4M2H4A6H6M3H3M14A97D13B82D65G3F11A22F10D6E5B13C4B4C6B5C11B5C3B48CL5J4G15H4M2H3A7H6M20A97D14B81D58GD6F2GF10A23F10D6E5B12C4B7C4B5C11B4C4B16CB29C4L5J3G15MH2M3H3A7H2I2HM20A99D3A5D6B79D56FG2AG2D3F12A26F9D7E4B13C3B20C5B6C5B13C4B27C7L3J6G2E5G5M6HA6H4I4M2IM17A107D7B77D24A4D28F2G2AG3F10A30F6DFD11B37C3B8C6B4EB7C4B27C7L3CJ5G2E5G5M5A5F2H5I7M17A107D7B77D27AD27F3G2A7F5A32F5D15B45CBC6B2EBE2B6C4B27C7L3C2J4E7G4I3M3A5F3H3I9M17A103D10B77D27AD24F7G4F4AF4A32F4D16B44C8B2E5B6C4B23EB5CBC4L2C3EJ2E7G4I4M3A2MF4H2I10M17A100D13B77D27AD23F8G3F5A37F4D16E2B41C8B4E4B8C9B5E3B2EB4E3B6C9E3J3E4G4I4M8F2HI7M22A93F5D7A3DB80D27AD22F8G2F7A37F4D15E5B40C2BC2B6E4B7C10B4E14B8C6E4J3E8I4M8F2I7M18AM6A92F5D6A4B80D27AD22F6G4F7A33G3F5D16E3B63C10B4E15B9C4E4J3E9I3M5I12M16A5M4A92F5D6A4B70D3B8D50F5G4F6A33G4F4D18E2B62C11B3E16BE2B7C2E5J3E10I3M3I12M16A7M2A94F4D5A5B68D6B5D51F7G3F3A37G2F6D18EB4EB57C11B2E21B5E8J2E11I16M17A108D5A5B69D6BD53G2F12A38GF6D19E6B56C4BC7E47G4I13M16A111D3A5B68D60G3F12A38F6D20E5D4B12DB38E2CEB4C6E42G4EG4I9M19A120B55D5B8D60G4F10A39F6D20E5D5BD3B4D5B37E4B4C6E41G10I8M19A120D2B3DB49D6B7D59G5F6A44F9D18E3D11B2D8B27CBC2BC3E4B3E2C4E19DE11D2E8G11I6M4H4M3A2M6A120D9B46D71G8F4A45F10D42B27C8E4B3E3CE17D8E7D3G19I6M4H5M2A3M4A120D11B44D72G9F2A46F11D41B28C8E27D9E5D4G19MI4M5H4M3A2M4A120D18B38D72G9FA46F12D40B30C7E28D8E4D5G17M5I2M5A2H2M2A4M2A121D10BD12B30D74F2G9A44F17D37B32C5E28D8E4D5FG2F2G9H3M6H2M3A4HM2A127D9B3D12B29D73F7G5A40H3F18D37B32C4E32F5G3D5F11G3MH3M6H3MA5M3A127D9B4D11B29D73F9G2A41H3F17D39B31C4E33F4G4D3F13M4H3M4H5A4H2MA131D6B4D12B28D72F10GA42H3F17D39B31C4E33F4G5D2F12M6H2M4H4A5H3A132D5B4DB5D6B12D2B15D70F11A44H2AF16D39B33E28G2E5F5G6F11M11A11H3A132D6B11DB8D2B4D3B14D71F10A50F14D38B34E25G11F6G5F5H2FM13A12HA133D5B20D4B2D5B13D72F9A51F11A4D35EB34E26G10F6G5F5H3M12A147B3DB21D6B2D4B11D72F9A53F9A6D32E3B27E2B4E27G10F5G6HF3H4M12A146B30D2B2D4B7D76F9A67D33E4B19EB5E3BC2E28G12F4G3H4M2H4M11A148B29D2B4DB8D71F11A32F3A34D34E4B18E5BE4C4E26G19H5M4HM10A5M3A141B30D2B13D71F9A33F4A32D37E2B18E6BE4C4E25G21H3M16A4M4A140D2B42D73F9A31F8A30F3D34E3B16E7B5C4E4J2E18G12AG9H3M16A4M5A139D3B40D74F10A27F12A30FD35E4B3D3B9E3B9C4E3J5E12G15A3G11M18AM9A134D6B38D74F11A26F14A30D34E7D4B21C3E5J4E12G13A3G13M31A124F4D11B36D73F12A26F14A30D35E6D4B15CB5C4E4J4E12G28F3M29A124F4D11B36D72F13A25F15A29D37E5D5B12C6BC6E2CJ3E14G26F5G3M27A123F2D13B37D70F4D2F7A22F18A28D38E4D6B12C6BC10E17G26F4G5IM25A123FD13B39D74F7A19F2AF18A28D39ED8B13C4B2C14E14G10EG22I3M26A121D13B40D74F6A20F21A27F4D45B13C4B3C12E15G9E3G21I3M26A122D12B41D73F6A20F21A26F6D43EB13C5B2C11E16G9E3G9I4G3IG3I4M26A103F3A16D12B42D72F6A16F15D2F7A15EA10F8D39E4B11C7BCECE2C3EC2E17G5E2GE5G8I9G2I5M25A103F4A14D13B42D71F7A16F13D4F7A15E2A9F8D35E2D2E4B10C10E4CECE6J3E6GE4G4E7G10I15M26A82H5A3G2F2A7F6A14D13B41D72F7A16F13D4F7A15E2A8F8D36E8B11C8E14J4E5G2E3G4E5G12I13M27A83H6FG3F3A6F7A13D13B40D72F8A16D4F8D5F7A15E2A9F8D35E8B11C4ECE16J4E5G3EG6E4G12I12M28A84H5FG3F22A7D5ED6CB40D72F8A16D5F2D10F7A26F8D34E8CB5CB6E4CE16JEJ3E3G28I9M31A83H5F2G2F23A5D6E2D3C4B5CB33D71F10A15D6FD10F8A27F5D35E8C2B2CBC2BE2BE24JE5G27I9M32A84H4F2G3F22A5D6E3D2C4B5C2B32D71F10A14D17F10A28F4D35E7C8E28JE5G26I9M33A88FG6F20A4D7E5C4B5C4B30D70F11A13D18F8H3A28F3D35E7C8E21D2E11G25I10M35A87G7F2G3F14A3D8E5C3E2B4C3E4B27D69F12A13F2D14F10H3A29FD37E5C7E19GE2D3E10G11F5G9M2I6M6HM33A86G6F2G3F21D4E12B2E7B27D68F12A13F3D12F13H2A29D38E5C4E18G2EG4D3E10G11F5G4FG4M4IM8H2M6H2M27A84F4G7F21D3E22B27D67F12A14F6D8F14HA30D38E6CE19G8D3E10G11F10G4M13H2A3M2H4M2HM23A84F4G6F20G3DE24B26D67F11A15F7D7F15A30D38E25G8F2D2E8GEG4FG6F10I3M11A9MH8M22A84F4G7F17G6E7D2EG4E4D2E7B23D67F10A16F7D7F14A31D37E24G9F4DGE3G10F3G4F4G2F3I3M5HM4A12H8M15A3M3A85F4G8F16G5E8D3G7D5E5C3B19D68F10A15F5D11F13A31D40E17G10F7G15F10G5FI3M4H4M2A14H7M14A92F5G6F4GF11G5E7D5G7D4E5C3B19D68F9A17F4D10F14A31D41E9G3E4G9F8G14F12G5I3M4H4MA17H6M12A94F5GFG4F2G4F4GF5GI2GIE6D5G7D4E6C3B17D65F14A18F2D9F15A31D41E7G5E4G9F7G15F14G3I3M5H4A18H6M10A95F7G5FG5FG3F5I5E7D3G9D3E7C5B14D63F15A20FD8F17A30D41FGEG9E4G9F8G4F5G3F15M13H3A17H3AH2M10A98F8G17I5GE8DG11DE7C4B15D55FD7F13A22D11F14A32D38F3G9FG3E2G9F8G3F7G2F5H10M13HA19H3A2HM10A98F9G16I4G2E8G13E7C4B17D52F4D5F12A23D12F10A35D36F5G6F4G13F8G4F13H12M12A21HA4M10A98F5HF4G14FI3G4E7G13E6C3BCB18D48F9D3F12A22D14F8A36D36F5G6F4G9F2G2F8G4F12H8M3H2M12A26M9A101F3H2F5GF3G6F5G5E2G6F5G6D2E5CE2B21D47F24A22F2D13F7A34D38F6G5F5G7F13G2F12H9M17A27M9A104H3F8G5F7G4EG7F9D6E6B19D42F3D2F25A23F3D11F8A35D4FD32F4G4F9GF30H9MHM17A27M7A106H3F7G5F12G8F9D7E6B10DB5D44F3DF26A23F4D11F9A19H3A12DF3D32F3G4F40H10M19A27M6A110F7G5F16G4F9D7E8B3D3BD3B3D45F30A26FD13F7A17H5A12F4D16FD15F3G4F38H12M19A27M4A113F6G4F18G3F10DFDG3E8BEBD30F3D21F30A28D14F6A16H6A11F5D5F3D8F3D13F3G4F36H14M4H4MHM9A29MA115F43G4ED2EDE5D30F4D20F29A30D13F7A14H5A14F7D2F4D6F5D9F8GF37H14MHMH7M9A146F41G5D5E5D30F4D20F29A30D13F7A15H2A15F14D6F5D9F46H24M9A146F41G5D5E6D29F5D16F32A29D11F11A31F14D6F5D8F48H23M8A147F12A7F2A6F4A3F13D4E7D28F4D5FD8F27A5F2A30D11F13A29F16D4F7D3F51H23M7A149F7A21FA4F14E10D27F5D4F5D2F22A2F4A38D12F13A29F81H15M2H5M8A149F5A27F15E9D28F5D3F29A3F3A39D12F13A30F80H13M4H3M9A5MA145F3A28F15E9D28F5D2F29A5FA39F4D8F13A34F69HF7H13M4H3M8A6M4A174F14E5G2ED21F4D5F32A48F5D5F13A40F56HF4H5F5H15M4A3M8A6M7A173F12D2E2G3ED12F4D5F4D3F28A53F8DF15A42F53H2F4H8F2H15M4A9MA8M7A173F8G2D3E2G4D4GD7F5D4F34A51F27A42F53H3F3H24M5A19M7A174F5G3D3E2G10D5F6D2F35A52F18H2F6A50F40HF7HFH27M4A20M6A174F5G4DE2G11DG2E2F38H3FA45F6HF18H3F5A58F32H4FH22M2H9M2A22M5A176F4G4DEG15E3F37H4A45F6HF17H4F5A24HA34F12A2F6HF4H3F3H8A2H13M2H2M5H6A206F4G20E3F37H4A44F7H2F2HF12H5F5A23H3A32F12A4F4H3FH7FH8A3H12M2H2M5A211F9G16E3F37H2A45F7H3FH4F5HF4H5F4A24H3A32F13A3F4H20A4H7M6HAM4A212F15G9E5F3GF32H3A41H4F2HF2H10F3H3FH8F3A25H2A33F12A3H17A3H3A2H9AM6A216F21G8E2G4F29H6A39H36A63F4A11H10A2H4A9H5A6M5A216F3A3F17G12F16H2F5HF6H4A39H7M2H28A79H8A3H4A21M4A216F2A6F19G8F15H4AF2H6F2H3A40H6M4H26A26MA53H6M2A3H4A22M2A231F14G7F16H3A2FH6F2A43H6M3H8M2HA2H10M4A21M7A53H3M5A4HA257F13G4H4F6HF4HF4HA4H6A45H7MH4A4HM3A3H8M4A21M9A54HM5A262F12G5H5F3H3F4H2F4A6H2A46H13A4M4A3H7M5A20M9A55HM5A263F11G5H11F4H3F2A7H2A46H14A2M5A3H7M6A19M8A59M3A264F10H15A5H3FA13H3A39H16AM4A5H2MH2M6A22MA64M3A265F10H12A23H4A38H18M4A5M12A354F10H10A26H3A38H22A5M12A355F9H9A28HA36H25A6M11A356F8A2H5A57HA7H27A5M10A359F6A4H4A57H20AH14A5M5A365F5A5H3A59H17A4H12A5M4A367FH3A6H2A60H16A7H8A378H3A70H3AH10A8H6A380HA79H2A12H6A474H4A477H2A20925",
+  "kingdom": "A24100EA475E7A471E10A6G2A2G2A458E10A5G12A453E11A4G13A451E13A3G13A451E14G16A450E14G20A445E15G22A443E15G22A440E18G21A440E18G22A4G3A433E17G23A3G5A247CA184E18G32A244C3A181E21G33AG5A234C9A175E23G44A227C11A173E26G45A221CA2C12A172E27G45A219C18A170E28G45A76JA141C19A169E29G45A75J4A138C21A168E29G45A75J4A137C22A168E30G45A28B2A44J4A134C25A167E34G25B2G5BG11A25B4A43J4A133C26A167E35BGBG20B4G2B5G17A17B5A179C25A167E35B5G20B11G16A17B5A178C26A167E34B7G3B3G12B12G18A15B4A8BA2BA166C29A5CA152E39B17G7B19G15AGA11B5A5B9A23J4A20J4A112C32AC4A150E39B20G4B28G11A10B3A6B12A20J4A20J5A111C38A149E40B20G4B27G12A9B3A6B15A16J5A19J6A109C39A150E40B53G12A7B5A5B15A15J6A18J6A109C38A152E38B56G10B4A2B7A5B15A13J7A6J2A10J7A107C39A153E37B57GB3G4B15A5B15A12J8A3J10A4J7A109C37A152E38B62G2B17A4B15A12J33A108C37A150E40B81A4B15A12J33A108C38A143E2A2E43B99A12J35A105C40A141E48B99A12J35A104C42A140E48B97A14J36A103C42A140E47B97A15J36A102C43A140E46B97A16J35A101C44A141E45B99A15J34A100C40A146E45B100A14J35A99C40A144K2E44B101A15J36A99C39A144K3E3K2E38B102A13J39A97C6A2C32A128KA14K4EK5E36B102A13J40A97C5A3C31A126K4A13K10E37B101A12J41A92C3A3C4A4C30A125K7A4KA5K11E37B95A18J40A93C3A3C4A6C28A124K9A2K21E36B92A18J28A6J7A92C4A13C27A122K36E34B93A18J28A54H2A9H4A36C4A13C25A122K38E34B93A17J28A54H4A8H4A37C3A12C26A122K38E33B93A19J27A46H3A4H7A6H4A37C3A8C30A123K37E29B97A19J25A48H14A6H4A38C3A6C32A122K37E29B97A20J24A47H16A5H4A38C4A5C33A121K38E28B97A20J24A46H18A4H4A39C3A5C4A4C24A123K37E27B98A20J23A46H19A4H4A40C2A5C3A6C4A4C6AC7A124K38E26B99A19J24A45H20A2H3A20C6A13C3A6C4A8C2A4C3A135K40E24B101A18J23A44H24A21C8A11C4A5C4A152K41E24B101A18J23A44H23A22C8A3C3A4C5A2C7A152K42E4K5E14B102A18J21A44H25A20C10AC5A2C14A152K52E13B103A18J22A43H26A16C33A154K52E12B104A19J21A41H29A12C35A154K53E13B104A18J20A41H32A8C34A157K53E13B104A18J19A42H32A7C34A158K55E12B104A17J20A41H31C4A2C2AC32A159K57E10B105A16J20A41H31C41A158K57E11B106A15J21A40H31C41A154K61E10B107A15J21A39H32C41A154K62E7B110A13J22A37H33C42A154K66EB113A13J21A36H32C44A152K68B113A14J21A34H34C43A150K71B113A15J20A33H35C42A18C2A130K72B111A18J19A33H34C43A6C3A9C2A130K71B111A19J19A33H33C44A6C3A9C3A129K71B111A19J18A24HA9H33C44A7C3A8C4A128K72B109A19J19A23H3A8H32C48AC7A2C9A128K72B108A19J20A23H5A2HAH32C49AC21A126K66I4K2I5B103A19J20A23H40C50AC25A122K67I12B100A21J20A23H38C48A4C27A119K68I14B97A22J20A23H36C81A117K69I17B95A22J18A25H28C4H3C83A114K69I18B95A23J18A23H30C5HC84A113K70I18B94A24J18A23H30C90A114K69I18B94A24J19A21H30C90A8C2A106K67I19B94A24J19A21H28C92A8C2A109K63I21B93A23J20A21H27C93A8C3A108K63I21B93A24J20A20H27C93A9C3A110K60I21B94A22J22A18H27C97A6C3A114K56I21B2I2B90A21J24A16H27C99ACA3C3A115K55I25B90A21J24A14H28C108A116K54I26B2IB86A20J26A14H27C108A118K51I31B85A21J26A13H26C109A118K51I31B85A21J26A14H25C107A121K49I32B86A20J26A14H25C107A121K48I32B87A22J24A14H25C56AC49A121K49I31B90A20J24A14H25C50A7C49A123KA2K45I31B90A19J26A13H24C50AC54A128K44I32B90A18J26A13H23C106A130K42I32B90A18J27A12H21C109A130K41I31B91A18J27A13H20C109A131K40I31B93A15J29A12H19C111A130K35I3KI32B96A12J29A12H17C115A128K35I37B95A12J29A11H17C117A126K35I38B95A11J30A11H16C119A15F2A104K37I40B95A12J29A10H17C120A13F3A105K36I40B95A12J29A11H16C120A13F4A104K36I40B95A12J28A11H17C121A12F5A106K29I44B3I6B86A12J26A13H18C120A12F10A102K27I56B84A12J22A17H17C120A12F12A101K27I56B84A15J17A20H13C122A11F16A100K26I56B85A14J16A21H13C120A11F17A102K27I54B86A16J5A6JA21H14C120A11F17A102K26I62B80A15J4A27H15C118A12F22A99K25I63B81A45H14C118A13F24A98K24I63B81A44H15C117A15F23A98K24I63B82A44H13C118A21F17A98K24I63B3I5B9I3B62A44H13C117A24F14A99K16I3KI76B5I6B63A43H12C117A25F14A100K14I81B5I6B62A44H12C116A26F15A100K11I83B4I8B61A44H12C115A28FA2F11A100K10I96BI4B56A44H13C114A32F7A102K11I101B55A46H12C115A31F4A105K10I102B55A46H14C114A31F3A105K10I102B55A8B2A35H15C114A140K5I3KI104B53A3B8A34H13C114AC2A140K3I110B62A34H14C114AC3A139K2I110B62A33H16C114AC3A138I113B3IB59A31H17C114AC3A138I113B3I2B57A31H18C114AC3A136I116BI5B54A31H20C110A4C4A135I126B51A29H21C119A134I126B51A29H21C67A3C48A135I127B50A30H20C66A6C46D2A133I127B51A30H20C66A7C43D6A25D4A6D3A93I128B49A3B3A24H20C66A8C42D8A23D5A4D5A93I127B55A23H23C65A8C40D9A23D15A93I127B54A23H25C67A4C39D11A24D14A92I127B53A24H26C104D17A26D11A93I126B51A25H27C104D17A26D12A91I127B50A26H26C105D18A18D3A5D10A92I129B39I2B5A28H25C102D23A17D4A4D9A94I133B8IB23I9A27H24C104D24A13D20A93I136B6I3B20I10A27H24C104D24A13D19A94I138B3I4B6I2B11I10A28H25C103D23A6D4A4D19A95I139BI4B5I4BI3B2I15A22H2A2H26C100D2CD22A7D6AD19A96I174A22H30C100D25A6D26A97I174A22H29C91DC9D24A7D26A97I173A23H29C86D2CD4C8D24A7D25A99I3A5I144AI17A26H27C86D10CD2C2D23A6D28A107I108A4I32AI13A30H27C86D14CD21A5D31A107I111AI32A7I5A32H28C84D37A5D32A103I114AI39AI4A32H28C23H4C57D38A2D34A100I117AI39A37H29C22H5C40D2C3D3C7D76A93I12A3I108AI39A37H34C2H2C11H7C40D86AD6A92I11A4I107AI39A33H43C9H8C40D84A5D4A92I11A4I146A33H45C7H8C37DC3D83A7D2A94I9A5I143A37H44CH3CH11C35D4CD82A108I5A5I143A38H63C4A3C24D86A111I3A5I143A38H63C4A5C22D85A120I142A39H63C3A7C21D84A120I138A44H64A9C20D75A2D6A120I138A45H64A12C18D75A3D4A120I138A46H43D2H19A11C18D76A2D4A120I138A46H44D4H17A11C18D69A2D4A4D2A121I138A44H46D6H15A10C18D69A4D3A127I138A40H44D2H3D6H14A13C16D69A5D3A127I137A41H44D11H12A16C15D69A4D3A131I133A42H44D11H12A16C14D69A5D3A132I131A44H2AH41D12H10A18C7D68A11D3A132I130A50H39D12H6A22C6D69A12DA133I130A51H11A4H23D13H5A19C10D67A147I129A53H9A6H20D15H5A19C3A2C4D68A146I130A67H20D17H4D3A16C2A3CD70A148I126A69H18D28A15CA4D69A5D3A141I125A69H19D29A20D69A4D4A140I126A69H11D4H4D29A20D40AD28A4D5A139I127A69H7D8H3D33A16D39A3D29AD9A134I129A70H5D46A15D37A3D44A124I136A70DH2D2HD44A16D84A124I136A69D51A8D94A123I135A68D52A6D97A123I134A68D53A4D100A121I133A68D56AD101A122I132A67D159A103I3A16I132A66D160A103I4A14I133A66D160A82I5A3I4A7I6A14I133A65D160A83I13A6I7A13I133A66D159A84I31A7I133A66D160A83I32A5I135A67D158A84I31A5I135A69D156A88I27A4I136A70D157A87I26A3I137A71D158A86I164A72D160A84I163A73D125A3D32A84I162A74D120A9D31A84I161A75D118A12D23A3D3A85I161A75D118A14D21A92I159A76D117A17D18A94I159A75D117A18D16A95I158A76D117A17D3AD12A98I154A79D114A19D3A2D11A98I153A80D113A21DA4D10A98I153A80D113A26D9A101I151A78D114A27D9A104I147A80D113A27D7A106I147A66D3A12D112A27D6A110I144A64D5A12D112A27D4A113I142A64D6A11D113A29DA115I140A64D5A14D112A146I139A65D2A15D113A146I139A82D112A147I12A7I2A6I4A3I97A5I2A83D111A149I7A21IA4I89A2I4A92D111A149I5A27I89A3I3A94D109A5DA145I3A28I88A5IA98D105A6D4A174I84A111D90A3D8A6D7A173I76A119D88A9DA8D7A173I74A120D88A19D7A174I71A128D81A20D6A174I70A136D72A22D5A176I69A102DA34D12A2D25A2D28A206I68A101D3A32D12A4D24A3D21A211I67A103D3A32D13A3D24A4D14AD4A212I68A103D2A33D12A3D17A3D3A2D9AD6A216I70A138D4A11D10A2D4A9D5A6D5A216I3A3I63A155D8A3D4A21D4A216I2A6I46AI13A102DA53D8A3D4A22D2A231I40A2I9A100D7A53D8A4DA257I38A4I6A101D9A54D6A262I38A6I2A102D9A55D6A263I36A7I2A102D8A59D3A264I25A5I4A13I3A98DA64D3A265I22A23I4A431I20A26I3A432I18A28IA434I8A2I5A466I6A4I4A467I5A5I3A468I4A6I2A469I3A478IA21981",
+  "river": "A27468BA479BA479BA463B2A14BA465B2A12BA467B2A10BA24BA444BA9BA25BA443BA10BA24BA444BA10BA23BA444BA11BA22BA445B2A33BA446BA32BA447BA31BA447BA32BA446BA32BA446BA32BA447BA31BA447BA31BA23BA423BA30B2A22BA3BA449B2A22B2A3BA392BA55B2A23BA5BA392B2A53BA24BA5BA393BAB3A50BA24BA4BA10BA384BA3B3A47BA24BA3BA11BA384BA6B3A43B2A24BA3BA11BA195B4A186BA8B6A35B2A26BA3BA11BA193B2A191BA47BA28BA3BA12BA69BA119B3A194BA45BA29BA3BA12BA68BA317BA44BA30BA3BA12BA68BA318BA42BA30BA4BA12BA68BA319BA41BA30BA4BA12BA69BA319BA40BA29BA6BA11BA69BA360BA28BA7BA11BA69BA360BA27BA9BA10BA69BA135BA224BA26BA10BA10BA69BA134BA224BA38BA8B2A69BA135BA224BA38BA7BA64B2A5BA134BA225BA38BA7BA66B3ABA135BA264BA7BA69B2A134BA3BA261BA7BA203B2A3BA263BA7BA200B2A5BA271BA199BA7BA271BA199BA6BA294B4A174BA6BA289B5A101BA76BA7BA286B2A106BA76BA7BA284B2A107BA369BA109BA478BA479BA478BA480BA479BA480BA479BA478BA479BA22BA456BA22B2A455BA21BA2BA453BA22BA2BA453BA21BA2BA454BA20B2A2BA454BA18B2A4B2A453BA16B2A6B2A453BA13B3A7BA2BA344B2A106BA11B2A10BA3BA345B3A88B2A12BA11BA12BA3BA348BA89BA11BA10BA13BA3BA349B2A88BA10BA11BA12BA4BA42BA307B7A82BA9BA12BA11BA4BA42BA314BA81BA9BA13BA15B2A28BA10B2A396BA10BA14BA16B2A25BA10BA398BA10BA33BA24BA10BA397BA69BA11BA358BA38BA68BA12BA357BA40B2A64B2A14BA356BA42BA62BA16BA355B2A42BA62BA16BA353B2A44BA62BA17BA351BA46BA61BA18BA19BA330BA46BA62BA19BA16B3A329BA47BA62BA19BA11B5A331BA48BA62BA20BA8B2A385BA61BA21BA8BA448BA21BA7BA472BA6BA472BA6BA479BA441BA38BA277BA155B3A4BA38BA277BA158B4A317BA480BA30BA448BA21B3A5BA449B2A9B11A3BA4BA173BA277B2A6BA15BA2BA175B2A277B6A17BABA177BA300BA179B2A480B2A479BA465BA14BA465BA13BA466B7A7BA472BA7BA472B2A6BA473BA5BA474BA480BA295BA167BA16BA293BAB2A165BA15BA274B8A11BA4B8A158BA13BA273B2A8BA9BA13B3A155BA12BA273BA11BA6B2A173BA2B9A273BA13BA3B2A175B3A281BA15B3A455B6A472B2A476B2A477BA479BA478BA478BA210B2A6B3A258BA170B2A40B2A2B2A260BA170BA2B4A38B2A262BA169BA7BA301BA168BA310BA168BA310BA168BA310BA168BA310BA169BA309BA169BA309BA169BA309BA169BA309BA167B2A51B2A3B3A251BA165B2A55B3A3B2A249BA164BA65BA248BA41BA121BA67B2A247BA40BA121BA69BA247BA39BA120BA71B2A246B4A156BA478BA480BA479BA480B6A480BA480BA316B2A161BA315BA163BA314BA164BA77B2A4B8A223BA165BA78B4A230BA166BA312BA376BA101BA378BA2B2A96BA168BA210B2A2BA95BA86BA81BA215B2A94BA85BA299BA2B3A88BA84BA17BA283B2A3B2A86BA84BA18BA65BA223B2A85BA83BA19BA290B4A81BA83BA20BA293B3A162BA21BA93B2A9BA190B2A160BA20BA94BAB2A8B2A5BA184BA5BA163B4A7BA93BA2B2A10B2AB2ABA184BA2B2AB2A165B2A4BA94BABA2BA11BA4BA184B2A5B2A165B2A2BA93BA2BA2BA13B5A192BA6BA30BA128B2A85B3A6BABA3BA3B2A7BA5BA192B2A3BA31BA213B2A3B4A3BA5B3A2B2A5BA5BA194BABA32BA212BA18BA6B2A2BA7B2A193BA33BA240B2A20BA216BA218B2A41B2A216BA259B2A218BA256B3A221BA253B2A224BA252BA227BA479BA478BA42B2A435BA34B8A436BA479BA480BA479BA479BA257BA221BA257BA221BA258BA219BA259BA219BA216BA40B2A219BA216BA39B2A221BA146BA68BA38B2A222BA146BA68BA198BA64BA145BA68BA200BA63BA144BA69BA200BA63BA143BA70BA7BA191BA64BA142BA71BA8B2A6B2A181BA64BA141BA50BA21BA10B2A2B2A182BA64BA16BA5B2A118BA49BA22BA12B2A184BA62B2A16BA4B2A119BA45BA4BA11BA11BA4BA191BA62BA17BA5BA119BA46BA4BA11BA11BA5BA190BA61BA18BA5BA120BA45BA3BA12BA2BA8BA5BA191B2A58BA18BA6BA120BA44BA4BA12BA2BA8BA6BA192BA57BA17BA7BA121BA43BA4BA12BA3BA6BA7BA192BA52B5A18BA7BA121BA18BA6BA5BA11BA3BA13BA3BA6BA8BA191BA52BA23BA6BA122BA17BA6BA5BA10BA4BA13BA3BA6BA8BA190B2A51BA24BA5BA123BA16BA7BA6BA8BA4BA13BA5BA5BA7BA244BA25BA4BA124BA15BA8BA5BA7BA5BA13BA6BA5BA6BA244BA25BA4B2A123BA15BA8BA5BA7BA4BA14BA7BA4BA6BA244BA26BA128BA15BA6B3A5BA8BA3BA15BA7BA4BA4BA245BA155BA15BA3B3A8BA8BA2BA9BA6BA8BA3BA250BA154BA17BABA12BA8B2A11B2A5BA8BA253BA154BA17B2A13BA8BA14B2A3BA9BA252BA172B2A13BA8BA14BA4BA10BA251BA172BA14BA23BA4BA261BA189BA21BA5BA261BA190BA20BA5BA261B2A210BA269B2A208BA270BA207BA272BA464B2A480B2A77BA401BA479BA83B2A394BA26765"
  }
 }

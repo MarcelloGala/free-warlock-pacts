@@ -238,6 +238,7 @@ namespace FreeWarlockPacts.Core.Simulation
 
         private void Conquer(Region r, Lord lord, string how, Hero hero = null)
         {
+            if (r.IsRestStop) return;
             var old = State.Lord(r.OwnerLordId);
             if (lord.IsPlayer) { if (old != null) AddGrudge(old.Id, 15); else GrudgeAgainstPlayer(4); }
             // Chi perde la zona perde anche i suoi guardiani lì.
@@ -313,7 +314,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 {
                     var r = State.Region(target);
                     if (r == null) return "Luogo sconosciuto.";
-                    if (!r.Inhabited) return "Qui non vive nessuno da spaventare o convertire.";
+                    if (!r.Inhabited || r.IsRestStop) return "Qui non vive nessuno da spaventare o convertire.";
                     if (r.OwnerLordId == lord.Id) return "È già tua.";
                     lord.Spend(cost, "evocazioni");
                     NewSummon(lord, kind, task, r.Id, InfluenceDays);
@@ -340,6 +341,7 @@ namespace FreeWarlockPacts.Core.Simulation
             var kind = SummonKind.Get(kindIndex);
             var r = State.Region(regionId);
             if (lord == null || kind == null || r == null) return "Non valido.";
+            if (r.IsRestStop) return "Una sosta è di chi ci passa: non si conquista.";
             if (r.Inhabited) return "Un luogo abitato si prende solo con un assedio.";
             if (r.OwnerLordId == lord.Id) return "È già tua.";
             if (!HasZoneRoom(lord, r)) return ZoneCapError(lord, r);

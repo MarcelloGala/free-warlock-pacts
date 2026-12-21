@@ -90,6 +90,11 @@ namespace FreeWarlockPacts.Game.UI
                 return;
             }
 
+            if (r.IsRestStop)
+            {
+                Ui.Text("Una sosta per chi viaggia: qui i party si fermano a riposare. Non si conquista.", "k", box);
+                return;
+            }
             MonsterPicker(game, box);
             var kind = Chosen(game);
             var actions = Ui.El("row-wrap", box);

@@ -178,7 +178,7 @@ namespace FreeWarlockPacts.Core.Simulation
             // 2. Il Potere: rovine che rendono, e con tanto Potere anche villaggi e città.
             if (strongest != null)
             {
-                var ruin = State.Map.Regions.Where(r => !r.Inhabited && r.OwnerLordId != lord.Id && SiegeAt(r.Id) == null && Defense(r, lord.Id) < strongest.Strength)
+                var ruin = State.Map.Places.Where(r => !r.Inhabited && r.OwnerLordId != lord.Id && SiegeAt(r.Id) == null && Defense(r, lord.Id) < strongest.Strength)
                     .OrderBy(r => r.OwnerLordId == null ? 0 : 1).ThenBy(r => Defense(r, lord.Id)).FirstOrDefault();
                 if (ruin != null) Add(SchemeKind.Presa, ruin.Id, ruin.Id, $"vuole prendersi {ruin.Name}", "per avere più Potere", 3);
             }

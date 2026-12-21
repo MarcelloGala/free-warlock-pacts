@@ -58,7 +58,7 @@ namespace FreeWarlockPacts.Core.Simulation
         {
             foreach (var r in State.Map.Regions) r.Threat = 15 + R.D(25);
             CreateRelicQuests();
-            var regions = State.Map.Regions.ToList();
+            var regions = State.Map.Places.ToList();
             for (var i = 0; i < 12; i++) SpawnHero(R.Pick(regions).Id, silent: true);
             CreateNotables();
 
@@ -90,6 +90,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 if (focused.State == PartyState.Battaglia && !State.AutoBattle) return; // a passi: aspetta "Avanti"
                 StepParty(focused, focus: true);
                 DisbandIfLeaderless(focused);
+                UpdateDiscovery();
                 return;
             }
 
@@ -100,6 +101,7 @@ namespace FreeWarlockPacts.Core.Simulation
             foreach (var p in State.Parties.ToList()) StepParty(p, focus: false);
             // Una battaglia appena finita può lasciare una compagnia del Racconto senza warlock (fuga, morte).
             foreach (var p in State.Parties.ToList()) DisbandIfLeaderless(p);
+            UpdateDiscovery();
         }
 
         /// <summary>In focus: un'azione di battaglia (pulsante "Avanti").</summary>
@@ -134,11 +136,11 @@ namespace FreeWarlockPacts.Core.Simulation
             // Nuovi arrivi.
             var population = State.Alive.Count(h => !h.IsHunter);
             if (population < 14 || (population < MaxHeroesInWorld && R.Chance(0.3)))
-                SpawnHero(R.Pick(State.Map.Regions.ToList()).Id);
+                SpawnHero(R.Pick(State.Map.Places.ToList()).Id);
 
-            // Chi riposa guarisce.
+            // Chi riposa guarisce: del tutto con un letto (paesi e soste), un quarto all'addiaccio.
             foreach (var h in State.Alive.Where(h => h.PartyId == null && !h.Dying))
-                h.Hp = Math.Min(h.MaxHp, h.Hp + (int)Math.Ceiling(h.MaxHp / 4f));
+                h.Hp = State.Region(h.RegionId)?.CanRestHere == true ? h.MaxHp : Math.Min(h.MaxHp, h.Hp + (int)Math.Ceiling(h.MaxHp / 4f));
 
             // Le cacce non durano per sempre.
             foreach (var hunt in State.Parties.Where(p => p.Mission == MissionType.Cacciatori && p.State != PartyState.Battaglia && p.State != PartyState.Fermo && day - p.StartDay > 20).ToList())

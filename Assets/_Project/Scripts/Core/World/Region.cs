@@ -43,6 +43,20 @@ namespace FreeWarlockPacts.Core.World
         public string KingdomId { get; set; } = "";
         public string Race { get; set; } = "";
         public bool IsCapital => SiteType == "capitale";
+        /// <summary>Accampamenti, capanne dei cacciatori, locande di strada: ci si ferma a riposare, non si conquistano e non sono mete di avventura.</summary>
+        public bool IsRestStop => SiteType == "accampamento" || SiteType == "capanna" || SiteType == "locanda";
+        /// <summary>Dove un party può fare un riposo lungo: luoghi abitati e soste.</summary>
+        public bool CanRestHere => IsRestStop || (Inhabited && !Fallen);
+
+        /// <summary>Bioma più diffuso nella sua provincia (mappa a celle), "" sulla mappa di prova.</summary>
+        public string Biome { get; set; } = "";
+        private RegionKind? _habitat;
+        /// <summary>Che mostri ci si incontrano: per città e villaggi decide il paesaggio attorno, per rovine, cripte e grotte il luogo stesso.</summary>
+        public RegionKind Habitat
+        {
+            get => _habitat ?? Kind;
+            set => _habitat = value;
+        }
 
         /// <summary>Il Lord che controlla il luogo (null = nessuno). Rende Potere ogni giorno.</summary>
         public string OwnerLordId { get; set; }
@@ -66,7 +80,10 @@ namespace FreeWarlockPacts.Core.World
                     case "porto": return ZoneCategory.Villaggio;
                     case "rovine":
                     case "dungeon":
-                    case "caverna": return ZoneCategory.Disabitato;
+                    case "caverna":
+                    case "accampamento":
+                    case "capanna":
+                    case "locanda": return ZoneCategory.Disabitato;
                 }
                 // Mappa di prova senza tipo di luogo: si deduce dal paesaggio.
                 switch (Kind)

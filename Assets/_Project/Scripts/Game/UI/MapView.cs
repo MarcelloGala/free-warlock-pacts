@@ -19,6 +19,9 @@ namespace FreeWarlockPacts.Game.UI
         private readonly Dictionary<string, VisualElement> _regions = new Dictionary<string, VisualElement>();
         private readonly Dictionary<string, VisualElement> _markers = new Dictionary<string, VisualElement>();
         private GameController _game;
+        private readonly ProvinceOverlay _overlay = new ProvinceOverlay();
+        /// <summary>Nebbia di guerra: solo sulla mappa a celle.</summary>
+        private bool Fog => HasArt && _game?.S?.Map.Grid != null;
 
         private float _zoom = 0.6f;
         private float _minZoom = 0.25f;
@@ -138,12 +141,22 @@ namespace FreeWarlockPacts.Game.UI
             if (_game == null) return;
             var s = _game.S;
             var player = s.Player;
+            if (Fog) _game.Sim.UpdateDiscovery();
+            _overlay.Update(s, Fog);
 
             foreach (var r in s.Map.Regions)
             {
                 var dot = _regions[r.Id];
                 var p = ToScreen(r.X, r.Y);
                 var parts = (Label[])dot.userData;
+                // Sotto la nebbia il luogo non c'è ancora.
+                var hidden = Fog && ProvinceOverlay.Hidden(s, r.Id);
+                Ui.SetVisible(dot, !hidden);
+                if (hidden)
+                {
+                    foreach (var e in parts) Ui.SetVisible(e, false);
+                    continue;
+                }
                 foreach (var e in new VisualElement[] { dot, parts[0], parts[1], parts[2] })
                 {
                     e.style.left = p.x;
@@ -156,7 +169,7 @@ namespace FreeWarlockPacts.Game.UI
                 dot.style.backgroundColor = HasArt ? new StyleColor(Color.clear) : KindColor[r.Kind];
                 var owner = s.Lord(r.OwnerLordId);
                 var siege = _game.Sim.SiegeAt(r.Id);
-                Ui.SetVisible(parts[0], !HasArt || r.IsCapital || owner != null || siege != null || PixelSize >= 2.6f);
+                Ui.SetVisible(parts[0], !HasArt || r.IsCapital || owner != null || siege != null || PixelSize >= (r.IsRestStop ? 4f : 2.6f));
                 // Le zone conquistate prendono il colore del loro Lord (nome e bordo).
                 parts[0].style.color = owner != null ? new StyleColor(Ui.Hex(owner.ColorHex)) : new StyleColor(StyleKeyword.Null);
                 parts[0].text = (siege != null && siege.Arrived ? "[assedio] " : "") + r.Name;
@@ -186,6 +199,7 @@ namespace FreeWarlockPacts.Game.UI
                     _markers[party.Id] = marker;
                 }
                 var pos = ToScreen(party.X, party.Y);
+                Ui.SetVisible(marker, PartyVisible(party));
                 marker.style.left = pos.x;
                 marker.style.top = pos.y;
                 // Da vicino si vedono i personaggi (disegnati nella scena): il segnalino resta come area cliccabile.
@@ -221,9 +235,18 @@ namespace FreeWarlockPacts.Game.UI
             _scene.MarkDirtyRepaint();
         }
 
+        /// <summary>Le compagnie degli altri si vedono solo dove il giocatore conosce il territorio.</summary>
+        private bool PartyVisible(Party party)
+        {
+            if (!Fog || _game.Sim.Allegiance(party) == _game.S.Player.Id) return true;
+            var here = party.Path.Count > 0 ? party.Path[Mathf.Clamp(party.Segment, 0, party.Path.Count - 1)] : party.TargetRegionId;
+            return !ProvinceOverlay.Hidden(_game.S, here) || (party.NextStopId != null && !ProvinceOverlay.Hidden(_game.S, party.NextStopId));
+        }
+
         /// <summary>Ogni frame: da vicino i personaggi camminano, quindi la scena va ridisegnata.</summary>
         public void Animate()
         {
+            if (WorldAssets.PollHd()) _canvas.MarkDirtyRepaint();
             if (ShowCharacters) _scene.MarkDirtyRepaint();
         }
 
@@ -233,17 +256,21 @@ namespace FreeWarlockPacts.Game.UI
             var map = _game.S.Map;
 
             // Sfondo: la mappa in pixel art (terreno o regni).
-            var bg = _showKingdoms && WorldAssets.Kingdoms != null ? WorldAssets.Kingdoms : WorldAssets.Terrain;
+            var bg = _showKingdoms && WorldAssets.Kingdoms != null ? WorldAssets.Kingdoms : WorldAssets.TerrainHd != null ? WorldAssets.TerrainHd : WorldAssets.Terrain;
             if (HasArt && bg != null)
             {
                 var tl = ToScreen(0, 0);
                 MeshDraw.Quad(mgc, new Rect(tl.x, tl.y, map.Width * _zoom, map.Height * _zoom), Color.white, bg, new Rect(0, 0, 1, 1));
+                // Province (confini e colore del padrone) e nebbia.
+                if (_overlay.Texture != null)
+                    MeshDraw.Quad(mgc, new Rect(tl.x, tl.y, map.Width * _zoom, map.Height * _zoom), Color.white, _overlay.Texture, new Rect(0, 0, 1, 1));
             }
 
             var land = HasArt ? new Color(0.45f, 0.33f, 0.2f, 0.85f) : new Color(0.32f, 0.29f, 0.42f);
             var sea = new Color(0.75f, 0.85f, 1f, 0.45f);
             foreach (var (a, b) in map.Roads)
             {
+                if (Fog && (ProvinceOverlay.Hidden(_game.S, a) || ProvinceOverlay.Hidden(_game.S, b))) continue;
                 var ra = map.Get(a);
                 var rb = map.Get(b);
                 var isSea = map.IsSeaRoad(a, b);
@@ -291,23 +318,26 @@ namespace FreeWarlockPacts.Game.UI
             _items.Clear();
 
             // Alberi.
-            var near = NearTrees && WorldAssets.TreesNear != null;
-            var treeTex = near ? WorldAssets.TreesNear : WorldAssets.TreesSmall;
+            var hdTrees = WorldAssets.TreesHd != null;
+            var near = NearTrees && (hdTrees || WorldAssets.TreesNear != null);
+            var treeTex = hdTrees ? WorldAssets.TreesHd : near ? WorldAssets.TreesNear : WorldAssets.TreesSmall;
             if (treeTex != null)
             {
                 // Lontano: alberi piccoli e radi (alti ~8 pixel di mappa). Avvicinandosi crescono e si infittiscono;
                 // da vicino diventano gli sprite grandi, alti 1,5 volte un personaggio.
                 var grow = Mathf.InverseLerp(_minZoom * s.Map.PixelScale, 4.5f, px);
-                var th = near ? CharacterPx * 0.9f : px * Mathf.Lerp(3.5f, 5f, grow);
-                var tw = th * 2f / 3f;
+                // Alberi PixelLab (32x32, a 8 pixel per cella sono 4 celle): da vicino crescono verso la scala dei personaggi.
+                var th = hdTrees ? (near ? Mathf.Max(px * 4f, CharacterPx * 0.8f) : px * 4f)
+                    : near ? CharacterPx * 0.9f : px * Mathf.Lerp(3.5f, 5f, grow);
+                var tw = hdTrees ? th : th * 2f / 3f;
                 // Distanza tra alberi in pixel di mappa (la griglia fine è a passo 2).
                 var spacing = 0.65f * tw / px;
                 var kx = Mathf.Max(1, Mathf.RoundToInt(spacing / 2f));
                 var ky = Mathf.Max(1, Mathf.RoundToInt(spacing * 0.75f / 2f));
-                var variants = Mathf.Max(1, treeTex.width / (near ? 32 : 16));
+                var variants = Mathf.Max(1, treeTex.width / (hdTrees || near ? 32 : 16));
                 foreach (var t in WorldAssets.Trees)
                 {
-                    if (t.GX % kx != 0 || t.GY % ky != 0) continue;
+                    if (t.GX % kx != 0 || t.GY % ky != 0 || !_overlay.CellVisible(t.Cell)) continue;
                     var p = ToScreen(t.X, t.Y);
                     if (p.x < -tw || p.x > view.width + tw || p.y < 0 || p.y > view.height + th) continue;
                     _items.Add(new SceneItem
@@ -325,11 +355,13 @@ namespace FreeWarlockPacts.Game.UI
             if (WorldAssets.SiteIcons != null)
             {
                 // Le icone PixelLab (64px) hanno più dettaglio: un po' più grandi delle vecchie da 16.
-                var size = WorldAssets.IconCell > 16 ? Mathf.Clamp(px * 7f, 32f, 96f) : Mathf.Clamp(px * 5f, 24f, 64f);
+                var siteSize = WorldAssets.IconCell > 16 ? Mathf.Clamp(px * 7f, 32f, 96f) : Mathf.Clamp(px * 5f, 24f, 64f);
                 foreach (var r in s.Map.Regions)
                 {
-                    if (!WorldAssets.TryIcon(r, out var cell)) continue;
+                    if (!WorldAssets.TryIcon(r, out var cell) || (Fog && ProvinceOverlay.Hidden(s, r.Id))) continue;
                     var p = ToScreen(r.X, r.Y);
+                    // Le soste sono più piccole dei paesi.
+                    var size = r.IsRestStop ? siteSize * 0.7f : siteSize;
                     _items.Add(new SceneItem
                     {
                         Y = p.y + size / 2f,
@@ -347,6 +379,7 @@ namespace FreeWarlockPacts.Game.UI
                 var ch = CharacterPx;
                 foreach (var party in s.Parties)
                 {
+                    if (!PartyVisible(party)) continue;
                     var members = s.Members(party).ToList();
                     var p = ToScreen(party.X, party.Y);
                     var anim = party.State == PartyState.Viaggio ? "walk" : "idle";

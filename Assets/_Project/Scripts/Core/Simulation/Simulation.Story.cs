@@ -65,7 +65,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 State.Heroes.Add(hero);
                 Candidates.Add(hero);
             }
-            var regions = State.Map.Regions.Where(r => r.Id != StoryStartRegion).ToList();
+            var regions = State.Map.Places.Where(r => r.Id != StoryStartRegion).ToList();
             var taken = new HashSet<string>();
             foreach (var _ in State.Rivals)
             {
@@ -135,7 +135,7 @@ namespace FreeWarlockPacts.Core.Simulation
             members.AddRange(companions);
 
             // Prima avventura vicina e facile; poi le regioni più minacciate attirano di più.
-            var options = State.Map.Regions.Where(r => r.Id != leader.RegionId).ToList();
+            var options = State.Map.Places.Where(r => r.Id != leader.RegionId).ToList();
             var target = State.Day <= 1
                 ? options.OrderBy(r => State.Map.Path(leader.RegionId, r.Id).Count).ThenBy(r => r.Threat).First()
                 : R.Pick(options.SelectMany(r => Enumerable.Repeat(r, 1 + r.Threat / 15)).ToList());

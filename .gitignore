@@ -40,3 +40,4 @@ crashlytics-buildid.txt
 /Assets/StreamingAssets/LLMManager.json*
 tools/CoreTests/TestResults/
 bilanciamento/
+tools/mappa/editor/editor-mappa.html

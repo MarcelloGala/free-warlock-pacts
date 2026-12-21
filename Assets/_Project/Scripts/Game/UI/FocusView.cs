@@ -125,6 +125,7 @@ namespace FreeWarlockPacts.Game.UI
 
         private static string StateText(Party p) => p.State switch
         {
+            PartyState.Viaggio when p.RestTicks > 0 => "riposano",
             PartyState.Viaggio => "in viaggio",
             PartyState.Battaglia => $"battaglia, round {p.Battle?.Round}",
             PartyState.Pausa => $"si preparano allo scontro {p.EncountersDone + 1}/{p.EncountersTotal}",

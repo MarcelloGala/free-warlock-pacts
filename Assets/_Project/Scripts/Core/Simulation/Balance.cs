@@ -206,6 +206,9 @@ namespace FreeWarlockPacts.Core.Simulation
         public double encounterLethalMax = 0.04;
         /// <summary>Riposo breve tra uno scontro e l'altro della stessa avventura: quota dei PF massimi recuperata.</summary>
         public double shortRestHeal = 0.25;
+        /// <summary>Riposo lungo in viaggio: quanto dura (giorni) e sotto che frazione di PF qualcuno deve essere per fermarsi.</summary>
+        public double longRestDays = 0.5;
+        public double longRestBelow = 0.75;
 
         // Tardo gioco: Opere del Lord, favori dei notabili, coalizioni dei regni.
         /// <summary>Prezzo di un Sigillo per grado di Rinomanza (non più per Sigilli già compiuti).</summary>
