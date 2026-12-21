@@ -39,7 +39,8 @@ namespace FreeWarlockPacts.Game.UI
             var title = Ui.Text($"{r.Name} · {Simulation.CategoryName(r.Category)}" + (owner != null ? $" · di {owner.Name}" : " · libera"), "brief-title", box);
             if (owner != null) title.style.color = Ui.Hex(owner.ColorHex);
             var defense = sim.Defense(r, player.Id);
-            Ui.Text($"Guarnigione {Simulation.Garrison(r)} · mura {Simulation.Walls(r)} · difesa contro di te {defense} · rende {Simulation.ZoneIncome(r)} Potere al giorno", "k wrap", box);
+            Ui.Text($"Guarnigione {Simulation.Garrison(r)} · mura {Simulation.Walls(r)}" + (r.Fortification > 0 ? $" · avamposto livello {r.Fortification}" : "") + $" · difesa contro di te {defense} · rende {Simulation.ZoneIncome(r)} Potere al giorno" +
+                $" · il tuo mantenimento oggi: {sim.ZoneUpkeep(player)} Potere al giorno (oltre {Balance.Current.zonesFree} zone ognuna costa di più; se non paghi per {Balance.Current.zoneUnpaidRevolt} giorni la zona più debole si ribella)", "k wrap", box);
             var influence = r.Influence.Where(kv => kv.Value > 0).Select(kv => $"{s.Lord(kv.Key)?.Name} {kv.Value}").ToList();
             if (influence.Count > 0) Ui.Text("Influenza: " + string.Join(", ", influence), "k wrap", box);
             var guards = sim.GuardsAt(r.Id).ToList();
@@ -47,6 +48,24 @@ namespace FreeWarlockPacts.Game.UI
                 Ui.Text($"Di guardia: {g.Info.Name} (Forza {g.Strength}) per {s.Lord(g.LordId)?.Name}" + (g.UntilDay > 0 ? $", fino al giorno {g.UntilDay}" : ""), "k wrap", box);
             foreach (var m in s.Summons.Where(m => m.Task == SummonTask.Influenza && m.RegionId == r.Id))
                 Ui.Text($"Semina influenza: {m.Info.Name} di {s.Lord(m.LordId)?.Name}", "k wrap", box);
+
+            foreach (var n in sim.NotablesAt(r.Id))
+            {
+                var nl = s.Lord(n.LordId);
+                var row = Ui.El("row-wrap", box);
+                var t = Ui.Text($"{n.Name}, {n.Title}" + (nl != null ? $" · patto con {nl.Name}" : " · libero"), "k", row);
+                if (nl != null) t.style.color = Ui.Hex(nl.ColorHex);
+                if (nl == null)
+                {
+                    var nid = n.Id;
+                    var cost = sim.NotableCost(n);
+                    var nb = Ui.Btn($"Patto ({cost})", () => game.Act(Command.PactNotable(nid)), "btn--small btn--pri", row);
+                    nb.SetEnabled(player.Power >= cost);
+                }
+            }
+
+            if (r.OwnerLordId != player.Id && !sim.HasZoneRoom(player, r))
+                Ui.Text(sim.ZoneCapError(player, r), "k blood wrap", box);
 
             var siege = sim.SiegeAt(r.Id);
             if (siege != null)
@@ -56,7 +75,15 @@ namespace FreeWarlockPacts.Game.UI
             }
             if (r.OwnerLordId == player.Id)
             {
-                Ui.Text("È tua. Puoi lasciarci un mostro di guardia.", "k", box);
+                Ui.Text("È tua. Puoi potenziarla o lasciarci un mostro di guardia.", "k", box);
+                var up = sim.OutpostCost(r);
+                if (up > 0)
+                {
+                    var fb = Ui.Btn($"Potenzia l'avamposto a livello {r.Fortification + 1} ({up})", () => game.Act(Command.Fortify(r.Id)), "btn--small btn--gold", box);
+                    fb.SetEnabled(player.Power >= up);
+                    Ui.Text($"Ogni livello: +1 mura, +30% guarnigione, l'influenza degli altri Lord qui cresce più piano. Mantenimento: {Balance.Current.outpostUpkeep} Potere al giorno per livello.", "k wrap", box);
+                }
+                else Ui.Text("Avamposto potenziato al massimo.", "k", box);
                 MonsterPicker(game, box);
                 var k = Chosen(game);
                 Ui.Btn($"Metti di guardia: {k.Name} ({game.Sim.SummonCost(player.Id, k)})", () => game.Act(Command.Summon(k.Index, SummonTask.Guardia, r.Id)), "btn--small btn--pri", box);
@@ -88,7 +115,9 @@ namespace FreeWarlockPacts.Game.UI
                 {
                     var hid = h.Id;
                     var chance = (int)System.Math.Round(Simulation.WinChance(Simulation.HeroForce(h), defense) * 100);
-                    Ui.Btn($"Assedia con {h.FirstName} (Forza {Simulation.HeroForce(h)}, da solo {chance}%)", () => game.Act(Command.Siege(hid, r.Id)), "btn--small btn--bad", box);
+                    var hero = h;
+                    Ui.Btn($"Assedia con {h.FirstName} (Forza {Simulation.HeroForce(h)}, da solo {chance}%){OrderUi.Hint(game.Sim, h, MissionType.Assedio)}",
+                        () => OrderUi.Give(game, Command.Siege(hid, r.Id), hero), "btn--small btn--bad", box);
                 }
             }
         }

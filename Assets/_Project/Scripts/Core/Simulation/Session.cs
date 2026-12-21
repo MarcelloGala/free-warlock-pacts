@@ -57,6 +57,18 @@ namespace FreeWarlockPacts.Core.Simulation
         public static Command OpenCrossing(string crossingId) => new Command { kind = "crossing", a = crossingId };
         public static Command Force(string questId, string heroId) => new Command { kind = "force", a = questId, b = heroId };
         /// <summary>Giudizio su un rifiuto: indice del marchio, o -1 per perdonare.</summary>
+        public static Command Fortify(string regionId) => new Command { kind = "fortify", a = regionId };
+        public static Command PactNotable(string notableId) => new Command { kind = "notable", a = notableId };
+        public static Command Ward() => new Command { kind = "ward" };
+        /// <summary>Assolda una scorta (indice in SummonKind.All) per un warlock.</summary>
+        public static Command Escort(string heroId, int kind) => new Command { kind = "escort", a = heroId, i = kind };
+        /// <summary>Sussurro del Lord a un bivacco (indice tra le opzioni).</summary>
+        public static Command Whisper(string campfireId, int option) => new Command { kind = "whisper", a = campfireId, i = option };
+        /// <summary>Un'Opera del Lord: target è una regione (Eclissi, Sogno), un Lord (Carestia) o niente (Profezia).</summary>
+        public static Command Work(WorkKind kind, string target) => new Command { kind = "work", i = (int)kind, a = target };
+        /// <summary>Un favore da un tuo notabile: target è un assedio (signore, mercante) o un Lord (vescovo).</summary>
+        public static Command Favor(string notableId, string target) => new Command { kind = "favor", a = notableId, b = target };
+        public static Command Dismiss(string summonId) => new Command { kind = "dismiss", a = summonId };
         public static Command Judge(string judgmentId, int option) => new Command { kind = "judge", a = judgmentId, i = option };
     }
 
@@ -126,6 +138,11 @@ namespace FreeWarlockPacts.Core.Simulation
                 case "relic": return Sim.BuyRelic((Relic)c.i);
                 case "summon": return Sim.SummonMonster(Sim.State.Player.Id, c.i, (SummonTask)c.j, c.a);
                 case "claim": return Sim.Claim(Sim.State.Player.Id, c.a, c.i);
+                case "whisper": return Sim.WhisperAt(c.a, c.i);
+                case "work": return Sim.DoWork(Sim.State.Player.Id, (WorkKind)c.i, c.a);
+                case "favor": return Sim.AskFavor(Sim.State.Player.Id, c.a, c.b);
+                case "escort": return Sim.HireEscort(Sim.State.Player.Id, c.a, c.i);
+                case "dismiss": return Sim.DismissEscort(Sim.State.Player.Id, c.a);
                 case "siege": return Sim.StartSiege(Sim.State.Player.Id, c.a, c.b);
                 case "assault":
                 {
@@ -143,6 +160,9 @@ namespace FreeWarlockPacts.Core.Simulation
                 case "force":
                     LastForce = Sim.RequestRelic(c.a, c.b);
                     return LastForce.Error;
+                case "fortify": return Sim.Fortify(Sim.State.Player.Id, c.a);
+                case "notable": return Sim.PactNotable(Sim.State.Player.Id, c.a);
+                case "ward": return Sim.WardRitual(Sim.State.Player.Id);
                 case "judge": return Sim.Judge(c.a, c.i);
                 default: return "Comando sconosciuto: " + c.kind;
             }

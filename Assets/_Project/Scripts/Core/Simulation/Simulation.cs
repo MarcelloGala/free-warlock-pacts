@@ -60,6 +60,7 @@ namespace FreeWarlockPacts.Core.Simulation
             CreateRelicQuests();
             var regions = State.Map.Regions.ToList();
             for (var i = 0; i < 12; i++) SpawnHero(R.Pick(regions).Id, silent: true);
+            CreateNotables();
 
             // Ogni Lord parte con 2 warlock. Il giocatore con 15 Potere, i rivali con 20.
             foreach (var lord in State.Lords)
@@ -88,6 +89,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 }
                 if (focused.State == PartyState.Battaglia && !State.AutoBattle) return; // a passi: aspetta "Avanti"
                 StepParty(focused, focus: true);
+                DisbandIfLeaderless(focused);
                 return;
             }
 
@@ -96,6 +98,8 @@ namespace FreeWarlockPacts.Core.Simulation
             foreach (var h in State.Alive) h.TickBuffs();
             foreach (var expired in State.Altar.Burn()) Resolve(expired, PrayerAnswer.Taci, expiredCandle: true);
             foreach (var p in State.Parties.ToList()) StepParty(p, focus: false);
+            // Una battaglia appena finita può lasciare una compagnia del Racconto senza warlock (fuga, morte).
+            foreach (var p in State.Parties.ToList()) DisbandIfLeaderless(p);
         }
 
         /// <summary>In focus: un'azione di battaglia (pulsante "Avanti").</summary>
@@ -120,10 +124,11 @@ namespace FreeWarlockPacts.Core.Simulation
             var day = State.Day;
 
             // Tributo quotidiano: ogni warlock vivo rende 1 al suo Lord; le regioni dominate 2.
+            var b = Balance.Current;
             foreach (var h in State.Alive.Where(h => h.IsWarlock && !h.IsHunter && !h.Pact.Frayed))
-                State.Lord(h.Pact.LordId)?.Earn(1);
-            State.Player.Earn(State.Relics[Relic.Altare] * 2);
-            foreach (var lord in State.Rivals.Where(l => !l.InOblivion)) lord.Earn(1);
+                State.Lord(h.Pact.LordId)?.Earn(b.tributePerWarlock, "tributo_giornaliero");
+            State.Player.Earn(State.Relics[Relic.Altare] * b.altarPerLevel, "negozio_reliquie");
+            foreach (var lord in State.Rivals.Where(l => !l.InOblivion)) lord.Earn(b.rivalBaseIncome, "rendita_rivale");
 
 
             // Nuovi arrivi.
@@ -139,8 +144,17 @@ namespace FreeWarlockPacts.Core.Simulation
             foreach (var hunt in State.Parties.Where(p => p.Mission == MissionType.Cacciatori && p.State != PartyState.Battaglia && p.State != PartyState.Fermo && day - p.StartDay > 20).ToList())
                 Disband(hunt, "caccia fallita");
 
+            // La strada insegna: chi è in missione per un Lord impara qualcosa ogni giorno.
+            if (b.xpPerDayOnMission > 0)
+                foreach (var h in State.Alive.Where(h => h.IsWarlock && !h.IsHunter && h.PartyId != null).ToList())
+                    if (State.Party(h.PartyId)?.State != PartyState.Finita) GainXp(h, b.xpPerDayOnMission);
+
             FormParty();
             RelicDay();
+            NotablesDay();
+            EscortsDay();
+            CampfireDay(day);
+            WorldReacts(day);
             ConquestDay();
             ItemsDay();
             BoonDay();
@@ -224,6 +238,7 @@ namespace FreeWarlockPacts.Core.Simulation
             State.Dead.Add(new DeadRecord { Name = hero.Name, Level = hero.Level, Day = State.Day, LordId = lordId, Cause = cause });
             State.Altar.RemoveAllFor(hero.Id);
             State.Heroes.Remove(hero);
+            BondAfterDeath(hero);
             var e = Emit(cause == "abbandono" ? "abbandono" : "morte", new[] { hero }, hero.RegionId, lordId);
             e.Extra["nemico"] = enemy ?? "il destino";
 
@@ -236,6 +251,9 @@ namespace FreeWarlockPacts.Core.Simulation
             if (lordId != null && State.Lord(lordId) is Lord l && l.ClashWinsAlive > 0 && hero.Kills > 0)
                 l.ClashWinsAlive = Math.Max(0, l.ClashWinsAlive - 1);
         }
+
+        /// <summary>Uccide un eroe (per i test e il debug).</summary>
+        public void KillHero(Hero hero, string cause = "morte") => Kill(hero, cause);
 
         /// <summary>Dà esperienza a un eroe (per i test e il debug); le salite di livello aprono le scelte.</summary>
         public void GiveXp(Hero hero, int amount) => GainXp(hero, amount);

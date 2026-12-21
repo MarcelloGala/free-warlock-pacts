@@ -95,6 +95,7 @@
 /* pannello del Lord */
 .lord { height: 46%; margin-top: 8px; flex-direction: column; }
 .lord-head { flex-direction: row; align-items: center; }
+.lord-portrait { width: 96px; height: 96px; margin-right: 10px; flex-shrink: 0; }
 .lord-eye { width: 36px; height: 36px; border-radius: 18px; background-color: #5ad1b0; margin-right: 10px; border-width: 4px; border-color: #14121c; }
 .lord-name { font-size: 17px; -unity-font-style: bold; }
 .threat-row { flex-direction: row; align-items: center; margin: 1px 0; }
@@ -258,3 +259,9 @@
 .fx-burst-base { position: absolute; width: 70px; height: 70px; border-radius: 35px; translate: -35px -35px; }
 .fx-burst { background-color: rgba(236, 120, 60, 0.75); }
 .fx-heal { background-color: rgba(90, 209, 122, 0.6); }
+
+/* Bivacco */
+.modal--campfire { border-color: #e8a14a; max-width: 760px; }
+.campfire-line { flex-direction: row; align-items: flex-start; margin: 2px 0; }
+.campfire-name { width: 110px; -unity-font-style: bold; margin-top: 10px; }
+.whisper-card { flex-direction: column; align-items: flex-start; border-left-color: #e8a14a; margin: 4px 0; }

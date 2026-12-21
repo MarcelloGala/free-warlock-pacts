@@ -160,7 +160,8 @@ namespace FreeWarlockPacts.Core.Simulation
             item.HolderHeroId = null;
             var max = RelicInfo.First(r => r.relic == item.Unlock).maxLevel;
             if (State.Lord(item.LordId)?.IsPlayer == true && State.Relics[item.Unlock] < max) State.Relics[item.Unlock]++;
-            else State.Lord(item.LordId)?.Earn(25);
+            else State.Lord(item.LordId)?.Earn(Balance.Current.relicReward, "reliquie");
+            GainRenown(State.Lord(item.LordId), Balance.Current.renownRelic, "reliquia");
             Emit("consegna", hero != null ? new[] { hero } : null, regionId, item.LordId, item.Name);
         }
 
@@ -237,9 +238,9 @@ namespace FreeWarlockPacts.Core.Simulation
                 var lord = State.Lord(item.LordId);
                 if (lord == null) continue;
                 if (item.Kind == RelicItemKind.DaIndossare && item.State == RelicItemState.Portata && State.Hero(item.HolderHeroId)?.Alive == true)
-                    lord.Earn(item.PowerPerDay);
+                    lord.Earn(item.PowerPerDay, "reliquie");
                 else if (item.State == RelicItemState.Custodita && State.Region(item.RegionId)?.OwnerLordId == lord.Id)
-                    lord.Earn(item.PowerPerDay);
+                    lord.Earn(item.PowerPerDay, "reliquie");
             }
         }
     }

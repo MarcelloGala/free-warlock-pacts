@@ -61,6 +61,12 @@ namespace FreeWarlockPacts.Core.Simulation
             }
 
             foreach (var dropped in State.Altar.Add(prayer)) Resolve(dropped, PrayerAnswer.Taci, expiredCandle: true);
+            // Una candela spenta (per esempio una Tentazione ignorata) può avergli appena tolto il patto.
+            if (hero.Pact == null || hero.Pact.LordId != lord.Id || !hero.Alive)
+            {
+                State.Altar.Remove(prayer);
+                return null;
+            }
             NarratePrayer(prayer, hero);
             if (type != PrayerType.Supplica && type != PrayerType.Crescita) Emit("preghiera", new[] { hero }, hero.RegionId, lord.Id, PrayerTitle(prayer));
             PrayerAdded?.Invoke(prayer);
@@ -175,6 +181,9 @@ namespace FreeWarlockPacts.Core.Simulation
             return Resolve(prayer, answer, alternativeIndex: alternativeIndex, priceIndex: priceIndex);
         }
 
+        /// <summary>Giorni in cui i Lord del computer hanno salvato ogni warlock (si ricostruisce rigiocando il salvataggio).</summary>
+        private readonly Dictionary<string, List<int>> _aiGraces = new Dictionary<string, List<int>>();
+
         private void AiAnswer(Lord lord, Prayer prayer)
         {
             var options = prayer.AllowedAnswers
@@ -188,6 +197,18 @@ namespace FreeWarlockPacts.Core.Simulation
             var useful = seal == null || seal.RequiredTags.Count == 0 ? -1
                 : cards.Select((c, i) => (c, i)).Where(x => x.c != null && x.c.HasAnyTag(seal.RequiredTags)).Select(x => x.i).DefaultIfEmpty(-1).First();
             var pick = useful >= 0 ? useful : cards.Count > 1 ? R.Range(0, cards.Count) : 0;
+            // Una supplica la ascolta se può, ma non all'infinito: al terzo salvataggio in 5 giorni lo lascia al suo destino.
+            if (prayer.Type == PrayerType.Supplica)
+            {
+                if (!_aiGraces.TryGetValue(prayer.HeroId, out var days)) _aiGraces[prayer.HeroId] = days = new List<int>();
+                days.RemoveAll(d => d < State.Day - 5);
+                if (days.Count >= 3) options.Clear();
+                else if (options.Any(a => a != PrayerAnswer.Taci))
+                {
+                    options.RemoveAll(a => a == PrayerAnswer.Taci);
+                    days.Add(State.Day);
+                }
+            }
             var choice = options.Count > 0 ? R.Pick(options) : PrayerAnswer.Taci;
             // Una carta utile non la lascia cadere, se può pagarla.
             if (useful >= 0 && choice == PrayerAnswer.Taci && prayer.AllowedAnswers.Contains(PrayerAnswer.Concedi)
@@ -206,7 +227,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 return new AnswerResult { Error = "Il warlock non c'è più." };
 
             var cost = expiredCandle ? 0 : PrayerRules.Cost(prayer, answer, alternativeIndex);
-            if (!lord.Spend(cost)) { answer = PrayerAnswer.Taci; cost = 0; }
+            if (!lord.Spend(cost, "preghiere")) { answer = PrayerAnswer.Taci; cost = 0; }
             result.Cost = cost;
 
             var bond = hero.Pact;
@@ -385,6 +406,10 @@ namespace FreeWarlockPacts.Core.Simulation
 
             hero.Dying = false;
             var help = prayer.Choice(choice)?.Id ?? "aiuto_rialzati";
+            // Nello stesso scontro il Lord rialza un eroe al massimo maxGracesPerBattle volte: poi può solo farlo fuggire.
+            var times = party != null && party.Graces.TryGetValue(hero.Id, out var g) ? g : 0;
+            if (times >= Balance.Current.maxGracesPerBattle && help != "aiuto_fuga") help = "aiuto_fuga";
+            if (party != null) party.Graces[hero.Id] = times + 1;
             string text;
             switch (help)
             {
@@ -443,6 +468,10 @@ namespace FreeWarlockPacts.Core.Simulation
                 hero.Pact = null;
                 var e = Emit("apostasia", new[] { hero }, hero.RegionId, null);
                 e.Extra["lord"] = "nessuno";
+                // In Racconto la sua compagnia, rimasta senza warlock, si scioglie.
+                var party = State.Party(hero.PartyId);
+                if (State.Story && party != null && party.Mission == MissionType.Avventura && party.State != PartyState.Battaglia
+                    && !State.Members(party).Any(h => h.IsWarlock)) Disband(party, "sciolta");
             }
         }
 
@@ -452,7 +481,7 @@ namespace FreeWarlockPacts.Core.Simulation
             {
                 case PrayerAnswer.Concedi:
                     lord.BonusGrip++;
-                    lord.Earn(50);
+                    lord.Earn(Balance.Current.ascensionReward, "ascensione");
                     Emit("ascensione", new[] { hero }, hero.RegionId, lord.Id, "diventa un servitore eterno del suo Lord");
                     RemoveFromWorld(hero, "asceso");
                     return "diventa un servitore eterno (+1 Presa per sempre)";
@@ -484,7 +513,7 @@ namespace FreeWarlockPacts.Core.Simulation
             if (companion == null || !companion.Alive || companion.IsWarlock) return "il compagno non c'è più";
             if (State.WarlocksOf(lord.Id).Count() >= lord.Grip)
             {
-                lord.Earn(PrayerRules.Cost(prayer, answer));
+                lord.Earn(PrayerRules.Cost(prayer, answer), "rimborso_preghiere");
                 return "non hai Presa libera: il patto non regge";
             }
             Bind(companion, lord);

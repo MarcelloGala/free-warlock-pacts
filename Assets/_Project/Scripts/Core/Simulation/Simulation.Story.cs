@@ -10,7 +10,7 @@ using FreeWarlockPacts.Core.World;
 namespace FreeWarlockPacts.Core.Simulation
 {
     /// <summary>
-    /// Modalità Racconto (la fetta verticale): il tuo Lord, un solo warlock che segui, un Lord rivale con il suo.
+    /// Modalità Racconto (la fetta verticale): il tuo Lord e i tuoi warlock (la Presa cresce col Lord), un Lord rivale con i suoi.
     /// Si parte scegliendo il primo patto tra pochi candidati nella stessa locanda.
     /// </summary>
     public sealed partial class Simulation
@@ -21,19 +21,24 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>Gli avventurieri tra cui scegliere il primo patto (stessi a ogni rigiocata dello stesso seed).</summary>
         public List<Hero> Candidates { get; } = new List<Hero>();
 
-        /// <summary>Il prescelto del rivale: anche lui senza classe, in un'altra regione.</summary>
-        public Hero RivalCandidate { get; private set; }
+        /// <summary>I prescelti dei rivali (uno per Lord, nello stesso ordine di State.Rivals): senza classe, in altre regioni.</summary>
+        public List<Hero> RivalCandidates { get; } = new List<Hero>();
 
-        /// <summary>Il Lord rivale della partita.</summary>
+        /// <summary>Il prescelto del primo rivale.</summary>
+        public Hero RivalCandidate => RivalCandidates.FirstOrDefault();
+
+        /// <summary>Il primo Lord rivale (quello presentato all'inizio).</summary>
         public Lord Rival => State.Rivals.FirstOrDefault();
 
-        /// <summary>Crea il mondo del Racconto: 2 Lord, avventurieri sparsi e i candidati alla locanda di partenza.</summary>
+        /// <summary>Crea il mondo del Racconto: il tuo Lord, i rivali (storyRivals), avventurieri sparsi e i candidati alla locanda di partenza.</summary>
         public static Simulation NewStory(int seed, INarrator narrator = null, WorldMap map = null)
         {
-            // Il rivale dipende dal seed, così una partita salvata lo ritrova uguale.
-            var rivals = new[] { LordCatalog.Divoratore, LordCatalog.ReDiCenere, LordCatalog.Custode };
-            var rivalId = rivals[(int)((uint)seed % (uint)rivals.Length)];
-            var state = new GameState(seed, LordCatalog.Tessitrice, new[] { LordCatalog.Tessitrice, rivalId }, map) { Story = true };
+            // L'ordine dei rivali dipende dal seed, così una partita salvata li ritrova uguali.
+            var all = new[] { LordCatalog.Divoratore, LordCatalog.ReDiCenere, LordCatalog.Custode };
+            var first = (int)((uint)seed % (uint)all.Length);
+            var count = System.Math.Max(1, System.Math.Min(all.Length, Balance.Current.storyRivals));
+            var rivalIds = Enumerable.Range(0, count).Select(i => all[(first + i) % all.Length]);
+            var state = new GameState(seed, LordCatalog.Tessitrice, new[] { LordCatalog.Tessitrice }.Concat(rivalIds).ToArray(), map) { Story = true };
             var sim = new Simulation(state, narrator);
             sim.PopulateStory();
             return sim;
@@ -46,7 +51,7 @@ namespace FreeWarlockPacts.Core.Simulation
             CreateRelicQuests();
             foreach (var lord in State.Lords)
             {
-                lord.GripCap = 1;
+                lord.GripBase = Balance.Current.storyGripBase;
                 lord.Power = lord.IsPlayer ? 15 : 20;
             }
 
@@ -61,14 +66,23 @@ namespace FreeWarlockPacts.Core.Simulation
                 Candidates.Add(hero);
             }
             var regions = State.Map.Regions.Where(r => r.Id != StoryStartRegion).ToList();
-            var rivalRegion = R.Pick(regions).Id;
-            RivalCandidate = State.HeroFactory.Create(rivalRegion, used, HeroClass.Warlock);
-            RivalCandidate.Race = State.Region(rivalRegion)?.Race ?? "";
-            used.Add(RivalCandidate.Name);
-            State.Heroes.Add(RivalCandidate);
+            var taken = new HashSet<string>();
+            foreach (var _ in State.Rivals)
+            {
+                // Ogni rivale parte in una regione diversa.
+                var free = regions.Where(r => !taken.Contains(r.Id)).ToList();
+                var rivalRegion = R.Pick(free.Count > 0 ? free : regions).Id;
+                taken.Add(rivalRegion);
+                var c = State.HeroFactory.Create(rivalRegion, used, HeroClass.Warlock);
+                c.Race = State.Region(rivalRegion)?.Race ?? "";
+                used.Add(c.Name);
+                State.Heroes.Add(c);
+                RivalCandidates.Add(c);
+            }
             for (var i = 0; i < 10; i++) SpawnHero(R.Pick(regions).Id, silent: true);
             // Un paio di compagni possibili anche nella locanda di partenza.
             for (var i = 0; i < 2; i++) SpawnHero(StoryStartRegion, silent: true);
+            CreateNotables();
         }
 
         /// <summary>
@@ -81,19 +95,21 @@ namespace FreeWarlockPacts.Core.Simulation
             var chosen = Candidates[System.Math.Max(0, System.Math.Min(Candidates.Count - 1, candidateIndex))];
             Bind(chosen, player);
 
-            // Il rivale stringe il patto con il suo prescelto, lontano da te.
-            var rival = Rival;
-            Hero rivalPick = null;
-            if (rival != null)
+            // Ogni rivale stringe il patto con il suo prescelto, lontano da te.
+            var rivalPicks = new List<Hero>();
+            var rivals = State.Rivals.ToList();
+            for (var i = 0; i < rivals.Count; i++)
             {
-                // Anche il suo prescelto è senza classe e diventa un warlock puro.
-                if (RivalCandidate != null && RivalCandidate.Alive) rivalPick = RivalCandidate;
-                else
+                // Anche i loro prescelti sono senza classe e diventano warlock puri.
+                var pick = i < RivalCandidates.Count && RivalCandidates[i].Alive ? RivalCandidates[i] : null;
+                if (pick == null)
                 {
                     var pool = State.Alive.Where(h => !h.IsWarlock && h.RegionId != StoryStartRegion).ToList();
-                    rivalPick = pool.Count > 0 ? R.Pick(pool) : null;
+                    pick = pool.Count > 0 ? R.Pick(pool) : null;
                 }
-                if (rivalPick != null) Bind(rivalPick, rival);
+                if (pick == null) continue;
+                Bind(pick, rivals[i]);
+                rivalPicks.Add(pick);
             }
 
             // Bind ha già aperto la prima scelta: i 3 pacchetti di livello 1 (il rivale ha già scelto il suo).
@@ -101,11 +117,11 @@ namespace FreeWarlockPacts.Core.Simulation
 
             var idle = State.Alive.Where(h => h.PartyId == null && !h.IsHunter).ToList();
             StoryParty(chosen, idle);
-            if (rivalPick != null) StoryParty(rivalPick, idle);
+            foreach (var pick in rivalPicks) StoryParty(pick, idle);
             return prayer;
         }
 
-        /// <summary>Il warlock del giocatore (in Racconto ce n'è uno solo).</summary>
+        /// <summary>Il warlock principale del giocatore: quello di livello più alto.</summary>
         public Hero PlayerWarlock => State.WarlocksOf(State.Player.Id).OrderByDescending(h => h.Level).FirstOrDefault();
 
         /// <summary>Una compagnia attorno a un warlock: prende compagni liberi, prima quelli nella sua stessa regione.</summary>

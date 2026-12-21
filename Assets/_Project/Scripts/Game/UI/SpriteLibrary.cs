@@ -73,8 +73,17 @@ namespace FreeWarlockPacts.Game.UI
             _ => Color.white
         };
 
-        /// <summary>Il Lupo è disegnato rivolto a destra, tutti gli altri a sinistra.</summary>
-        public static bool FacesRight(string spriteKey) => spriteKey == "lupo";
+        /// <summary>Il Lupo e i mostri SRD generati (PixelLab, vista est) guardano a destra, gli altri a sinistra.</summary>
+        public static bool FacesRight(string spriteKey) => spriteKey == "lupo" || spriteKey.StartsWith("srd-", StringComparison.Ordinal);
+
+        /// <summary>Chiave dello sprite tutto suo di un mostro SRD, se è già stato disegnato (Nemici/Srd).</summary>
+        private static string OwnKey(Core.Combat.MonsterTemplate t)
+        {
+            if (!t.IsSrd) return null;
+            Load();
+            var key = "srd-" + t.Id;
+            return _strips.ContainsKey(key + "_idle") ? key : null;
+        }
 
         private static readonly string[] CommonerLooks = { "guerriero", "ladra", "maga", "chierico" };
 
@@ -93,11 +102,30 @@ namespace FreeWarlockPacts.Game.UI
 
         public static string KeyForHero(string className) => HeroSprite.TryGetValue(className, out var k) ? k : "guerriero";
 
+        /// <summary>Sprite di un mostro: quelli SRD senza un disegno loro usano quello della loro famiglia.</summary>
+        public static string KeyForMonster(Core.Combat.MonsterTemplate t) =>
+            OwnKey(t) ?? (t.IsSrd && !MonsterSprite.ContainsKey(t.Name) ? t.Sprite : KeyForMonster(t.Name));
+
+        /// <summary>Tinta di un mostro: i mostri SRD senza disegno proprio prendono il colore del loro tipo.</summary>
+        public static Color MonsterTint(Core.Combat.MonsterTemplate t)
+        {
+            if (OwnKey(t) != null) return Color.white;
+            if (!t.IsSrd || MonsterSprite.ContainsKey(t.Name)) return MonsterTint(t.Name);
+            return ColorUtility.TryParseHtmlString(t.ColorHex, out var c) ? Color.Lerp(Color.white, c, 0.6f) : Color.white;
+        }
+
         public static string KeyForMonster(string monster)
         {
             foreach (var kv in MonsterSprite)
                 if (monster.StartsWith(kv.Key, StringComparison.Ordinal)) return kv.Value;
             return "goblin";
+        }
+
+        /// <summary>Vero se esiste proprio quella striscia (senza ripieghi).</summary>
+        public static bool Has(string key, string anim)
+        {
+            Load();
+            return _strips.ContainsKey(key + "_" + anim);
         }
 
         public static Strip Get(string key, string anim)

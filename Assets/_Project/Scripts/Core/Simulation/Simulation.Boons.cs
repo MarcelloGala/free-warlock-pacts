@@ -39,7 +39,7 @@ namespace FreeWarlockPacts.Core.Simulation
         {
             new Boon(Fame, "Fame di anime", "Ogni warlock ti rende 1 Potere in più al giorno."),
             new Boon(Decima, "Decima", "Il tributo delle vittorie sale del 25%."),
-            new Boon(Stendardo, "Stendardo oscuro", "Ogni zona che controlli rende 1 Potere in più al giorno."),
+            new Boon(Stendardo, "Stendardo oscuro", "Ogni 3 zone che controlli rendono 1 Potere in più al giorno."),
             new Boon(Mura, "Mura d'ombra", "Le tue zone hanno il 25% di difesa in più."),
             new Boon(Ariete, "Ariete d'ossa", "Nei tuoi assedi si costruiscono 2 macchine al giorno invece di 1."),
             new Boon(Carestia, "Carestia", "I luoghi che assedi partono con 2 giorni di provviste in meno."),
@@ -105,8 +105,8 @@ namespace FreeWarlockPacts.Core.Simulation
             foreach (var lord in State.Lords.Where(l => !l.InOblivion))
             {
                 var warlocks = State.WarlocksOf(lord.Id).ToList();
-                if (Has(lord.Id, Boon.Fame)) lord.Earn(warlocks.Count);
-                if (Has(lord.Id, Boon.Stendardo)) lord.Earn(State.Map.Regions.Count(r => r.OwnerLordId == lord.Id));
+                if (Has(lord.Id, Boon.Fame)) lord.Earn(warlocks.Count, "benedizioni");
+                if (Has(lord.Id, Boon.Stendardo)) lord.Earn(State.Map.Regions.Count(r => r.OwnerLordId == lord.Id) / Math.Max(1, Balance.Current.stendardoZonesPerPower), "benedizioni");
                 if (Has(lord.Id, Boon.Mano) && day % 10 == 0) foreach (var h in warlocks) h.Pact.AddDistrust(-1);
                 if (Has(lord.Id, Boon.Sangue)) foreach (var h in warlocks) h.AddStress(-1);
             }

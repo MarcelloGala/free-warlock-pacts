@@ -40,13 +40,7 @@ namespace FreeWarlockPacts.Core.Heroes
         };
 
         /// <summary>Probabilità di base di rifiutare una sfida imposta.</summary>
-        public static double BaseRefusal(PowerAttitude a) => a switch
-        {
-            PowerAttitude.Affamato => 0.05,
-            PowerAttitude.Devoto => 0.10,
-            PowerAttitude.Calcolatore => 0.30,
-            _ => 0.45
-        };
+        public static double BaseRefusal(PowerAttitude a) => Simulation.Balance.At(Simulation.Balance.Current.baseRefusal, (int)a);
 
         /// <summary>Lo scopo personale: per cosa usa (o subisce) il potere.</summary>
         public static readonly string[] Ambitions =

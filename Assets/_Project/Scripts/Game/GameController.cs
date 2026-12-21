@@ -105,6 +105,7 @@ namespace FreeWarlockPacts.Game
 
         private void Awake()
         {
+            LoadBalance();
             var random = new SeededRandom(Random.Range(1, int.MaxValue));
             Narrator = new SwitchableNarrator(new TemplateNarrator(random), new LocalNarrator());
             Narrator.UseLocal = OptUseLlm;
@@ -133,7 +134,7 @@ namespace FreeWarlockPacts.Game
             Session = Session.Create(setup, Narrator, map);
             AfterSessionLoaded();
             Save();
-            Debug.Log($"[FWP] Nuova partita nello slot {slot + 1}, seed {actualSeed}. Rivale: {Sim.Rival?.Name}.");
+            Debug.Log($"[FWP] Nuova partita nello slot {slot + 1}, seed {actualSeed}. Rivali: {string.Join(", ", S.Rivals.Select(l => l.Name))}.");
             Phase = Phase.Scelta;
             _screens.ShowSelect();
         }
@@ -245,6 +246,20 @@ namespace FreeWarlockPacts.Game
             _layout.OpenPrayer(prayer.Id);
         }
 
+        /// <summary>I numeri del bilanciamento: Resources/balance.json, se c'è (si cambia senza toccare il codice).</summary>
+        private static void LoadBalance()
+        {
+            var file = Resources.Load<TextAsset>("balance");
+            if (file == null) return;
+            try
+            {
+                var b = new Balance();
+                JsonUtility.FromJsonOverwrite(file.text, b);
+                Balance.Current = b;
+            }
+            catch (System.Exception e) { Debug.LogWarning("[FWP] balance.json illeggibile, uso i valori di partenza: " + e.Message); }
+        }
+
         private void StartPlaying()
         {
             Phase = Phase.Partita;
@@ -255,7 +270,7 @@ namespace FreeWarlockPacts.Game
             FollowMyWarlock();
         }
 
-        /// <summary>In Racconto si segue un solo personaggio: salta da lui.</summary>
+        /// <summary>Salta dal tuo warlock principale (quello di livello più alto).</summary>
         public void FollowMyWarlock()
         {
             var hero = Sim.PlayerWarlock;

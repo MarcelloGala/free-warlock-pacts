@@ -75,7 +75,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 EncountersTotal = mission == MissionType.Avventura ? 2 + (R.Chance(0.4) ? 1 : 0) : 1,
             };
             p.Danger = Danger(State, target, members);
-            p.ExpectedEnemy = MonsterTemplate.All[MonsterTemplate.TierFor(p.Danger)].Name;
+            p.ExpectedEnemy = ExpectedEnemy(target, members);
             foreach (var h in members)
             {
                 h.PartyId = p.Id;
@@ -90,12 +90,18 @@ namespace FreeWarlockPacts.Core.Simulation
         private void StepParty(Party p, bool focus)
         {
             if (DisbandIfLeaderless(p)) return;
+            if (p.CampfireReason != null && p.State != PartyState.Battaglia)
+            {
+                TryCampfire(p, p.CampfireReason);
+                p.CampfireReason = null;
+            }
             p.LocalTick++;
             TalkStep(p);
 
             switch (p.State)
             {
                 case PartyState.Viaggio:
+                    p.TripTicks++;
                     Travel(p, focus);
                     break;
                 case PartyState.Pausa:
@@ -144,6 +150,8 @@ namespace FreeWarlockPacts.Core.Simulation
         private void Arrive(Party p)
         {
             var region = State.Region(p.TargetRegionId);
+            if (p.TripTicks >= Balance.Current.campfireLongTrip * Calendar.TicksPerDay) p.CampfireReason ??= "viaggio";
+            p.TripTicks = 0;
             if (p.Mission != MissionType.Cacciatori && p.Mission != MissionType.Intercetta && GuardsBlock(p)) return;
             switch (p.Mission)
             {
@@ -168,8 +176,10 @@ namespace FreeWarlockPacts.Core.Simulation
                     {
                         // La preda si è spostata: inseguila.
                         var where = State.Members(prey).FirstOrDefault()?.RegionId ?? prey.TargetRegionId;
+                        // Un gruppo senza membri vivi è ancora dove è appena arrivato.
+                        var here = State.Members(p).FirstOrDefault()?.RegionId ?? p.TargetRegionId;
                         p.TargetRegionId = where;
-                        p.Path = State.Map.Path(State.Members(p).First().RegionId, where);
+                        p.Path = State.Map.Path(here, where);
                         p.Segment = 0;
                         if (p.Path.Count <= 1) p.State = PartyState.Presidio;
                         return;
@@ -188,17 +198,57 @@ namespace FreeWarlockPacts.Core.Simulation
         private void StartBattle(Party p)
         {
             var region = State.Region(p.TargetRegionId);
-            // Le reliquie hanno un Pericolo fisso; le avventure si adattano alla compagnia.
-            if (p.Mission != MissionType.Reliquia) p.Danger = Danger(State, region, State.Members(p));
-            var foes = Battle.GenerateMonsters(R, p.Danger);
-            var party = State.Standing(p).Select(h => Combatant.ForHero(h, BattleSide.Party));
-            StartBattle(p, new Battle(R, party, foes, p.Danger));
-            p.AddLog($"Scontro {p.EncountersDone + 1}/{p.EncountersTotal}: {Narration.TemplateNarrator.JoinNames(foes.Select(f => f.Name).ToList())}!");
+            var levels = State.Standing(p).Select(h => h.Level).DefaultIfEmpty(1).ToList();
+            var quest = p.Mission == MissionType.Reliquia ? State.RelicQuests.FirstOrDefault(q => q.Id == p.RelicQuestId) : null;
+            Encounter enc;
+            if (quest != null && quest.Guardians.Count > 0)
+            {
+                // Le reliquie hanno guardiani fissi: più vale la reliquia, più sono forti.
+                enc = Encounters.Preset(levels, quest.Guardians.ToArray());
+                p.Danger = quest.Difficulty;
+            }
+            else
+            {
+                // Le avventure pescano dalla pool: facili e medie spesso, difficili ogni tanto, letali di rado.
+                var d = Encounters.PickDifficulty(R, Balance.Current.encounterWeights, region.Threat + (region.Fallen ? 25 : 0), Balance.Current.encounterLethalMax);
+                enc = Encounters.Build(R, levels, d, region.Kind);
+                p.Danger = DangerOf(levels, d);
+            }
+            p.Difficulty = enc.Difficulty;
+            var foes = Encounters.Spawn(enc, p.Danger);
+            StartBattle(p, new Battle(R, SideOf(p, BattleSide.Party), foes, p.Danger));
+            p.AddLog($"Scontro {p.EncountersDone + 1}/{p.EncountersTotal} ({DifficultyName(enc.Difficulty)}): {Narration.TemplateNarrator.JoinNames(foes.Select(f => f.Name).ToList())}!");
+        }
+
+        public static string DifficultyName(EncounterDifficulty d) => d switch
+        {
+            EncounterDifficulty.Facile => "facile",
+            EncounterDifficulty.Media => "medio",
+            EncounterDifficulty.Difficile => "difficile",
+            _ => "letale"
+        };
+
+        /// <summary>Il Pericolo (premi, esperienza, tributo) di uno scontro: livello medio del gruppo più quanto è duro.</summary>
+        public static int DangerOf(IReadOnlyList<int> levels, EncounterDifficulty d)
+        {
+            var avg = (int)Math.Round(levels.DefaultIfEmpty(1).Average());
+            var bonus = d switch { EncounterDifficulty.Facile => -1, EncounterDifficulty.Media => 0, EncounterDifficulty.Difficile => 1, _ => 3 };
+            return Math.Max(1, avg - 1 + bonus);
+        }
+
+        /// <summary>Chi si aspettano di incontrare: un mostro tipico del luogo, all'altezza del gruppo.</summary>
+        private string ExpectedEnemy(Region target, IEnumerable<Hero> members)
+        {
+            var level = (int)Math.Round(members.Select(h => h.Level).DefaultIfEmpty(1).Average());
+            var pool = Encounters.PoolFor(target?.Kind).Where(m => m.Cr <= Math.Max(0.25, level - 1) && m.Cr >= Math.Max(0, level - 4)).ToList();
+            if (pool.Count == 0) pool = Encounters.PoolFor(target?.Kind);
+            return R.Pick(pool).Name;
         }
 
         private void StartBattle(Party p, Battle battle)
         {
             p.Battle = battle;
+            p.Graces.Clear();
             p.State = PartyState.Battaglia;
             p.Talk = null;
             battle.HeroDowned += (hero, by) => OnHeroDowned(p, hero, by);
@@ -230,6 +280,17 @@ namespace FreeWarlockPacts.Core.Simulation
                 if (action != null) p.AddLog(action.Text);
             }
 
+            if (b.Outcome != BattleOutcome.Ongoing) SettleEscorts(b);
+            if (b.Outcome == BattleOutcome.PartyWon)
+            {
+                var wereDown = b.PartySide.Where(c => c.IsHero && c.Hero.Alive && c.Hero.Hp <= 1 && c.Hero.PartyId == p.Id).Select(c => c.Hero).ToList();
+                BondAfterWin(p, wereDown);
+                // Una battaglia importante: qualcuno è finito a terra o è morto, agguato o guardiani, scontro tra compagnie, nemico più forte del solito.
+                var avg = State.Members(p).Select(h => (double)h.Level).DefaultIfEmpty(1).Average();
+                if (wereDown.Count > 0 || b.PartySide.Any(c => c.IsHero && !c.Hero.Alive) || p.Special != SpecialFight.Nessuno
+                    || p.OpponentPartyId != null || p.Danger >= avg + Balance.Current.campfireBattleDanger)
+                    p.CampfireReason = "battaglia";
+            }
             switch (b.Outcome)
             {
                 case BattleOutcome.PartyWon:
@@ -253,7 +314,7 @@ namespace FreeWarlockPacts.Core.Simulation
             foreach (var h in standing)
             {
                 h.Remember(new Memory(State.Day, $"ha vinto contro {p.ExpectedEnemy}", Tag.Danno));
-                GainXp(h, p.Danger * 2 + 2);
+                GainXp(h, p.Danger * Balance.Current.xpVictoryPerDanger + Balance.Current.xpVictoryBase);
             }
             p.AddLog($"Vittoria! ({p.EncountersDone}/{p.EncountersTotal})");
             // Racconto: senza più il warlock che la guidava, la compagnia torna a casa.
@@ -277,11 +338,13 @@ namespace FreeWarlockPacts.Core.Simulation
             var tributeByLord = new Dictionary<string, int>();
             foreach (var h in standing.Where(h => h.IsWarlock && !h.Pact.Frayed))
             {
-                var t = (int)Math.Ceiling((1 + h.Pact.Cards.Count / 3f) * p.Danger / 4f * h.Pact.TributeMultiplier * ItemTribute(h) * (Has(h.Pact.LordId, Boon.Decima) ? 1.25f : 1f));
+                var t = (int)Math.Ceiling((1 + h.Pact.Cards.Count / Balance.Current.tributeCardsDivisor) * p.Danger / Balance.Current.tributeDangerDivisor * h.Pact.TributeMultiplier * ItemTribute(h) * (Has(h.Pact.LordId, Boon.Decima) ? 1.25f : 1f));
                 tributeByLord[h.Pact.LordId] = tributeByLord.TryGetValue(h.Pact.LordId, out var acc) ? acc + t : t;
             }
-            foreach (var kv in tributeByLord) State.Lord(kv.Key).Earn(kv.Value);
+            foreach (var kv in tributeByLord) State.Lord(kv.Key).Earn(kv.Value, "tributo_vittoria");
 
+            foreach (var lordId in standing.Where(h => h.IsWarlock && !h.IsHunter).Select(h => h.Pact.LordId).Distinct().ToList())
+                GainRenown(State.Lord(lordId), p.Danger / Balance.Current.renownVictoryDivisor, "vittoria");
             var e = Emit("vittoria", standing, region.Id, null, p.MissionText);
             e.Extra["tributo"] = tributeByLord.TryGetValue(State.Player.Id, out var mine) ? mine : 0;
 
@@ -292,7 +355,8 @@ namespace FreeWarlockPacts.Core.Simulation
             }
             if (p.Mission == MissionType.Reliquia) RelicWon(p, standing);
             // Un warlock ambizioso pianta lo stendardo del suo Lord su un luogo disabitato che ha ripulito.
-            var ambitious = standing.FirstOrDefault(h => h.IsWarlock && h.Pact.Cards.Count >= 3 && h.Level >= 4 && !region.Inhabited && region.OwnerLordId == null && R.Chance(0.3));
+            var ambitious = standing.FirstOrDefault(h => h.IsWarlock && h.Pact.Cards.Count >= 3 && h.Level >= 4 && !region.Inhabited && region.OwnerLordId == null
+                && HasZoneRoom(State.Lord(h.Pact.LordId), region) && R.Chance(0.3));
             if (ambitious != null)
             {
                 region.Threat = 0;
@@ -326,9 +390,12 @@ namespace FreeWarlockPacts.Core.Simulation
 
         public void Disband(Party p, string outcome)
         {
+            // Missione finita (bene o male): l'ultima sera insieme.
+            if (CampfireOutcomes.Contains(outcome)) TryCampfire(p, outcome == "sconfitta" ? "sconfitta" : "missione");
             foreach (var h in State.Members(p).ToList())
             {
                 h.PartyId = null;
+                h.Resolve = 0;
                 // I Cacciatori tornano nell'ombra da cui sono venuti.
                 if (h.IsHunter) Vanish(h);
             }
@@ -340,6 +407,9 @@ namespace FreeWarlockPacts.Core.Simulation
             if (State.RecentlyFinished.Count > 5) State.RecentlyFinished.RemoveAt(5);
             if (State.FocusPartyId == p.Id) State.FocusPartyId = null;
         }
+
+        private static readonly HashSet<string> CampfireOutcomes = new HashSet<string>
+            { "vittoria", "sconfitta", "consegna", "conquista", "indagine conclusa", "rito compiuto" };
 
         private void Vanish(Hero hero)
         {

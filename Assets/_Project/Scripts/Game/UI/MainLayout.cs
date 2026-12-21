@@ -31,12 +31,13 @@ namespace FreeWarlockPacts.Game.UI
         private readonly PrayerDialog _prayer;
         private readonly LevelCardsView _cards;
         private readonly JudgmentDialog _judgment;
+        private readonly CampfireDialog _campfire;
         private readonly HeroCard _heroCard;
         private readonly AltarPanel _altar;
 
         private GameController _game;
 
-        public bool ModalOpen => _prayer.IsOpen || _judgment.IsOpen || _cards.IsOpen;
+        public bool ModalOpen => _prayer.IsOpen || _judgment.IsOpen || _cards.IsOpen || _campfire.IsOpen;
 
         public MainLayout(VisualElement root)
         {
@@ -89,6 +90,8 @@ namespace FreeWarlockPacts.Game.UI
             _root.Add(_prayer.Root);
             _judgment = new JudgmentDialog();
             _root.Add(_judgment.Root);
+            _campfire = new CampfireDialog();
+            _root.Add(_campfire.Root);
 
             _toast = Ui.Text("", "panel", _root);
             _toast.style.position = Position.Absolute;
@@ -110,6 +113,7 @@ namespace FreeWarlockPacts.Game.UI
             _prayer.Bind(game);
             _cards.Bind(game);
             _judgment.Bind(game);
+            _campfire.Bind(game);
             _heroCard.Bind(game);
             _altar.Bind(game);
             BuildShopbar();
@@ -120,7 +124,7 @@ namespace FreeWarlockPacts.Game.UI
         private void BuildShopbar()
         {
             _shopbar.Clear();
-            foreach (var (tab, label) in new[] { ("patti", "Patti"), ("benedizioni", "Benedizioni"), ("missioni", "Missioni"), ("evocazioni", "Evocazioni"), ("sigilli", "Sigilli") })
+            foreach (var (tab, label) in new[] { ("patti", "Patti"), ("benedizioni", "Benedizioni"), ("missioni", "Missioni"), ("evocazioni", "Evocazioni"), ("sigilli", "Sigilli"), ("opere", "Opere") })
             {
                 var b = Ui.Btn(label, () => _game.ShowShop(tab), "shop-ico", _shopbar);
                 b.name = "shop-" + tab;
@@ -212,6 +216,7 @@ namespace FreeWarlockPacts.Game.UI
             _prayer.Refresh();
             _cards.Refresh();
             _judgment.Refresh(_prayer.IsOpen);
+            _campfire.Refresh(_prayer.IsOpen || _judgment.IsOpen || _cards.IsOpen);
             _heroCard.Refresh();
             _altar.Refresh(_game.View == MainView.Mappa || _game.View == MainView.Focus);
 

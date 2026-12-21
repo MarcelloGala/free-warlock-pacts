@@ -56,7 +56,7 @@ namespace FreeWarlockPacts.Core.Heroes
         }
 
         // Soglie del documento "La Preghiera".
-        public float TributeMultiplier => Devotion >= 5 ? 1.25f : 1f;
+        public float TributeMultiplier => Devotion >= Simulation.Balance.Current.devotionTributeThreshold ? Simulation.Balance.Current.devotionTributeBonus : 1f;
         public bool ObeysWithoutDistrust => Devotion >= 10;
         public bool MayPrayForCompanion => Devotion >= 15;
         public bool HidesEvents => Distrust >= 5;

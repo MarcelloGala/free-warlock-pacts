@@ -94,7 +94,7 @@ namespace FreeWarlockPacts.Core.Simulation
             var need = RequiredInfluence(q);
             if (c.Influence < need) return new ForceResult { Error = $"Serve influenza {need} su di loro (ne hai {c.Influence})." };
             var cost = RequestCost(c, q);
-            if (!lord.Spend(cost)) return new ForceResult { Error = $"Servono {cost} Potere." };
+            if (!lord.Spend(cost, "reliquia_imposta")) return new ForceResult { Error = $"Servono {cost} Potere." };
 
             if (R.Chance(RequestRefusalChance(c, q)))
             {
@@ -141,7 +141,7 @@ namespace FreeWarlockPacts.Core.Simulation
             party.RelicQuestId = q.Id;
             party.EncountersTotal = 1;
             party.Danger = q.Difficulty;
-            party.ExpectedEnemy = MonsterTemplate.All[MonsterTemplate.TierFor(q.Difficulty)].Name;
+            party.ExpectedEnemy = MonsterTemplate.ById(q.Guardians.FirstOrDefault() ?? "")?.Name ?? MonsterTemplate.All[MonsterTemplate.TierFor(q.Difficulty)].Name;
             party.AddLog($"Sfida della reliquia: {q.Name}. Pericolo {q.Difficulty}, livello consigliato {RecommendedLevel(q.Difficulty)}.");
         }
 

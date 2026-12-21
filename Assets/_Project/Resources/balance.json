@@ -1,0 +1,311 @@
+{
+  "tributePerWarlock": 1,
+  "rivalBaseIncome": 1,
+  "tributeCardsDivisor": 3,
+  "tributeDangerDivisor": 4,
+  "devotionTributeBonus": 1.25,
+  "devotionTributeThreshold": 5,
+  "zoneIncome": [
+    1,
+    2,
+    3,
+    3,
+    6
+  ],
+  "pillageDays": 5,
+  "sealReward": 20,
+  "sealDays": 20,
+  "relicReward": 25,
+  "altarPerLevel": 2,
+  "ascensionReward": 50,
+  "revokeRefund": 3,
+  "offerBase": 10,
+  "offerPerLevel": 2,
+  "offerPerOwned": 15,
+  "storyGripBase": 1,
+  "storyRivals": 3,
+  "renownTiers": [
+    0,
+    45,
+    130,
+    260,
+    470,
+    780,
+    1235
+  ],
+  "tierWarlocks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    7,
+    9
+  ],
+  "tierZones": [
+    0,
+    0,
+    1,
+    3,
+    6,
+    10,
+    15
+  ],
+  "tierForCategory": [
+    2,
+    3,
+    4,
+    4,
+    5
+  ],
+  "ritualMinTier": 4,
+  "scarGripPenalty": 1,
+  "tierNotables": [
+    1,
+    2,
+    3,
+    5,
+    7,
+    9,
+    12
+  ],
+  "tierForNotable": [
+    2,
+    1,
+    0
+  ],
+  "renownSeal": 25,
+  "renownConquest": [
+    3,
+    6,
+    12,
+    12,
+    25
+  ],
+  "renownClash": 12,
+  "renownRelic": 10,
+  "renownVictoryDivisor": 2,
+  "renownEra": 60,
+  "outpostCost": [
+    25,
+    35,
+    60,
+    60,
+    100
+  ],
+  "outpostMaxLevel": 3,
+  "outpostGarrison": 0.3,
+  "outpostUpkeep": 2,
+  "ritualCost": 300,
+  "ritualWardCost": 40,
+  "ritualWardStep": 20,
+  "notableCost": [
+    45,
+    40,
+    30
+  ],
+  "notablePerOwned": 10,
+  "notableUpkeep": [
+    1,
+    1,
+    0
+  ],
+  "merchantIncome": 1,
+  "merchantInfluence": 1,
+  "bishopInfluence": 4,
+  "notableLordInfluence": 1,
+  "notableLordDefense": 0.5,
+  "pleaCost": 5,
+  "maxGracesPerBattle": 2,
+  "temptationCost": 8,
+  "intercessionCost": 10,
+  "cardPrice": [
+    6,
+    10,
+    16,
+    26
+  ],
+  "raiseMultiplier": 3,
+  "forceBase": 5,
+  "forcePerDifficulty": 2,
+  "forceMin": 3,
+  "summonCost": [
+    6,
+    8,
+    12,
+    20,
+    30,
+    40,
+    60
+  ],
+  "summonStrength": [
+    8,
+    11,
+    18,
+    32,
+    50,
+    65,
+    100
+  ],
+  "xpPerLevel": 8,
+  "xpVictoryBase": 2,
+  "xpVictoryPerDanger": 2,
+  "xpSeal": 15,
+  "xpPerDayOnMission": 2,
+  "baseRefusal": [
+    0.05,
+    0.03,
+    0.15,
+    0.3
+  ],
+  "refuseSeal": [
+    0,
+    -0.03,
+    0.1,
+    0.15
+  ],
+  "refuseRelic": [
+    -0.05,
+    0,
+    -0.05,
+    0.1
+  ],
+  "refuseSiege": [
+    -0.05,
+    0,
+    0,
+    0.25
+  ],
+  "refuseIntercept": [
+    0,
+    0,
+    0.05,
+    0.2
+  ],
+  "refuseInvestigate": [
+    -0.05,
+    -0.05,
+    -0.05,
+    -0.1
+  ],
+  "refuseOnAdventure": 0.15,
+  "refuseOnYourMission": 0.25,
+  "refuseUnderLevel": 0.15,
+  "followChance": [
+    0.35,
+    0.25,
+    0.5,
+    0.6
+  ],
+  "followPerCharisma": 0.05,
+  "convincedBonus": [
+    1,
+    1,
+    1,
+    2
+  ],
+  "refusalPerStress": 0.025,
+  "refusalPerDistrust": 0.02,
+  "refusalPerDevotion": 0.02,
+  "refusalPerDominion": 0.04,
+  "stressBreakdown": 18,
+  "garrison": [
+    8,
+    25,
+    60,
+    70,
+    140
+  ],
+  "walls": [
+    0,
+    0,
+    1,
+    2,
+    3
+  ],
+  "zonesFree": 2,
+  "zoneUpkeep": 1,
+  "zoneUpkeepStep": 2,
+  "zoneUnpaidRevolt": 5,
+  "defensePerOwnedZone": 15,
+  "stendardoZonesPerPower": 3,
+  "rivalSchemeChance": 0.25,
+  "rivalSchemesBase": 2,
+  "rivalSchemesPowerStep": 200,
+  "rivalSchemesMax": 4,
+  "rivalGuardAbove": 150,
+  "campfireMinGap": 6,
+  "campfireChance": 0.6,
+  "campfireLongTrip": 4,
+  "campfireBattleDanger": 2,
+  "campfireExpireDays": 2,
+  "bondFollowPerPoint": 0.03,
+  "bondFollowDebt": 0.15,
+  "bondPactThreshold": 5,
+  "companionPactDiscount": 0.5,
+  "escortUpkeep": [
+    1,
+    1,
+    1,
+    2,
+    2,
+    3,
+    4
+  ],
+  "tierEscorts": [
+    1,
+    1,
+    2,
+    2,
+    3,
+    4,
+    5
+  ],
+  "escortReserve": 120,
+  "escortIncomeShare": 0.75,
+  "encounterWeights": [
+    0.4,
+    0.4,
+    0.19,
+    0.01
+  ],
+  "sealCostByTier": [
+    25,
+    30,
+    40,
+    55,
+    75,
+    100,
+    130
+  ],
+  "workCost": [
+    150,
+    200,
+    120,
+    250
+  ],
+  "workMinTier": 3,
+  "workCooldown": 30,
+  "eclipseDays": 10,
+  "eclipseDefense": 0.5,
+  "dreamInfluence": 25,
+  "famineDays": 20,
+  "famineFactor": 0.5,
+  "favorCost": [
+    20,
+    40,
+    0
+  ],
+  "favorCooldown": 30,
+  "favorLevy": 30,
+  "favorFinance": 3,
+  "favorMerchantPause": 15,
+  "favorCrusadeInfluence": 30,
+  "coalitionZones": 6,
+  "coalitionEvery": 20,
+  "coalitionBase": 40,
+  "coalitionPerZone": 12,
+  "coalitionInfluence": 0.5,
+  "renownCrusadeRepelled": 8,
+  "encounterLethalMax": 0.04
+}

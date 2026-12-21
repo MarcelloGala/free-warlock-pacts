@@ -64,8 +64,49 @@ namespace FreeWarlockPacts.Core.Combat
     }
 
     /// <summary>Mostri da SRD 5.1, nomi in italiano, statistiche semplificate. Ordinati per pericolo crescente.</summary>
-    public sealed class MonsterTemplate
+    public sealed partial class MonsterTemplate
     {
+        // ---- dati SRD (vuoti per i mostri storici delle evocazioni)
+        public string Id { get; private set; } = "";
+        public string EnglishName { get; private set; } = "";
+        /// <summary>Tipo SRD: beast, undead, dragon...</summary>
+        public string Type { get; private set; } = "";
+        public string Size { get; private set; } = "Medium";
+        /// <summary>Grado di Sfida (0.125 = 1/8).</summary>
+        public double Cr { get; private set; }
+        /// <summary>Punti esperienza che vale (regole di costruzione degli scontri).</summary>
+        public int Xp { get; private set; }
+        /// <summary>Dove si incontra: bit di <see cref="World.RegionKind"/> (1 &lt;&lt; kind).</summary>
+        public int Places { get; private set; }
+        /// <summary>Attacca le compagnie (i cavalli e i popolani no).</summary>
+        public bool Hostile { get; private set; }
+        /// <summary>Quale disegno usare finché non ha il suo.</summary>
+        public string Sprite { get; private set; } = "";
+        public bool IsSrd => Id.Length > 0;
+        public bool IsBig => Size == "Large" || Size == "Huge" || Size == "Gargantuan";
+        public bool LivesIn(World.RegionKind kind) => (Places & (1 << (int)kind)) != 0;
+
+        private static MonsterTemplate Srd(string id, string name, string en, string type, string size, double cr, int xp, int hp, int ac,
+            int speed, int saves, int multi, MonsterTrait traits, int regen, (int, int, int, string) area, int places, bool hostile,
+            string sprite, string color, params MonsterAttack[] attacks)
+        {
+            var main = attacks.Length > 0 ? attacks[0] : new MonsterAttack("colpo", 0, 1, 2, 0);
+            var shape = sprite == "lupo" ? MonsterShape.Beast : sprite == "goblin" || sprite == "troll" ? MonsterShape.Goblinoid : MonsterShape.Humanoid;
+            var t = new MonsterTemplate(name, hp, ac, main.Bonus, main.Die, color, shape)
+            {
+                Id = id, EnglishName = en, Type = type, Size = size, Cr = cr, Xp = xp, Places = places, Hostile = hostile, Sprite = sprite
+            };
+            t.With(speed, saves, attacks.Length > 0 ? attacks : new[] { main }).Multi(multi);
+            if (traits != MonsterTrait.Nessuno || regen > 0) t.Trait(traits, regen, area);
+            return t;
+        }
+
+        public static MonsterTemplate ById(string id)
+        {
+            foreach (var m in SrdAll) if (m.Id == id) return m;
+            return null;
+        }
+
         public string Name { get; }
         public int Hp { get; }
         public int ArmorClass { get; }

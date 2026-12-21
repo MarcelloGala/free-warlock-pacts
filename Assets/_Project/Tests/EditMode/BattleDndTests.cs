@@ -100,5 +100,18 @@ namespace FreeWarlockPacts.Tests
             StringAssert.Contains("Maledizione", log.ToString());
             StringAssert.Contains("Deflagrazione Occulta", log.ToString());
         }
+
+        [Test]
+        public void AHeroWhoFleesLeavesTheBattleForGood()
+        {
+            var r = new SeededRandom(4);
+            var hero = Make("x", 0, 3);
+            var dragon = Combatant.ForMonster("d", "Drago", MonsterTemplate.All.Last(), 1);
+            var b = new Battle(r, new[] { Combatant.ForHero(hero, BattleSide.Party) }, new[] { dragon }, 1);
+            b.Remove(hero);
+            hero.Hp = 1;
+            Assert.IsFalse(b.Find("x").Standing, "chi è fuggito non si può più colpire");
+            Assert.AreEqual(BattleOutcome.FoesWon, b.Outcome, "senza nessuno in piedi lo scontro finisce");
+        }
     }
 }

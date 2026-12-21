@@ -50,12 +50,28 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>Le trame dei Lord rivali contro il giocatore (attive e concluse).</summary>
         public List<RivalScheme> Schemes { get; } = new List<RivalScheme>();
         public List<BoonOffer> BoonOffers { get; } = new List<BoonOffer>();
+        /// <summary>Signori, vescovi e mercanti: patti che non vanno all'avventura.</summary>
+        public List<Notable> Notables { get; } = new List<Notable>();
+        public List<ActiveWork> Works { get; } = new List<ActiveWork>();
+        public List<Coalition> Coalitions { get; } = new List<Coalition>();
+        /// <summary>Ricariche: "opera:lord", "favore:notabile", "pausa:notabile" → giorno.</summary>
+        public Dictionary<string, int> Cooldowns { get; } = new Dictionary<string, int>();
+        /// <summary>Legami tra personaggi (amicizia, rivalità, debiti, amore).</summary>
+        public List<Bond> Bonds { get; } = new List<Bond>();
+        /// <summary>Bivacchi in attesa del sussurro del Lord (al massimo uno).</summary>
+        public List<Campfire> Campfires { get; } = new List<Campfire>();
+        public int LastCampfireDay { get; set; }
+        public int CampfiresHeld { get; set; }
+        /// <summary>Argomenti già usati ai bivacchi (per non ripetersi).</summary>
+        public List<string> TopicsSeen { get; } = new List<string>();
         public Dictionary<Relic, int> Relics { get; } = new Dictionary<Relic, int> { [Relic.Altare] = 0, [Relic.Occhio] = 0, [Relic.Sussurro] = 0 };
         public HeroFactory HeroFactory { get; }
 
         public int Era { get; set; } = 1;
         /// <summary>Rito Finale in corso: Lord, party e giorno di fine.</summary>
         public (string lordId, string partyId, int endDay)? Ritual { get; set; }
+        /// <summary>Quante compagnie di Cacciatori sono state respinte durante il Rito in corso (il prezzo sale).</summary>
+        public int RitualWards { get; set; }
 
         /// <summary>Compagnia osservata da vicino: il resto del mondo è fermo.</summary>
         public string FocusPartyId { get; set; }
@@ -70,7 +86,7 @@ namespace FreeWarlockPacts.Core.Simulation
 
         private int _nextId = 1;
 
-        /// <summary>Modalità Racconto: un solo warlock per Lord, solo le compagnie con un warlock partono.</summary>
+        /// <summary>Modalità Racconto: solo le compagnie con un warlock partono; la Presa parte bassa.</summary>
         public bool Story { get; set; }
 
         /// <param name="activeLordIds">Se dato, solo questi Lord sono in gioco (il giocatore va incluso).</param>

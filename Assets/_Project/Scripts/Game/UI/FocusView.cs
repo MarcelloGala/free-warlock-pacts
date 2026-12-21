@@ -185,12 +185,12 @@ namespace FreeWarlockPacts.Game.UI
             for (var i = 0; i < side.Count; i++)
             {
                 var c = side[i];
-                var a = GetActor(c.Id + (right ? "" : "#foe"), c.Name, big: c.Monster != null && (c.Monster.Name == "Troll" || c.Monster.Name.StartsWith("Drago")));
+                var a = GetActor(c.Id + (right ? "" : "#foe"), c.Name, big: c.Monster != null && (c.Monster.IsBig || c.Monster.Name == "Troll" || c.Monster.Name.StartsWith("Drago")));
                 if (c.IsHero) SetupHero(a, c.Hero, right);
                 else
                 {
-                    a.Key = SpriteLibrary.KeyForMonster(c.Monster.Name);
-                    a.Tint = SpriteLibrary.MonsterTint(c.Monster.Name);
+                    a.Key = SpriteLibrary.KeyForMonster(c.Monster);
+                    a.Tint = SpriteLibrary.MonsterTint(c.Monster);
                     a.Fallback = Ui.Hex(c.Monster.ColorHex);
                     a.Flip = !SpriteLibrary.FacesRight(a.Key); // a sinistra guardano verso destra
                     a.Dead = c.Hp <= 0;

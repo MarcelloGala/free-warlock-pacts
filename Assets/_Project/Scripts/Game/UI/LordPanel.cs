@@ -11,6 +11,7 @@ namespace FreeWarlockPacts.Game.UI
     {
         public VisualElement Root { get; }
         private readonly VisualElement _eye;
+        private readonly SpriteElement _portrait;
         private readonly Label _name;
         private readonly Label _stats;
         private readonly VisualElement _threats;
@@ -21,6 +22,11 @@ namespace FreeWarlockPacts.Game.UI
         {
             Root = Ui.El("panel lord");
             var head = Ui.El("lord-head", Root);
+            // Il ritratto animato del tuo Lord (sprite "lord-<id>", sempre in idle). Finché non c'è, resta l'occhio.
+            _portrait = new SpriteElement();
+            _portrait.AddToClassList("lord-portrait");
+            _portrait.style.display = DisplayStyle.None;
+            head.Add(_portrait);
             _eye = Ui.El("lord-eye", head);
             var col = Ui.El("grow", head);
             _name = Ui.Text("", "lord-name", col);
@@ -40,9 +46,16 @@ namespace FreeWarlockPacts.Game.UI
             var me = s.Player;
             var mine = s.WarlocksOf(me.Id).ToList();
             var avgDistrust = mine.Count > 0 ? mine.Average(h => h.Pact.Distrust) : 0;
+            var key = "lord-" + me.Id;
+            var hasPortrait = SpriteLibrary.Has(key, "idle");
+            _portrait.style.display = hasPortrait ? DisplayStyle.Flex : DisplayStyle.None;
+            if (hasPortrait && _portrait.Key != key) _portrait.Set(key, "idle", false, Color.white, Ui.Hex(me.ColorHex));
             _name.text = me.Name;
             _name.style.color = Ui.Hex(me.ColorHex);
-            _stats.text = $"{me.Power} Potere · Presa {mine.Count}/{me.Grip} · Sigilli {me.SealsCompleted}/5 · Diffidenza media {avgDistrust:0.#} · caduti {s.Dead.Count(d => d.LordId == me.Id)}";
+            var next = me.RenownToNext;
+            _stats.text = $"{me.Power} Potere · Rinomanza {me.Renown}, grado {me.RenownTier} ({Simulation.TierName(me.RenownTier)})" + (next > 0 ? $", {next} al prossimo" : "") +
+                $" · zone {_game.Sim.OwnedZones(me)}/{me.ZoneCap} · Presa {mine.Count}/{me.Grip} · notabili {_game.Sim.NotablesOf(me.Id).Count()} · Sigilli {me.SealsCompleted}/5 · Diffidenza media {avgDistrust:0.#} · caduti {s.Dead.Count(d => d.LordId == me.Id)}" +
+                (_game.Sim.CoalitionAgainst(me.Id) is { } coal ? $" · i regni ti muovono guerra (crociata il giorno {coal.NextCrusadeDay})" : "");
 
             // Minaccia: chi è in testa diventa il bersaglio di tutti.
             _threats.Clear();
@@ -67,6 +80,7 @@ namespace FreeWarlockPacts.Game.UI
 
         public void Animate()
         {
+            if (_portrait.style.display == DisplayStyle.Flex) _portrait.Animate();
         }
     }
 }

@@ -1,4 +1,5 @@
 using System.Linq;
+using FreeWarlockPacts.Core.Simulation;
 using UnityEngine.UIElements;
 
 namespace FreeWarlockPacts.Game.UI
@@ -88,6 +89,14 @@ namespace FreeWarlockPacts.Game.UI
             else if (h.RenouncedLordId != null)
             {
                 Ui.Text("Ha rinnegato " + s.Lord(h.RenouncedLordId)?.Name, "blood", c);
+            }
+
+            var bonds = _game.Sim.BondsOf(h).Take(6).ToList();
+            if (bonds.Count > 0)
+            {
+                Ui.Text("Legami", "panel-title", c);
+                foreach (var (other, bond) in bonds)
+                    Ui.Text($"{other.FirstName}: {Simulation.BondLabel(bond, h)} ({(bond.Affinity > 0 ? "+" : "")}{bond.Affinity})", bond.Affinity < 0 ? "k blood" : "k", c);
             }
 
             if (h.Memories.Count > 0)

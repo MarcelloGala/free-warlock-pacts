@@ -47,7 +47,9 @@ namespace FreeWarlockPacts.Core.Simulation
                     if (++seal.Progress < SealQuest.DaysToComplete) continue;
 
                     seal.Completed = true;
-                    lord.Earn(20);
+                    lord.Earn(Balance.Current.sealReward, "sigillo");
+                    GainRenown(lord, Balance.Current.renownSeal, "Sigillo");
+                    if (Balance.Current.xpSeal > 0) GainXp(present, Balance.Current.xpSeal);
                     var region = State.Region(seal.RegionId);
                     region.Threat = Dice.Clamp(region.Threat + 20, 0, 100);
                     Emit("sigillo", new[] { present }, seal.RegionId, lord.Id, seal.Name);
@@ -81,16 +83,36 @@ namespace FreeWarlockPacts.Core.Simulation
                 return;
             }
 
-            var ready = State.Lords.FirstOrDefault(l => !l.InOblivion && l.DesignComplete);
+            // Con 5 Sigilli il Rito parte appena il Lord ha il Potere per pagarlo.
+            var ready = State.Lords.FirstOrDefault(l => !l.InOblivion && l.DesignComplete && l.Power >= RitualCost(l) && l.RenownTier >= Balance.Current.ritualMinTier);
             if (ready == null) return;
-            var best = State.WarlocksOf(ready.Id).Where(h => h.CanFight && h.PartyId == null).OrderByDescending(h => h.Level).FirstOrDefault();
+            // Il celebrante: il warlock più forte libero, o richiamato da un'avventura (non da uno scontro o da un'altra missione).
+            var best = State.WarlocksOf(ready.Id).Where(h => h.CanFight && (h.PartyId == null || IsOnAdventure(h)))
+                .OrderByDescending(h => h.Level).FirstOrDefault();
             if (best == null) return;
+            var old = State.Party(best.PartyId);
+            if (old != null)
+            {
+                old.MemberIds.Remove(best.Id);
+                best.PartyId = null;
+                old.AddLog($"{best.Name} sente il richiamo del Rito e se ne va.");
+                // In Racconto una compagnia senza warlock si scioglie.
+                if (!State.Members(old).Any() || (State.Story && !State.Members(old).Any(h => h.IsWarlock))) Disband(old, "sciolta");
+            }
             var place = ready.Seals.Last().RegionId;
+            ready.Spend(RitualCost(ready), "rito");
+            State.RitualWards = 0;
             var p = CreateParty(new[] { best }, place, MissionType.Rito, "celebrare il Rito Finale", ready.Id);
             State.Ritual = (ready.Id, p.Id, day + RitualDays + State.Map.Path(best.RegionId, place).Count * 2);
             Emit("rito", new[] { best }, place, ready.Id);
             // Tutti i rivali gli mandano contro i loro Cacciatori.
             foreach (var other in State.Lords.Where(l => l != ready && !l.InOblivion)) SendHunters(other, best, force: true);
+        }
+
+        private bool IsOnAdventure(Hero h)
+        {
+            var p = State.Party(h.PartyId);
+            return p != null && p.Mission == MissionType.Avventura && p.State != PartyState.Battaglia && p.State != PartyState.Fermo;
         }
 
         private void EndEra(Lord winner)
@@ -101,6 +123,7 @@ namespace FreeWarlockPacts.Core.Simulation
             foreach (var lord in State.Lords)
             {
                 lord.Ascendant = lord == winner;
+                if (lord == winner) GainRenown(lord, Balance.Current.renownEra, "Era vinta");
                 if (lord != winner) lord.Scars++;
                 if (lord.IsPlayer) lord.Essence += lord == winner ? 10 : 3;
                 lord.ResetEra();
@@ -122,15 +145,17 @@ namespace FreeWarlockPacts.Core.Simulation
                     Emit("ritorno", null, null, lord.Id);
                     continue;
                 }
-                if (State.WarlocksOf(lord.Id).Any() || lord.Power >= OfferCost(null)) continue;
+                if (State.WarlocksOf(lord.Id).Any() || lord.Power >= OfferCost(null, lord)) continue;
 
                 lord.Scars++;
                 Emit("oblio", null, null, lord.Id);
+                // Cadere nell'Oblio costa l'ultimo Sigillo compiuto, non tutto il Disegno: vale per tutti i Lord.
+                var lost = lord.Seals.LastOrDefault(s => s.Completed);
+                if (lost != null) { lost.Completed = false; lost.Progress = 0; lost.Paid = false; }
                 if (lord.IsPlayer)
                 {
-                    // Il giocatore non resta fermo un mese: torna subito, più debole, e si apre una nuova Era per lui.
+                    // Il giocatore non resta fermo un mese: torna subito, più debole.
                     lord.Power = 15;
-                    lord.ResetEra();
                     Emit("ritorno", null, null, lord.Id);
                 }
                 else
@@ -165,7 +190,21 @@ namespace FreeWarlockPacts.Core.Simulation
             foreach (var lord in State.Rivals.Where(l => !l.InOblivion).ToList())
             {
                 PursueSeal(lord);
-                if (State.WarlocksOf(lord.Id).Count() < lord.Grip && lord.Power >= OfferCost(null) + 5 && R.Chance(0.3)) AiNewPact(lord);
+                if (State.Ritual.HasValue && State.Ritual.Value.lordId == lord.Id)
+                {
+                    // Durante il suo Rito spende tutto per respingere i Cacciatori.
+                    if (lord.Power >= WardCost) WardRitual(lord.Id);
+                    continue;
+                }
+                // I patti con nuovi warlock non si fermano mai: senza warlock un Lord non fa niente.
+                if (State.WarlocksOf(lord.Id).Count() < lord.Grip && lord.Power >= OfferCost(null, lord) + 5 && (lord.Power >= 3 * OfferCost(null, lord) || R.Chance(0.3))) AiNewPact(lord);
+                // Con 5 Sigilli mette da parte il prezzo del Rito, e spende solo quello che avanza.
+                if (lord.DesignComplete && lord.Power < RitualCost(lord) + Balance.Current.rivalGuardAbove) continue;
+                GuardWithSurplus(lord);
+                AiFortify(lord, Balance.Current.rivalGuardAbove);
+                AiEscort(lord, Balance.Current.escortReserve);
+                if (day % 5 == 0) AiNotable(lord, Balance.Current.rivalGuardAbove / 2);
+                if (day % 5 == 2) AiLateGame(lord, Balance.Current.rivalGuardAbove);
             }
 
             // Bilanciamento dinamico: vale per tutti, giocatore compreso.
@@ -197,27 +236,46 @@ namespace FreeWarlockPacts.Core.Simulation
 
         private void PursueSeal(Lord lord)
         {
-            var seal = lord.Seals.FirstOrDefault(s => !s.Completed && State.Parties.All(p => p.SealId != s.Id));
-            if (seal == null) return;
-            var candidate = State.WarlocksOf(lord.Id)
-                // Come il giocatore, può richiamare il warlock da un'avventura (non da uno scontro o da un'altra missione).
-                .Where(h => h.CanFight && seal.Qualifies(h)
-                            && (h.PartyId == null || State.Party(h.PartyId) is Party pp && pp.Mission == MissionType.Avventura
-                                && pp.State != PartyState.Battaglia && pp.State != PartyState.Fermo))
-                .OrderBy(h => State.Map.Path(h.RegionId, seal.RegionId).Count)
+            // Come il giocatore, guarda tutti i Sigilli che gli mancano e manda il warlock adatto più vicino.
+            var free = State.WarlocksOf(lord.Id)
+                // Può richiamare il warlock da un'avventura (non da uno scontro o da un'altra missione).
+                .Where(h => h.CanFight && (h.PartyId == null || State.Party(h.PartyId) is Party pp && pp.Mission == MissionType.Avventura
+                                                                 && pp.State != PartyState.Battaglia && pp.State != PartyState.Fermo))
+                .ToList();
+            var pick = lord.Seals.Where(s => !s.Completed && State.Parties.All(p => p.SealId != s.Id))
+                .SelectMany(s => free.Where(s.Qualifies).Select(h => (seal: s, hero: h)))
+                .OrderBy(x => State.Map.Path(x.hero.RegionId, x.seal.RegionId).Count)
                 .FirstOrDefault();
-            if (candidate == null) return;
-            if (candidate.RegionId == seal.RegionId) return; // è già lì: il Sigillo avanza da solo
-            Order(candidate, seal.RegionId, MissionType.Sigillo, $"compiere il Sigillo: {seal.Name}", seal.Id);
+            if (pick.seal == null) return;
+            var seal = pick.seal;
+            var candidate = pick.hero;
+            if (candidate.RegionId == seal.RegionId && candidate.PartyId == null) return; // è già lì: il Sigillo avanza da solo
+            if (lord.Power < SealCost(lord, seal)) return;
+            var o = Ask(candidate, MissionType.Sigillo, seal.RegionId, $"compiere il Sigillo: {seal.Name}", seal.Id);
+            if (!o.Refused) PaySeal(lord, seal);
+        }
+
+        /// <summary>Con troppo Potere fermo il rivale mette guardiani sulle sue zone, le più ricche per prime.</summary>
+        private void GuardWithSurplus(Lord lord)
+        {
+            var above = Balance.Current.rivalGuardAbove;
+            if (above <= 0 || lord.Power <= above) return;
+            var zone = State.Map.Regions.Where(r => r.OwnerLordId == lord.Id && !GuardsAt(r.Id).Any(m => m.LordId == lord.Id) && SiegeAt(r.Id) == null)
+                .OrderByDescending(ZoneIncome).ThenBy(r => r.Id).FirstOrDefault();
+            if (zone == null) return;
+            var kind = StrongestAffordable(lord, lord.Power - above);
+            if (kind != null) SummonMonster(lord.Id, kind.Index, SummonTask.Guardia, zone.Id);
         }
 
         private void AiNewPact(Lord lord)
         {
             var seal = lord.Seals.FirstOrDefault(s => !s.Completed);
-            var pool = State.Alive.Where(h => !h.IsWarlock && !h.Dying && h.RenouncedLordId != lord.Id).ToList();
-            var local = seal == null ? null : pool.FirstOrDefault(h => h.RegionId == seal.RegionId);
-            var hero = local ?? (pool.Count > 0 ? R.Pick(pool) : null);
-            if (hero == null || !lord.Spend(OfferCost(hero))) return;
+            // Sceglie il più esperto che può permettersi (un novellino muore al primo scontro), meglio se nato dove serve.
+            var pool = State.Alive.Where(h => !h.IsWarlock && !h.Dying && !h.IsHunter && h.RenouncedLordId != lord.Id && OfferCost(h, lord) <= lord.Power)
+                .OrderByDescending(h => IsCompanionCandidate(lord, h) ? 1 : 0)
+                .ThenByDescending(h => seal != null && h.RegionId == seal.RegionId ? 1 : 0).ThenByDescending(h => h.Level).ThenBy(h => h.Id).ToList();
+            var hero = pool.FirstOrDefault();
+            if (hero == null || !lord.Spend(OfferCost(hero, lord), "patti")) return;
             Bind(hero, lord);
             CreatePrayer(hero, PrayerType.Voto, 3, "ha appena stretto il patto");
         }
@@ -257,7 +315,11 @@ namespace FreeWarlockPacts.Core.Simulation
             var preyLord = prey.Pact?.LordId;
             var key = hunter.Id + ">" + preyLord;
             if (!force && State.LastHuntDay.TryGetValue(key, out var last) && State.Day - last < HuntCooldownDays) return null;
+            // Con più rivali la stessa preda non viene braccata da tutti insieme: una caccia alla volta per Lord.
+            var anyKey = "*>" + preyLord;
+            if (!force && State.LastHuntDay.TryGetValue(anyKey, out var lastAny) && State.Day - lastAny < HuntCooldownDays) return null;
             State.LastHuntDay[key] = State.Day;
+            State.LastHuntDay[anyKey] = State.Day;
 
             // I Cacciatori sono nuovi avventurieri legati al Lord, del livello della preda. Non contano nella Presa.
             var start = State.Map.Regions.OrderBy(_ => R.NextDouble()).First(r => r.Id != prey.RegionId);
@@ -342,8 +404,8 @@ namespace FreeWarlockPacts.Core.Simulation
             // Il party del giocatore (se c'è) sta a destra.
             var (mine, theirs) = Allegiance(b) == State.Player.Id ? (b, a) : (a, b);
             var battle = new Battle(R,
-                State.Standing(mine).Select(h => Combatant.ForHero(h, BattleSide.Party)),
-                State.Standing(theirs).Select(h => Combatant.ForHero(h, BattleSide.Foes)),
+                SideOf(mine, BattleSide.Party),
+                SideOf(theirs, BattleSide.Foes),
                 Math.Max(mine.Danger, theirs.Danger));
             mine.OpponentPartyId = theirs.Id;
             theirs.OpponentPartyId = mine.Id;
@@ -393,8 +455,8 @@ namespace FreeWarlockPacts.Core.Simulation
 
             if (winner != null)
             {
-                foreach (var h in State.Standing(winner)) GainXp(h, winner.Danger * 3 + 4);
-                if (winnerLord != null) winnerLord.ClashWinsAlive++;
+                foreach (var h in State.Standing(winner).ToList()) GainXp(h, winner.Danger * 3 + 4);
+                if (winnerLord != null) { winnerLord.ClashWinsAlive++; GainRenown(winnerLord, Balance.Current.renownClash, "Incrocio vinto"); }
                 if (winnerLord?.IsPlayer == true && loser != null) AddGrudge(Allegiance(loser), 10);
                 LootItems(winner, loser);
                 if (loser != null) InterrogateAfterWin(winner, Allegiance(loser), 1.0);

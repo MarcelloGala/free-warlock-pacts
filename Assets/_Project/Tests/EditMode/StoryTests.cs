@@ -13,11 +13,11 @@ namespace FreeWarlockPacts.Tests
         private static Session NewStory(int seed = 42) => Session.Create(new SessionSetup { seed = seed, mode = SessionSetup.ModeStory });
 
         [Test]
-        public void StoryStartsWithTwoLordsAndCandidatesButNoPacts()
+        public void StoryStartsWithAllLordsAndCandidatesButNoPacts()
         {
             var s = NewStory();
             var state = s.Sim.State;
-            Assert.AreEqual(2, state.Lords.Count);
+            Assert.AreEqual(1 + Balance.Current.storyRivals, state.Lords.Count, "il tuo Lord e i rivali");
             Assert.AreEqual(Simulation.StoryCandidates, s.Sim.Candidates.Count);
             Assert.IsTrue(s.Sim.Candidates.All(h => h.RegionId == Simulation.StoryStartRegion));
             Assert.IsTrue(s.Sim.Candidates.All(h => h.IsCommoner && h.ClassName == "Senza classe"), "i candidati non hanno classe");
@@ -40,7 +40,7 @@ namespace FreeWarlockPacts.Tests
             Assert.AreEqual(PrayerType.Crescita, prayer.Type);
             Assert.AreEqual(CardKind.Pacchetto, prayer.ChoiceKind);
             Assert.IsNotNull(state.Altar.Find(prayer.Id));
-            Assert.AreEqual(2, state.Parties.Count, "la tua compagnia e quella del rivale");
+            Assert.AreEqual(1 + Balance.Current.storyRivals, state.Parties.Count, "la tua compagnia e quelle dei rivali");
             Assert.IsTrue(state.Parties.All(p => state.Members(p).Any(h => h.IsWarlock)));
             var pure = s.Sim.PlayerWarlock;
             Assert.AreEqual(HeroClass.Warlock, pure.Class, "il prescelto diventa un warlock puro");
@@ -51,16 +51,24 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void StoryKeepsOneWarlockPerLordAndOnlyWarlockParties()
+        public void StoryKeepsWarlocksWithinGripAndOnlyWarlockParties()
         {
             var s = NewStory(7);
             s.ChooseCandidate(0);
             var sim = s.Sim;
+            var maxGrip = sim.State.Lords.ToDictionary(l => l.Id, l => 1);
             for (var t = 0; t < Calendar.TicksPerDay * 200; t++)
             {
                 sim.Tick();
                 foreach (var p in sim.State.Altar.Open.ToList()) s.Do(Command.Answer(p.Id, PrayerAnswer.Taci, 0, 0));
-                foreach (var lord in sim.State.Lords) Assert.LessOrEqual(sim.State.WarlocksOf(lord.Id).Count(), 1, lord.Name);
+                // Dopo la fine di un'Era la Presa riparte bassa: i patti in più si sfilacciano (FrayCheck).
+                if (sim.State.Era == 1)
+                    foreach (var lord in sim.State.Lords)
+                    {
+                        // Se la Presa cala (un Sigillo perso), i patti in più si sfilacciano ma restano.
+                        maxGrip[lord.Id] = System.Math.Max(maxGrip[lord.Id], lord.Grip);
+                        Assert.LessOrEqual(sim.State.WarlocksOf(lord.Id).Count(), maxGrip[lord.Id], lord.Name);
+                    }
                 foreach (var p in sim.State.Parties.Where(p => p.Mission == MissionType.Avventura))
                     Assert.IsTrue(sim.State.Members(p).Any(h => h.IsWarlock) || sim.State.Members(p).Count() == 0 || p.State == PartyState.Battaglia,
                         "in Racconto partono solo compagnie con un warlock");

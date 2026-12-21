@@ -171,6 +171,14 @@ namespace FreeWarlockPacts.Core.Combat
             CheckOutcome();
             if (Outcome != BattleOutcome.Ongoing) return null;
 
+            // Nessuno più in campo (tutti fuggiti con Fuga nell'Ombra): lo scontro finisce senza vincitori in campo.
+            if (_order.Count == 0)
+            {
+                Outcome = BattleOutcome.FoesWon;
+                return null;
+            }
+            if (_turn >= _order.Count) _turn = 0;
+
             Combatant actor = null;
             for (var guard = 0; guard < _order.Count + 1; guard++)
             {
@@ -1113,6 +1121,7 @@ namespace FreeWarlockPacts.Core.Combat
             var c = Find(hero.Id);
             if (c != null)
             {
+                c.Fled = false;
                 c.Conditions &= ~(Condition.Svenuto | Condition.Stabile);
                 if (!_order.Contains(c)) _order.Add(c);
             }
@@ -1123,8 +1132,14 @@ namespace FreeWarlockPacts.Core.Combat
         public void Remove(Hero hero)
         {
             var c = Find(hero.Id);
-            if (c != null) _order.Remove(c);
+            if (c != null)
+            {
+                // Prima restava nello scontro con 1 PF fuori dai turni: i nemici lo rimettevano a terra all'infinito.
+                c.Fled = true;
+                _order.Remove(c);
+            }
             if (_turn >= _order.Count) _turn = 0;
+            CheckOutcome();
         }
 
         /// <summary>Danno immediato a tutti i nemici di una parte (Aiuto "Fiamma Improvvisa").</summary>

@@ -71,7 +71,8 @@ namespace FreeWarlockPacts.Core.Simulation
     public sealed partial class Simulation
     {
         /// <summary>Quante mosse prepara insieme: più Potere ha, più ne regge.</summary>
-        private static int MaxSchemesFor(Lord lord) => Math.Min(4, 2 + lord.Power / 200);
+        private static int MaxSchemesFor(Lord lord) =>
+            Math.Min(Balance.Current.rivalSchemesMax, Balance.Current.rivalSchemesBase + lord.Power / Math.Max(1, Balance.Current.rivalSchemesPowerStep));
         /// <summary>Se il bersaglio non è pronto, il complotto aspetta al massimo questi giorni prima di cadere.</summary>
         public const int SchemePatienceDays = 4;
         public const int HuntDays = 20;
@@ -104,7 +105,7 @@ namespace FreeWarlockPacts.Core.Simulation
             foreach (var lord in State.Rivals.Where(l => !l.InOblivion))
             {
                 if (ActiveSchemes.Count(s => s.LordId == lord.Id) >= MaxSchemesFor(lord)) continue;
-                if (!R.Chance(0.25)) continue;
+                if (!R.Chance(Balance.Current.rivalSchemeChance)) continue;
                 Plan(lord, day);
             }
 
@@ -114,6 +115,8 @@ namespace FreeWarlockPacts.Core.Simulation
         private Hero FreeRivalWarlock(Lord lord) =>
             State.WarlocksOf(lord.Id).Where(h => h.CanFight && !h.IsHunter && State.Party(h.PartyId)?.State != PartyState.Battaglia
                                                    && State.Party(h.PartyId)?.Mission != MissionType.Intercetta
+                                                   // Chi lavora a un Sigillo non viene distolto: è il suo obiettivo principale.
+                                                   && State.Party(h.PartyId)?.Mission != MissionType.Sigillo
                                                    && State.Sieges.All(x => x.HeroId != h.Id))
                 .OrderByDescending(h => h.Level).FirstOrDefault();
 
@@ -128,6 +131,8 @@ namespace FreeWarlockPacts.Core.Simulation
         {
             var options = new List<(RivalScheme s, int weight)>();
             var warlock = FreeRivalWarlock(lord);
+            // Se il suo warlock può già compiere un Sigillo, non lo spreca in assedi o reliquie: ci pensa PursueSeal.
+            if (warlock != null && lord.Seals.Any(x => !x.Completed && x.Qualifies(warlock))) warlock = null;
             var seal = lord.Seals.FirstOrDefault(x => !x.Completed);
             var sealRegion = seal == null ? null : State.Region(seal.RegionId);
             var forSeal = seal == null ? null : "per il Sigillo: " + seal.Name;
@@ -346,7 +351,9 @@ namespace FreeWarlockPacts.Core.Simulation
             if (warlock == null) return "aspetta";
             // Va ad aspettarli dove sono diretti: lì si fermano a combattere, ed è lì che li trova.
             var where = prey.State == PartyState.Viaggio ? prey.TargetRegionId : RegionOf(prey);
-            var p = Order(warlock, where, MissionType.Intercetta, text, null);
+            var o = Ask(warlock, MissionType.Intercetta, where, text);
+            if (o.Refused) return "il suo warlock ha rifiutato";
+            var p = o.Party;
             p.TargetPartyId = prey.Id;
             p.TargetHeroId = State.Members(prey).FirstOrDefault(h => h.IsWarlock)?.Id;
             if (State.Members(p).First().RegionId == where) p.State = PartyState.Presidio;
@@ -448,8 +455,10 @@ namespace FreeWarlockPacts.Core.Simulation
             if (current?.State == PartyState.Battaglia || current?.State == PartyState.Fermo) return "Sta combattendo: aspetta la fine dello scontro.";
             if (current?.Mission == MissionType.Assedio || current?.Mission == MissionType.Consegna || current?.Mission == MissionType.Reliquia)
                 return "È già in missione per te.";
-            var p = Order(hero, r.Id, MissionType.Indagine, $"indagare a {r.Name}", null);
-            if (State.Members(p).First().RegionId == r.Id) InvestigationArrived(p);
+            var o = Ask(hero, MissionType.Indagine, r.Id, $"indagare a {r.Name}");
+            LastOrder = o;
+            if (o.Refused) return null;
+            if (State.Members(o.Party).First().RegionId == r.Id) InvestigationArrived(o.Party);
             return null;
         }
 

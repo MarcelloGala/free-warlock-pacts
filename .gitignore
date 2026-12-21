@@ -39,3 +39,4 @@ crashlytics-buildid.txt
 /Assets/StreamingAssets/LlamaLib*
 /Assets/StreamingAssets/LLMManager.json*
 tools/CoreTests/TestResults/
+bilanciamento/
