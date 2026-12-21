@@ -103,10 +103,13 @@ namespace FreeWarlockPacts.Core.Combat
             var enc = new Encounter { Difficulty = d, Budget = BudgetFor(levels, d) };
             var pool = PoolFor(place);
             var budget = enc.Budget;
-            var maxLevel = levels.DefaultIfEmpty(1).Max();
+            var maxCr = MaxLeaderCr(levels, d);
+            var maxFoes = MaxFoesFor(levels);
+            pool = pool.Where(m => m.Cr <= maxCr).ToList();
+            if (pool.Count == 0) pool = PoolFor(place).OrderBy(m => m.Cr).ThenBy(m => m.Id).Take(5).ToList();
 
-            // Il capo: un mostro che da solo vale tra un terzo e tutto il budget, e non troppo sopra il livello del gruppo.
-            var leaders = pool.Where(m => m.Xp <= budget && m.Xp * 3 >= budget && m.Cr <= maxLevel + 3).ToList();
+            // Il capo: un mostro che da solo vale tra un terzo e tutto il budget, e alla portata del gruppo.
+            var leaders = pool.Where(m => m.Xp <= budget && m.Xp * 3 >= budget).ToList();
             var leader = leaders.Count > 0 ? random.Pick(leaders)
                 : pool.Where(m => m.Xp <= budget).OrderByDescending(m => m.Xp).ThenBy(m => m.Id).FirstOrDefault()
                   ?? pool.OrderBy(m => m.Xp).ThenBy(m => m.Id).First();
@@ -115,7 +118,7 @@ namespace FreeWarlockPacts.Core.Combat
 
             // Gregari: dello stesso tipo se si può (lupi coi lupi, non morti coi non morti), finché il budget regge.
             var floor = Math.Max(1, budget / 20);
-            while (enc.Monsters.Count < MaxFoes && left >= floor)
+            while (enc.Monsters.Count < maxFoes && left >= floor)
             {
                 var fit = pool.Where(m => m.Xp <= left && m.Xp >= floor).ToList();
                 if (fit.Count == 0) break;
@@ -129,6 +132,31 @@ namespace FreeWarlockPacts.Core.Combat
             enc.Monsters.Sort((a, b) => b.Xp.CompareTo(a.Xp));
             return enc;
         }
+
+        /// <summary>
+        /// Il mostro più forte che un gruppo può incontrare. Il budget SRD conta i punti esperienza, ma un solo mostro
+        /// che picchia due volte a turno stende un gruppo piccolo di livello basso: chi è in pochi incontra mostri più deboli.
+        /// </summary>
+        public static double MaxLeaderCr(IReadOnlyList<int> levels, EncounterDifficulty d)
+        {
+            var avg = levels.DefaultIfEmpty(1).Average();
+            var size = Math.Max(1, levels.Count);
+            var cap = size <= 2 ? avg / 2 : size == 3 ? avg * 0.75 : avg;
+            cap += d switch { EncounterDifficulty.Difficile => 1, EncounterDifficulty.Letale => 2, _ => 0 } * (avg >= 3 ? 1 : 0.25);
+            return Math.Max(0.25, cap);
+        }
+
+        /// <summary>Quanti nemici al massimo: ai livelli bassi mai troppi più dei membri del gruppo.</summary>
+        public static int MaxFoesFor(IReadOnlyList<int> levels)
+        {
+            var size = Math.Max(1, levels.Count);
+            var avg = levels.DefaultIfEmpty(1).Average();
+            return Math.Min(MaxFoes, avg <= 2 ? size + 1 : size * 2);
+        }
+
+        /// <summary>Un gruppo ferito non va cercato da mostri duri: la difficoltà scende di un passo sotto i tre quarti dei PF.</summary>
+        public static EncounterDifficulty Soften(EncounterDifficulty d, double hpFraction) =>
+            hpFraction < 0.75 && d > EncounterDifficulty.Facile ? d - 1 : d;
 
         /// <summary>Uno scontro fisso (per le reliquie): mostri per id SRD.</summary>
         public static Encounter Preset(IReadOnlyList<int> levels, params string[] ids)

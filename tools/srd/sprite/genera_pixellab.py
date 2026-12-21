@@ -45,7 +45,9 @@ ANIM_GRUPPO = {
 }
 
 def direzione(r):
-    return "south" if r.get("gruppo") == "lord" else "east"
+    # La battaglia è in diagonale (nemici in alto a sinistra, party in basso a destra):
+    # tutti guardano verso sud-est, chi sta a destra viene specchiato. I Lord guardano davanti.
+    return "south" if r.get("gruppo") == "lord" else "south-east"
 
 TABELLE = {"mostri": "prompt_mostri.csv", "personaggi": "prompt_personaggi.csv", "manufatti": "prompt_manufatti.csv"}
 
@@ -167,28 +169,34 @@ def genera(r, stato, indice):
     if "character_id" not in st:
         risp = chiama("POST", "/create-character-v3", {
             "description": r["prompt"], "name": "fwp-" + id_, "image_size": {"width": s, "height": s},
-            "view": "low top-down" if r.get("gruppo") == "lord" else "side", "template_id": r["corpo"], "no_background": True,
+            "view": "low top-down", "template_id": r["corpo"], "no_background": True,
             "outline": "single color black outline", "detail": "medium detail"})
         st["character_id"] = risp["character_id"]; scrivi_stato(stato)
         aspetta(risp["background_job_id"])
     cid = st["character_id"]
+    d = direzione(r)
+    gruppi = None
     for nome, nf, fps, loop, azione in anims(r):
-        if st.get(nome) in ("fatto", "generato"): continue
-        risp = chiama("POST", "/characters/animations", {
-            "character_id": cid, "mode": "pixminimax", "animation_name": nome,
-            "action_description": azione.format(a=r.get("attacco", "weapon")), "frame_count": nf,
-            "directions": [direzione(r)], "keep_first_frame": False})
+        if st.get(f"{nome}:{d}") in ("fatto", "generato"): continue
+        if gruppi is None:  # animazioni già fatte in un'altra direzione: si aggiunge la direzione allo stesso gruppo
+            gruppi = {(g.get("display_name") or g.get("animation_type")): g.get("animation_group_id")
+                      for g in chiama("GET", f"/characters/{cid}").get("animations", [])}
+        corpo = {"character_id": cid, "mode": "pixminimax", "animation_name": nome,
+                 "action_description": azione.format(a=r.get("attacco", "weapon")), "frame_count": nf,
+                 "directions": [d], "keep_first_frame": False}
+        if gruppi.get(nome): corpo["animation_group_id"] = gruppi[nome]
+        risp = chiama("POST", "/characters/animations", corpo)
         for j in risp.get("background_job_ids", []): aspetta(j)
-        st[nome] = "generato"; scrivi_stato(stato)
+        st[f"{nome}:{d}"] = "generato"; scrivi_stato(stato)
     # I frame stanno su un altro host: lo ZIP del personaggio arriva invece dall'API.
     import zipfile
     zf = zipfile.ZipFile(io.BytesIO(scarica_api(f"/characters/{cid}/zip")))
     for nome, nf, fps, loop, _ in anims(r):
-        cart = f"/animations/{nome}/{direzione(r)}/"
+        cart = f"/animations/{nome}/{d}/"
         file = sorted(n for n in zf.namelist() if cart in n and n.endswith(".png"))
-        if not file: raise RuntimeError(f"{id_}: animazione {nome} non trovata nello ZIP")
+        if not file: raise RuntimeError(f"{id_}: animazione {nome} ({d}) non trovata nello ZIP")
         salva(r, nome, [zf.read(n) for n in file], fps, loop, indice)
-        st[nome] = "fatto"
+        st[f"{nome}:{d}"] = "fatto"
     st["fatto"] = True; scrivi_stato(stato)
     scrivi_indice(indice)
 
@@ -217,7 +225,8 @@ def main():
     stato = json.load(open(STATO)) if os.path.exists(STATO) else {}
     indice = json.load(open(INDICE))
     def uno(r):
-        if stato.get(r["id"], {}).get("fatto"): return
+        st = stato.get(r["id"], {})
+        if st.get("fatto") and all(st.get(f"{n}:{direzione(r)}") == "fatto" for n, *_ in anims(r)): return
         print("->", r.get("ordine", ""), r["id"], flush=True)
         try:
             genera(r, stato, indice)

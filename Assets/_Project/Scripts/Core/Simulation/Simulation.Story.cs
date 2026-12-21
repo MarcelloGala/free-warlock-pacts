@@ -127,8 +127,8 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>Una compagnia attorno a un warlock: prende compagni liberi, prima quelli nella sua stessa regione.</summary>
         private Party StoryParty(Hero leader, List<Hero> idle)
         {
-            if (leader.PartyId != null || !leader.CanFight) return null;
-            var companions = idle.Where(h => h != leader && h.PartyId == null && !h.IsWarlock && !h.IsCommoner && !h.IsHunter && !h.Dying)
+            if (leader.PartyId != null || !leader.CanFight || leader.Hp < leader.MaxHp * 0.7f) return null;
+            var companions = idle.Where(h => h != leader && h.PartyId == null && !h.IsWarlock && !h.IsCommoner && !h.IsHunter && !h.Dying && h.Hp >= h.MaxHp * 0.7f)
                 .OrderBy(h => h.RegionId == leader.RegionId ? 0 : 1).ThenBy(_ => R.NextDouble())
                 .Take(1 + R.Range(0, 2)).ToList();
             var members = new List<Hero> { leader };
