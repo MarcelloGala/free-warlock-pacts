@@ -100,6 +100,7 @@ namespace FreeWarlockPacts.Game.UI
                 Ui.Text(string.Join(", ", members.Select(h => h.Name + (h.IsWarlock ? " ◆" : ""))), "k", box);
                 var state = p.State switch
                 {
+                    PartyState.Viaggio when p.RestTicks > 0 => $"Riposano a {s.Region(p.RestingAt)?.Name}, poi ripartono.",
                     PartyState.Viaggio => $"In viaggio{(p.NextStopId != null && p.NextStopId != p.TargetRegionId ? ", prossima tappa " + s.Region(p.NextStopId).Name : "")}. Arrivo tra circa {_game.Sim.DaysToArrival(p)} giorni.",
                     PartyState.Battaglia => p.Battle != null ? $"Combattono: {string.Join(", ", p.Battle.FoeSide.Where(f => f.Standing).Select(f => f.Name))}." : "Combattono.",
                     PartyState.Pausa => $"Si preparano allo scontro {p.EncountersDone + 1} di {p.EncountersTotal}.",

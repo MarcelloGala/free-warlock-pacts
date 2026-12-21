@@ -31,6 +31,8 @@ namespace FreeWarlockPacts.Core.World
         private readonly List<(string a, string b)> _roads = new List<(string, string)>();
 
         public IReadOnlyCollection<Region> Regions => _regions.Values;
+        /// <summary>I luoghi "veri" (mete di avventure, conquiste, partenze): tutti tranne le soste.</summary>
+        public IEnumerable<Region> Places => _regions.Values.Where(r => !r.IsRestStop);
 
         /// <summary>Dimensioni della mappa in unità (per inquadrarla).</summary>
         public float Width { get; private set; } = 1600;
@@ -65,22 +67,35 @@ namespace FreeWarlockPacts.Core.World
         public IReadOnlyList<string> Neighbors(string id) =>
             _adjacency.TryGetValue(id, out var n) ? n : (IReadOnlyList<string>)Array.Empty<string>();
 
-        /// <summary>Percorso da a a b incluse le estremità. Vuoto se non raggiungibile.</summary>
+        /// <summary>Percorso più corto (per distanza) da a a b, incluse le estremità. Vuoto se non raggiungibile.</summary>
         public List<string> Path(string from, string to)
         {
             if (from == to) return new List<string> { from };
+            if (!_regions.ContainsKey(from) || !_regions.ContainsKey(to)) return new List<string>();
             var previous = new Dictionary<string, string> { [from] = null };
-            var queue = new Queue<string>();
-            queue.Enqueue(from);
-            while (queue.Count > 0)
+            var dist = new Dictionary<string, float> { [from] = 0f };
+            var done = new HashSet<string>();
+            while (true)
             {
-                var node = queue.Dequeue();
-                if (node == to) break;
+                // Pochi luoghi (centinaia): basta cercare il minimo a mano, in ordine stabile.
+                string node = null;
+                var best = float.MaxValue;
+                foreach (var kv in dist)
+                    if (!done.Contains(kv.Key) && (kv.Value < best || (kv.Value == best && string.CompareOrdinal(kv.Key, node) < 0)))
+                    {
+                        best = kv.Value;
+                        node = kv.Key;
+                    }
+                if (node == null || node == to) break;
+                done.Add(node);
+                var here = Get(node);
                 foreach (var next in Neighbors(node))
                 {
-                    if (previous.ContainsKey(next)) continue;
+                    if (done.Contains(next)) continue;
+                    var d = best + Distance(here, Get(next));
+                    if (dist.TryGetValue(next, out var old) && old <= d) continue;
+                    dist[next] = d;
                     previous[next] = node;
-                    queue.Enqueue(next);
                 }
             }
             if (!previous.ContainsKey(to)) return new List<string>();
@@ -198,6 +213,7 @@ namespace FreeWarlockPacts.Core.World
             "rovine" => RegionKind.Rovine,
             "dungeon" => RegionKind.Cripta,
             "caverna" => RegionKind.Monti,
+            "capanna" => RegionKind.Bosco,
             _ => RegionKind.Valle
         };
 

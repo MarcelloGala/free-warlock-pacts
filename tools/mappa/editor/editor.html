@@ -114,9 +114,9 @@ let terrainPx, provinces = null, provDirty = true, forest = null;
 const S = { tool: "sposta", brush: 4, fill: false, biome: 4, hpreset: 1, kingdom: 1, riverErase: false, view: "terreno",
   trees: true, icons: true, names: true, provLines: true, sel: null, roadFrom: null, addType: "", zoom: 2, ox: 0, oy: 0 };
 const undo = [], redo = [];
-const TYPES = [["capitale", "Capitale"], ["citta", "Città"], ["castello", "Castello"], ["villaggio", "Villaggio"], ["porto", "Porto"], ["rovine", "Rovine"], ["dungeon", "Dungeon"], ["caverna", "Caverna"]];
-const KIND = { capitale: "Citta", citta: "Citta", castello: "Citta", villaggio: "Valle", porto: "Porto", rovine: "Rovine", dungeon: "Cripta", caverna: "Monti" };
-const DANGER = { capitale: 10, citta: 15, castello: 25, villaggio: 20, porto: 15, rovine: 40, dungeon: 55, caverna: 45 };
+const TYPES = [["capitale", "Capitale"], ["citta", "Città"], ["castello", "Castello"], ["villaggio", "Villaggio"], ["porto", "Porto"], ["rovine", "Rovine"], ["dungeon", "Dungeon"], ["caverna", "Caverna"], ["locanda", "Locanda"], ["capanna", "Capanna"], ["accampamento", "Accampamento"]];
+const KIND = { capitale: "Citta", citta: "Citta", castello: "Citta", villaggio: "Valle", porto: "Porto", rovine: "Rovine", dungeon: "Cripta", caverna: "Monti", locanda: "Valle", capanna: "Bosco", accampamento: "Valle" };
+const DANGER = { capitale: 10, citta: 15, castello: 25, villaggio: 20, porto: 15, rovine: 40, dungeon: 55, caverna: 45, locanda: 5, capanna: 5, accampamento: 5 };
 const RACES = ["umani", "elfi", "nani", "halfling", "gnomi", "orchi", "dragonidi", "tiefling", "nessuna"];
 const HP = () => [["Mare", 8], ["Pianura", 20], ["Colline", L.hill + 1], ["Altopiano", L.high + 2], ["Montagne", L.mountain + 3], ["Vette innevate", L.snow + 3]];
 
@@ -422,7 +422,7 @@ function toggleRoad(a, b) {
 function addSite(x, y) {
   const type = S.addType; checkpoint();
   const k = kingdomAt(x, y), race = k > 0 ? kingdoms[k - 1].race : "nessuna";
-  const name = { capitale: "Nuova capitale", citta: "Nuova città", castello: "Nuovo forte", villaggio: "Nuovo villaggio", porto: "Nuovo porto", rovine: "Nuove rovine", dungeon: "Nuova cripta", caverna: "Nuova grotta" }[type];
+  const name = { capitale: "Nuova capitale", citta: "Nuova città", castello: "Nuovo forte", villaggio: "Nuovo villaggio", porto: "Nuovo porto", rovine: "Nuove rovine", dungeon: "Nuova cripta", caverna: "Nuova grotta", locanda: "Nuova locanda", capanna: "Nuova capanna", accampamento: "Nuovo accampamento" }[type];
   const s = { id: uniqueId(slug(name)), name, type, kind: KIND[type], kingdom: k > 0 ? kingdoms[k - 1].id : "selvagge", race, x: Math.round(x), y: Math.round(y), danger: DANGER[type] };
   sites.push(s); S.sel = s; provDirty = true; changed(); buildSide();
 }
@@ -548,7 +548,7 @@ function buildSide() {
     <div class="row"><label for="kCol">Colore</label><input type="color" id="kCol" value="${esc(k.color)}"></div>` : `<p class="hint">Le terre selvagge non hanno re: i luoghi lì sono senza razza.</p>`}
     ${brushControls()}<p class="hint">I luoghi prendono regno e razza dal punto dove stanno quando li salvi.</p>`;
   }
-  if (S.tool === "luoghi") h = `<h2>Luoghi</h2><p class="hint">Scegli un tipo e clicca sulla terra per aggiungerlo. Clicca un luogo per modificarlo, trascinalo per spostarlo.</p>
+  if (S.tool === "luoghi") h = `<h2>Luoghi</h2><p class="hint">Scegli un tipo e clicca sulla terra per aggiungerlo. Clicca un luogo per modificarlo, trascinalo per spostarlo. Locande, capanne e accampamenti sono soste: i party feriti ci dormono e non si conquistano.</p>
     <div class="pal">${TYPES.map(([t, n]) => `<button data-a="${t}" class="${S.addType === t ? "on" : ""}">${n}</button>`).join("")}</div>`;
   if (S.tool === "strade") h = `<h2>Strade</h2><p class="hint">Clicca un luogo e poi un altro: aggiunge la strada, o la toglie se c'era già. Se la linea passa sul mare diventa una rotta via mare (tratteggiata). Con Maiusc resti sul primo luogo per collegarne altri.</p><p class="hint">Il viaggio dura quanto la strada è lunga: il gioco lo calcola da solo.</p>`;
   if (S.sel && (S.tool === "luoghi" || S.tool === "sposta")) {

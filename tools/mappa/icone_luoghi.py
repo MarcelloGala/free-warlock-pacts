@@ -25,6 +25,9 @@ TIPI = {
     "rovine": "crumbling ancient ruins with broken columns and walls, overgrown",
     "dungeon": "stone entrance to an underground dungeon, stairs going down between carved pillars",
     "caverna": "dark cave mouth in a rocky hill with two torches at the entrance",
+    "accampamento": "small travelers' camp with two canvas tents and a campfire, a cart nearby",
+    "capanna": "small hunter's wooden log cabin with antlers over the door, smoke from the chimney, animal pelts drying",
+    "locanda": "cozy roadside inn, two-storey timber house with a hanging sign, warm lit windows and a stable",
 }
 RAZZE = {
     "umani": "human style: grey stone, slate roofs, blue banners",
@@ -36,7 +39,7 @@ RAZZE = {
     "dragonidi": "dragonborn style: red stone, dragon statues, burning braziers",
     "tiefling": "tiefling style: dark purple stone, gothic spires, infernal red fire",
     "nessuna": "wild and abandoned, no banners, moss and vines",
-    "*": "ancient and weathered, no banners, moss and vines",
+    "*": "simple and weathered, no banners",
 }
 
 def mappa_icone():

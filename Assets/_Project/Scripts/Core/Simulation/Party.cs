@@ -75,6 +75,9 @@ namespace FreeWarlockPacts.Core.Simulation
         public int EncountersDone { get; set; }
         public int EncountersTotal { get; set; }
         public int Wait { get; set; }
+        /// <summary>In viaggio ma fermi a riposare (tick che mancano) e dove.</summary>
+        public int RestTicks { get; set; }
+        public string RestingAt { get; set; }
         public long LocalTick { get; set; }
 
         public Combat.Battle Battle { get; set; }

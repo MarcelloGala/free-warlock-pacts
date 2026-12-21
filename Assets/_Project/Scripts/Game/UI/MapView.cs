@@ -169,7 +169,7 @@ namespace FreeWarlockPacts.Game.UI
                 dot.style.backgroundColor = HasArt ? new StyleColor(Color.clear) : KindColor[r.Kind];
                 var owner = s.Lord(r.OwnerLordId);
                 var siege = _game.Sim.SiegeAt(r.Id);
-                Ui.SetVisible(parts[0], !HasArt || r.IsCapital || owner != null || siege != null || PixelSize >= 2.6f);
+                Ui.SetVisible(parts[0], !HasArt || r.IsCapital || owner != null || siege != null || PixelSize >= (r.IsRestStop ? 4f : 2.6f));
                 // Le zone conquistate prendono il colore del loro Lord (nome e bordo).
                 parts[0].style.color = owner != null ? new StyleColor(Ui.Hex(owner.ColorHex)) : new StyleColor(StyleKeyword.Null);
                 parts[0].text = (siege != null && siege.Arrived ? "[assedio] " : "") + r.Name;
@@ -351,11 +351,13 @@ namespace FreeWarlockPacts.Game.UI
             if (WorldAssets.SiteIcons != null)
             {
                 // Le icone PixelLab (64px) hanno più dettaglio: un po' più grandi delle vecchie da 16.
-                var size = WorldAssets.IconCell > 16 ? Mathf.Clamp(px * 7f, 32f, 96f) : Mathf.Clamp(px * 5f, 24f, 64f);
+                var siteSize = WorldAssets.IconCell > 16 ? Mathf.Clamp(px * 7f, 32f, 96f) : Mathf.Clamp(px * 5f, 24f, 64f);
                 foreach (var r in s.Map.Regions)
                 {
                     if (!WorldAssets.TryIcon(r, out var cell) || (Fog && ProvinceOverlay.Hidden(s, r.Id))) continue;
                     var p = ToScreen(r.X, r.Y);
+                    // Le soste sono più piccole dei paesi.
+                    var size = r.IsRestStop ? siteSize * 0.7f : siteSize;
                     _items.Add(new SceneItem
                     {
                         Y = p.y + size / 2f,

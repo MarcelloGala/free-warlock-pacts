@@ -46,10 +46,10 @@ namespace FreeWarlockPacts.Core.Simulation
             var members = idle.Take(Math.Min(idle.Count, 2 + R.Range(0, 3))).ToList();
 
             // Le regioni più minacciate attirano di più.
-            var weighted = State.Map.Regions.SelectMany(r => Enumerable.Repeat(r, 1 + r.Threat / 15)).ToList();
+            var weighted = State.Map.Places.SelectMany(r => Enumerable.Repeat(r, 1 + r.Threat / 15)).ToList();
             var target = R.Pick(weighted);
             var from = members[0].RegionId;
-            if (target.Id == from) target = R.Pick(State.Map.Regions.Where(r => r.Id != from).ToList());
+            if (target.Id == from) target = R.Pick(State.Map.Places.Where(r => r.Id != from).ToList());
 
             var p = CreateParty(members, target.Id, MissionType.Avventura, R.Pick(AdventureKinds));
             var e = Emit("partenza", members, target.Id, null, p.MissionText);
@@ -121,6 +121,15 @@ namespace FreeWarlockPacts.Core.Simulation
 
         private void Travel(Party p, bool focus)
         {
+            // Riposo lungo in una sosta o in un paese lungo la strada.
+            if (p.RestTicks > 0)
+            {
+                if (--p.RestTicks > 0) return;
+                foreach (var h in State.Members(p).Where(h => !h.Dying && h.Hp > 0)) h.Hp = h.MaxHp;
+                p.AddLog($"Ripartono da {State.Region(p.RestingAt)?.Name} riposati.");
+                p.RestingAt = null;
+                return;
+            }
             var next = p.NextStopId;
             if (next == null)
             {
@@ -139,6 +148,13 @@ namespace FreeWarlockPacts.Core.Simulation
                 p.Y = target.Y;
                 p.Segment++;
                 foreach (var h in State.Members(p)) h.RegionId = next;
+                // Tappa intermedia: se sono feriti e lì si può dormire, si fermano per un riposo lungo.
+                if (p.NextStopId != null && target.CanRestHere && NeedsLongRest(p))
+                {
+                    p.RestTicks = Math.Max(1, (int)Math.Round(Calendar.TicksPerDay * Balance.Current.longRestDays));
+                    p.RestingAt = next;
+                    p.AddLog($"Si fermano a riposare a {target.Name}.");
+                }
             }
             else
             {
@@ -220,6 +236,10 @@ namespace FreeWarlockPacts.Core.Simulation
             StartBattle(p, new Battle(R, SideOf(p, BattleSide.Party), foes, p.Danger));
             p.AddLog($"Scontro {p.EncountersDone + 1}/{p.EncountersTotal} ({DifficultyName(enc.Difficulty)}): {Narration.TemplateNarrator.JoinNames(foes.Select(f => f.Name).ToList())}!");
         }
+
+        /// <summary>Qualcuno è ferito abbastanza da meritare una notte di riposo (chi è a terra aspetta le preghiere, non il letto).</summary>
+        private bool NeedsLongRest(Party p) =>
+            State.Members(p).Any(h => !h.Dying && h.Hp > 0 && h.Hp < h.MaxHp * Balance.Current.longRestBelow);
 
         /// <summary>Quanta vita ha ancora il gruppo, da 0 a 1.</summary>
         private double HpFraction(Party p)
@@ -379,7 +399,7 @@ namespace FreeWarlockPacts.Core.Simulation
             }
             if (p.Mission == MissionType.Reliquia) RelicWon(p, standing);
             // Un warlock ambizioso pianta lo stendardo del suo Lord su un luogo disabitato che ha ripulito.
-            var ambitious = standing.FirstOrDefault(h => h.IsWarlock && h.Pact.Cards.Count >= 3 && h.Level >= 4 && !region.Inhabited && region.OwnerLordId == null
+            var ambitious = standing.FirstOrDefault(h => h.IsWarlock && h.Pact.Cards.Count >= 3 && h.Level >= 4 && !region.Inhabited && !region.IsRestStop && region.OwnerLordId == null
                 && HasZoneRoom(State.Lord(h.Pact.LordId), region) && R.Chance(0.3));
             if (ambitious != null)
             {

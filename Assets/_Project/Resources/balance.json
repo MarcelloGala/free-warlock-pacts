@@ -308,5 +308,7 @@
   "coalitionInfluence": 0.5,
   "renownCrusadeRepelled": 8,
   "encounterLethalMax": 0.04,
-  "shortRestHeal": 0.25
+  "shortRestHeal": 0.25,
+  "longRestDays": 0.5,
+  "longRestBelow": 0.75
 }

@@ -115,3 +115,42 @@ namespace FreeWarlockPacts.Tests
         }
     }
 }
+
+namespace FreeWarlockPacts.Tests
+{
+    public class RestStopTests
+    {
+        [Test]
+        public void RestStopsAreNotPlacesToConquerOrAdventure()
+        {
+            var r = new Region("l", "Locanda «Gallo Nero»", RegionKind.Valle, 0, 0) { SiteType = "locanda" };
+            Assert.IsTrue(r.IsRestStop);
+            Assert.IsTrue(r.CanRestHere);
+            Assert.IsFalse(r.Inhabited);
+            var ruin = new Region("r", "Rovine", RegionKind.Rovine, 0, 0) { SiteType = "rovine" };
+            Assert.IsFalse(ruin.CanRestHere);
+            var map = new WorldMap();
+            map.AddRegion(r);
+            map.AddRegion(ruin);
+            CollectionAssert.AreEqual(new[] { ruin }, map.Places.ToList());
+        }
+
+        [Test]
+        public void PathsFollowDistanceNotStops()
+        {
+            // a-b diretta è lunga; a-s1-s2-b passa per due soste ma è più corta.
+            var map = new WorldMap();
+            map.AddRegion(new Region("a", "A", RegionKind.Valle, 0, 0));
+            map.AddRegion(new Region("b", "B", RegionKind.Valle, 100, 0));
+            map.AddRegion(new Region("c", "C", RegionKind.Valle, 50, 200));
+            map.AddRegion(new Region("s1", "S1", RegionKind.Valle, 33, 1) { SiteType = "capanna" });
+            map.AddRegion(new Region("s2", "S2", RegionKind.Valle, 66, 1) { SiteType = "locanda" });
+            map.AddRoad("a", "c");
+            map.AddRoad("c", "b");
+            map.AddRoad("a", "s1");
+            map.AddRoad("s1", "s2");
+            map.AddRoad("s2", "b");
+            CollectionAssert.AreEqual(new[] { "a", "s1", "s2", "b" }, map.Path("a", "b"));
+        }
+    }
+}

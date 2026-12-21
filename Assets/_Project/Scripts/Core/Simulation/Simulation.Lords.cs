@@ -322,7 +322,7 @@ namespace FreeWarlockPacts.Core.Simulation
             State.LastHuntDay[anyKey] = State.Day;
 
             // I Cacciatori sono nuovi avventurieri legati al Lord, del livello della preda. Non contano nella Presa.
-            var start = State.Map.Regions.OrderBy(_ => R.NextDouble()).First(r => r.Id != prey.RegionId);
+            var start = State.Map.Places.OrderBy(_ => R.NextDouble()).First(r => r.Id != prey.RegionId);
             var members = new List<Hero>();
             for (var i = 0; i < 2; i++)
             {

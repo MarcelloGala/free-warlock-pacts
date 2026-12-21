@@ -555,215 +555,2313 @@
    "x": 416,
    "y": 200,
    "danger": 40
+  },
+  {
+   "id": "piemora",
+   "name": "Piemora",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 182,
+   "y": 102,
+   "danger": 24
+  },
+  {
+   "id": "paneverde",
+   "name": "Paneverde",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "pratoquieto",
+   "race": "halfling",
+   "x": 280,
+   "y": 140,
+   "danger": 20
+  },
+  {
+   "id": "pratoverde",
+   "name": "Pratoverde",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "pratoquieto",
+   "race": "halfling",
+   "x": 288,
+   "y": 122,
+   "danger": 17
+  },
+  {
+   "id": "salmora",
+   "name": "Salmora",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 134,
+   "y": 78,
+   "danger": 15
+  },
+  {
+   "id": "altor",
+   "name": "Altor",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 196,
+   "y": 148,
+   "danger": 15
+  },
+  {
+   "id": "thaldum",
+   "name": "Thaldum",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 332,
+   "y": 142,
+   "danger": 20
+  },
+  {
+   "id": "berbruna",
+   "name": "Berbruna",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 156,
+   "y": 80,
+   "danger": 19
+  },
+  {
+   "id": "alforte",
+   "name": "Alforte",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 120,
+   "y": 96,
+   "danger": 23
+  },
+  {
+   "id": "panequieto",
+   "name": "Panequieto",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "pratoquieto",
+   "race": "halfling",
+   "x": 298,
+   "y": 128,
+   "danger": 17
+  },
+  {
+   "id": "monvento",
+   "name": "Monvento",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 120,
+   "y": 84,
+   "danger": 15
+  },
+  {
+   "id": "piegano",
+   "name": "Piegano",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 148,
+   "y": 92,
+   "danger": 19
+  },
+  {
+   "id": "ferfonte",
+   "name": "Ferfonte",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 158,
+   "y": 98,
+   "danger": 22
+  },
+  {
+   "id": "bermora",
+   "name": "Bermora",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 188,
+   "y": 122,
+   "danger": 18
+  },
+  {
+   "id": "faeariel",
+   "name": "Faeariel",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "selvamara",
+   "race": "elfi",
+   "x": 228,
+   "y": 142,
+   "danger": 17
+  },
+  {
+   "id": "ashene",
+   "name": "Ashene",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 332,
+   "y": 216,
+   "danger": 18
+  },
+  {
+   "id": "vexene",
+   "name": "Vexene",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 306,
+   "y": 258,
+   "danger": 24
+  },
+  {
+   "id": "mokdur",
+   "name": "Mokdur",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 150,
+   "y": 254,
+   "danger": 22
+  },
+  {
+   "id": "moroth",
+   "name": "Moroth",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 328,
+   "y": 248,
+   "danger": 23
+  },
+  {
+   "id": "sesira",
+   "name": "Sesira",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 352,
+   "y": 242,
+   "danger": 21
+  },
+  {
+   "id": "malith",
+   "name": "Malith",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 278,
+   "y": 256,
+   "danger": 18
+  },
+  {
+   "id": "nervys",
+   "name": "Nervys",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 294,
+   "y": 266,
+   "danger": 21
+  },
+  {
+   "id": "mokrok",
+   "name": "Mokrok",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 110,
+   "y": 274,
+   "danger": 21
+  },
+  {
+   "id": "urthar",
+   "name": "Urthar",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 66,
+   "y": 256,
+   "danger": 16
+  },
+  {
+   "id": "bucadolce",
+   "name": "Bucadolce",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "pratoquieto",
+   "race": "halfling",
+   "x": 246,
+   "y": 214,
+   "danger": 19
+  },
+  {
+   "id": "zarira",
+   "name": "Zarira",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 382,
+   "y": 216,
+   "danger": 17
+  },
+  {
+   "id": "rivchiara",
+   "name": "Rivchiara",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 196,
+   "y": 166,
+   "danger": 15
+  },
+  {
+   "id": "vexith",
+   "name": "Vexith",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 318,
+   "y": 266,
+   "danger": 18
+  },
+  {
+   "id": "zugrok",
+   "name": "Zugrok",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 126,
+   "y": 264,
+   "danger": 17
+  },
+  {
+   "id": "salchiara",
+   "name": "Salchiara",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 174,
+   "y": 146,
+   "danger": 23
+  },
+  {
+   "id": "korbek",
+   "name": "Korbek",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 326,
+   "y": 132,
+   "danger": 23
+  },
+  {
+   "id": "surnix",
+   "name": "Surnix",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "scagliarossa",
+   "race": "dragonidi",
+   "x": 84,
+   "y": 90,
+   "danger": 15
+  },
+  {
+   "id": "iraene",
+   "name": "Iraene",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 350,
+   "y": 220,
+   "danger": 21
+  },
+  {
+   "id": "salforte",
+   "name": "Salforte",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 210,
+   "y": 166,
+   "danger": 23
+  },
+  {
+   "id": "dungol",
+   "name": "Dungol",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 330,
+   "y": 182,
+   "danger": 15
+  },
+  {
+   "id": "vexakos",
+   "name": "Vexakos",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 318,
+   "y": 254,
+   "danger": 18
+  },
+  {
+   "id": "gormash",
+   "name": "Gormash",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 72,
+   "y": 246,
+   "danger": 15
+  },
+  {
+   "id": "casforte",
+   "name": "Casforte",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 160,
+   "y": 172,
+   "danger": 22
+  },
+  {
+   "id": "korrak",
+   "name": "Korrak",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 382,
+   "y": 160,
+   "danger": 22
+  },
+  {
+   "id": "bardum",
+   "name": "Bardum",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 364,
+   "y": 170,
+   "danger": 19
+  },
+  {
+   "id": "zugmash",
+   "name": "Zugmash",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 138,
+   "y": 222,
+   "danger": 17
+  },
+  {
+   "id": "bucabuono",
+   "name": "Bucabuono",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "pratoquieto",
+   "race": "halfling",
+   "x": 268,
+   "y": 212,
+   "danger": 21
+  },
+  {
+   "id": "korzul",
+   "name": "Korzul",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 364,
+   "y": 146,
+   "danger": 22
+  },
+  {
+   "id": "zugthar",
+   "name": "Zugthar",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 108,
+   "y": 224,
+   "danger": 24
+  },
+  {
+   "id": "drakar",
+   "name": "Drakar",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "scagliarossa",
+   "race": "dragonidi",
+   "x": 94,
+   "y": 84,
+   "danger": 20
+  },
+  {
+   "id": "grombek",
+   "name": "Grombek",
+   "type": "villaggio",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 374,
+   "y": 94,
+   "danger": 19
+  },
+  {
+   "id": "locanda_fiasco_d_oro",
+   "name": "Locanda «Fiasco d'Oro»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 176,
+   "y": 91,
+   "danger": 5
+  },
+  {
+   "id": "locanda_pane_caldo",
+   "name": "Locanda «Pane Caldo»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 184,
+   "y": 110,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_agnese",
+   "name": "Capanna di Agnese",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 331,
+   "y": 126,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_rina",
+   "name": "Capanna di Rina",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 360,
+   "y": 128,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_elda",
+   "name": "Capanna di Elda",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 367,
+   "y": 230,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_nerina",
+   "name": "Capanna di Nerina",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 385,
+   "y": 235,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_rina_2",
+   "name": "Capanna di Rina",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "scagliarossa",
+   "race": "dragonidi",
+   "x": 90,
+   "y": 75,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_ruggero",
+   "name": "Capanna di Ruggero",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "scagliarossa",
+   "race": "dragonidi",
+   "x": 67,
+   "y": 86,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_ugo",
+   "name": "Capanna di Ugo",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "ingranaggi",
+   "race": "gnomi",
+   "x": 118,
+   "y": 68,
+   "danger": 5
+  },
+  {
+   "id": "locanda_pane_caldo_2",
+   "name": "Locanda «Pane Caldo»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 144,
+   "y": 74,
+   "danger": 5
+  },
+  {
+   "id": "locanda_mantello_bagnato",
+   "name": "Locanda «Mantello Bagnato»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 157,
+   "y": 86,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_nerina_2",
+   "name": "Capanna di Nerina",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "pratoquieto",
+   "race": "halfling",
+   "x": 284,
+   "y": 112,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_gaspare",
+   "name": "Capanna di Gaspare",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "pratoquieto",
+   "race": "halfling",
+   "x": 306,
+   "y": 112,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_dei_mercanti",
+   "name": "Accampamento dei Mercanti",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 168,
+   "y": 243,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_teo",
+   "name": "Capanna di Teo",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 155,
+   "y": 252,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_livia",
+   "name": "Capanna di Livia",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 139,
+   "y": 264,
+   "danger": 5
+  },
+  {
+   "id": "locanda_ultimo_ponte",
+   "name": "Locanda «Ultimo Ponte»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 76,
+   "y": 251,
+   "danger": 5
+  },
+  {
+   "id": "locanda_ultimo_ponte_2",
+   "name": "Locanda «Ultimo Ponte»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 91,
+   "y": 260,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_guado",
+   "name": "Accampamento del Guado",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 108,
+   "y": 267,
+   "danger": 5
+  },
+  {
+   "id": "locanda_ultimo_ponte_3",
+   "name": "Locanda «Ultimo Ponte»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "marinalta",
+   "race": "umani",
+   "x": 46,
+   "y": 129,
+   "danger": 5
+  },
+  {
+   "id": "locanda_viandante_stanco",
+   "name": "Locanda «Viandante Stanco»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "marinalta",
+   "race": "umani",
+   "x": 59,
+   "y": 123,
+   "danger": 5
+  },
+  {
+   "id": "locanda_pane_caldo_3",
+   "name": "Locanda «Pane Caldo»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "marinalta",
+   "race": "umani",
+   "x": 41,
+   "y": 121,
+   "danger": 5
+  },
+  {
+   "id": "locanda_ruota_rotta",
+   "name": "Locanda «Ruota Rotta»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "marinalta",
+   "race": "umani",
+   "x": 49,
+   "y": 108,
+   "danger": 5
+  },
+  {
+   "id": "locanda_botte_vuota",
+   "name": "Locanda «Botte Vuota»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "marinalta",
+   "race": "umani",
+   "x": 64,
+   "y": 106,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_amos",
+   "name": "Capanna di Amos",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 362,
+   "y": 177,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_dei_pastori",
+   "name": "Accampamento dei Pastori",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 366,
+   "y": 197,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_berto",
+   "name": "Capanna di Berto",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 323,
+   "y": 265,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_orso",
+   "name": "Capanna di Orso",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 321,
+   "y": 250,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_pozzo",
+   "name": "Accampamento del Pozzo",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 184,
+   "y": 192,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_fonte",
+   "name": "Accampamento della Fonte",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 183,
+   "y": 199,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_passo",
+   "name": "Accampamento del Passo",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 165,
+   "y": 202,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_livia_2",
+   "name": "Capanna di Livia",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 387,
+   "y": 212,
+   "danger": 5
+  },
+  {
+   "id": "locanda_spada_arrugginita",
+   "name": "Locanda «Spada Arrugginita»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 373,
+   "y": 201,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_passo_2",
+   "name": "Accampamento del Passo",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 360,
+   "y": 186,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_teo_2",
+   "name": "Capanna di Teo",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 380,
+   "y": 221,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_vasco",
+   "name": "Capanna di Vasco",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 189,
+   "y": 97,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_ilda",
+   "name": "Capanna di Ilda",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 194,
+   "y": 110,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_fonte_2",
+   "name": "Accampamento della Fonte",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 171,
+   "y": 223,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_delle_pietre",
+   "name": "Accampamento delle Pietre",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 159,
+   "y": 213,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_sentinella",
+   "name": "Accampamento della Sentinella",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 173,
+   "y": 201,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_delle_tende_rosse",
+   "name": "Accampamento delle Tende Rosse",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 177,
+   "y": 217,
+   "danger": 5
+  },
+  {
+   "id": "locanda_cinghiale_zoppo",
+   "name": "Locanda «Cinghiale Zoppo»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "pratoquieto",
+   "race": "halfling",
+   "x": 275,
+   "y": 138,
+   "danger": 5
+  },
+  {
+   "id": "locanda_ruota_rotta_2",
+   "name": "Locanda «Ruota Rotta»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 276,
+   "y": 152,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_orso_2",
+   "name": "Capanna di Orso",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 44,
+   "y": 242,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_ugo_2",
+   "name": "Capanna di Ugo",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 45,
+   "y": 248,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_brando",
+   "name": "Capanna di Brando",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 61,
+   "y": 253,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_teo_3",
+   "name": "Capanna di Teo",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 77,
+   "y": 258,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_sentinella_2",
+   "name": "Accampamento della Sentinella",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 96,
+   "y": 261,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_ilda_2",
+   "name": "Capanna di Ilda",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 113,
+   "y": 266,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_ilda_3",
+   "name": "Capanna di Ilda",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 374,
+   "y": 144,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_berto_2",
+   "name": "Capanna di Berto",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 374,
+   "y": 162,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_ilda_4",
+   "name": "Capanna di Ilda",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 303,
+   "y": 253,
+   "danger": 5
+  },
+  {
+   "id": "locanda_focolare",
+   "name": "Locanda «Focolare»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 294,
+   "y": 228,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_guado_2",
+   "name": "Accampamento del Guado",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 271,
+   "y": 228,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_dei_mercanti_2",
+   "name": "Accampamento dei Mercanti",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 158,
+   "y": 195,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_vecchia_quercia",
+   "name": "Accampamento della Vecchia Quercia",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 157,
+   "y": 176,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_fonte_3",
+   "name": "Accampamento della Fonte",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "marinalta",
+   "race": "umani",
+   "x": 76,
+   "y": 130,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_falo",
+   "name": "Accampamento del Falò",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 90,
+   "y": 126,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_dei_taglialegna",
+   "name": "Accampamento dei Taglialegna",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 151,
+   "y": 175,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_passo_3",
+   "name": "Accampamento del Passo",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 150,
+   "y": 189,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_crocevia",
+   "name": "Accampamento del Crocevia",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "marinalta",
+   "race": "umani",
+   "x": 86,
+   "y": 114,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_dei_pastori_2",
+   "name": "Accampamento dei Pastori",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 114,
+   "y": 116,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_dei_mercanti_3",
+   "name": "Accampamento dei Mercanti",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 136,
+   "y": 134,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_delle_tende_rosse_2",
+   "name": "Accampamento delle Tende Rosse",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 145,
+   "y": 147,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_fonte_4",
+   "name": "Accampamento della Fonte",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 61,
+   "y": 227,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_dei_carovanieri",
+   "name": "Accampamento dei Carovanieri",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 64,
+   "y": 212,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_fonte_5",
+   "name": "Accampamento della Fonte",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 312,
+   "y": 184,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_delle_pietre_2",
+   "name": "Accampamento delle Pietre",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "pratoquieto",
+   "race": "halfling",
+   "x": 298,
+   "y": 206,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_falo_2",
+   "name": "Accampamento del Falò",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 293,
+   "y": 167,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_falo_3",
+   "name": "Accampamento del Falò",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 331,
+   "y": 173,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_dei_pellegrini",
+   "name": "Accampamento dei Pellegrini",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 290,
+   "y": 239,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_delle_pietre_3",
+   "name": "Accampamento delle Pietre",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 275,
+   "y": 240,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_fonte_6",
+   "name": "Accampamento della Fonte",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 75,
+   "y": 160,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_fonte_7",
+   "name": "Accampamento della Fonte",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 71,
+   "y": 178,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_ruggero_2",
+   "name": "Capanna di Ruggero",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 381,
+   "y": 211,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_amos_2",
+   "name": "Capanna di Amos",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 398,
+   "y": 205,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_teo_4",
+   "name": "Capanna di Teo",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 397,
+   "y": 191,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_berto_3",
+   "name": "Capanna di Berto",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 383,
+   "y": 188,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_agnese_2",
+   "name": "Capanna di Agnese",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 366,
+   "y": 181,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_delle_pietre_4",
+   "name": "Accampamento delle Pietre",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 185,
+   "y": 147,
+   "danger": 5
+  },
+  {
+   "id": "locanda_corvo_sazio",
+   "name": "Locanda «Corvo Sazio»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 127,
+   "y": 87,
+   "danger": 5
+  },
+  {
+   "id": "locanda_viandante_stanco_2",
+   "name": "Locanda «Viandante Stanco»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 289,
+   "y": 134,
+   "danger": 5
+  },
+  {
+   "id": "locanda_ruota_rotta_3",
+   "name": "Locanda «Ruota Rotta»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "ingranaggi",
+   "race": "gnomi",
+   "x": 126,
+   "y": 73,
+   "danger": 5
+  },
+  {
+   "id": "locanda_fiasco_d_oro_2",
+   "name": "Locanda «Fiasco d'Oro»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 172,
+   "y": 102,
+   "danger": 5
+  },
+  {
+   "id": "locanda_pane_caldo_4",
+   "name": "Locanda «Pane Caldo»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 187,
+   "y": 114,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_falo_4",
+   "name": "Accampamento del Falò",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 322,
+   "y": 206,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_passo_4",
+   "name": "Accampamento del Passo",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 138,
+   "y": 259,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_livia_3",
+   "name": "Capanna di Livia",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 135,
+   "y": 267,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_brando_2",
+   "name": "Capanna di Brando",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 351,
+   "y": 231,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_passo_5",
+   "name": "Accampamento del Passo",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 268,
+   "y": 248,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_passo_6",
+   "name": "Accampamento del Passo",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "pratoquieto",
+   "race": "halfling",
+   "x": 257,
+   "y": 213,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_sentinella_3",
+   "name": "Accampamento della Sentinella",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "pratoquieto",
+   "race": "halfling",
+   "x": 264,
+   "y": 216,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_elda_2",
+   "name": "Capanna di Elda",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 376,
+   "y": 230,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_delle_pietre_5",
+   "name": "Accampamento delle Pietre",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 185,
+   "y": 156,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_delle_pietre_6",
+   "name": "Accampamento delle Pietre",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 134,
+   "y": 236,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_guado_3",
+   "name": "Accampamento del Guado",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 130,
+   "y": 250,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_delle_tende_rosse_3",
+   "name": "Accampamento delle Tende Rosse",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 164,
+   "y": 153,
+   "danger": 5
+  },
+  {
+   "id": "locanda_spada_arrugginita_2",
+   "name": "Locanda «Spada Arrugginita»",
+   "type": "locanda",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 181,
+   "y": 134,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_ruggero_3",
+   "name": "Capanna di Ruggero",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 368,
+   "y": 216,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_sveva",
+   "name": "Capanna di Sveva",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 203,
+   "y": 157,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_dei_pastori_3",
+   "name": "Accampamento dei Pastori",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "vallargento",
+   "race": "umani",
+   "x": 205,
+   "y": 182,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_guado_4",
+   "name": "Accampamento del Guado",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 321,
+   "y": 176,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_dei_carovanieri_2",
+   "name": "Accampamento dei Carovanieri",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 321,
+   "y": 189,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_vasco_2",
+   "name": "Capanna di Vasco",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 326,
+   "y": 260,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_crocevia_2",
+   "name": "Accampamento del Crocevia",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 84,
+   "y": 239,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_delle_tende_rosse_4",
+   "name": "Accampamento delle Tende Rosse",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 96,
+   "y": 231,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_brando_3",
+   "name": "Capanna di Brando",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 371,
+   "y": 166,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_gaspare_2",
+   "name": "Capanna di Gaspare",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 378,
+   "y": 170,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_delle_tende_rosse_5",
+   "name": "Accampamento delle Tende Rosse",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 143,
+   "y": 213,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_delle_pietre_7",
+   "name": "Accampamento delle Pietre",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 123,
+   "y": 223,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_dei_carovanieri_3",
+   "name": "Accampamento dei Carovanieri",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "brago",
+   "race": "tiefling",
+   "x": 264,
+   "y": 226,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_orso_3",
+   "name": "Capanna di Orso",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 369,
+   "y": 136,
+   "danger": 5
+  },
+  {
+   "id": "capanna_di_gaspare_3",
+   "name": "Capanna di Gaspare",
+   "type": "capanna",
+   "kind": "Bosco",
+   "kingdom": "khazdur",
+   "race": "nani",
+   "x": 373,
+   "y": 153,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_vecchia_quercia_2",
+   "name": "Accampamento della Vecchia Quercia",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 120,
+   "y": 251,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_dei_taglialegna_2",
+   "name": "Accampamento dei Taglialegna",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 114,
+   "y": 237,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_del_crocevia_3",
+   "name": "Accampamento del Crocevia",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 135,
+   "y": 211,
+   "danger": 5
+  },
+  {
+   "id": "accampamento_della_vecchia_quercia_3",
+   "name": "Accampamento della Vecchia Quercia",
+   "type": "accampamento",
+   "kind": "Valle",
+   "kingdom": "zannarossa",
+   "race": "orchi",
+   "x": 121,
+   "y": 217,
+   "danger": 5
   }
  ],
  "roads": [
   [
    "bosco",
+   "locanda_fiasco_d_oro"
+  ],
+  [
+   "locanda_fiasco_d_oro",
    "lanvento"
   ],
   [
    "lanvento",
+   "locanda_pane_caldo"
+  ],
+  [
+   "locanda_pane_caldo",
    "porto_valvento"
   ],
   [
    "barrak",
+   "capanna_di_agnese"
+  ],
+  [
+   "capanna_di_agnese",
    "valcorna"
   ],
   [
    "barrak",
+   "capanna_di_rina"
+  ],
+  [
+   "capanna_di_rina",
    "durdum"
   ],
   [
    "malakos",
+   "capanna_di_elda"
+  ],
+  [
+   "capanna_di_elda",
    "morezar"
   ],
   [
    "morezar",
+   "capanna_di_nerina"
+  ],
+  [
+   "capanna_di_nerina",
    "portosalso"
   ],
   [
    "rhessk",
+   "capanna_di_rina_2"
+  ],
+  [
+   "capanna_di_rina_2",
    "thask"
   ],
   [
    "porto",
+   "capanna_di_ruggero"
+  ],
+  [
+   "capanna_di_ruggero",
    "rhessk"
   ],
   [
    "fizlina",
+   "capanna_di_ugo"
+  ],
+  [
+   "capanna_di_ugo",
    "thask"
   ],
   [
    "fizlina",
+   "locanda_pane_caldo_2"
+  ],
+  [
+   "locanda_pane_caldo_2",
+   "locanda_mantello_bagnato"
+  ],
+  [
+   "locanda_mantello_bagnato",
    "lanvento"
   ],
   [
    "colleverde",
+   "capanna_di_nerina_2"
+  ],
+  [
+   "capanna_di_nerina_2",
    "ficodolce"
   ],
   [
    "ficodolce",
+   "capanna_di_gaspare"
+  ],
+  [
+   "capanna_di_gaspare",
    "valcorna"
   ],
   [
    "porto_grashrok",
+   "accampamento_dei_mercanti"
+  ],
+  [
+   "accampamento_dei_mercanti",
+   "capanna_di_teo"
+  ],
+  [
+   "capanna_di_teo",
+   "capanna_di_livia"
+  ],
+  [
+   "capanna_di_livia",
    "zuggul"
   ],
   [
    "picchi",
+   "locanda_ultimo_ponte"
+  ],
+  [
+   "locanda_ultimo_ponte",
+   "locanda_ultimo_ponte_2"
+  ],
+  [
+   "locanda_ultimo_ponte_2",
+   "accampamento_del_guado"
+  ],
+  [
+   "accampamento_del_guado",
    "zuggul"
   ],
   [
    "altamura",
+   "locanda_ultimo_ponte_3"
+  ],
+  [
+   "locanda_ultimo_ponte_3",
+   "locanda_viandante_stanco"
+  ],
+  [
+   "locanda_viandante_stanco",
    "rovine"
   ],
   [
    "altamura",
+   "locanda_pane_caldo_3"
+  ],
+  [
+   "locanda_pane_caldo_3",
+   "locanda_ruota_rotta"
+  ],
+  [
+   "locanda_ruota_rotta",
    "porto"
   ],
   [
    "porto",
+   "locanda_botte_vuota"
+  ],
+  [
+   "locanda_botte_vuota",
    "rovine"
   ],
   [
    "gromrak",
+   "capanna_di_amos"
+  ],
+  [
+   "capanna_di_amos",
    "tomba_di_durrak"
   ],
   [
    "gromrak",
+   "accampamento_dei_pastori"
+  ],
+  [
+   "accampamento_dei_pastori",
    "malakos"
   ],
   [
    "maloth",
+   "capanna_di_berto"
+  ],
+  [
+   "capanna_di_berto",
    "salici"
   ],
   [
    "grotta_di_nerezar",
+   "capanna_di_orso"
+  ],
+  [
+   "capanna_di_orso",
    "maloth"
   ],
   [
    "castel_zugrok",
+   "accampamento_del_pozzo"
+  ],
+  [
+   "accampamento_del_pozzo",
    "gorthar"
   ],
   [
    "gorthar",
+   "accampamento_della_fonte"
+  ],
+  [
+   "accampamento_della_fonte",
+   "accampamento_del_passo"
+  ],
+  [
+   "accampamento_del_passo",
    "rovine_di_urthar"
   ],
   [
    "portosalso",
+   "capanna_di_livia_2"
+  ],
+  [
+   "capanna_di_livia_2",
+   "locanda_spada_arrugginita"
+  ],
+  [
+   "locanda_spada_arrugginita",
+   "accampamento_del_passo_2"
+  ],
+  [
+   "accampamento_del_passo_2",
    "tomba_di_durrak"
   ],
   [
    "malakos",
+   "capanna_di_teo_2"
+  ],
+  [
+   "capanna_di_teo_2",
    "portosalso"
   ],
   [
    "bosco",
+   "capanna_di_vasco"
+  ],
+  [
+   "capanna_di_vasco",
+   "capanna_di_ilda"
+  ],
+  [
+   "capanna_di_ilda",
    "porto_valvento"
   ],
   [
    "porto_grashrok",
+   "accampamento_della_fonte_2"
+  ],
+  [
+   "accampamento_della_fonte_2",
+   "accampamento_delle_pietre"
+  ],
+  [
+   "accampamento_delle_pietre",
    "rovine_di_urthar"
   ],
   [
    "castel_zugrok",
+   "accampamento_della_sentinella"
+  ],
+  [
+   "accampamento_della_sentinella",
+   "accampamento_delle_tende_rosse"
+  ],
+  [
+   "accampamento_delle_tende_rosse",
    "porto_grashrok"
   ],
   [
    "colleverde",
+   "locanda_cinghiale_zoppo"
+  ],
+  [
+   "locanda_cinghiale_zoppo",
+   "locanda_ruota_rotta_2"
+  ],
+  [
+   "locanda_ruota_rotta_2",
    "cripte"
   ],
   [
    "picchi",
+   "capanna_di_orso_2"
+  ],
+  [
+   "capanna_di_orso_2",
    "urgul"
   ],
   [
    "urgul",
+   "capanna_di_ugo_2"
+  ],
+  [
+   "capanna_di_ugo_2",
+   "capanna_di_brando"
+  ],
+  [
+   "capanna_di_brando",
+   "capanna_di_teo_3"
+  ],
+  [
+   "capanna_di_teo_3",
+   "accampamento_della_sentinella_2"
+  ],
+  [
+   "accampamento_della_sentinella_2",
+   "capanna_di_ilda_2"
+  ],
+  [
+   "capanna_di_ilda_2",
    "zuggul"
   ],
   [
    "durdum",
+   "capanna_di_ilda_3"
+  ],
+  [
+   "capanna_di_ilda_3",
+   "capanna_di_berto_2"
+  ],
+  [
+   "capanna_di_berto_2",
    "gromrak"
   ],
   [
    "grotta_di_nerezar",
+   "capanna_di_ilda_4"
+  ],
+  [
+   "capanna_di_ilda_4",
    "salici"
   ],
   [
    "castel_nerith",
+   "locanda_focolare"
+  ],
+  [
+   "locanda_focolare",
    "grotta_di_nerezar"
   ],
   [
    "castel_nerith",
+   "accampamento_del_guado_2"
+  ],
+  [
+   "accampamento_del_guado_2",
    "rovine_di_zarakos"
   ],
   [
    "castel_zugrok",
+   "accampamento_dei_mercanti_2"
+  ],
+  [
+   "accampamento_dei_mercanti_2",
    "rovine_di_urthar"
   ],
   [
    "castel_zugrok",
+   "accampamento_della_vecchia_quercia"
+  ],
+  [
+   "accampamento_della_vecchia_quercia",
    "forte_monmora"
   ],
   [
    "forte_moknak",
+   "accampamento_della_fonte_3"
+  ],
+  [
+   "accampamento_della_fonte_3",
    "rovine"
   ],
   [
    "forte_casgano",
+   "accampamento_del_falo"
+  ],
+  [
+   "accampamento_del_falo",
    "forte_moknak"
   ],
   [
    "forte_monmora",
+   "accampamento_dei_taglialegna"
+  ],
+  [
+   "accampamento_dei_taglialegna",
+   "accampamento_del_passo_3"
+  ],
+  [
+   "accampamento_del_passo_3",
    "rovine_di_urthar"
   ],
   [
    "forte_casgano",
+   "accampamento_del_crocevia"
+  ],
+  [
+   "accampamento_del_crocevia",
    "rovine"
   ],
   [
    "caverne_di_berchiara",
+   "accampamento_dei_pastori_2"
+  ],
+  [
+   "accampamento_dei_pastori_2",
    "forte_casgano"
   ],
   [
    "caverne_di_berchiara",
+   "accampamento_dei_mercanti_3"
+  ],
+  [
+   "accampamento_dei_mercanti_3",
+   "accampamento_delle_tende_rosse_2"
+  ],
+  [
+   "accampamento_delle_tende_rosse_2",
    "forte_monmora"
   ],
   [
    "picchi",
+   "accampamento_della_fonte_4"
+  ],
+  [
+   "accampamento_della_fonte_4",
+   "accampamento_dei_carovanieri"
+  ],
+  [
+   "accampamento_dei_carovanieri",
    "resti_di_gorrok"
   ],
   [
    "antro_di_thalbek",
+   "accampamento_della_fonte_5"
+  ],
+  [
+   "accampamento_della_fonte_5",
    "cripta_di_korrak"
   ],
   [
    "antro_di_thalbek",
+   "accampamento_delle_pietre_2"
+  ],
+  [
+   "accampamento_delle_pietre_2",
    "castel_nerith"
   ],
   [
    "cripta_di_korrak",
+   "accampamento_del_falo_2"
+  ],
+  [
+   "accampamento_del_falo_2",
    "cripte"
   ],
   [
    "cripta_di_korrak",
+   "accampamento_del_falo_3"
+  ],
+  [
+   "accampamento_del_falo_3",
    "tomba_di_durrak"
   ],
   [
    "grotta_di_nerezar",
+   "accampamento_dei_pellegrini"
+  ],
+  [
+   "accampamento_dei_pellegrini",
+   "accampamento_delle_pietre_3"
+  ],
+  [
+   "accampamento_delle_pietre_3",
    "rovine_di_zarakos"
   ],
   [
    "forte_moknak",
+   "accampamento_della_fonte_6"
+  ],
+  [
+   "accampamento_della_fonte_6",
+   "accampamento_della_fonte_7"
+  ],
+  [
+   "accampamento_della_fonte_7",
    "resti_di_gorrok"
   ],
   [
    "malakos",
+   "capanna_di_ruggero_2"
+  ],
+  [
+   "capanna_di_ruggero_2",
+   "capanna_di_amos_2"
+  ],
+  [
+   "capanna_di_amos_2",
    "palude"
   ],
   [
    "palude",
+   "capanna_di_teo_4"
+  ],
+  [
+   "capanna_di_teo_4",
+   "capanna_di_berto_3"
+  ],
+  [
+   "capanna_di_berto_3",
+   "capanna_di_agnese_2"
+  ],
+  [
+   "capanna_di_agnese_2",
    "tomba_di_durrak"
   ],
   [
@@ -789,6 +2887,511 @@
   [
    "neroth",
    "palude",
+   true
+  ],
+  [
+   "lanvento",
+   "piemora"
+  ],
+  [
+   "bosco",
+   "piemora"
+  ],
+  [
+   "colleverde",
+   "paneverde"
+  ],
+  [
+   "paneverde",
+   "pratoverde"
+  ],
+  [
+   "panequieto",
+   "pratoverde"
+  ],
+  [
+   "colleverde",
+   "pratoverde"
+  ],
+  [
+   "monvento",
+   "salmora"
+  ],
+  [
+   "fizlina",
+   "salmora"
+  ],
+  [
+   "altor",
+   "rivchiara"
+  ],
+  [
+   "altor",
+   "accampamento_delle_pietre_4"
+  ],
+  [
+   "accampamento_delle_pietre_4",
+   "salchiara"
+  ],
+  [
+   "korbek",
+   "thaldum"
+  ],
+  [
+   "barrak",
+   "thaldum"
+  ],
+  [
+   "berbruna",
+   "piegano"
+  ],
+  [
+   "berbruna",
+   "ferfonte"
+  ],
+  [
+   "alforte",
+   "monvento"
+  ],
+  [
+   "alforte",
+   "locanda_corvo_sazio"
+  ],
+  [
+   "locanda_corvo_sazio",
+   "salmora"
+  ],
+  [
+   "panequieto",
+   "valcorna"
+  ],
+  [
+   "panequieto",
+   "locanda_viandante_stanco_2"
+  ],
+  [
+   "locanda_viandante_stanco_2",
+   "paneverde"
+  ],
+  [
+   "monvento",
+   "thask"
+  ],
+  [
+   "fizlina",
+   "locanda_ruota_rotta_3"
+  ],
+  [
+   "locanda_ruota_rotta_3",
+   "monvento"
+  ],
+  [
+   "ferfonte",
+   "piegano"
+  ],
+  [
+   "piegano",
+   "salmora"
+  ],
+  [
+   "ferfonte",
+   "lanvento"
+  ],
+  [
+   "ferfonte",
+   "locanda_fiasco_d_oro_2"
+  ],
+  [
+   "locanda_fiasco_d_oro_2",
+   "piemora"
+  ],
+  [
+   "bermora",
+   "porto_valvento"
+  ],
+  [
+   "bermora",
+   "locanda_pane_caldo_4"
+  ],
+  [
+   "locanda_pane_caldo_4",
+   "piemora"
+  ],
+  [
+   "faeariel",
+   "sylthil"
+  ],
+  [
+   "ashene",
+   "iraene"
+  ],
+  [
+   "antro_di_thalbek",
+   "accampamento_del_falo_4"
+  ],
+  [
+   "accampamento_del_falo_4",
+   "ashene"
+  ],
+  [
+   "vexakos",
+   "vexene"
+  ],
+  [
+   "salici",
+   "vexene"
+  ],
+  [
+   "mokdur",
+   "accampamento_del_passo_4"
+  ],
+  [
+   "accampamento_del_passo_4",
+   "zugrok"
+  ],
+  [
+   "mokdur",
+   "capanna_di_livia_3"
+  ],
+  [
+   "capanna_di_livia_3",
+   "zuggul"
+  ],
+  [
+   "moroth",
+   "vexakos"
+  ],
+  [
+   "maloth",
+   "moroth"
+  ],
+  [
+   "morezar",
+   "sesira"
+  ],
+  [
+   "iraene",
+   "capanna_di_brando_2"
+  ],
+  [
+   "capanna_di_brando_2",
+   "sesira"
+  ],
+  [
+   "malith",
+   "nervys"
+  ],
+  [
+   "malith",
+   "accampamento_del_passo_5"
+  ],
+  [
+   "accampamento_del_passo_5",
+   "rovine_di_zarakos"
+  ],
+  [
+   "nervys",
+   "salici"
+  ],
+  [
+   "nervys",
+   "vexene"
+  ],
+  [
+   "mokrok",
+   "zuggul"
+  ],
+  [
+   "mokrok",
+   "zugrok"
+  ],
+  [
+   "gormash",
+   "urthar"
+  ],
+  [
+   "picchi",
+   "urthar"
+  ],
+  [
+   "bucabuono",
+   "accampamento_del_passo_6"
+  ],
+  [
+   "accampamento_del_passo_6",
+   "bucadolce"
+  ],
+  [
+   "bucadolce",
+   "accampamento_della_sentinella_3"
+  ],
+  [
+   "accampamento_della_sentinella_3",
+   "castel_nerith"
+  ],
+  [
+   "malakos",
+   "zarira"
+  ],
+  [
+   "morezar",
+   "capanna_di_elda_2"
+  ],
+  [
+   "capanna_di_elda_2",
+   "zarira"
+  ],
+  [
+   "rivchiara",
+   "salforte"
+  ],
+  [
+   "rivchiara",
+   "accampamento_delle_pietre_5"
+  ],
+  [
+   "accampamento_delle_pietre_5",
+   "salchiara"
+  ],
+  [
+   "vexakos",
+   "vexith"
+  ],
+  [
+   "salici",
+   "vexith"
+  ],
+  [
+   "zuggul",
+   "zugrok"
+  ],
+  [
+   "zugmash",
+   "accampamento_delle_pietre_6"
+  ],
+  [
+   "accampamento_delle_pietre_6",
+   "accampamento_del_guado_3"
+  ],
+  [
+   "accampamento_del_guado_3",
+   "zugrok"
+  ],
+  [
+   "forte_monmora",
+   "accampamento_delle_tende_rosse_3"
+  ],
+  [
+   "accampamento_delle_tende_rosse_3",
+   "salchiara"
+  ],
+  [
+   "bermora",
+   "locanda_spada_arrugginita_2"
+  ],
+  [
+   "locanda_spada_arrugginita_2",
+   "salchiara"
+  ],
+  [
+   "korbek",
+   "valcorna"
+  ],
+  [
+   "barrak",
+   "korbek"
+  ],
+  [
+   "drakar",
+   "surnix"
+  ],
+  [
+   "rhessk",
+   "surnix"
+  ],
+  [
+   "iraene",
+   "malakos"
+  ],
+  [
+   "iraene",
+   "capanna_di_ruggero_3"
+  ],
+  [
+   "capanna_di_ruggero_3",
+   "zarira"
+  ],
+  [
+   "altor",
+   "capanna_di_sveva"
+  ],
+  [
+   "capanna_di_sveva",
+   "salforte"
+  ],
+  [
+   "gorthar",
+   "accampamento_dei_pastori_3"
+  ],
+  [
+   "accampamento_dei_pastori_3",
+   "salforte"
+  ],
+  [
+   "cripta_di_korrak",
+   "accampamento_del_guado_4"
+  ],
+  [
+   "accampamento_del_guado_4",
+   "dungol"
+  ],
+  [
+   "antro_di_thalbek",
+   "accampamento_dei_carovanieri_2"
+  ],
+  [
+   "accampamento_dei_carovanieri_2",
+   "dungol"
+  ],
+  [
+   "grotta_di_nerezar",
+   "vexakos"
+  ],
+  [
+   "maloth",
+   "capanna_di_vasco_2"
+  ],
+  [
+   "capanna_di_vasco_2",
+   "vexakos"
+  ],
+  [
+   "gormash",
+   "picchi"
+  ],
+  [
+   "gormash",
+   "accampamento_del_crocevia_2"
+  ],
+  [
+   "accampamento_del_crocevia_2",
+   "accampamento_delle_tende_rosse_4"
+  ],
+  [
+   "accampamento_delle_tende_rosse_4",
+   "zugthar"
+  ],
+  [
+   "casforte",
+   "forte_monmora"
+  ],
+  [
+   "casforte",
+   "castel_zugrok"
+  ],
+  [
+   "bardum",
+   "capanna_di_brando_3"
+  ],
+  [
+   "capanna_di_brando_3",
+   "korrak"
+  ],
+  [
+   "gromrak",
+   "capanna_di_gaspare_2"
+  ],
+  [
+   "capanna_di_gaspare_2",
+   "korrak"
+  ],
+  [
+   "bardum",
+   "gromrak"
+  ],
+  [
+   "bardum",
+   "tomba_di_durrak"
+  ],
+  [
+   "rovine_di_urthar",
+   "accampamento_delle_tende_rosse_5"
+  ],
+  [
+   "accampamento_delle_tende_rosse_5",
+   "zugmash"
+  ],
+  [
+   "zugmash",
+   "accampamento_delle_pietre_7"
+  ],
+  [
+   "accampamento_delle_pietre_7",
+   "zugthar"
+  ],
+  [
+   "bucabuono",
+   "castel_nerith"
+  ],
+  [
+   "bucabuono",
+   "accampamento_dei_carovanieri_3"
+  ],
+  [
+   "accampamento_dei_carovanieri_3",
+   "rovine_di_zarakos"
+  ],
+  [
+   "durdum",
+   "capanna_di_orso_3"
+  ],
+  [
+   "capanna_di_orso_3",
+   "korzul"
+  ],
+  [
+   "korrak",
+   "capanna_di_gaspare_3"
+  ],
+  [
+   "capanna_di_gaspare_3",
+   "korzul"
+  ],
+  [
+   "zugrok",
+   "accampamento_della_vecchia_quercia_2"
+  ],
+  [
+   "accampamento_della_vecchia_quercia_2",
+   "accampamento_dei_taglialegna_2"
+  ],
+  [
+   "accampamento_dei_taglialegna_2",
+   "zugthar"
+  ],
+  [
+   "rovine_di_urthar",
+   "accampamento_del_crocevia_3"
+  ],
+  [
+   "accampamento_del_crocevia_3",
+   "accampamento_della_vecchia_quercia_3"
+  ],
+  [
+   "accampamento_della_vecchia_quercia_3",
+   "zugthar"
+  ],
+  [
+   "drakar",
+   "thask"
+  ],
+  [
+   "drakar",
+   "rhessk"
+  ],
+  [
+   "durdum",
+   "grombek",
    true
   ]
  ],
@@ -1002,6 +3605,24 @@
     "*": [
      0,
      7
+    ]
+   },
+   "accampamento": {
+    "*": [
+     0,
+     8
+    ]
+   },
+   "capanna": {
+    "*": [
+     1,
+     8
+    ]
+   },
+   "locanda": {
+    "*": [
+     2,
+     8
     ]
    }
   },
