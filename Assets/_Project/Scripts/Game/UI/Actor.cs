@@ -19,6 +19,8 @@ namespace FreeWarlockPacts.Game.UI
         public float DamageUntil;
         public string Key;
         public bool Flip;
+        /// <summary>Verso dove cammina (per la camminata di lato degli sprite PixelLab). Di base verso sinistra, come la fila in viaggio.</summary>
+        public bool WalkLeft = true;
         public Color Tint = Color.white;
         public Color Fallback = Color.gray;
         public bool Dead;
@@ -111,6 +113,7 @@ namespace FreeWarlockPacts.Game.UI
                 var target = _path.Peek();
                 var step = WalkSpeed * Time.deltaTime;
                 var d = target - p;
+                if (Mathf.Abs(d.x) > 1f) WalkLeft = d.x < 0;
                 if (d.magnitude <= step)
                 {
                     p = target;
@@ -151,7 +154,7 @@ namespace FreeWarlockPacts.Game.UI
         {
             Motion();
             var anim = Dead ? "death" : Down ? "down" : Time.time < TempUntil ? TempAnim : Moving ? "walk" : BaseAnim;
-            Sprite.Set(Key, anim, Flip, Dead ? new Color(Tint.r, Tint.g, Tint.b, 0.6f) : Tint, Fallback);
+            Sprite.Set(Key, anim, SpriteLibrary.FlipFor(Key, anim, WalkLeft, Flip), Dead ? new Color(Tint.r, Tint.g, Tint.b, 0.6f) : Tint, Fallback);
             Sprite.Animate();
             Ui.SetVisible(Damage, Time.time < DamageUntil);
             if (Time.time < DamageUntil)

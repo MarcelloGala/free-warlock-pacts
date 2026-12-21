@@ -18,8 +18,8 @@ namespace FreeWarlockPacts.Core.Simulation
     /// </summary>
     public sealed partial class Simulation
     {
-        public const float TravelSpeed = 9f;
-        public const float FocusTravelSpeed = 16f;
+        public const float TravelSpeed = 3.5f; // mappa 1600 di larghezza: attraversarla tutta richiede ~40 giorni
+        public const float FocusTravelSpeed = 6f;
         public const int MaxHeroesInWorld = 22;
 
         public GameState State { get; }

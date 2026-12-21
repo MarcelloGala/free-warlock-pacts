@@ -327,7 +327,10 @@ namespace FreeWarlockPacts.Game
             // Durante l'introduzione il mondo aspetta.
             S.Paused = Phase == Phase.Intro || ManualPause || View == MainView.Negozio || View == MainView.Locanda || _layout.ModalOpen;
 
-            _tickAccumulator += Time.deltaTime * Speed;
+            // La battaglia osservata in automatico va un po' più piano, così si seguono le mosse.
+            var focused = S.FocusPartyId != null ? S.Party(S.FocusPartyId) : null;
+            var rate = focused != null && focused.State == PartyState.Battaglia && S.AutoBattle ? 0.65f : 1f;
+            _tickAccumulator += Time.deltaTime * Speed * rate;
             var ticks = 0;
             while (_tickAccumulator >= 1f && ticks < 8)
             {

@@ -78,7 +78,7 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>Mondo fermo (preghiera aperta, negozio, pausa manuale).</summary>
         public bool Paused { get; set; }
         /// <summary>In focus, la battaglia procede da sola invece che a passi.</summary>
-        public bool AutoBattle { get; set; }
+        public bool AutoBattle { get; set; } = true;
 
         /// <summary>Ultimi giorni in cui due Lord si sono scontrati (per il limite di 1 ogni 10 giorni).</summary>
         public Dictionary<string, int> LastClashDay { get; } = new Dictionary<string, int>();

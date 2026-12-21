@@ -34,7 +34,8 @@ namespace FreeWarlockPacts.Game.UI
         private bool NearTrees => HasArt && PixelSize >= 4.5f;
         private bool HasArt => (_game?.S?.Map.PixelScale ?? 0) > 0 && WorldAssets.Terrain != null;
         /// <summary>Altezza a schermo di un personaggio sulla mappa.</summary>
-        private float CharacterPx => Mathf.Clamp(PixelSize * 11f, 32f, 104f);
+        // Grandi più o meno come un albero (gli sprite PixelLab hanno margine attorno alla figura).
+        private float CharacterPx => Mathf.Clamp(PixelSize * 6f, 22f, 64f);
         private Vector2 _offset = new Vector2(20, 10);
         private bool _userMoved;
         private bool _dragging;
@@ -382,12 +383,15 @@ namespace FreeWarlockPacts.Game.UI
                     if (!PartyVisible(party)) continue;
                     var members = s.Members(party).ToList();
                     var p = ToScreen(party.X, party.Y);
-                    var anim = party.State == PartyState.Viaggio ? "walk" : "idle";
+                    var anim = party.State == PartyState.Viaggio && party.RestTicks <= 0 ? "walk" : "idle";
+                    var nextStop = party.NextStopId != null ? s.Region(party.NextStopId) : null;
+                    var goingLeft = nextStop != null && nextStop.X < party.X - 0.01f;
                     for (var i = 0; i < members.Count; i++)
                     {
                         var h = members[i];
                         var key = SpriteLibrary.KeyFor(h);
-                        var strip = SpriteLibrary.Get(key, h.Dying ? "down" : anim);
+                        var a = h.Dying ? "down" : anim;
+                        var strip = SpriteLibrary.Get(key, a);
                         if (strip == null) continue;
                         var frame = strip.Loop ? (int)(Time.time * strip.Fps + i * 3) % strip.Frames : 0;
                         var w = ch * strip.Width / (float)strip.Height;
@@ -399,7 +403,7 @@ namespace FreeWarlockPacts.Game.UI
                             Layer = 1,
                             Rect = new Rect(x - w / 2f, y - ch, w, ch),
                             Texture = strip.Texture,
-                            Uv = MeshDraw.StripUv(frame, strip.Frames, !SpriteLibrary.FacesRight(key)),
+                            Uv = MeshDraw.StripUv(frame, strip.Frames, SpriteLibrary.FlipFor(key, a, goingLeft, !SpriteLibrary.IsFrontal(key) && !SpriteLibrary.FacesRight(key))),
                             Tint = SpriteLibrary.TintFor(h)
                         });
                     }
