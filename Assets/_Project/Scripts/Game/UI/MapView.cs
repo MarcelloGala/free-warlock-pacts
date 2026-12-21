@@ -246,6 +246,7 @@ namespace FreeWarlockPacts.Game.UI
         /// <summary>Ogni frame: da vicino i personaggi camminano, quindi la scena va ridisegnata.</summary>
         public void Animate()
         {
+            if (WorldAssets.PollHd()) _canvas.MarkDirtyRepaint();
             if (ShowCharacters) _scene.MarkDirtyRepaint();
         }
 
@@ -255,7 +256,7 @@ namespace FreeWarlockPacts.Game.UI
             var map = _game.S.Map;
 
             // Sfondo: la mappa in pixel art (terreno o regni).
-            var bg = _showKingdoms && WorldAssets.Kingdoms != null ? WorldAssets.Kingdoms : WorldAssets.Terrain;
+            var bg = _showKingdoms && WorldAssets.Kingdoms != null ? WorldAssets.Kingdoms : WorldAssets.TerrainHd != null ? WorldAssets.TerrainHd : WorldAssets.Terrain;
             if (HasArt && bg != null)
             {
                 var tl = ToScreen(0, 0);
@@ -317,20 +318,23 @@ namespace FreeWarlockPacts.Game.UI
             _items.Clear();
 
             // Alberi.
-            var near = NearTrees && WorldAssets.TreesNear != null;
-            var treeTex = near ? WorldAssets.TreesNear : WorldAssets.TreesSmall;
+            var hdTrees = WorldAssets.TreesHd != null;
+            var near = NearTrees && (hdTrees || WorldAssets.TreesNear != null);
+            var treeTex = hdTrees ? WorldAssets.TreesHd : near ? WorldAssets.TreesNear : WorldAssets.TreesSmall;
             if (treeTex != null)
             {
                 // Lontano: alberi piccoli e radi (alti ~8 pixel di mappa). Avvicinandosi crescono e si infittiscono;
                 // da vicino diventano gli sprite grandi, alti 1,5 volte un personaggio.
                 var grow = Mathf.InverseLerp(_minZoom * s.Map.PixelScale, 4.5f, px);
-                var th = near ? CharacterPx * 0.9f : px * Mathf.Lerp(3.5f, 5f, grow);
-                var tw = th * 2f / 3f;
+                // Alberi PixelLab (32x32, a 8 pixel per cella sono 4 celle): da vicino crescono verso la scala dei personaggi.
+                var th = hdTrees ? (near ? Mathf.Max(px * 4f, CharacterPx * 0.8f) : px * 4f)
+                    : near ? CharacterPx * 0.9f : px * Mathf.Lerp(3.5f, 5f, grow);
+                var tw = hdTrees ? th : th * 2f / 3f;
                 // Distanza tra alberi in pixel di mappa (la griglia fine è a passo 2).
                 var spacing = 0.65f * tw / px;
                 var kx = Mathf.Max(1, Mathf.RoundToInt(spacing / 2f));
                 var ky = Mathf.Max(1, Mathf.RoundToInt(spacing * 0.75f / 2f));
-                var variants = Mathf.Max(1, treeTex.width / (near ? 32 : 16));
+                var variants = Mathf.Max(1, treeTex.width / (hdTrees || near ? 32 : 16));
                 foreach (var t in WorldAssets.Trees)
                 {
                     if (t.GX % kx != 0 || t.GY % ky != 0 || !_overlay.CellVisible(t.Cell)) continue;

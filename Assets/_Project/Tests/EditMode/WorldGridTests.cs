@@ -98,6 +98,19 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
+        public void HdPainterDrawsACropOfTheRealMap()
+        {
+            var json = WorldJson();
+            if (json == null) Assert.Ignore("world.json non trovato");
+            var g = WorldMap.FromJson(json, 1f).Grid;
+            var img = HdTerrainPainter.Paint(g, new Dictionary<string, PixelImage>(), 100, 100, 40, 30);
+            Assert.AreEqual(40 * HdTerrainPainter.Scale, img.W);
+            Assert.AreEqual(30 * HdTerrainPainter.Scale, img.H);
+            Assert.IsTrue(img.Px.All(c => c >> 24 == 0xff));
+            Assert.Greater(img.Px.Distinct().Count(), 50, "texture troppo piatta");
+        }
+
+        [Test]
         public void FogLiftsWhereThePlayersWarlocksGo()
         {
             var json = WorldJson();

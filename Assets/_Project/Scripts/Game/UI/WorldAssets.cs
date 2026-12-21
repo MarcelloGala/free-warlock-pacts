@@ -36,6 +36,12 @@ namespace FreeWarlockPacts.Game.UI
         public static Texture2D Kingdoms { get; private set; }
         public static Texture2D TreesSmall { get; private set; }
         public static Texture2D TreesNear { get; private set; }
+        /// <summary>Alberi PixelLab 32x32 (stesse varianti di alberi.png): se ci sono, sostituiscono quelli piccoli e quelli vicini.</summary>
+        public static Texture2D TreesHd { get; private set; }
+        /// <summary>Il terreno in alta qualità (8 pixel per cella): si calcola in background, finché non è pronto si usa <see cref="Terrain"/>.</summary>
+        public static Texture2D TerrainHd { get; private set; }
+        private static System.Threading.Tasks.Task<Color32[]> _hdTask;
+        private static int _hdW, _hdH;
         public static Texture2D SiteIcons { get; private set; }
         /// <summary>Lato in pixel di una cella di siti.png (world.json icons.cell; 16 per l'atlante vecchio).</summary>
         public static int IconCell { get; private set; } = 16;
@@ -91,6 +97,7 @@ namespace FreeWarlockPacts.Game.UI
                     var terrain = TerrainPainter.Paint(Grid);
                     Terrain = FromPixels(Grid.W, Grid.H, terrain);
                     Kingdoms = FromPixels(Grid.W, Grid.H, TerrainPainter.PaintKingdoms(Grid, terrain, colors));
+                    StartHd();
                 }
             }
             catch (System.Exception e)
@@ -105,6 +112,7 @@ namespace FreeWarlockPacts.Game.UI
             }
             TreesSmall = Tex("Map/alberi");
             TreesNear = Tex("Map/alberi_vicino");
+            TreesHd = Tex("Map/alberi_hd");
             SiteIcons = Tex("Map/siti");
             if (TreesSmall != null) TreeVariants = Mathf.Max(1, TreesSmall.width / 16);
 
@@ -129,6 +137,59 @@ namespace FreeWarlockPacts.Game.UI
             {
                 Debug.LogWarning("[FWP] Icone dei luoghi non lette: " + e.Message);
             }
+        }
+
+        /// <summary>Avvia il calcolo del terreno in alta qualità su un altro thread (le decorazioni si leggono qui, sul thread principale).</summary>
+        private static void StartHd()
+        {
+            var decor = new Dictionary<string, PixelImage>();
+            foreach (var name in HdTerrainPainter.DecorNames)
+            {
+                var t = Tex("Map/decori/" + name);
+                if (t == null) continue;
+                try
+                {
+                    var c = t.GetPixels32();
+                    var px = new uint[c.Length];
+                    for (var y = 0; y < t.height; y++)
+                    for (var x = 0; x < t.width; x++)
+                    {
+                        var k = c[(t.height - 1 - y) * t.width + x];
+                        px[y * t.width + x] = (uint)(k.a << 24 | k.r << 16 | k.g << 8 | k.b);
+                    }
+                    decor[name] = new PixelImage(t.width, t.height, px);
+                }
+                catch (UnityException)
+                {
+                    Debug.LogWarning($"[FWP] decori/{name}.png non è leggibile (serve Read/Write: lo imposta MapTextureImporter).");
+                }
+            }
+            var grid = Grid;
+            _hdW = grid.W * HdTerrainPainter.Scale;
+            _hdH = grid.H * HdTerrainPainter.Scale;
+            _hdTask = System.Threading.Tasks.Task.Run(() =>
+            {
+                var img = HdTerrainPainter.Paint(grid, decor);
+                return ToColors(img.W, img.H, img.Px);
+            });
+        }
+
+        /// <summary>Da chiamare ogni frame: quando il terreno HD è pronto crea la texture. Vero il frame in cui succede.</summary>
+        public static bool PollHd()
+        {
+            if (_hdTask == null || !_hdTask.IsCompleted) return false;
+            var task = _hdTask;
+            _hdTask = null;
+            if (task.IsFaulted)
+            {
+                Debug.LogWarning("[FWP] Terreno in alta qualità non riuscito: " + task.Exception?.GetBaseException().Message);
+                return false;
+            }
+            var tex = new Texture2D(_hdW, _hdH, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            tex.SetPixels32(task.Result);
+            tex.Apply(false, true);
+            TerrainHd = tex;
+            return true;
         }
 
         /// <summary>Texture da pixel 0xAARRGGBB con la riga 0 in alto (le texture hanno y=0 in basso).</summary>
