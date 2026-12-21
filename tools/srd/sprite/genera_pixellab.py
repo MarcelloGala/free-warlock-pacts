@@ -137,7 +137,7 @@ def immagine_da_job(j):
     def cerca(x):
         if isinstance(x, dict):
             if x.get("type") == "base64" and x.get("base64"): return base64.b64decode(x["base64"])
-            for k in ("base64", "image_base64"):
+            for k in ("base64", "image_base64", "image"):
                 if isinstance(x.get(k), str) and len(x[k]) > 100: return base64.b64decode(x[k].split(",")[-1])
             for k in ("url", "image_url"):
                 if isinstance(x.get(k), str) and x[k].startswith("http"): return scarica(x[k])
@@ -154,7 +154,7 @@ def immagine_da_job(j):
 def genera_oggetto(r, stato, indice):
     s = int(r["riquadro"])
     risp = chiama("POST", "/map-objects", {"description": r["prompt"], "image_size": {"width": s, "height": s},
-                                          "view": "side", "outline": "single color black outline", "detail": "medium detail"})
+                                          "view": "side", "outline": "single color outline", "detail": "medium detail"})
     job = risp.get("background_job_id") or risp.get("job_id") or risp.get("id")
     png = immagine_da_job(aspetta(job)) if job else immagine_da_job(risp)
     if not png: raise RuntimeError(f"{r['id']}: immagine non trovata nella risposta")
