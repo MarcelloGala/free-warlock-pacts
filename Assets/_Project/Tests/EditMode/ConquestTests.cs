@@ -75,6 +75,15 @@ namespace FreeWarlockPacts.Tests
             Assert.IsNotNull(siege);
             Assert.IsNotNull(s.Do(Command.Assault(siege.Id)), "non è ancora arrivato");
 
+            // Qui si provano le regole dell'assedio, non il viaggio: lo si porta all'ultima tappa prima della città.
+            var march = s.Sim.State.Party(hero.PartyId);
+            if (march.Path.Count >= 2)
+            {
+                march.Segment = march.Path.Count - 2;
+                var last = s.Sim.State.Region(march.Path[march.Segment]);
+                march.X = last.X;
+                march.Y = last.Y;
+            }
             for (var t = 0; t < 4000 && !siege.Arrived; t++) s.Sim.Tick();
             Assert.IsTrue(siege.Arrived);
             // Le evocazioni arrivano subito, così i difensori non osano la sortita mentre si costruiscono le macchine.

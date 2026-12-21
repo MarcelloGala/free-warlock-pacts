@@ -186,7 +186,16 @@ def genera(r, stato, indice):
                  "action_description": azione.format(a=r.get("attacco", "weapon")), "frame_count": nf,
                  "directions": [d], "keep_first_frame": False}
         if gruppi.get(nome): corpo["animation_group_id"] = gruppi[nome]
-        risp = chiama("POST", "/characters/animations", corpo)
+        try:
+            risp = chiama("POST", "/characters/animations", corpo)
+        except RuntimeError as e:
+            # Già chiesta in un giro interrotto: è sul server, basta scaricarla.
+            if "HTTP 409" in str(e) and "already has" in str(e):
+                st[f"{nome}:{d}"] = "generato"; scrivi_stato(stato); continue
+            # Il personaggio di un giro interrotto non è mai finito: lo si rifà al prossimo giro.
+            if "rotation image not found" in str(e) and st.get("rifatto", 0) < 1:
+                st.pop("character_id", None); st["rifatto"] = st.get("rifatto", 0) + 1; scrivi_stato(stato)
+            raise
         for j in risp.get("background_job_ids", []): aspetta(j)
         st[f"{nome}:{d}"] = "generato"; scrivi_stato(stato)
     # I frame stanno su un altro host: lo ZIP del personaggio arriva invece dall'API.

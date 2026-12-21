@@ -34,7 +34,8 @@ namespace FreeWarlockPacts.Game.UI
         private bool NearTrees => HasArt && PixelSize >= 4.5f;
         private bool HasArt => (_game?.S?.Map.PixelScale ?? 0) > 0 && WorldAssets.Terrain != null;
         /// <summary>Altezza a schermo di un personaggio sulla mappa.</summary>
-        private float CharacterPx => Mathf.Clamp(PixelSize * 11f, 32f, 104f);
+        // Grandi più o meno come un albero (gli sprite PixelLab hanno margine attorno alla figura).
+        private float CharacterPx => Mathf.Clamp(PixelSize * 6f, 22f, 64f);
         private Vector2 _offset = new Vector2(20, 10);
         private bool _userMoved;
         private bool _dragging;
