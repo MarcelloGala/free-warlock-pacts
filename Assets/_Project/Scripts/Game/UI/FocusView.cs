@@ -192,7 +192,7 @@ namespace FreeWarlockPacts.Game.UI
                     a.Key = SpriteLibrary.KeyForMonster(c.Monster);
                     a.Tint = SpriteLibrary.MonsterTint(c.Monster);
                     a.Fallback = Ui.Hex(c.Monster.ColorHex);
-                    a.Flip = !SpriteLibrary.FacesRight(a.Key); // a sinistra guardano verso destra
+                    a.Flip = !SpriteLibrary.IsFrontal(a.Key) && !SpriteLibrary.FacesRight(a.Key); // a sinistra guardano verso destra
                     a.Dead = c.Hp <= 0;
                     a.Down = false;
                 }
@@ -217,7 +217,7 @@ namespace FreeWarlockPacts.Game.UI
             a.Key = SpriteLibrary.KeyFor(h);
             a.Tint = SpriteLibrary.TintFor(h);
             a.Fallback = Ui.Hex(h.Class.ColorHex);
-            a.Flip = onRight ? SpriteLibrary.FacesRight(a.Key) : !SpriteLibrary.FacesRight(a.Key);
+            a.Flip = !SpriteLibrary.IsFrontal(a.Key) && (onRight ? SpriteLibrary.FacesRight(a.Key) : !SpriteLibrary.FacesRight(a.Key));
             a.Dead = !h.Alive;
             a.Down = h.Dying;
             a.SetHp(h.Hp, h.MaxHp);

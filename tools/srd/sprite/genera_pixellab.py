@@ -45,9 +45,8 @@ ANIM_GRUPPO = {
 }
 
 def direzione(r):
-    # La battaglia è in diagonale (nemici in alto a sinistra, party in basso a destra):
-    # tutti guardano verso sud-est, chi sta a destra viene specchiato. I Lord guardano davanti.
-    return "south" if r.get("gruppo") == "lord" else "south-east"
+    # Tutti frontali, come gli sprite disegnati a mano già nella scena (scelta dell'utente).
+    return "south"
 
 TABELLE = {"mostri": "prompt_mostri.csv", "personaggi": "prompt_personaggi.csv", "manufatti": "prompt_manufatti.csv"}
 
