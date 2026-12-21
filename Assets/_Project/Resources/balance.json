@@ -307,5 +307,6 @@
   "coalitionPerZone": 12,
   "coalitionInfluence": 0.5,
   "renownCrusadeRepelled": 8,
-  "encounterLethalMax": 0.04
+  "encounterLethalMax": 0.04,
+  "shortRestHeal": 0.25
 }

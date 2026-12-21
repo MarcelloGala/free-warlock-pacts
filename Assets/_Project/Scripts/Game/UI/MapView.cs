@@ -324,7 +324,8 @@ namespace FreeWarlockPacts.Game.UI
             // Icone dei luoghi.
             if (WorldAssets.SiteIcons != null)
             {
-                var size = Mathf.Clamp(px * 5f, 24f, 64f);
+                // Le icone PixelLab (64px) hanno più dettaglio: un po' più grandi delle vecchie da 16.
+                var size = WorldAssets.IconCell > 16 ? Mathf.Clamp(px * 7f, 32f, 96f) : Mathf.Clamp(px * 5f, 24f, 64f);
                 foreach (var r in s.Map.Regions)
                 {
                     if (!WorldAssets.TryIcon(r, out var cell)) continue;
@@ -334,7 +335,7 @@ namespace FreeWarlockPacts.Game.UI
                         Y = p.y + size / 2f,
                         Rect = new Rect(p.x - size / 2f, p.y - size / 2f, size, size),
                         Texture = WorldAssets.SiteIcons,
-                        Uv = MeshDraw.GridUv(WorldAssets.SiteIcons, cell.x, cell.y, 16),
+                        Uv = MeshDraw.GridUv(WorldAssets.SiteIcons, cell.x, cell.y, WorldAssets.IconCell),
                         Tint = r.Fallen ? new Color(1f, 0.6f, 0.6f) : Color.white
                     });
                 }

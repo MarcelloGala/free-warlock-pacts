@@ -204,6 +204,8 @@ namespace FreeWarlockPacts.Core.Simulation
         public double[] encounterWeights = { 0.40, 0.40, 0.19, 0.01 };
         /// <summary>Quota massima di scontri letali anche nelle regioni più minacciose.</summary>
         public double encounterLethalMax = 0.04;
+        /// <summary>Riposo breve tra uno scontro e l'altro della stessa avventura: quota dei PF massimi recuperata.</summary>
+        public double shortRestHeal = 0.25;
 
         // Tardo gioco: Opere del Lord, favori dei notabili, coalizioni dei regni.
         /// <summary>Prezzo di un Sigillo per grado di Rinomanza (non più per Sigilli già compiuti).</summary>

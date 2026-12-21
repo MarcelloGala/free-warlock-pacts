@@ -211,6 +211,7 @@ namespace FreeWarlockPacts.Core.Simulation
             {
                 // Le avventure pescano dalla pool: facili e medie spesso, difficili ogni tanto, letali di rado.
                 var d = Encounters.PickDifficulty(R, Balance.Current.encounterWeights, region.Threat + (region.Fallen ? 25 : 0), Balance.Current.encounterLethalMax);
+                d = Encounters.Soften(d, HpFraction(p));
                 enc = Encounters.Build(R, levels, d, region.Kind);
                 p.Danger = DangerOf(levels, d);
             }
@@ -219,6 +220,18 @@ namespace FreeWarlockPacts.Core.Simulation
             StartBattle(p, new Battle(R, SideOf(p, BattleSide.Party), foes, p.Danger));
             p.AddLog($"Scontro {p.EncountersDone + 1}/{p.EncountersTotal} ({DifficultyName(enc.Difficulty)}): {Narration.TemplateNarrator.JoinNames(foes.Select(f => f.Name).ToList())}!");
         }
+
+        /// <summary>Quanta vita ha ancora il gruppo, da 0 a 1.</summary>
+        private double HpFraction(Party p)
+        {
+            var members = State.Members(p).ToList();
+            var max = members.Sum(h => h.MaxHp);
+            return max > 0 ? (double)members.Sum(h => Math.Max(0, h.Hp)) / max : 0;
+        }
+
+        /// <summary>Chi è conciato male non cerca altri guai: qualcuno a terra o morto, o meno di metà dei PF del gruppo.</summary>
+        private bool TooHurtToGoOn(Party p) =>
+            State.Members(p).Any(h => h.Dying || h.Hp <= 0) || p.MemberIds.Any(id => State.Hero(id)?.Alive == false) || HpFraction(p) < 0.5;
 
         public static string DifficultyName(EncounterDifficulty d) => d switch
         {
@@ -326,9 +339,20 @@ namespace FreeWarlockPacts.Core.Simulation
             }
             if (p.EncountersDone < p.EncountersTotal)
             {
-                p.State = PartyState.Pausa;
-                p.Wait = 5;
-                return;
+                if (TooHurtToGoOn(p))
+                {
+                    // Non combattono se non sono in grado: tornano indietro con quello che hanno già vinto.
+                    p.AddLog("Sono troppo malconci per proseguire: tornano indietro.");
+                    p.EncountersTotal = p.EncountersDone;
+                }
+                else
+                {
+                    // Riposo breve prima del prossimo scontro.
+                    foreach (var h in standing) h.Hp = Math.Min(h.MaxHp, h.Hp + (int)Math.Ceiling(h.MaxHp * Balance.Current.shortRestHeal));
+                    p.State = PartyState.Pausa;
+                    p.Wait = Calendar.TicksPerDay / 2;
+                    return;
+                }
             }
 
             var region = State.Region(p.TargetRegionId);

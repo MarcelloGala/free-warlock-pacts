@@ -38,7 +38,7 @@ namespace FreeWarlockPacts.Tests
             for (var i = 0; i < 300; i++)
             {
                 var levels = Enumerable.Repeat(1 + i % 12, 1 + i % 4).ToArray();
-                var d = (EncounterDifficulty)(i % 4);
+                var d = (EncounterDifficulty)(i % 3); // il letale (1%) resta letale
                 var enc = Encounters.Build(r, levels, d, RegionKind.Bosco);
                 Assert.That(enc.Monsters.Count, Is.InRange(1, Encounters.MaxFoes));
                 Assert.IsTrue(enc.Monsters.All(m => m.Hostile));
@@ -71,5 +71,20 @@ namespace FreeWarlockPacts.Tests
             for (var i = 1; i < quests.Count; i++) Assert.GreaterOrEqual(quests[i].Difficulty, quests[i - 1].Difficulty);
             Assert.AreEqual(3, quests.First(q => q.Id == "rq1").Difficulty);
         }
-    }
+    
+        [Test]
+        public void SmallLowLevelPartiesMeetBeatableFoes()
+        {
+            var r = new SeededRandom(11);
+            for (var i = 0; i < 300; i++)
+            {
+                var d = (EncounterDifficulty)(i % 3); // il letale (1%) resta letale
+                var e = Encounters.Build(r, new[] { 1, 1 }, d, null);
+                Assert.LessOrEqual(e.Monsters.Max(m => m.Cr), 0.5, "due eroi di livello 1 non incontrano un capo da GS 1 o più");
+                Assert.LessOrEqual(e.Monsters.Count, 3, "al livello 1 mai più nemici dei membri +1");
+            }
+            Assert.AreEqual(EncounterDifficulty.Facile, Encounters.Soften(EncounterDifficulty.Media, 0.6));
+            Assert.AreEqual(EncounterDifficulty.Media, Encounters.Soften(EncounterDifficulty.Media, 0.9));
+        }
+}
 }
