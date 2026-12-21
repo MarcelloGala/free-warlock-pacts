@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor della mappa</title>
+<meta name="claude:search" content="Editor in pixel art della mappa del mondo di un gioco fantasy: si dipingono biomi, rilievi, fiumi e regni, si spostano città, rovine e caverne e si tracciano le strade. Mostra il terreno come nel gioco, le province calcolate attorno a ogni luogo e salva il file world.json da mettere in Unity. Simile a un programma di disegno a griglia o a un editor di mappe per giochi di strategia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14101c;--panel:#1e1828;--line:#3a3048;--ink:#ece4d6;--dim:#a99fb4;--acc:#e0a040;--sea:#24346a}
+:root[data-theme=light]{color-scheme:light;--bg:#efe8dc;--panel:#fbf7f0;--line:#d6cbbb;--ink:#231b2c;--dim:#6a5f72;--acc:#a8620a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Alegreya Sans",system-ui,sans-serif;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+h1{font:700 22px/1.05 "Alegreya SC",serif;margin:0 12px 0 0;color:var(--acc)}
+button,select,input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px}
+button{min-height:36px;padding:4px 12px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button.on{background:var(--acc);color:#1a1220;border-color:var(--acc);font-weight:700}
+button.main{background:var(--acc);color:#1a1220;font-weight:700}
+input,select{min-height:36px;padding:4px 8px;font-size:16px}
+input[type=range]{padding:0;min-height:28px}
+input[type=color]{padding:2px;width:48px}
+main{display:grid;grid-template-columns:150px minmax(0,1fr) 290px;min-height:0}
+nav,aside{background:var(--panel);overflow-y:auto;padding:10px}
+nav{border-right:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+aside{border-left:1px solid var(--line)}
+nav button{text-align:left}
+#wrap{position:relative;overflow:hidden;background:#0d0a12;touch-action:none}
+canvas#c{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;cursor:crosshair}
+h2{font:700 15px/1.2 "Alegreya SC",serif;margin:14px 0 6px;color:var(--acc)}
+h2:first-child{margin-top:0}
+.pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:4px}
+.pal button{display:flex;align-items:center;gap:6px;text-align:left;font-size:14px;padding:4px 8px}
+.sw{width:16px;height:16px;border-radius:3px;flex:none;border:1px solid #0006}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
+.row label{flex:1 1 90px;color:var(--dim)}
+.row input:not([type=checkbox]):not([type=range]):not([type=color]),.row select{flex:2 1 120px}
+.hint{color:var(--dim);font-size:14px;margin:4px 0}
+.warn{display:block;width:100%;text-align:left;margin:3px 0;font-size:14px;border-color:#a04040}
+#status{position:absolute;left:8px;bottom:8px;background:#14101ccc;color:#ece4d6;padding:4px 10px;border-radius:6px;font-size:14px;pointer-events:none}
+#toast{position:absolute;right:10px;top:10px;background:var(--acc);color:#1a1220;padding:8px 14px;border-radius:6px;font-weight:700;display:none}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;max-width:440px}
+dialog::backdrop{background:#000a}
+.check{display:flex;align-items:center;gap:6px;margin:4px 0}
+.check input{width:20px;height:20px;min-height:0}
+@media(max-width:900px){main{grid-template-columns:1fr;grid-template-rows:auto minmax(320px,1fr) auto}nav{flex-direction:row;flex-wrap:wrap;border:0}aside{border:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Editor della mappa</h1>
+  <button id="bOpen">Apri world.json</button>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+  <button id="bSave" class="main">Salva world.json</button>
+  <button id="bCopy">Copia</button>
+  <button id="bUndo" title="Ctrl+Z">Annulla</button>
+  <button id="bRedo" title="Ctrl+Y">Ripeti</button>
+  <button id="bGen">Genera terreno</button>
+  <span class="hint" id="saved"></span>
+</header>
+<main>
+  <nav id="tools"></nav>
+  <div id="wrap"><canvas id="c"></canvas><div id="status"></div><div id="toast"></div></div>
+  <aside id="side"></aside>
+</main>
+<dialog id="dlg"><p id="dlgText"></p><div class="row"><button id="dlgOk" class="main">Sì</button><button id="dlgNo">Annulla</button></div></dialog>
+
+<script type="application/json" id="mondo">/*MONDO*/</script>
+<script>
+const SITI_PNG = "/*SITI*/";
+const ALBERI_PNG = "/*ALBERI*/";
+</script>
+<script>
+{
+// ------------------------------------------------------------------ formato (uguale a WorldGrid.cs)
+const ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+,./";
+const VAL = {}; [...ALPHA].forEach((c, i) => VAL[c] = i);
+function decode(t, n) {
+  const out = new Uint8Array(n); let k = 0, i = 0;
+  while (i < t.length) {
+    const v = VAL[t[i++]]; if (v === undefined) throw new Error("simbolo sconosciuto");
+    let j = i; while (j < t.length && t[j] >= "0" && t[j] <= "9") j++;
+    const c = j > i ? parseInt(t.slice(i, j), 10) : 1;
+    out.fill(v, k, k + c); k += c; i = j;
+  }
+  if (k !== n) throw new Error(`griglia: ${k} celle invece di ${n}`);
+  return out;
+}
+function encode(a) {
+  let s = "", i = 0;
+  while (i < a.length) { let j = i + 1; while (j < a.length && a[j] === a[i]) j++; s += ALPHA[a[i] & 63] + (j - i > 1 ? (j - i) : ""); i = j; }
+  return s;
+}
+function hash(x, y, s) {
+  let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, -2048144777)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return (h ^ (h >>> 16)) >>> 0;
+}
+const rnd = (x, y, s) => hash(x, y, s) / 4294967296;
+const hexc = s => 0xff000000 | parseInt((s || "#808080").replace("#", "").slice(0, 6), 16);
+const shade = (c, f) => { const ch = sh => Math.max(0, Math.min(255, Math.trunc(((c >>> sh) & 255) * f))); return (0xff000000 | ch(16) << 16 | ch(8) << 8 | ch(0)) >>> 0; };
+const mix = (a, b, w) => { const ch = sh => Math.trunc(((a >>> sh) & 255) * w + ((b >>> sh) & 255) * (1 - w)); return (0xff000000 | ch(16) << 16 | ch(8) << 8 | ch(0)) >>> 0; };
+const OUTLINE = 0xff1a1220, DEEP = 0xff24346a, SEA = 0xff2f4a8a, SHALLOW = 0xff3a5aa8, FOAM = 0xff6a8ad8;
+const HILL = 0xff8a7a5a, ROCK = 0xff8a8a94, ROCK_D = 0xff564a5e, SNOW = 0xfff0ece0, RIVER = 0xff3a5aa8, BORDER = 0xff7a1830;
+const MNT = ["..s..", ".srR.", "rrrRR", "rrRRR"], HIL = [".hh.", "hhhH"];
+
+// ------------------------------------------------------------------ stato
+let world, W, H, height, biome, kingdom, river, biomes, L, kingdoms, wild, sites, roads;
+let terrainPx, provinces = null, provDirty = true, forest = null;
+const S = { tool: "sposta", brush: 4, fill: false, biome: 4, hpreset: 1, kingdom: 1, riverErase: false, view: "terreno",
+  trees: true, icons: true, names: true, provLines: true, sel: null, roadFrom: null, addType: "", zoom: 2, ox: 0, oy: 0 };
+const undo = [], redo = [];
+const TYPES = [["capitale", "Capitale"], ["citta", "Città"], ["castello", "Castello"], ["villaggio", "Villaggio"], ["porto", "Porto"], ["rovine", "Rovine"], ["dungeon", "Dungeon"], ["caverna", "Caverna"]];
+const KIND = { capitale: "Citta", citta: "Citta", castello: "Citta", villaggio: "Valle", porto: "Porto", rovine: "Rovine", dungeon: "Cripta", caverna: "Monti" };
+const DANGER = { capitale: 10, citta: 15, castello: 25, villaggio: 20, porto: 15, rovine: 40, dungeon: 55, caverna: 45 };
+const RACES = ["umani", "elfi", "nani", "halfling", "gnomi", "orchi", "dragonidi", "tiefling", "nessuna"];
+const HP = () => [["Mare", 8], ["Pianura", 20], ["Colline", L.hill + 1], ["Altopiano", L.high + 2], ["Montagne", L.mountain + 3], ["Vette innevate", L.snow + 3]];
+
+function load(obj) {
+  world = obj;
+  const g = obj.grid; if (!g) throw new Error("questo world.json non ha la griglia");
+  W = g.w; H = g.h; const n = W * H;
+  height = decode(g.height, n); biome = decode(g.biome, n);
+  kingdom = g.kingdom ? decode(g.kingdom, n) : new Uint8Array(n);
+  river = g.river ? decode(g.river, n) : new Uint8Array(n);
+  L = Object.assign({ sea: 13, hill: 30, high: 32, mountain: 39, snow: 47 }, g.levels || {});
+  biomes = obj.biomes;
+  kingdoms = (obj.kingdoms || []).filter(k => k.id !== "selvagge");
+  wild = (obj.kingdoms || []).find(k => k.id === "selvagge") || { id: "selvagge", name: "Terre Selvagge", race: "nessuna", color: "#808080" };
+  sites = obj.sites.map(s => Object.assign({}, s));
+  roads = obj.roads.map(r => r.slice());
+  S.sel = null; S.roadFrom = null; undo.length = 0; redo.length = 0;
+  allDirty(); fit(); buildSide();
+}
+const isLand = i => height[i] >= L.sea;
+const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+const landAt = (x, y) => inb(x, y) && height[y * W + x] >= L.sea;
+const bdef = i => biomes[biome[i]] || biomes[0];
+
+// ------------------------------------------------------------------ pittore (uguale a TerrainPainter.cs)
+function coastDist() {
+  const n = W * H, d = new Int32Array(n), q = new Int32Array(n); let qh = 0, qt = 0;
+  for (let i = 0; i < n; i++) { d[i] = isLand(i) ? 0 : 99; if (!d[i]) q[qt++] = i; }
+  while (qh < qt) {
+    const i = q[qh++], v = d[i]; if (v >= 12) continue;
+    const x = i % W, y = (i / W) | 0;
+    for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+      if (!inb(nx, ny)) continue; const j = ny * W + nx;
+      if (d[j] > v + 1) { d[j] = v + 1; q[qt++] = j; }
+    }
+  }
+  return d;
+}
+const coast = (x, y) => landAt(x, y) && [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].some(([a, b]) => inb(a, b) && !landAt(a, b));
+function paint() {
+  const px = new Uint32Array(W * H), dist = coastDist();
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; let c;
+    if (!isLand(i)) {
+      const d = dist[i];
+      if (d <= 1) c = (x + y) % 2 === 0 ? FOAM : SHALLOW;
+      else if (d <= 3) c = SHALLOW;
+      else if (d <= 4) c = (x + y) % 2 === 0 ? SHALLOW : SEA;
+      else if (d <= 7) c = SEA; else c = DEEP;
+      if (d > 6 && rnd(x, y, 1) < 0.0012) c = FOAM;
+    } else {
+      const b = bdef(i); c = hexc(b.color) >>> 0;
+      if (b.trees && b.trees !== "morto") c = shade(c, 0.9);
+      if (height[i] >= L.high) c = shade(c, 0.88);
+      if (b.id !== "ghiacciaio" && rnd(x, y, 2) < 0.12) c = shade(c, 0.93);
+      if (river[i]) c = RIVER;
+    }
+    px[i] = c >>> 0;
+  }
+  const stamp = (x0, y0, spr, col) => spr.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== "." && landAt(x0 + i, y0 + j)) px[(y0 + j) * W + x0 + i] = col(ch) >>> 0; }));
+  for (let y = 0; y < H; y += 5) for (let x = ((y / 5) | 0) % 2 * 3; x < W; x += 6) {
+    const jx = x + hash(x, y, 3) % 3 - 1, jy = y + hash(x, y, 4) % 3 - 1;
+    if (!landAt(jx, jy) || !landAt(jx + 4, jy + 3) || !landAt(jx + 2, jy + 2)) continue;
+    const hh = height[(jy + 2) * W + jx + 2];
+    if (hh >= L.mountain) stamp(jx, jy, MNT, ch => ch === "s" ? (hh >= L.snow ? SNOW : ROCK) : ch === "r" ? ROCK : ROCK_D);
+    else if (hh >= L.hill && rnd(x, y, 5) < 0.7) stamp(jx, jy + 2, HIL, ch => ch === "h" ? HILL : shade(HILL, 0.75));
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (coast(x, y)) px[y * W + x] = OUTLINE;
+  return px;
+}
+function paintKingdoms(t) {
+  const px = t.slice(), cols = kingdoms.map(k => hexc(k.color) >>> 0);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; if (!isLand(i)) continue;
+    const k = kingdom[i], c = px[i];
+    if (k > 0 && k <= cols.length && c !== OUTLINE && c !== RIVER) px[i] = mix(c, cols[k - 1], 0.6);
+    if (px[i] === OUTLINE || (x + y) % 3 === 0) continue;
+    if ((landAt(x + 1, y) && kingdom[i + 1] !== k) || (landAt(x, y + 1) && kingdom[i + W] !== k)) px[i] = BORDER;
+  }
+  return px;
+}
+function forestMask() {
+  const m = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x;
+    if (!isLand(i) || height[i] >= L.mountain || river[i] || coast(x, y)) continue;
+    const t = bdef(i).trees;
+    m[i] = t === "latifoglia" ? 64 : t === "conifera" ? 128 : t === "giungla" ? 192 : t === "morto" && (x * 7 + y * 3) % 5 < 2 ? 255 : 0;
+  }
+  return m;
+}
+// Province: ogni terra al luogo più vicino a piedi (uguale a WorldGrid.ComputeProvinces).
+const DX = [1, -1, 0, 0, 1, -1, 1, -1], DY = [0, 0, 1, -1, 1, 1, -1, -1];
+function snapLand(x, y) {
+  for (let r = 0; r <= 5; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (landAt(x + dx, y + dy)) return (y + dy) * W + x + dx;
+  return -1;
+}
+function computeProvinces() {
+  const n = W * H, prov = new Int16Array(n).fill(-1), dist = new Int32Array(n).fill(2147483647), buckets = [];
+  const push = (c, i) => { while (buckets.length <= c) buckets.push([]); buckets[c].push(i); };
+  sites.forEach((s, k) => { const c = snapLand(Math.round(s.x), Math.round(s.y)); if (c < 0 || prov[c] >= 0) return; prov[c] = k; dist[c] = 0; push(0, c); });
+  for (let c = 0; c < buckets.length; c++) {
+    const b = buckets[c];
+    for (let k = 0; k < b.length; k++) {
+      const i = b[k]; if (dist[i] !== c) continue;
+      const x = i % W, y = (i / W) | 0;
+      for (let d = 0; d < 8; d++) {
+        const nx = x + DX[d], ny = y + DY[d]; if (!inb(nx, ny)) continue;
+        const j = ny * W + nx; if (!isLand(j)) continue;
+        let step = 1; if (height[j] >= L.mountain) step += 3; else if (height[j] >= L.hill) step += 1; if (river[j]) step += 2;
+        const nd = c + step * (d < 4 ? 2 : 3);
+        if (nd >= dist[j]) continue;
+        dist[j] = nd; prov[j] = prov[i]; push(nd, j);
+      }
+    }
+  }
+  return prov;
+}
+
+// ------------------------------------------------------------------ immagini
+const cv = document.getElementById("c"), ctx = cv.getContext("2d"), wrap = document.getElementById("wrap");
+const base = document.createElement("canvas"), bctx = base.getContext("2d");
+const over = document.createElement("canvas"), octx = over.getContext("2d");
+const imgSiti = new Image(), imgAlberi = new Image();
+if (SITI_PNG.startsWith("data:")) imgSiti.src = SITI_PNG;
+if (ALBERI_PNG.startsWith("data:")) imgAlberi.src = ALBERI_PNG;
+imgSiti.onload = imgAlberi.onload = () => draw();
+let terrainDirty = true;
+function allDirty() { terrainDirty = true; provDirty = true; forest = null; }
+function toImage(c, px) {
+  c.width = W; c.height = H; const g = c.getContext("2d"), id = g.createImageData(W, H), u = new Uint32Array(id.data.buffer);
+  for (let i = 0; i < px.length; i++) { const p = px[i]; u[i] = ((p >>> 24) << 24 | (p & 255) << 16 | ((p >>> 8) & 255) << 8 | ((p >>> 16) & 255)) >>> 0; }
+  g.putImageData(id, 0, 0);
+}
+function rebuild() {
+  if (terrainDirty) {
+    terrainPx = paint();
+    toImage(base, S.view === "regni" ? paintKingdoms(terrainPx) : terrainPx);
+    terrainDirty = false; forest = null;
+  }
+  if (provDirty && (S.view === "province" || S.provLines)) {
+    provinces = computeProvinces(); provDirty = false;
+    const px = new Uint32Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, p = provinces[i]; if (p < 0) continue;
+      const edge = [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].some(([a, b]) => landAt(a, b) && provinces[b * W + a] !== p);
+      if (S.view === "province") px[i] = edge ? 0xff1a1220 : (0x80000000 | (hash(p, 7, 9) & 0xffffff)) >>> 0;
+      else if (edge && (x + y) % 2 === 0) px[i] = 0x8c1a1220;
+    }
+    toImage(over, px);
+  }
+}
+
+// ------------------------------------------------------------------ disegno
+function fit() {
+  const r = wrap.getBoundingClientRect();
+  S.zoom = Math.max(0.5, Math.min(r.width / W, r.height / H) * 0.98);
+  S.ox = (r.width - W * S.zoom) / 2; S.oy = (r.height - H * S.zoom) / 2;
+}
+const toScr = (x, y) => [x * S.zoom + S.ox, y * S.zoom + S.oy];
+const toMap = (sx, sy) => [(sx - S.ox) / S.zoom, (sy - S.oy) / S.zoom];
+function iconCell(s) {
+  const m = world.icons && world.icons.map && world.icons.map[s.type]; if (!m) return null;
+  return m[s.race] || m["*"] || Object.values(m)[0];
+}
+let mouse = null;
+function draw() {
+  if (!world) return;
+  const dpr = devicePixelRatio || 1, r = wrap.getBoundingClientRect();
+  if (cv.width !== Math.round(r.width * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+  rebuild();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = "#0d0a12"; ctx.fillRect(0, 0, r.width, r.height);
+  ctx.drawImage(base, S.ox, S.oy, W * S.zoom, H * S.zoom);
+  if (S.view === "province" || S.provLines) ctx.drawImage(over, S.ox, S.oy, W * S.zoom, H * S.zoom);
+  // alberi, come nel gioco da vicino
+  if (S.trees && S.view !== "province" && imgAlberi.complete && imgAlberi.naturalWidth && S.zoom >= 2.5) {
+    forest = forest || forestMask();
+    const th = S.zoom * 4.5, tw = th * 2 / 3, step = Math.max(2, Math.round(0.65 * tw / S.zoom / 2) * 2);
+    const [x0, y0] = toMap(0, 0), [x1, y1] = toMap(r.width, r.height);
+    for (let y = Math.max(0, Math.floor(y0 / step) * step); y < Math.min(H, y1 + 3); y += step)
+      for (let x = Math.max(0, Math.floor(x0 / step) * step); x < Math.min(W, x1 + 1); x += step) {
+        const v = forest[y * W + x]; if (!v) continue;
+        const hv = hash(x, y, 11), variant = v === 64 ? hv % 2 : v === 128 ? 2 + hv % 2 : v === 192 ? 4 : 5;
+        const [sx, sy] = toScr(x + 0.5, y + 1);
+        ctx.drawImage(imgAlberi, variant * 16, 0, 16, 24, sx - tw / 2, sy - th, tw, th);
+      }
+  }
+  // strade
+  ctx.lineCap = "round";
+  for (const [a, b, sea] of roads) {
+    const A = sites.find(s => s.id === a), B = sites.find(s => s.id === b); if (!A || !B) continue;
+    ctx.strokeStyle = sea ? "rgba(220,230,255,.75)" : "rgba(110,72,36,.95)"; ctx.lineWidth = Math.max(1.5, S.zoom * (sea ? 0.5 : 0.8));
+    ctx.setLineDash(sea ? [6, 5] : []);
+    ctx.beginPath(); ctx.moveTo(...toScr(A.x + .5, A.y + .5)); ctx.lineTo(...toScr(B.x + .5, B.y + .5)); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  if (S.roadFrom && mouse) {
+    const A = sites.find(s => s.id === S.roadFrom);
+    if (A) { ctx.strokeStyle = "#e0a040"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(...toScr(A.x + .5, A.y + .5)); ctx.lineTo(mouse.sx, mouse.sy); ctx.stroke(); }
+  }
+  // luoghi
+  const size = Math.max(22, Math.min(72, S.zoom * 7));
+  ctx.textAlign = "center"; ctx.font = "600 13px 'Alegreya Sans',sans-serif";
+  for (const s of [...sites].sort((a, b) => a.y - b.y)) {
+    const [sx, sy] = toScr(s.x + .5, s.y + .5), cell = iconCell(s), cs = (world.icons && world.icons.cell) || 16;
+    if (S.icons && cell && imgSiti.complete && imgSiti.naturalWidth) ctx.drawImage(imgSiti, cell[0] * cs, cell[1] * cs, cs, cs, sx - size / 2, sy - size / 2, size, size);
+    else { ctx.fillStyle = "#e0a040"; ctx.beginPath(); ctx.arc(sx, sy, 5, 0, 7); ctx.fill(); }
+    if (s.id === (S.sel && S.sel.id) || s.id === S.roadFrom) { ctx.strokeStyle = "#ffd070"; ctx.lineWidth = 2; ctx.strokeRect(sx - size / 2 - 2, sy - size / 2 - 2, size + 4, size + 4); }
+    if (S.names && (S.zoom >= 2 || s.type === "capitale" || s === S.sel)) {
+      ctx.lineWidth = 3; ctx.strokeStyle = "#14101c"; ctx.strokeText(s.name, sx, sy + size / 2 + 12);
+      ctx.fillStyle = "#f4ecdc"; ctx.fillText(s.name, sx, sy + size / 2 + 12);
+    }
+  }
+  // pennello
+  if (mouse && ["bioma", "altezza", "fiume", "regno"].includes(S.tool) && !S.fill) {
+    const rr = (S.tool === "fiume" ? 0.5 : S.brush / 2) * S.zoom;
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(mouse.sx, mouse.sy, Math.max(2, rr), 0, 7); ctx.stroke();
+  }
+}
+let raf = 0; const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); };
+new ResizeObserver(() => { if (world && !S.userMoved) fit(); redraw(); }).observe(wrap);
+
+// ------------------------------------------------------------------ storia
+function snap() { return { h: height.slice(), b: biome.slice(), k: kingdom.slice(), r: river.slice(), s: JSON.stringify(sites), ro: JSON.stringify(roads), ki: JSON.stringify(kingdoms) }; }
+function restore(z) { height = z.h; biome = z.b; kingdom = z.k; river = z.r; sites = JSON.parse(z.s); roads = JSON.parse(z.ro); kingdoms = JSON.parse(z.ki); S.sel = null; allDirty(); buildSide(); redraw(); }
+function checkpoint() { undo.push(snap()); if (undo.length > 40) undo.shift(); redo.length = 0; }
+function doUndo() { if (!undo.length) return; redo.push(snap()); restore(undo.pop()); changed(); }
+function doRedo() { if (!redo.length) return; undo.push(snap()); restore(redo.pop()); changed(); }
+
+// ------------------------------------------------------------------ pennelli
+function cellsInBrush(cx, cy, size) {
+  const out = [], r = size / 2;
+  for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++) for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
+    if (!inb(x, y)) continue;
+    if ((x + .5 - cx) ** 2 + (y + .5 - cy) ** 2 <= Math.max(0.5, r * r)) out.push(y * W + x);
+  }
+  return out;
+}
+function applyCell(i) {
+  if (S.tool === "bioma") { if (isLand(i)) biome[i] = S.biome; }
+  else if (S.tool === "altezza") {
+    const v = HP()[S.hpreset][1];
+    height[i] = v;
+    if (v >= L.sea && biome[i] === 0) biome[i] = 4;
+    if (v < L.sea) { biome[i] = 0; river[i] = 0; kingdom[i] = 0; }
+  }
+  else if (S.tool === "regno") { if (isLand(i)) kingdom[i] = S.kingdom; }
+  else if (S.tool === "fiume") { if (isLand(i)) river[i] = S.riverErase ? 0 : 1; }
+}
+function dab(mx, my) {
+  if (S.tool === "fiume") { const x = Math.floor(mx), y = Math.floor(my); if (inb(x, y)) applyCell(y * W + x); }
+  else for (const i of cellsInBrush(mx, my, S.brush)) applyCell(i);
+}
+function line(x0, y0, x1, y1) {
+  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2));
+  for (let k = 0; k <= n; k++) dab(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n);
+}
+function floodFill(x, y) {
+  if (!inb(x, y)) return;
+  const arr = S.tool === "bioma" ? biome : S.tool === "regno" ? kingdom : height, start = y * W + x;
+  const land = isLand(start), target = arr[start], seen = new Uint8Array(W * H), q = [start]; seen[start] = 1;
+  while (q.length) {
+    const i = q.pop(); applyCell(i);
+    const cx = i % W, cy = (i / W) | 0;
+    for (const [a, b] of [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]]) {
+      if (!inb(a, b)) continue; const j = b * W + a;
+      if (seen[j] || isLand(j) !== land) continue;
+      if (S.tool !== "altezza" && arr[j] !== target) continue;
+      seen[j] = 1; q.push(j);
+    }
+  }
+}
+function pick(x, y) {
+  if (!inb(x, y)) return; const i = y * W + x;
+  if (S.tool === "bioma") S.biome = biome[i];
+  if (S.tool === "regno") S.kingdom = kingdom[i];
+  if (S.tool === "altezza") { const hp = HP(); let best = 0; hp.forEach(([, v], k) => { if (height[i] >= v) best = k; }); S.hpreset = best; }
+  buildSide();
+}
+
+// ------------------------------------------------------------------ luoghi e strade
+function siteAt(sx, sy) {
+  const size = Math.max(22, Math.min(72, S.zoom * 7));
+  let best = null, bd = 1e9;
+  for (const s of sites) { const [x, y] = toScr(s.x + .5, s.y + .5), d = Math.hypot(x - sx, y - sy); if (d < Math.max(10, size * 0.5) && d < bd) { bd = d; best = s; } }
+  return best;
+}
+function slug(t) { return t.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "luogo"; }
+function uniqueId(base) { let id = base, n = 2; while (sites.some(s => s.id === id)) id = `${base}_${n++}`; return id; }
+function kingdomAt(x, y) { const c = snapLand(Math.round(x), Math.round(y)); return c < 0 ? 0 : kingdom[c]; }
+function landFraction(A, B) { const n = Math.max(2, Math.ceil(Math.hypot(B.x - A.x, B.y - A.y))); let l = 0; for (let k = 0; k <= n; k++) if (landAt(Math.round(A.x + (B.x - A.x) * k / n), Math.round(A.y + (B.y - A.y) * k / n))) l++; return l / (n + 1); }
+function toggleRoad(a, b) {
+  checkpoint();
+  const k = roads.findIndex(r => (r[0] === a && r[1] === b) || (r[0] === b && r[1] === a));
+  if (k >= 0) { roads.splice(k, 1); toast("Strada tolta"); }
+  else {
+    const A = sites.find(s => s.id === a), B = sites.find(s => s.id === b), sea = landFraction(A, B) < 0.9;
+    roads.push(sea ? [a, b, true] : [a, b]); toast(sea ? "Rotta via mare aggiunta" : "Strada aggiunta");
+  }
+  changed();
+}
+function addSite(x, y) {
+  const type = S.addType; checkpoint();
+  const k = kingdomAt(x, y), race = k > 0 ? kingdoms[k - 1].race : "nessuna";
+  const name = { capitale: "Nuova capitale", citta: "Nuova città", castello: "Nuovo forte", villaggio: "Nuovo villaggio", porto: "Nuovo porto", rovine: "Nuove rovine", dungeon: "Nuova cripta", caverna: "Nuova grotta" }[type];
+  const s = { id: uniqueId(slug(name)), name, type, kind: KIND[type], kingdom: k > 0 ? kingdoms[k - 1].id : "selvagge", race, x: Math.round(x), y: Math.round(y), danger: DANGER[type] };
+  sites.push(s); S.sel = s; provDirty = true; changed(); buildSide();
+}
+
+// ------------------------------------------------------------------ input
+let drag = null;
+cv.addEventListener("pointerdown", e => {
+  cv.setPointerCapture(e.pointerId);
+  const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top, [mx, my] = toMap(sx, sy);
+  const pan = e.button === 1 || e.button === 2 || e.shiftKey && S.tool !== "strade" || S.tool === "sposta" && !siteAt(sx, sy);
+  if (pan) { drag = { pan: true, sx, sy, ox: S.ox, oy: S.oy }; return; }
+  if (S.tool === "sposta" || S.tool === "luoghi") {
+    const s = siteAt(sx, sy);
+    if (s) { S.sel = s; checkpoint(); drag = { site: s, moved: false }; buildSide(); redraw(); return; }
+    if (S.tool === "luoghi" && S.addType && landAt(Math.floor(mx), Math.floor(my))) addSite(mx, my);
+    else { S.sel = null; buildSide(); drag = { pan: true, sx, sy, ox: S.ox, oy: S.oy }; }
+    redraw(); return;
+  }
+  if (S.tool === "strade") {
+    const s = siteAt(sx, sy);
+    if (!s) { S.roadFrom = null; redraw(); return; }
+    if (!S.roadFrom) S.roadFrom = s.id;
+    else if (S.roadFrom !== s.id) { toggleRoad(S.roadFrom, s.id); S.roadFrom = e.shiftKey ? S.roadFrom : null; }
+    else S.roadFrom = null;
+    redraw(); return;
+  }
+  const x = Math.floor(mx), y = Math.floor(my);
+  if (e.altKey) { pick(x, y); return; }
+  checkpoint();
+  if (S.fill) { floodFill(x, y); afterPaint(true); return; }
+  drag = { paint: true, lx: mx, ly: my }; dab(mx, my); afterPaint(false);
+});
+cv.addEventListener("pointermove", e => {
+  const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top, [mx, my] = toMap(sx, sy);
+  mouse = { sx, sy };
+  const x = Math.floor(mx), y = Math.floor(my);
+  if (inb(x, y)) {
+    const i = y * W + x, k = kingdom[i];
+    const sp = provinces && provinces[i] >= 0 ? sites[provinces[i]] : null;
+    document.getElementById("status").textContent = `${x}, ${y} · ${isLand(i) ? bdef(i).name : "Mare"} · altezza ${height[i]}${river[i] ? " · fiume" : ""} · ${k ? kingdoms[k - 1].name : wild.name}${sp ? " · provincia di " + sp.name : ""}`;
+  }
+  if (drag && drag.pan) { S.ox = drag.ox + sx - drag.sx; S.oy = drag.oy + sy - drag.sy; S.userMoved = true; }
+  else if (drag && drag.site) { drag.site.x = Math.max(0, Math.min(W - 1, Math.round(mx))); drag.site.y = Math.max(0, Math.min(H - 1, Math.round(my))); drag.moved = true; provDirty = true; }
+  else if (drag && drag.paint) { line(drag.lx, drag.ly, mx, my); drag.lx = mx; drag.ly = my; afterPaint(false); }
+  redraw();
+});
+cv.addEventListener("pointerup", () => {
+  if (drag && drag.site) { if (drag.moved) { refreshSite(drag.site); changed(); buildSide(); } else undo.pop(); }
+  if (drag && drag.paint) afterPaint(true);
+  drag = null; redraw();
+});
+cv.addEventListener("pointerleave", () => { mouse = null; redraw(); });
+cv.addEventListener("contextmenu", e => e.preventDefault());
+cv.addEventListener("wheel", e => {
+  e.preventDefault();
+  const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+  const nz = Math.max(0.5, Math.min(24, S.zoom * (e.deltaY < 0 ? 1.15 : 0.87)));
+  S.ox = sx - (sx - S.ox) * nz / S.zoom; S.oy = sy - (sy - S.oy) * nz / S.zoom; S.zoom = nz; S.userMoved = true; redraw();
+}, { passive: false });
+function afterPaint(end) {
+  terrainDirty = true;
+  if (end) { provDirty = true; changed(); }
+  redraw();
+}
+function refreshSite(s) {
+  const k = kingdomAt(s.x, s.y);
+  s.kingdom = k > 0 ? kingdoms[k - 1].id : "selvagge";
+  s.race = k > 0 ? kingdoms[k - 1].race : "nessuna";
+}
+addEventListener("keydown", e => {
+  if (e.target.matches("input,select,textarea")) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); doRedo(); }
+  else if (e.key === "[") { S.brush = Math.max(1, S.brush - 1); buildSide(); }
+  else if (e.key === "]") { S.brush = Math.min(40, S.brush + 1); buildSide(); }
+  else if (e.key === "Escape") { S.roadFrom = null; S.sel = null; buildSide(); redraw(); }
+  else if ((e.key === "Delete" || e.key === "Backspace") && S.sel) deleteSite();
+  else { const t = TOOLS.findIndex(t => t[2] === e.key); if (t >= 0) setTool(TOOLS[t][0]); }
+});
+
+// ------------------------------------------------------------------ pannelli
+const TOOLS = [["sposta", "Sposta", "1"], ["bioma", "Biomi", "2"], ["altezza", "Rilievi e mare", "3"], ["fiume", "Fiumi", "4"], ["regno", "Regni", "5"], ["luoghi", "Luoghi", "6"], ["strade", "Strade", "7"]];
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function setTool(t) { S.tool = t; S.roadFrom = null; buildTools(); buildSide(); redraw(); }
+function buildTools() {
+  const nav = document.getElementById("tools");
+  nav.innerHTML = TOOLS.map(([id, name, key]) => `<button data-t="${id}" class="${S.tool === id ? "on" : ""}">${key} · ${name}</button>`).join("") +
+    `<h2>Vista</h2>` + [["terreno", "Terreno"], ["regni", "Regni"], ["province", "Province"]].map(([v, n]) => `<button data-v="${v}" class="${S.view === v ? "on" : ""}">${n}</button>`).join("") +
+    `<label class="check"><input type="checkbox" id="vProv" ${S.provLines ? "checked" : ""}>Confini province</label>` +
+    `<label class="check"><input type="checkbox" id="vTrees" ${S.trees ? "checked" : ""}>Alberi</label>` +
+    `<label class="check"><input type="checkbox" id="vIcons" ${S.icons ? "checked" : ""}>Icone</label>` +
+    `<label class="check"><input type="checkbox" id="vNames" ${S.names ? "checked" : ""}>Nomi</label>` +
+    `<button id="bFit">Inquadra tutto</button>`;
+  nav.querySelectorAll("[data-t]").forEach(b => b.onclick = () => setTool(b.dataset.t));
+  nav.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { S.view = b.dataset.v; allDirty(); buildTools(); redraw(); });
+  nav.querySelector("#vProv").onchange = e => { S.provLines = e.target.checked; provDirty = true; redraw(); };
+  nav.querySelector("#vTrees").onchange = e => { S.trees = e.target.checked; redraw(); };
+  nav.querySelector("#vIcons").onchange = e => { S.icons = e.target.checked; redraw(); };
+  nav.querySelector("#vNames").onchange = e => { S.names = e.target.checked; redraw(); };
+  nav.querySelector("#bFit").onclick = () => { S.userMoved = false; fit(); redraw(); };
+}
+function brushControls(withFill = true) {
+  return `<div class="row"><label for="brush">Pennello: ${S.brush}</label><input type="range" id="brush" min="1" max="40" value="${S.brush}"></div>` +
+    (withFill ? `<label class="check"><input type="checkbox" id="fill" ${S.fill ? "checked" : ""}>Secchiello (riempi l'area)</label>` : "") +
+    `<p class="hint">Alt + clic prende il valore sotto il cursore. [ e ] cambiano il pennello. Tasto destro o Maiusc trascinano la mappa.</p>`;
+}
+function bindBrush(side) {
+  const b = side.querySelector("#brush"); if (b) b.oninput = e => { S.brush = +e.target.value; b.previousElementSibling.textContent = `Pennello: ${S.brush}`; };
+  const f = side.querySelector("#fill"); if (f) f.onchange = e => S.fill = e.target.checked;
+}
+function buildSide() {
+  const side = document.getElementById("side"); let h = "";
+  if (S.tool === "sposta") h = `<h2>Sposta</h2><p class="hint">Trascina la mappa per muoverti, la rotella per lo zoom. Trascina un luogo per spostarlo: la sua provincia si ridisegna e prende regno e razza del punto dove lo lasci.</p>`;
+  if (S.tool === "bioma") h = `<h2>Biomi</h2><div class="pal">${biomes.map((b, i) => i ? `<button data-b="${i}" class="${S.biome === i ? "on" : ""}"><span class="sw" style="background:${esc(b.color)}"></span>${esc(b.name)}</button>` : "").join("")}</div>${brushControls()}<p class="hint">Il bioma decide colore, alberi e i mostri dei villaggi vicini. Sul mare non si dipinge: prima alza la terra.</p>`;
+  if (S.tool === "altezza") h = `<h2>Rilievi e mare</h2><div class="pal">${HP().map(([n], i) => `<button data-h="${i}" class="${S.hpreset === i ? "on" : ""}">${n}</button>`).join("")}</div>${brushControls()}<p class="hint">"Mare" scava la costa, "Pianura" crea terra nuova. Colline e montagne si vedono come rilievi, costano di più a piedi e fanno da confine tra province.</p>`;
+  if (S.tool === "fiume") h = `<h2>Fiumi</h2><div class="pal"><button data-r="0" class="${!S.riverErase ? "on" : ""}">Disegna</button><button data-r="1" class="${S.riverErase ? "on" : ""}">Cancella</button></div><p class="hint">Traccia il fiume trascinando: largo un pixel come nel gioco. Rallentano chi va a piedi e fanno da confine tra province.</p>`;
+  if (S.tool === "regno") {
+    const k = S.kingdom > 0 ? kingdoms[S.kingdom - 1] : null;
+    h = `<h2>Regni</h2><div class="pal">${[wild, ...kingdoms].map((r, i) => `<button data-k="${i}" class="${S.kingdom === i ? "on" : ""}"><span class="sw" style="background:${esc(r.color)}"></span>${esc(r.name)}</button>`).join("")}</div>
+    <div class="row"><button id="kAdd">Nuovo regno</button>${k ? `<button id="kDel">Elimina regno</button>` : ""}</div>
+    ${k ? `<div class="row"><label for="kName">Nome</label><input id="kName" value="${esc(k.name)}"></div>
+    <div class="row"><label for="kRace">Razza</label><select id="kRace">${RACES.map(r => `<option ${r === k.race ? "selected" : ""}>${r}</option>`).join("")}</select></div>
+    <div class="row"><label for="kCol">Colore</label><input type="color" id="kCol" value="${esc(k.color)}"></div>` : `<p class="hint">Le terre selvagge non hanno re: i luoghi lì sono senza razza.</p>`}
+    ${brushControls()}<p class="hint">I luoghi prendono regno e razza dal punto dove stanno quando li salvi.</p>`;
+  }
+  if (S.tool === "luoghi") h = `<h2>Luoghi</h2><p class="hint">Scegli un tipo e clicca sulla terra per aggiungerlo. Clicca un luogo per modificarlo, trascinalo per spostarlo.</p>
+    <div class="pal">${TYPES.map(([t, n]) => `<button data-a="${t}" class="${S.addType === t ? "on" : ""}">${n}</button>`).join("")}</div>`;
+  if (S.tool === "strade") h = `<h2>Strade</h2><p class="hint">Clicca un luogo e poi un altro: aggiunge la strada, o la toglie se c'era già. Se la linea passa sul mare diventa una rotta via mare (tratteggiata). Con Maiusc resti sul primo luogo per collegarne altri.</p><p class="hint">Il viaggio dura quanto la strada è lunga: il gioco lo calcola da solo.</p>`;
+  if (S.sel && (S.tool === "luoghi" || S.tool === "sposta")) {
+    const s = S.sel;
+    h += `<h2>${esc(s.name)}</h2>
+    <div class="row"><label for="sName">Nome</label><input id="sName" value="${esc(s.name)}"></div>
+    <div class="row"><label for="sType">Tipo</label><select id="sType">${TYPES.map(([t, n]) => `<option value="${t}" ${t === s.type ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+    <div class="row"><label for="sDanger">Pericolo</label><input id="sDanger" type="number" min="0" max="100" value="${+s.danger || 0}"></div>
+    <p class="hint">Id ${esc(s.id)} · ${esc((kingdoms.find(k => k.id === s.kingdom) || wild).name)} · ${esc(s.race)} · ${s.x}, ${s.y}</p>
+    <div class="row"><button id="sDel">Elimina luogo</button></div>`;
+  }
+  h += `<h2>Controlli</h2>${problems().map(p => `<button class="warn" data-w="${esc(p.id || "")}">${esc(p.text)}</button>`).join("") || `<p class="hint">Tutto a posto: ogni luogo è sulla terra e raggiungibile.</p>`}
+    <p class="hint">${sites.length} luoghi · ${roads.length} strade · ${kingdoms.length} regni · mappa ${W}×${H}</p>`;
+  side.innerHTML = h;
+  side.querySelectorAll("[data-b]").forEach(b => b.onclick = () => { S.biome = +b.dataset.b; buildSide(); });
+  side.querySelectorAll("[data-h]").forEach(b => b.onclick = () => { S.hpreset = +b.dataset.h; buildSide(); });
+  side.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { S.riverErase = b.dataset.r === "1"; buildSide(); });
+  side.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { S.kingdom = +b.dataset.k; buildSide(); });
+  side.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { S.addType = S.addType === b.dataset.a ? "" : b.dataset.a; buildSide(); });
+  side.querySelectorAll("[data-w]").forEach(b => b.onclick = () => { const s = sites.find(x => x.id === b.dataset.w); if (s) { S.sel = s; centerOn(s); buildSide(); } });
+  bindBrush(side);
+  const q = id => side.querySelector(id);
+  if (q("#kAdd")) q("#kAdd").onclick = () => { checkpoint(); const n = kingdoms.length + 1; kingdoms.push({ id: uniqueKingdom("regno_" + n), name: "Nuovo regno " + n, race: "umani", color: "#" + (hash(n, 3, 3) & 0xffffff).toString(16).padStart(6, "0") }); S.kingdom = kingdoms.length; changed(); buildSide(); };
+  if (q("#kDel")) q("#kDel").onclick = () => ask(`Eliminare ${kingdoms[S.kingdom - 1].name}? Le sue terre diventano selvagge.`, () => {
+    checkpoint(); const k = S.kingdom;
+    for (let i = 0; i < kingdom.length; i++) kingdom[i] = kingdom[i] === k ? 0 : kingdom[i] > k ? kingdom[i] - 1 : kingdom[i];
+    kingdoms.splice(k - 1, 1); S.kingdom = 0; sites.forEach(refreshSite); terrainDirty = true; changed(); buildSide(); redraw();
+  });
+  if (q("#kName")) q("#kName").onchange = e => { checkpoint(); kingdoms[S.kingdom - 1].name = e.target.value; changed(); buildSide(); };
+  if (q("#kRace")) q("#kRace").onchange = e => { checkpoint(); kingdoms[S.kingdom - 1].race = e.target.value; sites.forEach(refreshSite); changed(); buildSide(); redraw(); };
+  if (q("#kCol")) q("#kCol").onchange = e => { checkpoint(); kingdoms[S.kingdom - 1].color = e.target.value; terrainDirty = true; changed(); buildSide(); redraw(); };
+  if (q("#sName")) q("#sName").onchange = e => { checkpoint(); S.sel.name = e.target.value; changed(); buildSide(); redraw(); };
+  if (q("#sType")) q("#sType").onchange = e => { checkpoint(); S.sel.type = e.target.value; S.sel.kind = KIND[e.target.value]; changed(); buildSide(); redraw(); };
+  if (q("#sDanger")) q("#sDanger").onchange = e => { checkpoint(); S.sel.danger = Math.max(0, Math.min(100, +e.target.value || 0)); changed(); };
+  if (q("#sDel")) q("#sDel").onclick = deleteSite;
+}
+function uniqueKingdom(base) { let id = base, n = 2; while (kingdoms.some(k => k.id === id)) id = `${base}_${n++}`; return id; }
+function deleteSite() {
+  const s = S.sel; if (!s) return;
+  ask(`Eliminare ${s.name}? Spariscono anche le sue strade.`, () => {
+    checkpoint(); sites = sites.filter(x => x !== s); roads = roads.filter(r => r[0] !== s.id && r[1] !== s.id);
+    S.sel = null; provDirty = true; changed(); buildSide(); redraw();
+  });
+}
+function centerOn(s) { const r = wrap.getBoundingClientRect(); S.zoom = Math.max(S.zoom, 4); S.ox = r.width / 2 - (s.x + .5) * S.zoom; S.oy = r.height / 2 - (s.y + .5) * S.zoom; S.userMoved = true; redraw(); }
+function problems() {
+  const out = [], ids = new Set();
+  for (const s of sites) {
+    if (ids.has(s.id)) out.push({ id: s.id, text: `Id ripetuto: ${s.id}` }); ids.add(s.id);
+    if (!landAt(s.x, s.y) && snapLand(s.x, s.y) < 0) out.push({ id: s.id, text: `${s.name} è in mezzo al mare` });
+  }
+  if (sites.length) {
+    const adj = {}; sites.forEach(s => adj[s.id] = []);
+    roads.forEach(([a, b]) => { if (adj[a] && adj[b]) { adj[a].push(b); adj[b].push(a); } });
+    const seen = new Set([sites[0].id]), q = [sites[0].id];
+    while (q.length) for (const n of adj[q.pop()]) if (!seen.has(n)) { seen.add(n); q.push(n); }
+    sites.filter(s => !seen.has(s.id)).forEach(s => out.push({ id: s.id, text: `${s.name} non è collegato agli altri da nessuna strada` }));
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------ salvataggio
+function exportWorld() {
+  sites.forEach(refreshSite);
+  const out = Object.assign({}, world);
+  out.size = [W, H];
+  out.kingdoms = [...kingdoms, wild];
+  out.sites = sites.map(s => Object.assign({}, s));
+  out.roads = roads.map(r => r.slice());
+  out.biomes = biomes;
+  out.grid = Object.assign({}, world.grid, { w: W, h: H, levels: L, height: encode(height), biome: encode(biome), kingdom: encode(kingdom), river: encode(river) });
+  if (out.trees) { out.trees = Object.assign({}, out.trees); delete out.trees.forestMask; }
+  out.source = Object.assign({}, world.source, { editor: "Editor della mappa", saved: new Date().toLocaleString("it-IT") });
+  return JSON.stringify(out, null, 1);
+}
+let dl = null;
+async function save() {
+  const text = exportWorld();
+  try {
+    if (window.claude && window.claude.use) {
+      dl = dl || await window.claude.use("downloads");
+      if (dl) { await dl.save({ filename: "world.json", data: text }); markSaved("Salvato"); return; }
+    }
+  } catch (e) { /* passa al metodo del browser */ }
+  try {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.download = "world.json";
+    document.body.appendChild(a); a.click(); a.remove(); markSaved("Salvato (controlla i download)");
+  } catch (e) { toast("Il salvataggio non parte qui: usa Copia"); }
+}
+async function copy() {
+  try { await navigator.clipboard.writeText(exportWorld()); toast("Copiato: incollalo in world.json"); }
+  catch (e) { toast("Copia non permessa dal browser"); }
+}
+function markSaved(t) { document.getElementById("saved").textContent = t; toast(t); }
+let autoT = 0;
+function changed() {
+  document.getElementById("saved").textContent = "Modifiche non salvate";
+  clearTimeout(autoT); autoT = setTimeout(() => { try { localStorage.setItem("fwp-editor-bozza", exportWorld()); } catch (e) { } }, 800);
+  buildSideSoon();
+}
+let sideT = 0; function buildSideSoon() { clearTimeout(sideT); sideT = setTimeout(() => { if (!document.activeElement || !document.activeElement.matches("#side input,#side select")) buildSide(); }, 300); }
+function toast(t) { const el = document.getElementById("toast"); el.textContent = t; el.style.display = "block"; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = "none", 2200); }
+function ask(text, ok) {
+  const d = document.getElementById("dlg"); document.getElementById("dlgText").textContent = text;
+  document.getElementById("dlgOk").onclick = () => { d.close(); ok(); };
+  document.getElementById("dlgNo").onclick = () => d.close();
+  d.showModal();
+}
+
+// ------------------------------------------------------------------ genera
+function generate() {
+  checkpoint();
+  const seed = (Date.now() & 0xffff) | 1;
+  const noise = (x, y, f, s) => {
+    const fx = x * f, fy = y * f, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
+    const sm = t => t * t * (3 - 2 * t), v = (a, b) => rnd(a, b, s);
+    const a = v(x0, y0) + (v(x0 + 1, y0) - v(x0, y0)) * sm(tx), b = v(x0, y0 + 1) + (v(x0 + 1, y0 + 1) - v(x0, y0 + 1)) * sm(tx);
+    return a + (b - a) * sm(ty);
+  };
+  const fbm = (x, y, s) => noise(x, y, 1 / 64, s) * 0.5 + noise(x, y, 1 / 32, s + 1) * 0.25 + noise(x, y, 1 / 16, s + 2) * 0.15 + noise(x, y, 1 / 8, s + 3) * 0.1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, nx = x / W - 0.5, ny = y / H - 0.5, edge = Math.max(Math.abs(nx) * 2, Math.abs(ny) * 2);
+    const e = fbm(x, y, seed) - Math.pow(edge, 3) * 0.55;
+    const hgt = Math.round(Math.max(0, Math.min(63, (e - 0.2) * 110)));
+    height[i] = hgt; river[i] = 0;
+    if (hgt < L.sea) { biome[i] = 0; kingdom[i] = 0; continue; }
+    const wet = fbm(x, y, seed + 50), cold = Math.abs(ny) * 1.6 + (hgt - L.sea) / 60;
+    biome[i] = cold > 0.95 ? 11 : cold > 0.8 ? 10 : cold > 0.62 ? 9 : wet > 0.62 ? (cold < 0.25 ? 7 : 6) : wet > 0.52 ? 5 : wet < 0.36 ? (cold < 0.35 ? 1 : 2) : wet < 0.42 ? 3 : 4;
+    if (wet > 0.66 && hgt < L.sea + 4) biome[i] = 12;
+  }
+  allDirty(); changed(); buildSide(); redraw();
+  toast("Terreno nuovo: sposta i luoghi sulla terra e ridipingi i regni");
+}
+
+// ------------------------------------------------------------------ avvio
+document.getElementById("bOpen").onclick = () => document.getElementById("file").click();
+document.getElementById("file").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { load(JSON.parse(await f.text())); toast("Mappa aperta"); redraw(); } catch (err) { toast("File non valido: " + err.message); }
+  e.target.value = "";
+};
+document.getElementById("bSave").onclick = save;
+document.getElementById("bCopy").onclick = copy;
+document.getElementById("bUndo").onclick = doUndo;
+document.getElementById("bRedo").onclick = doRedo;
+document.getElementById("bGen").onclick = () => ask("Generare un terreno nuovo a caso? Luoghi, strade e nomi dei regni restano; terreno, fiumi e confini si rifanno. Puoi annullare.", generate);
+
+// per i controlli automatici (stessi risultati del gioco)
+window.__fwp = { paint: () => paint(), provinces: () => computeProvinces(), exportWorld: () => exportWorld() };
+
+buildTools();
+try {
+  const raw = document.getElementById("mondo").textContent.trim();
+  load(JSON.parse(raw));
+  let draft = null; try { draft = localStorage.getItem("fwp-editor-bozza"); } catch (e) { }
+  if (draft) ask("C'è una bozza non salvata dall'ultima volta. Vuoi riprenderla?", () => { try { load(JSON.parse(draft)); redraw(); } catch (e) { } });
+} catch (err) {
+  document.getElementById("status").textContent = "Apri un world.json per iniziare.";
+}
+redraw();
+}
+</script>
+</body>
+</html>
