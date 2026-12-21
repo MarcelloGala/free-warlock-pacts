@@ -32,6 +32,8 @@ namespace FreeWarlockPacts.Game.UI
         public static Texture2D TreesSmall { get; private set; }
         public static Texture2D TreesNear { get; private set; }
         public static Texture2D SiteIcons { get; private set; }
+        /// <summary>Lato in pixel di una cella di siti.png (world.json icons.cell; 16 per l'atlante vecchio).</summary>
+        public static int IconCell { get; private set; } = 16;
         public static List<Tree> Trees { get; } = new List<Tree>();
         public static int TreeVariants { get; private set; } = 6;
         /// <summary>Icone dei luoghi: tipo -> razza -> (colonna, riga) nella griglia 16x16.</summary>
@@ -80,6 +82,9 @@ namespace FreeWarlockPacts.Game.UI
             try
             {
                 var root = (Dictionary<string, object>)MiniJson.Parse(_json);
+                if (root.TryGetValue("icons", out var ic0) && ic0 is Dictionary<string, object> iconInfo
+                    && iconInfo.TryGetValue("cell", out var cellSize) && cellSize is double cs && cs >= 1)
+                    IconCell = (int)cs;
                 if (root.TryGetValue("icons", out var ic) && ic is Dictionary<string, object> iconRoot)
                     foreach (var type in iconRoot.TryGetValue("map", out var m) && m is Dictionary<string, object> inner ? inner : iconRoot)
                     {
