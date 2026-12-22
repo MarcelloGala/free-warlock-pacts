@@ -21,6 +21,10 @@ namespace FreeWarlockPacts.Game.UI
         public bool Flip;
         /// <summary>Verso dove cammina (per la camminata di lato degli sprite PixelLab). Di base verso sinistra, come la fila in viaggio.</summary>
         public bool WalkLeft = true;
+        /// <summary>In battaglia: usa le pose girate di tre quarti ("idle-lato"...) dove ci sono, guardando verso i nemici.</summary>
+        public bool Turned;
+        /// <summary>Con le pose girate: guarda a sinistra (chi sta a destra del campo); le pose girate guardano a destra.</summary>
+        public bool TurnedLeft;
         public Color Tint = Color.white;
         public Color Fallback = Color.gray;
         public bool Dead;
@@ -154,7 +158,20 @@ namespace FreeWarlockPacts.Game.UI
         {
             Motion();
             var anim = Dead ? "death" : Down ? "down" : Time.time < TempUntil ? TempAnim : Moving ? "walk" : BaseAnim;
-            Sprite.Set(Key, anim, SpriteLibrary.FlipFor(Key, anim, WalkLeft, Flip), Dead ? new Color(Tint.r, Tint.g, Tint.b, 0.6f) : Tint, Fallback);
+            var flip = SpriteLibrary.FlipFor(Key, anim, WalkLeft, Flip);
+            if (Turned)
+            {
+                // Chi non ha la posa girata giusta usa quella girata più vicina (i mostri non lanciano magie e non hanno "a terra").
+                var turned = SpriteLibrary.Has(Key, anim + "-lato") ? anim + "-lato"
+                    : anim == "cast" && SpriteLibrary.Has(Key, "attack-lato") ? "attack-lato"
+                    : (anim == "down" || anim == "sit") && SpriteLibrary.Has(Key, "idle-lato") ? "idle-lato" : null;
+                if (turned != null)
+                {
+                    anim = turned;
+                    flip = TurnedLeft;
+                }
+            }
+            Sprite.Set(Key, anim, flip, Dead ? new Color(Tint.r, Tint.g, Tint.b, 0.6f) : Tint, Fallback);
             Sprite.Animate();
             Ui.SetVisible(Damage, Time.time < DamageUntil);
             if (Time.time < DamageUntil)

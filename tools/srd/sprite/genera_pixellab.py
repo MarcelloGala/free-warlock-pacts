@@ -34,7 +34,12 @@ HIT = ("hit", 4, 10, False, "gets hit, flinches and recoils backwards, then reco
 DEATH = ("death", 8, 8, False, "is mortally wounded, staggers and collapses to the ground, lying still")
 SIT = ("sit", 4, 4, True, "sitting on a bench at an inn, relaxed, small idle movement")
 
-ANIMAZIONI = [IDLE, ATTACK, HIT, DEATH]  # mostri
+# Pose di battaglia girate di tre quarti verso destra (sud-est): in battaglia guardano i nemici, specchiate per chi sta a destra.
+# Si salvano come "<anim>-lato" (SpriteLibrary le usa in battaglia; le frontali restano per il resto).
+LATO = "south-east"
+def girata(a):
+    return (a[0], a[1], a[2], a[3], a[4].replace("forward to the right", "forward"), LATO)
+ANIMAZIONI = [girata(IDLE), girata(ATTACK), girata(HIT), girata(DEATH)]  # mostri: solo girate (scelta dell'utente, 2026-12-22)
 ANIM_GRUPPO = {
     "avventuriero": [IDLE, WALK, ATTACK, CAST, HIT, DEATH, SIT],
     "warlock": [IDLE, WALK, ATTACK, CAST, HIT, DEATH, SIT],
@@ -50,6 +55,9 @@ def direzione(r, a=None):
     return a[5] if a is not None and len(a) > 5 else "south"
 
 TABELLE = {"mostri": "prompt_mostri.csv", "personaggi": "prompt_personaggi.csv", "manufatti": "prompt_manufatti.csv"}
+
+def nome_file(a, d):
+    return a[0] + ("-lato" if d == LATO else "")
 
 def anims(r):
     return ANIM_GRUPPO.get(r.get("gruppo", ""), ANIMAZIONI)
@@ -207,7 +215,7 @@ def genera(r, stato, indice):
         cart = f"/animations/{nome}/{d}/"
         file = sorted(n for n in zf.namelist() if cart in n and n.endswith(".png"))
         if not file: raise RuntimeError(f"{id_}: animazione {nome} ({d}) non trovata nello ZIP")
-        salva(r, nome, [zf.read(n) for n in file], fps, loop, indice)
+        salva(r, nome_file(a, d), [zf.read(n) for n in file], fps, loop, indice)
         st[f"{nome}:{d}"] = "fatto"
     st["fatto"] = True; scrivi_stato(stato)
     scrivi_indice(indice)

@@ -206,8 +206,8 @@ namespace FreeWarlockPacts.Game.UI
             if (battle != null)
             {
                 ReactToAction(battle);
-                Place(battle.PartySide, true, seen);
-                Place(battle.FoeSide, false, seen);
+                Place(battle.PartySide, battle.FoeSide, true, seen);
+                Place(battle.FoeSide, battle.PartySide, false, seen);
                 BattleHud(battle);
             }
             else
@@ -218,6 +218,7 @@ namespace FreeWarlockPacts.Game.UI
                     var a = GetActor(h.Id, h.Name);
                     SetupHero(a, h, onRight: true);
                     a.BaseAnim = p.State == PartyState.Viaggio && p.RestTicks <= 0 ? "walk" : "idle";
+                    a.Turned = false;
                     a.WalkLeft = false; // la scena scorre indietro: la fila cammina verso destra
                     if (_stage.HasStrip)
                         // In fila sul sentiero, il primo davanti; la mappa scorre sotto di loro.
@@ -255,7 +256,24 @@ namespace FreeWarlockPacts.Game.UI
             }
         }
 
-        private void Place(IReadOnlyList<Combatant> side, bool right, HashSet<string> seen)
+        /// <summary>Guarda verso il nemico vivo più vicino (in caselle); senza nemici, verso il centro del campo. Vero = a sinistra sullo schermo.</summary>
+        private bool FacesLeft(Combatant c, IReadOnlyList<Combatant> foes)
+        {
+            Combatant best = null;
+            var bestD = int.MaxValue;
+            foreach (var f in foes)
+            {
+                if (f.Hp <= 0 || f.Fled) continue;
+                var d = System.Math.Max(System.Math.Abs(f.X - c.X), System.Math.Abs(f.Y - c.Y)) * 100 + System.Math.Abs(f.X - c.X) + System.Math.Abs(f.Y - c.Y);
+                if (d < bestD) { bestD = d; best = f; }
+            }
+            var me = Cell(c.X, c.Y).x;
+            var there = best != null ? Cell(best.X, best.Y).x : _stage.Iso(0.5f, 0.5f).x;
+            if (Mathf.Abs(there - me) < 1f) return me > _stage.Iso(0.5f, 0.5f).x; // in colonna: verso il centro
+            return there < me;
+        }
+
+        private void Place(IReadOnlyList<Combatant> side, IReadOnlyList<Combatant> foes, bool right, HashSet<string> seen)
         {
             for (var i = 0; i < side.Count; i++)
             {
@@ -272,6 +290,12 @@ namespace FreeWarlockPacts.Game.UI
                     a.Down = false;
                 }
                 a.BaseAnim = "idle";
+                // Verso il nemico più vicino: gli sprite si specchiano (frontali e pose girate guardano a destra, i vecchi disegni a mano a sinistra).
+                var left = FacesLeft(c, foes);
+                a.Turned = true;
+                a.TurnedLeft = left;
+                var looksRight = SpriteLibrary.IsFrontal(a.Key) || SpriteLibrary.FacesRight(a.Key);
+                a.Flip = looksRight ? left : !left;
                 a.SetHp(c.Hp, c.MaxHp);
                 if (c.Unconscious)
                 {
