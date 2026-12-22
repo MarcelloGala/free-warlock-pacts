@@ -56,6 +56,8 @@ namespace FreeWarlockPacts.Game.Narration
         private GameObject _host;
         private LLM _llm;
         private LLMAgent _agent;
+        /// <summary>Secondi di attesa massima per il collegamento dell'agente, a modello già caricato.</summary>
+        private const float AgentTimeout = 30f;
 #endif
 
         public string StatusText => State switch
@@ -89,32 +91,53 @@ namespace FreeWarlockPacts.Game.Narration
                 return;
             }
             State = Status.Caricamento;
+            GameObject host = null;
             try
             {
-                _host = new GameObject("Narratore integrato");
-                _host.SetActive(false);
-                UnityEngine.Object.DontDestroyOnLoad(_host);
-                _llm = _host.AddComponent<LLM>();
-                _llm.model = ModelFile;
-                _llm.reasoning = false;     // niente "pensieri": solo la prosa
-                _llm.contextSize = 4096;    // basta e avanza, e tiene bassa la memoria
-                _llm.numGPULayers = 99;     // usa la scheda video se c'è, altrimenti la CPU
-                _llm.parallelPrompts = 1;
-                _llm.dontDestroyOnLoad = true;
+                host = _host = new GameObject("Narratore integrato");
+                host.SetActive(false);
+                UnityEngine.Object.DontDestroyOnLoad(host);
+                var llm = _llm = host.AddComponent<LLM>();
+                // Non toccare llm.reasoning qui: il suo setter usa il servizio, che nasce solo all'avvio,
+                // e darebbe una NullReferenceException. I "pensieri" sono già spenti di default.
+                llm.model = ModelFile;
+                llm.contextSize = 4096;    // basta e avanza, e tiene bassa la memoria
+                llm.numGPULayers = 99;     // usa la scheda video se c'è, altrimenti la CPU
+                llm.parallelPrompts = 1;
+                llm.dontDestroyOnLoad = true;
 
-                _agent = _host.AddComponent<LLMAgent>();
-                _agent.llm = _llm;
-                _agent.systemPrompt = Prompts.LocalSystem;
-                _agent.temperature = 0.8f;
-                _agent.numPredict = 160;
-                _host.SetActive(true);
+                var agent = _agent = host.AddComponent<LLMAgent>();
+                agent.llm = llm;
+                agent.systemPrompt = Prompts.LocalSystem;
+                agent.temperature = 0.8f;
+                agent.numPredict = 160;
+                host.SetActive(true);
 
-                await _llm.WaitUntilReady();
-                State = _llm.failed ? Status.Errore : Status.Pronto;
+                while (!llm.started && !llm.failed)
+                {
+                    await Task.Yield();
+                    if (_host != host) return;    // spento (o cambiato modello) durante il caricamento
+                }
+                if (llm.failed) throw new Exception("il modello non si è caricato (vedi gli errori sopra)");
+
+                // L'agente si collega al modello qualche frame dopo: prima di allora non può rispondere.
+                var limit = Time.realtimeSinceStartup + AgentTimeout;
+                while (agent.llmAgent == null)
+                {
+                    if (Time.realtimeSinceStartup > limit) throw new Exception("l'agente non si è collegato al modello");
+                    await Task.Yield();
+                    if (_host != host) return;
+                }
+                State = Status.Pronto;
             }
             catch (Exception ex)
             {
-                Debug.LogWarning("[FWP] Il narratore integrato non parte: " + ex.Message);
+                Debug.LogWarning("[FWP] Il narratore integrato non parte: " + ex);
+                if (_host != host) return;
+                if (host != null) UnityEngine.Object.Destroy(host);
+                _host = null;
+                _llm = null;
+                _agent = null;
                 State = Status.Errore;
             }
 #else
