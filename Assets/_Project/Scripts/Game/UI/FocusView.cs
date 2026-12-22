@@ -217,6 +217,7 @@ namespace FreeWarlockPacts.Game.UI
                     var a = GetActor(h.Id, h.Name);
                     SetupHero(a, h, onRight: true);
                     a.BaseAnim = p.State == PartyState.Viaggio && p.RestTicks <= 0 ? "walk" : "idle";
+                    a.Turned = false;
                     a.WalkLeft = false; // la scena scorre indietro: la fila cammina verso destra
                     if (_stage.HasStrip)
                         // In fila sul sentiero, il primo davanti; la mappa scorre sotto di loro.
@@ -271,6 +272,9 @@ namespace FreeWarlockPacts.Game.UI
                     a.Down = false;
                 }
                 a.BaseAnim = "idle";
+                // Pose girate verso i nemici: guardano a destra, chi sta a destra del campo si specchia.
+                a.Turned = true;
+                a.TurnedLeft = right;
                 a.SetHp(c.Hp, c.MaxHp);
                 if (c.Unconscious)
                 {

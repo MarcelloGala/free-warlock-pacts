@@ -93,7 +93,7 @@ namespace FreeWarlockPacts.Game.UI
             if (!t.IsSrd) return null;
             Load();
             var key = "srd-" + t.Id;
-            return _strips.ContainsKey(key + "_idle") ? key : null;
+            return _strips.ContainsKey(key + "_idle") || _strips.ContainsKey(key + "_idle-lato") ? key : null;
         }
 
         private static readonly string[] CommonerLooks = { "guerriero", "ladra", "maga", "chierico" };
@@ -218,6 +218,8 @@ namespace FreeWarlockPacts.Game.UI
         {
             Load();
             if (_strips.TryGetValue(key + "_" + anim, out var s)) return s;
+            // I mostri nuovi hanno solo le pose girate.
+            if (!anim.EndsWith("-lato", StringComparison.Ordinal) && _strips.TryGetValue(key + "_" + anim + "-lato", out var turned)) return turned;
             // Ripieghi: i mostri non hanno "down", "sit", "cast".
             if (anim == "down" || anim == "sit") return Get(key, "idle");
             if (anim == "cast") return Get(key, "attack");
