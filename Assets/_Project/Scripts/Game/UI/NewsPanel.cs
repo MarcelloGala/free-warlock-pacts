@@ -89,7 +89,8 @@ namespace FreeWarlockPacts.Game.UI
                 Ui.Btn("Apri e guarda", () => { if (_game.Act(Command.OpenCrossing(id))) _game.FocusParty(s.FocusPartyId); }, "btn--bad btn--small", row);
             }
 
-            foreach (var p in s.Parties.OrderBy(p => _game.Sim.Allegiance(p) == s.Player.Id ? 0 : 1))
+            // Solo le tue compagnie: quelle degli altri si scoprono sulla mappa, dove la nebbia non le nasconde.
+            foreach (var p in s.Parties.Where(p => _game.Sim.Allegiance(p) == s.Player.Id))
             {
                 var members = s.Members(p).ToList();
                 if (members.Count == 0) continue;

@@ -284,6 +284,8 @@ namespace FreeWarlockPacts.Core.Simulation
             p.Graces.Clear();
             p.State = PartyState.Battaglia;
             p.Talk = null;
+            // Ogni battaglia comincia in automatico: chi vuole andare a passi lo spegne.
+            if (p.Id == State.FocusPartyId) State.AutoBattle = true;
             battle.HeroDowned += (hero, by) => OnHeroDowned(p, hero, by);
             battle.HeroKilled += (hero, by) =>
             {
