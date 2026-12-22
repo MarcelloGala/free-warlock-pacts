@@ -254,50 +254,64 @@ namespace FreeWarlockPacts.Game.UI
         }
         // ------------------------------------------------------------------ scena di viaggio
 
-        private static string _stripKey;
-        private static TravelStrip _strip;
-        private static Texture2D _stripTex, _stripFront;
-        private static string _stripJobKey;
-        private static System.Threading.Tasks.Task<(TravelStrip strip, Color32[] px, Color32[] front)> _stripJob;
+        private static readonly Dictionary<string, TravelScenery> _sceneries = new Dictionary<string, TravelScenery>();
+        private static readonly Dictionary<(string, int), (Texture2D back, Texture2D front)> _chunks = new Dictionary<(string, int), (Texture2D, Texture2D)>();
+        private static readonly List<(string, int)> _chunkOrder = new List<(string, int)>();
+        private static readonly Dictionary<(string, int), System.Threading.Tasks.Task<(Color32[] back, Color32[] front, int w, int h)>> _chunkJobs =
+            new Dictionary<(string, int), System.Threading.Tasks.Task<(Color32[], Color32[], int, int)>>();
+        private const int ChunkKeep = 24;
+
+        /// <summary>La chiave del paesaggio di viaggio per una cella della mappa (bioma e fascia di quota), o null senza mappa.</summary>
+        public static string SceneryKey(int cellX, int cellY) => Grid != null ? TravelScenery.KeyFor(Grid, cellX, cellY) : null;
 
         /// <summary>
-        /// La striscia di mappa per il tratto tra due tappe (coordinate in celle della griglia), se è pronta; se no la chiede
-        /// (si dipinge in background, ~0,2 s) e intanto rende null. Ne tiene una sola: quella del tratto che si sta guardando.
+        /// Il pezzo k del sentiero di viaggio del paesaggio <paramref name="key"/> (come da <see cref="SceneryKey"/>), se è pronto;
+        /// se no lo chiede (in background, al massimo due alla volta) e rende null.
         /// </summary>
-        public static (TravelStrip strip, Texture2D tex, Texture2D front) Strip(string key, float ax, float ay, float bx, float by)
+        public static (Texture2D back, Texture2D front)? TravelChunk(string key, int cellX, int cellY, int k)
         {
-            if (_stripKey == key && _stripTex != null) return (_strip, _stripTex, _stripFront);
-            if (_stripJob != null && _stripJob.IsCompleted)
+            k = ((k % TravelScenery.Chunks) + TravelScenery.Chunks) % TravelScenery.Chunks;
+            var id = (key, k);
+            if (_chunks.TryGetValue(id, out var ready)) return ready;
+            if (_chunkJobs.TryGetValue(id, out var job))
             {
-                var job = _stripJob;
-                var jobKey = _stripJobKey;
-                _stripJob = null;
+                if (!job.IsCompleted) return null;
+                _chunkJobs.Remove(id);
                 if (job.IsFaulted)
-                    Debug.LogWarning("[FWP] Scena di viaggio non riuscita: " + job.Exception?.GetBaseException().Message);
-                else
                 {
-                    if (_stripTex != null) Object.Destroy(_stripTex);
-                    if (_stripFront != null) Object.Destroy(_stripFront);
-                    var st = job.Result.strip;
-                    _stripTex = PixelTex(st.Image.W, st.Image.H, job.Result.px);
-                    _stripFront = PixelTex(st.Image.W, st.Image.H, job.Result.front);
-                    _strip = st;
-                    _stripKey = jobKey;
-                    if (jobKey == key) return (_strip, _stripTex, _stripFront);
+                    Debug.LogWarning("[FWP] Pezzo di sentiero non riuscito: " + job.Exception?.GetBaseException().Message);
+                    return null;
                 }
+                var t = (PixelTex(job.Result.w, job.Result.h, job.Result.back), PixelTex(job.Result.w, job.Result.h, job.Result.front));
+                _chunks[id] = t;
+                _chunkOrder.Add(id);
+                while (_chunkOrder.Count > ChunkKeep)
+                {
+                    var old = _chunkOrder[0];
+                    _chunkOrder.RemoveAt(0);
+                    if (_chunks.TryGetValue(old, out var o))
+                    {
+                        Object.Destroy(o.back);
+                        Object.Destroy(o.front);
+                        _chunks.Remove(old);
+                    }
+                }
+                return t;
             }
-            if (_stripJob == null)
+            if (_chunkJobs.Count >= 2) return null;
+            if (!_sceneries.TryGetValue(key, out var scenery))
             {
                 var world = _detailWorld ?? (_detailWorld = Grid != null ? BuildDetailWorld() : null);
-                if (world == null) return (null, null, null);
-                _stripJobKey = key;
-                _stripJob = System.Threading.Tasks.Task.Run(() =>
-                {
-                    var st = TravelStrip.Build(world, ax, ay, bx, by);
-                    return (st, ToColors(st.Image.W, st.Image.H, st.Image.Px), ToColors(st.Front.W, st.Front.H, st.Front.Px));
-                });
+                if (world == null) return null;
+                scenery = TravelScenery.For(world, cellX, cellY);
+                _sceneries[key] = scenery;
             }
-            return (null, null, null);
+            _chunkJobs[id] = System.Threading.Tasks.Task.Run(() =>
+            {
+                var (back, front) = scenery.Paint(k);
+                return (ToColors(back.W, back.H, back.Px), ToColors(front.W, front.H, front.Px), back.W, back.H);
+            });
+            return null;
         }
 
         private static string _backKey, _backJobKey;
