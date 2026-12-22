@@ -26,7 +26,9 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>Consegnata al Lord: effetto permanente.</summary>
         Consegnata,
         /// <summary>Custodita in una rovina.</summary>
-        Custodita
+        Custodita,
+        /// <summary>Svanita con chi la portava (un Cacciatore): la sfida riapre dopo relicReturnDays giorni.</summary>
+        Scomparsa
     }
 
     /// <summary>Una reliquia come oggetto: si conquista con la sfida, poi si indossa, si riporta o si custodisce.</summary>
@@ -202,6 +204,31 @@ namespace FreeWarlockPacts.Core.Simulation
             RefreshItemBonuses();
         }
 
+        /// <summary>Chi la portava è svanito nell'ombra: della reliquia si perdono le tracce, poi la sfida riapre.</summary>
+        private void LoseTrack(RelicItem item, Hero hero = null)
+        {
+            var q = State.RelicQuest(item.QuestId);
+            item.State = RelicItemState.Scomparsa;
+            item.HolderHeroId = null;
+            item.LordId = null;
+            q.CompletedByLordId = null;
+            q.ReturnDay = State.Day + Balance.Current.relicReturnDays;
+            Emit("reliquia_scomparsa", hero != null ? new[] { hero } : null, q.RegionId, null, item.Name);
+        }
+
+        /// <summary>Le reliquie scomparse da abbastanza giorni ricompaiono al loro posto, di nuovo da conquistare.</summary>
+        private void ReturnLostItems()
+        {
+            foreach (var item in Items.Where(i => i.State == RelicItemState.Scomparsa).ToList())
+            {
+                var q = State.RelicQuest(item.QuestId);
+                if (State.Day < q.ReturnDay) continue;
+                item.State = RelicItemState.DaPrendere;
+                q.Completed = false;
+                Emit("reliquia_tornata", null, q.RegionId, null, item.Name);
+            }
+        }
+
         /// <summary>Chi conquista una rovina prende anche le reliquie custodite lì.</summary>
         private void StealItems(Region r, Lord newOwner)
         {
@@ -226,6 +253,7 @@ namespace FreeWarlockPacts.Core.Simulation
 
         private void ItemsDay()
         {
+            ReturnLostItems();
             // Chi porta una reliquia e cambia padrone (tentazione) la porta con sé; chi perde il patto la perde.
             foreach (var item in Items.Where(i => i.State == RelicItemState.Portata).ToList())
             {

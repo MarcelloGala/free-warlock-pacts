@@ -31,6 +31,30 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
+        public void RelicLostWithAHunterReturnsAfterSomeDays()
+        {
+            var (s, hero, _) = Setup();
+            var sim = s.Sim;
+            var rival = sim.State.Rivals.First();
+            var hunt = sim.SendHunters(rival, hero, force: true);
+            var hunter = sim.State.Members(hunt).First();
+            var item = sim.Items.First(i => i.Kind == RelicItemKind.DaIndossare);
+            var quest = sim.State.RelicQuest(item.QuestId);
+            sim.GrantItem(item.Id, hunter.Id);
+            sim.Disband(hunt, "caccia fallita");
+            Assert.AreEqual(RelicItemState.Scomparsa, item.State);
+            Assert.IsTrue(quest.Completed, "non è subito disponibile");
+            Assert.IsNull(item.HolderHeroId);
+
+            var back = sim.State.Day + Balance.Current.relicReturnDays;
+            while (sim.State.Day < back - 1) sim.Tick();
+            Assert.IsTrue(quest.Completed);
+            while (sim.State.Day < back) sim.Tick();
+            Assert.IsTrue(sim.State.Events.Any(e => e.Type == "reliquia_tornata"), "la sfida riapre");
+            Assert.AreNotEqual(RelicItemState.Scomparsa, item.State);
+        }
+
+        [Test]
         public void RelicCanBeRequestedFromAnywhere()
         {
             var (s, hero, quest) = Setup();

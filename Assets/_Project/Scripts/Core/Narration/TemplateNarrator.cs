@@ -81,6 +81,8 @@ namespace FreeWarlockPacts.Core.Narration
             ["consegna"] = new[] { "{A} consegna {K} a {R}. {W} ne è soddisfatto, a modo suo.", "{K} è arrivata a {R}: ora è di {W} per sempre." },
             ["custodia"] = new[] { "{K} riposa ora a {R}, custodita per {W}.", "{A} nasconde {K} tra le pietre di {R}." },
             ["reliquia_persa"] = new[] { "Con {A} se ne va anche {K}: la reliquia torna dov'era.", "{K} scivola via dalle mani di {A} e torna al suo posto." },
+            ["reliquia_scomparsa"] = new[] { "{A} svanisce nell'ombra, e {K} con lui. Per ora se ne perdono le tracce.", "{K} sparisce insieme a {A}. Prima o poi riapparirà." },
+            ["reliquia_tornata"] = new[] { "{K} è ricomparsa a {R}. Qualcuno dovrà andare a riprenderla.", "A {R} si torna a parlare di {K}: è di nuovo lì." },
             ["reliquia_rubata"] = new[] { "Presa {R}, {W} si porta via anche {K}.", "{K} cambia padrone: ora è di {W}." },
             ["ordine"] = new[] { "Ordini a {A}: {K}.", "{A} lascia tutto per obbedirti: {K}." },
             ["complotto"] = new[] { "{A} ha scoperto un complotto: {W} {K}, {Z}.", "Origliando nel posto sbagliato, {A} scopre che {W} {K}, {Z}." },
@@ -99,7 +101,7 @@ namespace FreeWarlockPacts.Core.Narration
             ["preghiera"] = EventTone.Gold, ["era"] = EventTone.Gold, ["reliquia"] = EventTone.Gold,
             ["rifiuto"] = EventTone.Dark, ["marchio"] = EventTone.Dark,
             ["conquista"] = EventTone.Gold, ["avamposto"] = EventTone.Gold, ["notabile"] = EventTone.Gold, ["deposto"] = EventTone.Dark, ["rivolta"] = EventTone.Dark, ["grado"] = EventTone.Gold, ["scorta"] = EventTone.Gold, ["amore"] = EventTone.Gold, ["abbandona"] = EventTone.Dark, ["scorta_persa"] = EventTone.Dark, ["eclissi"] = EventTone.Dark, ["sogno"] = EventTone.Gold, ["profezia"] = EventTone.Gold, ["carestia"] = EventTone.Dark, ["crociata"] = EventTone.Dark, ["coalizione"] = EventTone.Dark, ["coalizione_sciolta"] = EventTone.Gold, ["crociata_respinta"] = EventTone.Gold, ["crociata_vinta"] = EventTone.Dark, ["velo"] = EventTone.Gold, ["consegna"] = EventTone.Gold, ["custodia"] = EventTone.Gold,
-            ["agguato"] = EventTone.Dark, ["assalto_fallito"] = EventTone.Dark, ["reliquia_persa"] = EventTone.Dark, ["reliquia_rubata"] = EventTone.Dark,
+            ["agguato"] = EventTone.Dark, ["assalto_fallito"] = EventTone.Dark, ["reliquia_persa"] = EventTone.Dark, ["reliquia_scomparsa"] = EventTone.Dark, ["reliquia_tornata"] = EventTone.Gold, ["reliquia_rubata"] = EventTone.Dark,
             ["complotto"] = EventTone.Dark, ["furto"] = EventTone.Dark
         };
 

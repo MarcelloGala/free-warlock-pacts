@@ -21,6 +21,8 @@ namespace FreeWarlockPacts.Core.Simulation
         public RelicItem Item { get; }
         public bool Completed { get; set; }
         public string CompletedByLordId { get; set; }
+        /// <summary>Reliquia scomparsa: giorno in cui la sfida riapre.</summary>
+        public int ReturnDay { get; set; }
         /// <summary>I guardiani della reliquia: uno scontro fisso (id dei mostri SRD), più duro quanto più vale la reliquia.</summary>
         public IReadOnlyList<string> Guardians { get; private set; } = Array.Empty<string>();
         public int GuardiansXp => Guardians.Select(Combat.MonsterTemplate.ById).Where(m => m != null).Sum(m => m.Xp);
