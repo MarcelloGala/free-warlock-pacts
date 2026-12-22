@@ -117,7 +117,9 @@ namespace FreeWarlockPacts.Game.UI
             _stage.Kind = s.Region(members.FirstOrDefault()?.RegionId ?? p.TargetRegionId).Kind;
             _stage.Scene = p.State == PartyState.Battaglia ? SceneKind.Battaglia : p.State == PartyState.Viaggio ? SceneKind.Viaggio : SceneKind.Campo;
             UpdateStrip(p);
+            UpdateBackdrop(p);
             _stage.MarkDirtyRepaint();
+            _stage.Front.MarkDirtyRepaint();
 
             LayoutActors(p, members);
             BuildMembers(members);
@@ -159,6 +161,29 @@ namespace FreeWarlockPacts.Game.UI
                 if (u < -3 || u > strip.Cols + 3 || v < -1 || v > TravelStrip.Rows + 3) continue;
                 _stage.StripIcons.Add((WorldAssets.SiteIcons, MeshDraw.GridUv(WorldAssets.SiteIcons, cell.x, cell.y, WorldAssets.IconCell), u, v, 2.6f));
             }
+        }
+
+        private bool _backdropPending;
+
+        /// <summary>In battaglia: il paesaggio della cella dove si combatte, con gli oggetti fuori dal campo (si dipinge in background).</summary>
+        private void UpdateBackdrop(Party p)
+        {
+            _stage.BackdropTex = null;
+            _stage.BackdropFrontTex = null;
+            _backdropPending = false;
+            var g = WorldAssets.Grid;
+            var s = _game.S;
+            if (p.Battle == null || g == null || s.Map.Width <= 0 || !_stage.HasSize) return;
+            var c = s.Map.Width / g.W;
+            var aspect = _stage.contentRect.width / _stage.contentRect.height;
+            var (tex, front) = WorldAssets.Backdrop(Mathf.FloorToInt(p.X / c), Mathf.FloorToInt(p.Y / c), aspect);
+            if (tex == null)
+            {
+                _backdropPending = true;
+                return;
+            }
+            _stage.BackdropTex = tex;
+            _stage.BackdropFrontTex = front;
         }
 
         private static string StateText(Party p) => p.State switch
@@ -430,6 +455,19 @@ namespace FreeWarlockPacts.Game.UI
 
         public void Animate()
         {
+            if (_backdropPending && _partyId != null)
+            {
+                var bp = _game.S.Party(_partyId);
+                if (bp != null)
+                {
+                    UpdateBackdrop(bp);
+                    if (_stage.HasBackdrop)
+                    {
+                        _stage.MarkDirtyRepaint();
+                        _stage.Front.MarkDirtyRepaint();
+                    }
+                }
+            }
             if (_stripPending && _partyId != null)
             {
                 var p = _game.S.Party(_partyId);

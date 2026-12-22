@@ -33,6 +33,10 @@ namespace FreeWarlockPacts.Game.UI
         private Texture2D _shownTex;
         /// <summary>Icone dei luoghi nella striscia: texture, uv, colonna e riga (celle), lato in celle.</summary>
         public readonly List<(Texture2D tex, Rect uv, float u, float v, float size)> StripIcons = new List<(Texture2D, Rect, float, float, float)>();
+        /// <summary>Battaglia: il paesaggio del posto a tutto palco e gli oggetti davanti al campo (null: scacchiera di prima).</summary>
+        public Texture2D BackdropTex { get; set; }
+        public Texture2D BackdropFrontTex { get; set; }
+        public bool HasBackdrop => Scene == SceneKind.Battaglia && BackdropTex != null;
         public bool HasStrip => Scene == SceneKind.Viaggio && StripTex != null;
         private float StripScale => contentRect.height / (TravelStrip.Rows * (float)DetailPainter.Scale);
 
@@ -123,6 +127,11 @@ namespace FreeWarlockPacts.Game.UI
                 DrawStrip(mgc);
                 return;
             }
+            if (HasBackdrop)
+            {
+                DrawBackdrop(mgc);
+                return;
+            }
 
             // Cielo scuro dietro.
             Poly(mgc, new[] { new Vector2(0, 0), new Vector2(r.width, 0), new Vector2(r.width, r.height), new Vector2(0, r.height) }, Ui.Hex("#171a22"));
@@ -181,8 +190,37 @@ namespace FreeWarlockPacts.Game.UI
             StripLayer(mgc, StripTex, false);
         }
 
+        private void DrawBackdrop(MeshGenerationContext mgc)
+        {
+            var r = contentRect;
+            MeshDraw.Quad(mgc, new Rect(0, 0, r.width, r.height), Color.white, BackdropTex, new Rect(0, 0, 1, 1));
+            // Il campo: caselle a scacchi appena accennate, righe sottili e il bordo chiaro, sopra il terreno.
+            var dark = new Color(0f, 0f, 0f, 0.15f);
+            var light = new Color(1f, 1f, 1f, 0.04f);
+            for (var x = 0; x < 8; x++)
+                for (var y = 0; y < 8; y++)
+                    Poly(mgc, new[] { Iso(x / 8f, y / 8f), Iso((x + 1) / 8f, y / 8f), Iso((x + 1) / 8f, (y + 1) / 8f), Iso(x / 8f, (y + 1) / 8f) }, (x + y) % 2 == 0 ? dark : light);
+            var line = new Color(0.08f, 0.06f, 0.04f, 0.28f);
+            for (var i = 0; i <= 8; i++)
+            {
+                Line(mgc, Iso(i / 8f, 0f), Iso(i / 8f, 1f), 1f, line);
+                Line(mgc, Iso(0f, i / 8f), Iso(1f, i / 8f), 1f, line);
+            }
+            var edge = new Color(0.94f, 0.86f, 0.67f, 0.43f);
+            Line(mgc, Iso(0, 0), Iso(1, 0), 2f, edge);
+            Line(mgc, Iso(1, 0), Iso(1, 1), 2f, edge);
+            Line(mgc, Iso(1, 1), Iso(0, 1), 2f, edge);
+            Line(mgc, Iso(0, 1), Iso(0, 0), 2f, edge);
+        }
+
         private void DrawFront(MeshGenerationContext mgc)
         {
+            if (HasBackdrop)
+            {
+                if (BackdropFrontTex != null)
+                    MeshDraw.Quad(mgc, new Rect(0, 0, contentRect.width, contentRect.height), Color.white, BackdropFrontTex, new Rect(0, 0, 1, 1));
+                return;
+            }
             if (!HasStrip) return;
             StripLayer(mgc, StripFrontTex, true);
         }

@@ -117,12 +117,16 @@ namespace FreeWarlockPacts.Core.World
         /// <paramref name="front"/> (stessa misura, trasparente): uno strato da disegnare sopra i personaggi, che così passano dietro.
         /// </summary>
         public static PixelImage Paint(DetailWorld w, IReadOnlyDictionary<string, PixelImage> farDecor, int cx0, int cy0, int cw, int ch, PixelImage front, int frontFrom)
+            => Paint(w, farDecor, cx0, cy0, cw, ch, front, (x, y) => y >= frontFrom);
+
+        /// <summary>Come sopra, con la regola per lo strato davanti data dal punto di base dell'oggetto (pixel dell'immagine).</summary>
+        public static PixelImage Paint(DetailWorld w, IReadOnlyDictionary<string, PixelImage> farDecor, int cx0, int cy0, int cw, int ch, PixelImage front, Func<int, int, bool> inFront)
         {
             var g = w.Grid;
             var near = w.Objects.Count > 0;
             var img = HdTerrainPainter.Paint(g, near ? null : farDecor, cx0, cy0, cw, ch, Scale);
             PaintPaths(w, img, cx0, cy0, cw, ch);
-            if (near) PlaceObjects(w, img, cx0, cy0, cw, ch, front, frontFrom);
+            if (near) PlaceObjects(w, img, cx0, cy0, cw, ch, front, inFront);
             return img;
         }
 
@@ -180,7 +184,7 @@ namespace FreeWarlockPacts.Core.World
             }
         }
 
-        private static void PlaceObjects(DetailWorld w, PixelImage img, int cx0, int cy0, int cw, int ch, PixelImage front, int frontFrom)
+        private static void PlaceObjects(DetailWorld w, PixelImage img, int cx0, int cy0, int cw, int ch, PixelImage front, Func<int, int, bool> inFront)
         {
             var g = w.Grid;
             const int S = Scale;
@@ -201,7 +205,7 @@ namespace FreeWarlockPacts.Core.World
                 var sp = w.Objects[name];
                 var foot = w.Foot.TryGetValue(name, out var f) ? f : sp.H - 1;
                 var baseY = by - cy0 * S;
-                if (front != null && baseY >= frontFrom) Blit(front, sp, bx - cx0 * S - sp.W / 2, baseY - foot);
+                if (front != null && inFront(bx - cx0 * S, baseY)) Blit(front, sp, bx - cx0 * S - sp.W / 2, baseY - foot);
                 else Blit(img, sp, bx - cx0 * S - sp.W / 2, baseY - foot);
             }
         }

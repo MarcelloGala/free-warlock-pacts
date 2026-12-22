@@ -199,6 +199,32 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
+        public void BattleBackdropKeepsTheFieldFreeAndPutsLowObjectsInFront()
+        {
+            var json = WorldJson();
+            if (json == null) Assert.Ignore("world.json non trovato");
+            var map = WorldMap.FromJson(json, 1f);
+            var tree = new PixelImage(20, 30);
+            for (var i = 0; i < tree.Px.Length; i++) tree.Px[i] = 0xff10a010;
+            var objs = new Dictionary<string, PixelImage>();
+            foreach (var n in new[] { "latifoglia_1", "latifoglia_2", "latifoglia_3", "latifoglia_4", "betulla_1", "betulla_2", "quercia_1", "quercia_2", "conifera_1", "conifera_2", "conifera_3", "conifera_4" }) objs[n] = tree;
+            var w = new DetailWorld(map.Grid, objs).Build();
+            var forest = map.Regions.First(r => r.Biome == "bosco");
+            var b = BattleBackdrop.Build(w, (int)forest.X, (int)forest.Y, 2f);
+            Assert.AreEqual(24, b.Cols);
+            Assert.AreEqual(b.Image.W, b.Front.W);
+            Assert.IsTrue(b.Image.Px.Any(c => c == 0xff10a010), "alberi dietro");
+            Assert.IsTrue(b.Front.Px.Any(c => c == 0xff10a010), "alberi davanti");
+            // Il centro del campo è libero da oggetti, davanti e dietro.
+            for (var y = (int)(b.Image.H * 0.5f); y < (int)(b.Image.H * 0.62f); y++)
+                for (var x = (int)(b.Image.W * 0.4f); x < (int)(b.Image.W * 0.6f); x++)
+                {
+                    Assert.AreNotEqual(0xff10a010u, b.Image.Px[y * b.Image.W + x]);
+                    Assert.AreEqual(0u, b.Front.Px[y * b.Front.W + x] >> 24);
+                }
+        }
+
+        [Test]
         public void FogLiftsWhereThePlayersWarlocksGo()
         {
             var json = WorldJson();

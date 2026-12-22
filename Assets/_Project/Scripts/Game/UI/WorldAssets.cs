@@ -300,6 +300,46 @@ namespace FreeWarlockPacts.Game.UI
             return (null, null, null);
         }
 
+        private static string _backKey, _backJobKey;
+        private static Texture2D _backTex, _backFront;
+        private static System.Threading.Tasks.Task<(Color32[] px, Color32[] front, int w, int h)> _backJob;
+
+        /// <summary>Lo sfondo della battaglia per la cella (x, y) e il rapporto del palco, se è pronto; se no lo chiede (in background).</summary>
+        public static (Texture2D tex, Texture2D front) Backdrop(int cellX, int cellY, float aspect)
+        {
+            var cols = Mathf.Max(BattleBackdrop.Rows, Mathf.RoundToInt(BattleBackdrop.Rows * aspect));
+            var key = $"{cellX},{cellY},{cols}";
+            if (_backKey == key && _backTex != null) return (_backTex, _backFront);
+            if (_backJob != null && _backJob.IsCompleted)
+            {
+                var job = _backJob;
+                _backJob = null;
+                if (job.IsFaulted)
+                    Debug.LogWarning("[FWP] Sfondo della battaglia non riuscito: " + job.Exception?.GetBaseException().Message);
+                else
+                {
+                    if (_backTex != null) Object.Destroy(_backTex);
+                    if (_backFront != null) Object.Destroy(_backFront);
+                    _backTex = PixelTex(job.Result.w, job.Result.h, job.Result.px);
+                    _backFront = PixelTex(job.Result.w, job.Result.h, job.Result.front);
+                    _backKey = _backJobKey;
+                    if (_backKey == key) return (_backTex, _backFront);
+                }
+            }
+            if (_backJob == null)
+            {
+                var world = _detailWorld ?? (_detailWorld = Grid != null ? BuildDetailWorld() : null);
+                if (world == null) return (null, null);
+                _backJobKey = key;
+                _backJob = System.Threading.Tasks.Task.Run(() =>
+                {
+                    var b = BattleBackdrop.Build(world, cellX, cellY, aspect);
+                    return (ToColors(b.Image.W, b.Image.H, b.Image.Px), ToColors(b.Front.W, b.Front.H, b.Front.Px), b.Image.W, b.Image.H);
+                });
+            }
+            return (null, null);
+        }
+
         private static Texture2D PixelTex(int w, int h, Color32[] px)
         {
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
