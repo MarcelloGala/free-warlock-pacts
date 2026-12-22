@@ -10,6 +10,14 @@ using UnityEngine.UIElements;
 
 namespace FreeWarlockPacts.Game
 {
+    /// <summary>Grafica delle scene di viaggio (Opzioni).</summary>
+    public enum SceneQuality
+    {
+        Piatta,
+        Bassa,
+        Alta
+    }
+
     public enum MainView
     {
         Mappa,
@@ -95,6 +103,13 @@ namespace FreeWarlockPacts.Game
                 Narrator.Local.Stop();
                 Narrator.Local.Start(value);
             }
+        }
+
+        /// <summary>Come disegnare le scene di viaggio: 3D con tutti gli effetti, 3D leggero o il disegno piatto di prima.</summary>
+        public SceneQuality OptScenes
+        {
+            get => (SceneQuality)PlayerPrefs.GetInt("fwp.scene", (int)SceneQuality.Alta);
+            set => PlayerPrefs.SetInt("fwp.scene", (int)value);
         }
 
         public int OptSpeed

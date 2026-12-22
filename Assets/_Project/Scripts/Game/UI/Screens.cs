@@ -194,6 +194,15 @@ namespace FreeWarlockPacts.Game.UI
                 Ui.Btn(v + "x", () => { _game.OptSpeed = value; BuildOptions(); }, _game.OptSpeed == v ? "btn--on" : null, speed);
             }
 
+            Ui.Text("Scene di viaggio", "panel-title", box);
+            Ui.Text("Alta: 3D con ombre morbide, sfocatura e aloni. Bassa: 3D più leggero, se il PC fatica. 2D: il disegno piatto di prima.", "k wrap", box);
+            var scenes = Ui.El("row", box);
+            foreach (var (label, q) in new[] { ("Alta", SceneQuality.Alta), ("Bassa", SceneQuality.Bassa), ("2D", SceneQuality.Piatta) })
+            {
+                var value = q;
+                Ui.Btn(label, () => { _game.OptScenes = value; BuildOptions(); }, _game.OptScenes == q ? "btn--on" : null, scenes);
+            }
+
             Ui.Text("Cartella dei salvataggi", "panel-title", box);
             Ui.Text(Application.persistentDataPath, "k", box);
 

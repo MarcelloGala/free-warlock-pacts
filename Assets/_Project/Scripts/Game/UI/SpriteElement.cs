@@ -18,6 +18,19 @@ namespace FreeWarlockPacts.Game.UI
 
         public string Key => _key;
 
+        /// <summary>Se falso non disegna niente ma si può cliccare lo stesso (lo sprite lo mostra la scena 3D).</summary>
+        public bool Drawn { get; set; } = true;
+
+        /// <summary>La striscia e il frame da mostrare adesso, per chi disegna lo sprite altrove. Null se manca.</summary>
+        public SpriteLibrary.Strip Current(out int frame, out bool flip, out Color tint)
+        {
+            var strip = _key == null ? null : SpriteLibrary.Get(_key, _anim);
+            frame = strip == null ? 0 : CurrentFrame(strip);
+            flip = _flip;
+            tint = _tint;
+            return strip;
+        }
+
         public SpriteElement()
         {
             pickingMode = PickingMode.Position;
@@ -56,7 +69,7 @@ namespace FreeWarlockPacts.Game.UI
         private void Draw(MeshGenerationContext mgc)
         {
             var r = contentRect;
-            if (r.width <= 0 || r.height <= 0) return;
+            if (r.width <= 0 || r.height <= 0 || !Drawn) return;
             var strip = _key == null ? null : SpriteLibrary.Get(_key, _anim);
 
             if (strip == null)

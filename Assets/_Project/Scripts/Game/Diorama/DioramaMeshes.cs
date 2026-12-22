@@ -1,0 +1,169 @@
+using System.Collections.Generic;
+using FreeWarlockPacts.Core.World;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace FreeWarlockPacts.Game.Scene3D
+{
+    /// <summary>
+    /// Da <see cref="DioramaChunk"/> (dati puri) a mesh di Unity. L'asse d del diorama (verso chi guarda) diventa -z.
+    /// </summary>
+    public static class DioramaMeshes
+    {
+        public static Mesh From(DioramaMesh m, string name)
+        {
+            var n = m.Pos.Count / 3;
+            var pos = new Vector3[n];
+            var nor = new Vector3[n];
+            var uv = new Vector2[n];
+            for (var i = 0; i < n; i++)
+            {
+                pos[i] = new Vector3(m.Pos[i * 3], m.Pos[i * 3 + 1], -m.Pos[i * 3 + 2]);
+                nor[i] = new Vector3(m.Normal[i * 3], m.Normal[i * 3 + 1], -m.Normal[i * 3 + 2]);
+                uv[i] = new Vector2(m.Uv[i * 2], m.Uv[i * 2 + 1]);
+            }
+            var mesh = NewMesh(name);
+            mesh.vertices = pos;
+            mesh.normals = nor;
+            mesh.uv = uv;
+            mesh.triangles = QuadIndices(n / 4);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static Mesh NewMesh(string name) => new Mesh { name = name, indexFormat = IndexFormat.UInt32, hideFlags = HideFlags.DontSave };
+
+        private static int[] QuadIndices(int quads)
+        {
+            var ix = new int[quads * 6];
+            for (var q = 0; q < quads; q++)
+            {
+                var v = q * 4;
+                var i = q * 6;
+                ix[i] = v; ix[i + 1] = v + 1; ix[i + 2] = v + 2;
+                ix[i + 3] = v; ix[i + 4] = v + 2; ix[i + 5] = v + 3;
+            }
+            return ix;
+        }
+
+        /// <summary>Le assi e i parapetti dei ponti.</summary>
+        public static Mesh Wood(List<DioramaBox> boxes)
+        {
+            var m = new DioramaMesh();
+            foreach (var b in boxes)
+            {
+                float x0 = b.X - b.W / 2, x1 = b.X + b.W / 2, y0 = b.Y - b.H / 2, y1 = b.Y + b.H / 2, d0 = b.D - b.Depth / 2, d1 = b.D + b.Depth / 2;
+                Face(m, 0, 1, 0, x0, y1, d0, x1, y1, d0, x1, y1, d1, x0, y1, d1);
+                Face(m, 0, 0, 1, x0, y1, d1, x1, y1, d1, x1, y0, d1, x0, y0, d1);
+                Face(m, 0, 0, -1, x1, y1, d0, x0, y1, d0, x0, y0, d0, x1, y0, d0);
+                Face(m, 1, 0, 0, x1, y1, d1, x1, y1, d0, x1, y0, d0, x1, y0, d1);
+                Face(m, -1, 0, 0, x0, y1, d0, x0, y1, d1, x0, y0, d1, x0, y0, d0);
+            }
+            return From(m, "ponte");
+        }
+
+        private static void Face(DioramaMesh m, float nx, float ny, float nd, float ax, float ay, float ad, float bx, float by, float bd, float cx, float cy, float cd, float ex, float ey, float ed)
+        {
+            void V(float x, float y, float d)
+            {
+                m.Pos.Add(x); m.Pos.Add(y); m.Pos.Add(d);
+                m.Normal.Add(nx); m.Normal.Add(ny); m.Normal.Add(nd);
+                m.Uv.Add(nx != 0 ? d : x);
+                m.Uv.Add(ny != 0 ? d : y);
+            }
+            V(ax, ay, ad); V(bx, by, bd); V(cx, cy, cd); V(ex, ey, ed);
+        }
+
+        /// <summary>Raccoglie sagome in piedi (shader FWP/Sagoma) in una sola mesh.</summary>
+        public sealed class Standing
+        {
+            private readonly List<Vector3> _pos = new List<Vector3>();
+            private readonly List<Vector2> _uv = new List<Vector2>();
+            private readonly List<Vector4> _pivot = new List<Vector4>();
+            private readonly List<Color> _color = new List<Color>();
+
+            /// <param name="foot">Quanto della sagoma sta sotto la base (righe vuote sotto i piedi), in unità.</param>
+            public void Add(float x, float y, float d, float w, float h, float foot, Rect uv, bool flip, float shade)
+            {
+                var root = new Vector3(x, y, -d);
+                float u0 = flip ? uv.xMax : uv.xMin, u1 = flip ? uv.xMin : uv.xMax;
+                void V(float ox, float oy, float u, float v)
+                {
+                    _pos.Add(root + new Vector3(ox, oy, 0));
+                    _uv.Add(new Vector2(u, v));
+                    _pivot.Add(new Vector4(root.x, root.y, root.z, ox));
+                    _color.Add(new Color(shade, shade, shade, 1));
+                }
+                V(-w / 2, h - foot, u0, uv.yMax);
+                V(w / 2, h - foot, u1, uv.yMax);
+                V(w / 2, -foot, u1, uv.yMin);
+                V(-w / 2, -foot, u0, uv.yMin);
+            }
+
+            public bool Empty => _pos.Count == 0;
+
+            public Mesh Build(string name)
+            {
+                var mesh = NewMesh(name);
+                mesh.SetVertices(_pos);
+                mesh.SetUVs(0, _uv);
+                mesh.SetUVs(1, _pivot);
+                mesh.SetColors(_color);
+                mesh.triangles = QuadIndices(_pos.Count / 4);
+                mesh.RecalculateBounds();
+                // L'ombra si gira attorno alla base: la scatola va allargata anche in profondità.
+                var b = mesh.bounds;
+                b.Expand(new Vector3(0, 0, 6));
+                mesh.bounds = b;
+                return mesh;
+            }
+        }
+
+        /// <summary>Quadrati nel piano dello schermo per raggi e aloni (shader FWP/Luce).</summary>
+        public static Mesh Cards(List<(Vector3 at, float w, float h, float tilt)> cards, string name)
+        {
+            var pos = new List<Vector3>();
+            var uv = new List<Vector2>();
+            foreach (var (at, w, h, tilt) in cards)
+            {
+                var turn = Quaternion.Euler(0, 0, tilt);
+                pos.Add(at + turn * new Vector3(-w / 2, h / 2, 0)); uv.Add(new Vector2(0, 1));
+                pos.Add(at + turn * new Vector3(w / 2, h / 2, 0)); uv.Add(new Vector2(1, 1));
+                pos.Add(at + turn * new Vector3(w / 2, -h / 2, 0)); uv.Add(new Vector2(1, 0));
+                pos.Add(at + turn * new Vector3(-w / 2, -h / 2, 0)); uv.Add(new Vector2(0, 0));
+            }
+            var mesh = NewMesh(name);
+            mesh.SetVertices(pos);
+            mesh.SetUVs(0, uv);
+            mesh.triangles = QuadIndices(cards.Count);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>Granelli di pulviscolo: li muove e li ripete lo shader.</summary>
+        public static Mesh Dust(int count)
+        {
+            var pos = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var extra = new List<Vector4>();
+            for (var i = 0; i < count; i++)
+            {
+                float R(int salt) => (float)WorldGrid.Rand(i, 0, salt);
+                var at = new Vector3(R(401) * 24f, 0.2f + R(402) * 4.5f, -6f + R(403) * 12f);
+                foreach (var c in new[] { new Vector2(-1, 1), new Vector2(1, 1), new Vector2(1, -1), new Vector2(-1, -1) })
+                {
+                    pos.Add(at);
+                    uv.Add(c * 0.5f + new Vector2(0.5f, 0.5f));
+                    extra.Add(new Vector4(c.x, c.y, R(404) * 6.3f, 0.3f + R(405)));
+                }
+            }
+            var mesh = NewMesh("pulviscolo");
+            mesh.SetVertices(pos);
+            mesh.SetUVs(0, uv);
+            mesh.SetUVs(1, extra);
+            mesh.triangles = QuadIndices(count);
+            mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 1e6f);
+            return mesh;
+        }
+    }
+}

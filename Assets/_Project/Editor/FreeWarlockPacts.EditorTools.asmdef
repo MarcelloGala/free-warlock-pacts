@@ -1,10 +1,19 @@
 {
     "name": "FreeWarlockPacts.EditorTools",
     "references": [
-        "Unity.2D.Sprite.Editor"
+        "Unity.2D.Sprite.Editor",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [
         "Editor"
     ],
-    "autoReferenced": false
+    "autoReferenced": false,
+    "versionDefines": [
+        {
+            "name": "com.unity.render-pipelines.universal",
+            "expression": "17.0.0",
+            "define": "FWP_URP"
+        }
+    ]
 }

@@ -37,7 +37,7 @@ namespace FreeWarlockPacts.Core.World
             return biome + ":" + height;
         }
 
-        private static (int biome, byte height) Sample(WorldGrid src, int cellX, int cellY)
+        internal static (int biome, byte height) Sample(WorldGrid src, int cellX, int cellY)
         {
             cellX = Math.Max(0, Math.Min(src.W - 1, cellX));
             cellY = Math.Max(0, Math.Min(src.H - 1, cellY));

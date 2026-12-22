@@ -203,6 +203,46 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
+        public void DioramaChunksMatchAndKeepThePathFree()
+        {
+            var json = WorldJson();
+            if (json == null) Assert.Ignore("world.json non trovato");
+            var map = WorldMap.FromJson(json, 1f);
+            foreach (var region in map.Regions.GroupBy(r => r.Biome).Select(g => g.First()))
+            {
+                var dio = Diorama.For(map.Grid, (int)region.X, (int)region.Y);
+                Assert.AreEqual(TravelScenery.KeyFor(map.Grid, (int)region.X, (int)region.Y), dio.Key);
+                for (var k = -2; k < 3; k++)
+                {
+                    var c = dio.Build(k);
+                    float x0 = k * Diorama.ChunkWidth, x1 = x0 + Diorama.ChunkWidth;
+                    Assert.AreEqual(Diorama.ChunkWidth * Diorama.Texels, c.Ground.W);
+                    Assert.AreEqual(c.Top.Pos.Count, c.Top.Normal.Count);
+                    Assert.AreEqual(c.Top.Pos.Count / 3, c.Top.Uv.Count / 2);
+                    Assert.AreEqual(c.Sides.Pos.Count, c.Sides.Normal.Count);
+                    Assert.AreEqual(c.Water.Pos.Count / 3, c.Water.Uv.Count / 2);
+                    // Ogni pezzo tiene le sue cose: niente doppioni tra vicini.
+                    Assert.IsTrue(c.Props.All(p => p.X >= x0 && p.X < x1), $"{dio.Key} {k}");
+                    // Nessun oggetto dove cammina la compagnia, e tutti appoggiati a terra e fuori dall'acqua.
+                    Assert.IsTrue(c.Props.All(p => System.Math.Abs(p.D - Diorama.PathD(p.X)) > 1f), $"{dio.Key} {k}");
+                    Assert.IsTrue(c.Props.All(p => System.Math.Abs(p.Y - dio.Height(p.X, p.D)) < 0.001f && !dio.IsWater(p.X, p.D)), $"{dio.Key} {k}");
+                    // Davanti alla compagnia solo cose basse.
+                    Assert.IsFalse(c.Props.Any(p => p.D > Diorama.PathD(p.X) && (p.Name.StartsWith("latifoglia") || p.Name.StartsWith("conifera") || p.Name.StartsWith("quercia"))));
+                    // Il sentiero è in piano e i ponti ci sono dove passa l'acqua.
+                    for (var x = x0; x < x1; x += 0.25f)
+                    {
+                        Assert.IsTrue(dio.IsWater(x, Diorama.PathD(x)) == dio.Height(x, Diorama.PathD(x)) < 0f);
+                        if (dio.IsWater(x, Diorama.PathD(x))) Assert.Greater(dio.WalkHeight(x), 0.1f, $"{dio.Key} ponte a {x}");
+                    }
+                    // Stesso posto, stesso paesaggio.
+                    var again = dio.Build(k);
+                    Assert.IsTrue(again.Ground.Px.SequenceEqual(c.Ground.Px));
+                    Assert.AreEqual(c.Props.Count, again.Props.Count);
+                }
+            }
+        }
+
+        [Test]
         public void BattleBackdropKeepsTheFieldFreeAndPutsLowObjectsInFront()
         {
             var json = WorldJson();

@@ -314,6 +314,9 @@ namespace FreeWarlockPacts.Game.UI
             return null;
         }
 
+        /// <summary>Il paesaggio di viaggio in 3D per una cella della mappa (stessa chiave di <see cref="SceneryKey"/>).</summary>
+        public static Diorama Diorama(int cellX, int cellY) => Core.World.Diorama.For(Grid, cellX, cellY);
+
         private static string _backKey, _backJobKey;
         private static Texture2D _backTex, _backFront;
         private static System.Threading.Tasks.Task<(Color32[] px, Color32[] front, int w, int h)> _backJob;
