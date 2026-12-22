@@ -67,7 +67,7 @@
 .iso-stage { flex-grow: 1; overflow: hidden; }
 .sprite { position: absolute; width: 96px; height: 96px; translate: -48px -96px; }
 .sprite--big { width: 144px; height: 144px; translate: -72px -144px; }
-.sprite-name { position: absolute; font-size: 11px; width: 140px; -unity-text-align: middle-center; translate: -70px 2px; color: #e8e4f0; }
+.sprite-name { position: absolute; font-size: 11px; width: 140px; -unity-text-align: middle-center; translate: -70px 24px; color: #e8e4f0; }
 .sprite-hp { position: absolute; width: 60px; height: 5px; translate: -30px 16px; }
 .dmg { position: absolute; font-size: 20px; -unity-font-style: bold; color: #ec5b73; translate: -20px -120px; }
 .dmg--heal { color: #5ad17a; }
@@ -246,7 +246,7 @@
 .sprite-shadow { position: absolute; width: 54px; height: 18px; border-radius: 27px; background-color: rgba(0, 0, 0, 0.35); translate: -27px -10px; }
 .sprite-shadow--active { background-color: rgba(233, 196, 106, 0.55); border-width: 2px; border-color: #e9c46a; }
 .sprite-name--active { color: #e9c46a; -unity-font-style: bold; }
-.sprite-status { position: absolute; font-size: 10px; width: 160px; -unity-text-align: middle-center; translate: -80px 24px; color: #c9a7ff; -unity-text-outline-width: 1px; -unity-text-outline-color: #14121c; }
+.sprite-status { position: absolute; font-size: 10px; width: 160px; -unity-text-align: middle-center; translate: -80px 40px; color: #c9a7ff; -unity-text-outline-width: 1px; -unity-text-outline-color: #14121c; }
 .initiative { position: absolute; left: 8px; top: 8px; right: 8px; flex-direction: row; flex-wrap: wrap; align-items: center; }
 .initiative-round { color: #e8e4f0; font-size: 12px; -unity-font-style: bold; margin-right: 8px; }
 .initiative-chip { font-size: 11px; padding: 2px 6px; margin: 0 4px 4px 0; border-radius: 4px; color: #e8e4f0; background-color: rgba(20, 18, 28, 0.75); border-width: 1px; }

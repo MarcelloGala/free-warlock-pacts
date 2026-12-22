@@ -35,7 +35,7 @@ namespace FreeWarlockPacts.Game.UI
         private bool HasArt => (_game?.S?.Map.PixelScale ?? 0) > 0 && WorldAssets.Terrain != null;
         /// <summary>Altezza a schermo di un personaggio sulla mappa.</summary>
         // Grandi più o meno come un albero (gli sprite PixelLab hanno margine attorno alla figura).
-        private float CharacterPx => Mathf.Clamp(PixelSize * 6f, 22f, 64f);
+        private float CharacterPx => Mathf.Max(22f, PixelSize * 6f);
         private Vector2 _offset = new Vector2(20, 10);
         private bool _userMoved;
         private bool _dragging;
@@ -356,7 +356,7 @@ namespace FreeWarlockPacts.Game.UI
             if (WorldAssets.SiteIcons != null)
             {
                 // Le icone PixelLab (64px) hanno più dettaglio: un po' più grandi delle vecchie da 16.
-                var siteSize = WorldAssets.IconCell > 16 ? Mathf.Clamp(px * 7f, 32f, 96f) : Mathf.Clamp(px * 5f, 24f, 64f);
+                var siteSize = WorldAssets.IconCell > 16 ? Mathf.Max(32f, px * 7f) : Mathf.Max(24f, px * 5f);
                 foreach (var r in s.Map.Regions)
                 {
                     if (!WorldAssets.TryIcon(r, out var cell) || (Fog && ProvinceOverlay.Hidden(s, r.Id))) continue;
@@ -457,7 +457,8 @@ namespace FreeWarlockPacts.Game.UI
         private void OnWheel(WheelEvent e)
         {
             var local = Root.WorldToLocal(e.mousePosition);
-            var maxZoom = HasArt ? 9f / _game.S.Map.PixelScale : 2.5f;
+            // Da vicino si arriva a 48 pixel di schermo per cella (il terreno HD è a 8): tutto si ingrandisce insieme.
+            var maxZoom = HasArt ? 48f / _game.S.Map.PixelScale : 2.5f;
             var newZoom = Mathf.Clamp(_zoom * (e.delta.y < 0 ? 1.12f : 0.89f), _minZoom, Mathf.Max(_minZoom, maxZoom));
             _offset = local - (local - _offset) * (newZoom / _zoom);
             _zoom = newZoom;
