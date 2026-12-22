@@ -159,6 +159,17 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
+        public void PassoCortoAllIncrocioNonFermaLaScena()
+        {
+            // Un tick intero, un incrocio (resta solo un pezzetto), due tick insieme con una curva in mezzo, nessun movimento.
+            Assert.AreEqual(1.8f, SmoothWalk.WholeSteps(1.8f, 1.8f), 1e-4f);
+            Assert.AreEqual(1.8f, SmoothWalk.WholeSteps(0.05f, 1.8f), 1e-4f);
+            Assert.AreEqual(3.6f, SmoothWalk.WholeSteps(3.1f, 1.8f), 1e-4f);
+            Assert.AreEqual(3.6f, SmoothWalk.WholeSteps(3.6004f, 1.8f), 1e-4f);
+            Assert.AreEqual(0f, SmoothWalk.WholeSteps(0f, 1.8f));
+        }
+
+        [Test]
         public void TravelSceneryChunksMatchAndPutLowObjectsInFront()
         {
             var json = WorldJson();

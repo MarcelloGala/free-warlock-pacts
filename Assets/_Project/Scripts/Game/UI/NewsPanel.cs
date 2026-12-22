@@ -32,6 +32,7 @@ namespace FreeWarlockPacts.Game.UI
         {
             _game = game;
             _lastEventId = -1;
+            Ui.Forget(_feed.contentContainer);
             BuildTabs();
         }
 
@@ -51,18 +52,16 @@ namespace FreeWarlockPacts.Game.UI
             if (_game == null) return;
             switch (_tab)
             {
-                case "briefing": Briefing(); break;
+                case "briefing": Ui.Rebuild(_feed.contentContainer, Briefing); break;
                 case "cronaca": Chronicle(); break;
-                default: Lords(); break;
+                default: Ui.Rebuild(_feed.contentContainer, Lords); break;
             }
             _lastTab = _tab;
         }
 
-        private void Briefing()
+        private void Briefing(VisualElement c)
         {
             var s = _game.S;
-            var c = _feed.contentContainer;
-            c.Clear();
 
             // I complotti dei rivali che i tuoi hanno scoperto.
             foreach (var x in _game.Sim.DiscoveredSchemes)
@@ -86,6 +85,7 @@ namespace FreeWarlockPacts.Game.UI
                 Ui.Text($"{a?.Name} contro {b?.Name}. Si risolve da solo tra {Crossing.MaxWaitDays - (s.Day - x.StartDay)} giorni.", "k", box);
                 var row = Ui.El("row", box);
                 var id = x.Id;
+                box.name = id;
                 Ui.Btn("Apri e guarda", () => { if (_game.Act(Command.OpenCrossing(id))) _game.FocusParty(s.FocusPartyId); }, "btn--bad btn--small", row);
             }
 
@@ -125,6 +125,7 @@ namespace FreeWarlockPacts.Game.UI
                     Ui.Text($"{speaker?.FirstName}: «{p.Talk.Value.text}»", "k", box);
                 }
                 var id = p.Id;
+                box.name = id;
                 Ui.Btn("Concentrati", () => _game.FocusParty(id), "btn--small", box);
             }
 
@@ -159,7 +160,7 @@ namespace FreeWarlockPacts.Game.UI
             _lastRevision = revision;
 
             var c = _feed.contentContainer;
-            c.Clear();
+            Ui.Forget(c);
             foreach (var e in s.Events.AsEnumerable().Reverse().Take(80))
             {
                 var box = Ui.El("ev", c);
@@ -172,11 +173,9 @@ namespace FreeWarlockPacts.Game.UI
             }
         }
 
-        private void Lords()
+        private void Lords(VisualElement c)
         {
             var s = _game.S;
-            var c = _feed.contentContainer;
-            c.Clear();
             foreach (var lord in s.Lords)
             {
                 var box = Ui.El("brief", c);

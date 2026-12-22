@@ -120,6 +120,7 @@ namespace FreeWarlockPacts.Game
 
         private void Awake()
         {
+            SmoothFrames();
             LoadBalance();
             var random = new SeededRandom(Random.Range(1, int.MaxValue));
             Narrator = new SwitchableNarrator(new TemplateNarrator(random), new LocalNarrator());
@@ -128,6 +129,20 @@ namespace FreeWarlockPacts.Game
             Speed = OptSpeed;
             BuildUi();
             ShowTitle();
+        }
+
+        /// <summary>Fotogrammi a ritmo regolare: uno per ogni aggiornamento dello schermo, e la memoria si ripulisce a pezzetti più corti.</summary>
+        private static void SmoothFrames()
+        {
+            UnityEngine.Scripting.GarbageCollector.incrementalTimeSliceNanoseconds = 1_000_000;
+#if UNITY_EDITOR
+            // Nell'editor il sincronismo verticale lo decide la finestra Game (di base spento): senza un tetto si fanno centinaia di fotogrammi inutili
+            // e la memoria si riempie prima.
+            var hz = Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value);
+            if (hz >= 30) Application.targetFrameRate = hz < 100 ? hz * 2 : hz;
+#else
+            QualitySettings.vSyncCount = 1;
+#endif
         }
 
         // ---------------------------------------------------------------- titolo, slot, salvataggi

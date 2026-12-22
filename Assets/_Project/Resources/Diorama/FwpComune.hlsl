@@ -24,6 +24,23 @@ half3 FwpFog(half3 color, float3 positionWS)
     return lerp(color, _FwpFog.rgb, saturate((depth - _FwpFogRange.x) / max(0.01, _FwpFogRange.y - _FwpFogRange.x)));
 }
 
+// Cambio di paesaggio: si vedono solo i puntini tra x e y. (0,1) = tutto; vecchio (f,1) e nuovo (0,f) si completano.
+void FwpDissolve(float4 positionCS, float2 range)
+{
+    float2 p = floor(positionCS.xy * 0.5);
+    float n = frac(52.9829189 * frac(dot(p, float2(0.06711056, 0.00583715))));
+    clip(min(n - range.x, range.y - n - 1e-5));
+}
+
+// Pixel netti ma senza tremolio mentre la scena scorre: si sfuma solo sul bordo tra un texel e l'altro, per un pixel di schermo.
+// Vuole la texture con filtro bilineare.
+float2 FwpTexel(float2 uv, float4 texelSize)
+{
+    float2 p = uv * texelSize.zw;
+    float2 seam = floor(p + 0.5);
+    return (seam + clamp((p - seam) / max(fwidth(p), 1e-5), -0.5, 0.5)) * texelSize.xy;
+}
+
 // Posizione per la mappa delle ombre, con lo scarto di URP e il taglio al piano vicino.
 float3 _LightDirection;
 

@@ -187,6 +187,7 @@ namespace FreeWarlockPacts.Game.UI
                     _ => $"ce l'ha {holder?.FirstName} a {s.Region(holder?.RegionId)?.Name}, aspetta ordini"
                 };
                 var row = Ui.El("row-wrap", parent);
+                row.name = item.Id;
                 var label = Ui.Text($"{item.Name}: {where}", "k", row);
                 var flavor = sim.Describe("reliquia:" + item.Id, "una reliquia antica", item.Name,
                     new System.Collections.Generic.Dictionary<string, object> { ["tipo"] = item.KindLabel, ["effetto"] = item.EffectText });

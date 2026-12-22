@@ -15,6 +15,13 @@ namespace FreeWarlockPacts.Core.World
 
         public float Shown => _shown;
 
+        /// <summary>
+        /// Arrivata a un incrocio la compagnia fa solo l'ultimo pezzetto di strada e il resto del passo si perde: per la scena quel passo vale intero,
+        /// se no il paesaggio si fermerebbe un attimo a ogni incrocio. <paramref name="step"/> è la strada di un tick.
+        /// </summary>
+        public static float WholeSteps(float moved, float step) =>
+            moved <= 0f || step <= 0f ? moved : (float)Math.Ceiling(moved / step - 0.01f) * step;
+
         /// <summary>Un frame: <paramref name="target"/> è la strada fatta secondo la simulazione, <paramref name="dt"/> i secondi passati.</summary>
         public float Advance(float target, float dt)
         {

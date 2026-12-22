@@ -56,7 +56,11 @@ namespace FreeWarlockPacts.Game.Scene3D
         private int _lastUsed = -10;
         private bool _high = true;
 
-        private Landscape _shown, _next;
+        /// <summary>Quanto dura il passaggio da un paesaggio all'altro, in secondi.</summary>
+        private const float FadeTime = 0.9f;
+        /// <summary><see cref="_old"/> è quello che sta svanendo mentre compare <see cref="_shown"/>; <see cref="_fade"/> va da 0 a 1.</summary>
+        private Landscape _shown, _next, _old;
+        private float _fade = 1f;
 
         /// <summary>Un paesaggio (una chiave di bioma e quota) con i suoi pezzi già costruiti.</summary>
         private sealed class Landscape
@@ -69,7 +73,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             public DioramaMood Mood;
             public Transform Root;
             public Texture2D Cliff, Grass;
-            public Material CliffMat, GrassMat, WaterMat;
+            public Material CliffMat, GrassMat, WaterMat, WoodMat, PropMat, RayMat, HaloMat;
             public readonly Dictionary<int, Piece> Pieces = new Dictionary<int, Piece>();
             public readonly Dictionary<int, Task<Prepared>> Jobs = new Dictionary<int, Task<Prepared>>();
             /// <summary>Il pezzo che si sta montando, un passo per frame.</summary>
@@ -193,7 +197,6 @@ namespace FreeWarlockPacts.Game.Scene3D
             _rayMat.SetFloat("_Kind", 0);
             _haloMat = new Material(_light) { hideFlags = HideFlags.DontSave };
             _haloMat.SetFloat("_Kind", 1);
-            _haloMat.SetColor("_Color", new Color(0.5f, 0.28f, 0.1f));
             _dustMat = new Material(_light) { hideFlags = HideFlags.DontSave };
             _dustMat.SetFloat("_Kind", 2);
             Show(Child("Pulviscolo", transform), DioramaMeshes.Dust(150).Upload(), _dustMat, false, false);
@@ -246,13 +249,27 @@ namespace FreeWarlockPacts.Game.Scene3D
             var depth = -Diorama.Back - Eye.z;
             var half = Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad) * depth * width / Mathf.Max(1f, height) + 1f;
             if (_shown != null) Fill(_shown, x, half);
-            if (_next != null && Fill(_next, x, half))
+            if (_next != null && Fill(_next, x, half) && _old == null)
             {
-                Drop(_shown);
+                _old = _shown;
                 _shown = _next;
                 _next = null;
                 _shown.Root.gameObject.SetActive(true);
-                Apply(_shown.Mood);
+                _fade = 0f;
+                if (_old == null) EndFade();
+            }
+            if (_old != null)
+            {
+                Fill(_old, x, half);
+                _fade += Time.deltaTime / FadeTime;
+                if (_fade >= 1f) EndFade();
+                else
+                {
+                    var f = Mathf.SmoothStep(0f, 1f, _fade);
+                    Dissolve(_old, f, 1f, 1f - f);
+                    Dissolve(_shown, 0f, f, f);
+                    Apply(_old.Mood, _shown.Mood, f);
+                }
             }
             if (_shown == null)
             {
@@ -275,7 +292,39 @@ namespace FreeWarlockPacts.Game.Scene3D
             return new Vector2(p.x, 1f - p.y);
         }
 
-        private Vector3 At(float x, float side) => new Vector3(x, _shown?.D.WalkHeight(x) ?? 0f, -(Diorama.PathD(x) + side));
+        private Vector3 At(float x, float side)
+        {
+            var y = _shown?.D.WalkHeight(x) ?? 0f;
+            if (_old != null) y = Mathf.Lerp(_old.D.WalkHeight(x), y, Mathf.SmoothStep(0f, 1f, _fade));
+            return new Vector3(x, y, -(Diorama.PathD(x) + side));
+        }
+
+        private void EndFade()
+        {
+            Drop(_old);
+            _old = null;
+            _fade = 1f;
+            Dissolve(_shown, 0f, 1f, 1f);
+            Apply(_shown.Mood, _shown.Mood, 1f);
+        }
+
+        /// <summary>Lascia vedere solo i puntini tra <paramref name="from"/> e <paramref name="to"/> (vedi FwpDissolve); raggi e aloni si smorzano con <paramref name="light"/>.</summary>
+        private static void Dissolve(Landscape l, float from, float to, float light)
+        {
+            var range = new Vector4(from, to);
+            l.CliffMat.SetVector(DissolveId, range);
+            l.GrassMat.SetVector(DissolveId, range);
+            l.WaterMat.SetVector(DissolveId, range);
+            l.WoodMat.SetVector(DissolveId, range);
+            l.PropMat.SetVector(DissolveId, range);
+            foreach (var p in l.Pieces.Values)
+                if (p.Ground != null) p.Ground.SetVector(DissolveId, range);
+            l.RayMat.SetVector(ColorId, Linear(l.Mood.Ray) * (l.Mood.RayPower * light));
+            l.HaloMat.SetColor(ColorId, HaloColor * light);
+        }
+
+        private static readonly int DissolveId = Shader.PropertyToID("_Dissolve"), ColorId = Shader.PropertyToID("_Color");
+        private static readonly Color HaloColor = new Color(0.5f, 0.28f, 0.1f);
 
         private void LateUpdate()
         {
@@ -313,21 +362,20 @@ namespace FreeWarlockPacts.Game.Scene3D
             _cam.aspect = width / (float)Mathf.Max(1, height);
         }
 
-        private void Apply(DioramaMood m)
+        /// <summary>Luce e aria tra due paesaggi: <paramref name="t"/> 0 = tutto <paramref name="a"/>, 1 = tutto <paramref name="b"/>.</summary>
+        private void Apply(DioramaMood a, DioramaMood b, float t)
         {
-            var fog = Linear(m.Fog);
-            Shader.SetGlobalVector("_FwpSky", Linear(m.Sky) * m.Ambient);
-            Shader.SetGlobalVector("_FwpSoil", Linear(m.Soil) * m.Ambient);
-            Shader.SetGlobalVector("_FwpFog", fog);
-            Shader.SetGlobalVector("_FwpFogRange", new Vector4(m.FogStart, m.FogEnd));
-            _cam.backgroundColor = Rgb(m.Fog);
-            _sun.color = Rgb(m.Sun);
-            _sun.intensity = m.SunPower;
-            _rayMat.SetVector("_Color", Linear(m.Ray) * m.RayPower);
-            _dustMat.SetVector("_Color", Linear(m.Dust) * 0.7f);
-            _colors.postExposure.Override(m.Exposure);
-            _colors.saturation.Override(m.Saturation);
-            _colors.contrast.Override(m.Contrast);
+            Shader.SetGlobalVector("_FwpSky", Vector4.Lerp(Linear(a.Sky) * a.Ambient, Linear(b.Sky) * b.Ambient, t));
+            Shader.SetGlobalVector("_FwpSoil", Vector4.Lerp(Linear(a.Soil) * a.Ambient, Linear(b.Soil) * b.Ambient, t));
+            Shader.SetGlobalVector("_FwpFog", Vector4.Lerp(Linear(a.Fog), Linear(b.Fog), t));
+            Shader.SetGlobalVector("_FwpFogRange", Vector4.Lerp(new Vector4(a.FogStart, a.FogEnd), new Vector4(b.FogStart, b.FogEnd), t));
+            _cam.backgroundColor = Color.Lerp(Rgb(a.Fog), Rgb(b.Fog), t);
+            _sun.color = Color.Lerp(Rgb(a.Sun), Rgb(b.Sun), t);
+            _sun.intensity = Mathf.Lerp(a.SunPower, b.SunPower, t);
+            _dustMat.SetVector(ColorId, Vector4.Lerp(Linear(a.Dust), Linear(b.Dust), t) * 0.7f);
+            _colors.postExposure.Override(Mathf.Lerp(a.Exposure, b.Exposure, t));
+            _colors.saturation.Override(Mathf.Lerp(a.Saturation, b.Saturation, t));
+            _colors.contrast.Override(Mathf.Lerp(a.Contrast, b.Contrast, t));
         }
 
         private static Color Rgb(uint c) => new Color32((byte)(c >> 16), (byte)(c >> 8), (byte)c, 255);
@@ -368,7 +416,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             }
             var b = l.Birth.Result;
             l.Mood = b.mood;
-            l.Cliff = Pixels(b.cliff, b.cliffW, b.cliffH, true);
+            l.Cliff = Pixels(b.cliff, b.cliffW, b.cliffH, true, true);
             l.CliffMat = Textured(_terrain, l.Cliff);
             l.Grass = Pixels(b.grass, b.grassW, b.grassH, false);
             l.GrassMat = Textured(_standing, l.Grass);
@@ -376,6 +424,11 @@ namespace FreeWarlockPacts.Game.Scene3D
             l.GrassMat.SetVector("_Normal", new Vector4(0, 1, 0, 0));
             l.WaterMat = new Material(_water) { hideFlags = HideFlags.DontSave };
             l.WaterMat.SetColor("_Tint", Rgb(l.Mood.Water));
+            // Una copia per paesaggio: mentre uno svanisce l'altro compare.
+            l.WoodMat = new Material(_woodMat) { hideFlags = HideFlags.DontSave };
+            l.PropMat = new Material(_propMat) { hideFlags = HideFlags.DontSave };
+            l.RayMat = new Material(_rayMat) { hideFlags = HideFlags.DontSave };
+            l.HaloMat = new Material(_haloMat) { hideFlags = HideFlags.DontSave };
             l.D = b.d;
             return true;
         }
@@ -490,7 +543,7 @@ namespace FreeWarlockPacts.Game.Scene3D
                 l.Step = 0;
                 l.Half = new Piece { Go = Child("pezzo " + c.K, l.Root) };
                 l.Half.Go.SetActive(false);
-                var ground = Pixels(c.Ground, c.W, c.H, false);
+                var ground = Pixels(c.Ground, c.W, c.H, false, true);
                 l.Half.Owned.Add(ground);
                 l.Half.Ground = Textured(_terrain, ground);
                 l.Half.Owned.Add(l.Half.Ground);
@@ -516,11 +569,11 @@ namespace FreeWarlockPacts.Game.Scene3D
             Surface.Ground => l.Half.Ground,
             Surface.Cliff => l.CliffMat,
             Surface.Water => l.WaterMat,
-            Surface.Wood => _woodMat,
-            Surface.Prop => _propMat,
+            Surface.Wood => l.WoodMat,
+            Surface.Prop => l.PropMat,
             Surface.Grass => l.GrassMat,
-            Surface.Ray => _rayMat,
-            _ => _haloMat
+            Surface.Ray => l.RayMat,
+            _ => l.HaloMat
         };
 
         private static void Show(GameObject go, Mesh mesh, Material mat, bool cast, bool receive)
@@ -548,13 +601,14 @@ namespace FreeWarlockPacts.Game.Scene3D
             return m;
         }
 
-        private static Texture2D Pixels(PixelImage img, bool repeat) => Pixels(WorldAssets.ToColors(img.W, img.H, img.Px), img.W, img.H, repeat);
+        private static Texture2D Pixels(PixelImage img, bool repeat) => Pixels(WorldAssets.ToColors(img.W, img.H, img.Px), img.W, img.H, repeat, true);
 
-        private static Texture2D Pixels(Color32[] px, int w, int h, bool repeat)
+        /// <param name="smooth">Filtro bilineare, per lo shader del terreno: i pixel restano netti ma non tremolano scorrendo (vedi FwpTexel).</param>
+        private static Texture2D Pixels(Color32[] px, int w, int h, bool repeat, bool smooth = false)
         {
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
             {
-                filterMode = FilterMode.Point, wrapMode = repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave
+                filterMode = smooth ? FilterMode.Bilinear : FilterMode.Point, wrapMode = repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave
             };
             tex.SetPixelData(px, 0);
             tex.Apply(false, true);
@@ -629,7 +683,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             foreach (var p in l.Pieces.Values) Drop(p);
             if (l.Half != null) Drop(l.Half);
             Destroy(l.Root.gameObject);
-            foreach (var o in new Object[] { l.Cliff, l.Grass, l.CliffMat, l.GrassMat, l.WaterMat })
+            foreach (var o in new Object[] { l.Cliff, l.Grass, l.CliffMat, l.GrassMat, l.WaterMat, l.WoodMat, l.PropMat, l.RayMat, l.HaloMat })
                 if (o != null) Destroy(o);
         }
 
@@ -637,6 +691,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         {
             Drop(_shown);
             Drop(_next);
+            Drop(_old);
             foreach (var f in _figures)
             {
                 Destroy(f.Mesh);

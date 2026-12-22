@@ -151,7 +151,7 @@ namespace FreeWarlockPacts.Game.UI
             if (_walkParty == p.Id)
             {
                 var d = Vector2.Distance(here, _walkLast);
-                if (d < 5f) _walked += d;
+                if (d < 5f) _walked += SmoothWalk.WholeSteps(d, Simulation.FocusTravelSpeed / c);
             }
             _walkParty = p.Id;
             _walkLast = here;
@@ -477,12 +477,12 @@ namespace FreeWarlockPacts.Game.UI
             }
         }
 
-        private void BuildMembers(List<Hero> members)
+        private void BuildMembers(List<Hero> members) => Ui.Rebuild(_members, root =>
         {
-            _members.Clear();
             foreach (var h in members)
             {
-                var row = Ui.El("hero-row", _members);
+                var row = Ui.El("hero-row", root);
+                row.name = h.Id;
                 var col = Ui.El("grow", row);
                 var lord = h.Pact != null ? _game.S.Lord(h.Pact.LordId) : null;
                 var name = Ui.Text($"{h.Name}{(h.IsWarlock ? " ◆" : "")}", null, col);
@@ -492,7 +492,7 @@ namespace FreeWarlockPacts.Game.UI
                 var id = h.Id;
                 Ui.Btn("Scheda", () => _game.SelectHero(id), "btn--small", row);
             }
-        }
+        });
 
         private void BuildControls(Party p)
         {

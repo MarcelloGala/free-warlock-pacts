@@ -8,6 +8,7 @@ Shader "FWP/Sagoma"
         [MainTexture] _BaseMap ("Texture", 2D) = "white" {}
         _ReceiveShadows ("Riceve ombre", Range(0, 1)) = 0
         _Normal ("Verso della luce ricevuta", Vector) = (0, 0.72, -0.69, 0)
+        _Dissolve ("Dissolvenza", Vector) = (0, 1, 0, 0)
     }
     SubShader
     {
@@ -20,6 +21,7 @@ Shader "FWP/Sagoma"
         CBUFFER_START(UnityPerMaterial)
         float4 _BaseMap_ST;
         float4 _Normal;
+        float4 _Dissolve;
         float _ReceiveShadows;
         CBUFFER_END
         struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float4 pivot : TEXCOORD1; half4 color : COLOR; };
@@ -53,6 +55,7 @@ Shader "FWP/Sagoma"
             {
                 half4 c = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
                 clip(c.a - 0.5);
+                FwpDissolve(i.positionCS, _Dissolve.xy);
                 half3 lit = FwpLight(c.rgb * i.color.rgb, normalize(_Normal.xyz), i.positionWS, _ReceiveShadows);
                 return half4(FwpFog(lit, i.positionWS), 1);
             }
@@ -78,7 +81,7 @@ Shader "FWP/Sagoma"
                 o.uv = i.uv;
                 return o;
             }
-            half4 Frag(Cut i) : SV_Target { Clip(i.uv); return 0; }
+            half4 Frag(Cut i) : SV_Target { Clip(i.uv); FwpDissolve(i.positionCS, _Dissolve.xy); return 0; }
             ENDHLSL
         }
 
@@ -91,7 +94,7 @@ Shader "FWP/Sagoma"
             #pragma vertex Vert
             #pragma fragment Frag
             Cut Vert(Attributes i) { Cut o; o.positionCS = TransformObjectToHClip(i.positionOS.xyz); o.uv = i.uv; return o; }
-            half4 Frag(Cut i) : SV_Target { Clip(i.uv); return 0; }
+            half4 Frag(Cut i) : SV_Target { Clip(i.uv); FwpDissolve(i.positionCS, _Dissolve.xy); return 0; }
             ENDHLSL
         }
     }

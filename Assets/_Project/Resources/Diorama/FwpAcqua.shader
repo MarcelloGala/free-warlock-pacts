@@ -1,7 +1,8 @@
 // Acqua a pixel del diorama: scorre verso chi guarda, luccica; con uv.y > 1,5 è una cascata.
 Shader "FWP/Acqua"
 {
-    Properties { _Tint ("Tinta", Color) = (1, 1, 1, 1) }
+    Properties { _Tint ("Tinta", Color) = (1, 1, 1, 1)
+        _Dissolve ("Dissolvenza", Vector) = (0, 1, 0, 0) }
     SubShader
     {
         Tags { "RenderPipeline" = "UniversalPipeline" "RenderType" = "Opaque" "Queue" = "Geometry" }
@@ -11,6 +12,7 @@ Shader "FWP/Acqua"
         #include "FwpComune.hlsl"
         CBUFFER_START(UnityPerMaterial)
         float4 _Tint;
+        float4 _Dissolve;
         CBUFFER_END
         struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
         ENDHLSL
@@ -50,6 +52,7 @@ Shader "FWP/Acqua"
 
             half4 Frag(Varyings i) : SV_Target
             {
+                FwpDissolve(i.positionCS, _Dissolve.xy);
                 bool fall = i.uv.y > 1.5;
                 float t = _Time.y;
                 float2 p = floor((fall ? i.positionWS.xy : float2(i.positionWS.x, -i.positionWS.z)) * 32.0) / 32.0;
@@ -73,7 +76,7 @@ Shader "FWP/Acqua"
             #pragma vertex Vert
             #pragma fragment Frag
             float4 Vert(Attributes i) : SV_POSITION { return TransformObjectToHClip(i.positionOS.xyz); }
-            half4 Frag() : SV_Target { return 0; }
+            half4 Frag(float4 at : SV_POSITION) : SV_Target { FwpDissolve(at, _Dissolve.xy); return 0; }
             ENDHLSL
         }
     }
