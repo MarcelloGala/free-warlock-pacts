@@ -147,24 +147,19 @@ namespace FreeWarlockPacts.Core.World
 
         // ------------------------------------------------------------------ pittura
 
-        private static WorldGrid _smoothFor;
-        private static float[] _smooth, _landCells;
-        private static readonly object SmoothLock = new object();
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WorldGrid, float[][]> PreparedCache =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<WorldGrid, float[][]>();
 
-        /// <summary>Altezze lisciate e terra/mare per cella, calcolate una volta per griglia (si rifanno se la griglia cambia oggetto).</summary>
+        /// <summary>Altezze lisciate e terra/mare per cella, calcolate una volta per griglia (la mappa e le strisce di viaggio hanno ognuna la sua).</summary>
         private static (float[] smooth, float[] land) Prepared(WorldGrid g)
         {
-            lock (SmoothLock)
+            var v = PreparedCache.GetValue(g, grid =>
             {
-                if (_smoothFor != g)
-                {
-                    _smooth = SmoothHeights(g);
-                    _landCells = new float[g.W * g.H];
-                    for (var i = 0; i < _landCells.Length; i++) _landCells[i] = g.IsLand(i) ? 1f : 0f;
-                    _smoothFor = g;
-                }
-                return (_smooth, _landCells);
-            }
+                var land = new float[grid.W * grid.H];
+                for (var i = 0; i < land.Length; i++) land[i] = grid.IsLand(i) ? 1f : 0f;
+                return new[] { SmoothHeights(grid), land };
+            });
+            return (v[0], v[1]);
         }
 
         /// <summary>

@@ -3,6 +3,7 @@ using System.Linq;
 using FreeWarlockPacts.Core.Combat;
 using FreeWarlockPacts.Core.Heroes;
 using FreeWarlockPacts.Core.Simulation;
+using FreeWarlockPacts.Core.World;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -115,12 +116,49 @@ namespace FreeWarlockPacts.Game.UI
 
             _stage.Kind = s.Region(members.FirstOrDefault()?.RegionId ?? p.TargetRegionId).Kind;
             _stage.Scene = p.State == PartyState.Battaglia ? SceneKind.Battaglia : p.State == PartyState.Viaggio ? SceneKind.Viaggio : SceneKind.Campo;
+            UpdateStrip(p);
             _stage.MarkDirtyRepaint();
 
             LayoutActors(p, members);
             BuildMembers(members);
             BuildControls(p);
             BuildLog(p);
+        }
+
+        private bool _stripPending;
+
+        /// <summary>In viaggio su terra: dietro la compagnia il tratto vero di mappa tra le due tappe (si dipinge in background).</summary>
+        private void UpdateStrip(Party p)
+        {
+            _stage.StripTex = null;
+            _stage.StripFrontTex = null;
+            _stage.StripIcons.Clear();
+            _stripPending = false;
+            var s = _game.S;
+            var g = WorldAssets.Grid;
+            if (p.State != PartyState.Viaggio || p.Battle != null || g == null || s.Map.Width <= 0 || p.Path == null || p.Path.Count < 2) return;
+            var seg = Mathf.Clamp(p.Segment, 0, p.Path.Count - 2);
+            var from = s.Region(p.Path[seg]);
+            var to = s.Region(p.Path[seg + 1]);
+            if (from == null || to == null || s.Map.IsSeaRoad(from.Id, to.Id)) return;
+            var c = s.Map.Width / g.W; // unità di mappa per cella
+            var (strip, tex, front) = WorldAssets.Strip(from.Id + ">" + to.Id, from.X / c, from.Y / c, to.X / c, to.Y / c);
+            if (tex == null)
+            {
+                _stripPending = true;
+                return;
+            }
+            _stage.StripTex = tex;
+            _stage.StripFrontTex = front;
+            _stage.StripU = strip.ColumnOf(p.X / c, p.Y / c);
+            if (WorldAssets.SiteIcons == null) return;
+            foreach (var r in s.Map.Regions)
+            {
+                if (!WorldAssets.TryIcon(r, out var cell)) continue;
+                var (u, v) = strip.ToStrip(r.X / c + 0.5f, r.Y / c + 0.5f);
+                if (u < -3 || u > strip.Cols + 3 || v < -1 || v > TravelStrip.Rows + 3) continue;
+                _stage.StripIcons.Add((WorldAssets.SiteIcons, MeshDraw.GridUv(WorldAssets.SiteIcons, cell.x, cell.y, WorldAssets.IconCell), u, v, 2.6f));
+            }
         }
 
         private static string StateText(Party p) => p.State switch
@@ -154,9 +192,13 @@ namespace FreeWarlockPacts.Game.UI
                     var a = GetActor(h.Id, h.Name);
                     SetupHero(a, h, onRight: true);
                     a.BaseAnim = p.State == PartyState.Viaggio && p.RestTicks <= 0 ? "walk" : "idle";
-                    a.WalkLeft = false; // gli alberi scorrono indietro: la fila cammina verso destra
-                    // In fila in diagonale lungo la strada.
-                    a.Place(_stage.Iso(0.35f + i * 0.1f, 0.62f - i * 0.1f));
+                    a.WalkLeft = false; // la scena scorre indietro: la fila cammina verso destra
+                    if (_stage.HasStrip)
+                        // In fila sul sentiero, il primo davanti; la mappa scorre sotto di loro.
+                        a.Place(_stage.StripFixed(1.6f - i * 1.5f, TravelStrip.PathRow + (i % 2 == 0 ? -0.1f : 0.25f)));
+                    else
+                        // In fila in diagonale lungo la strada.
+                        a.Place(_stage.Iso(0.35f + i * 0.1f, 0.62f - i * 0.1f));
                     a.Status.text = "";
                     a.SetActive(false);
                     seen.Add(h.Id);
@@ -168,6 +210,11 @@ namespace FreeWarlockPacts.Game.UI
                 _actors[gone].Remove();
                 _actors.Remove(gone);
             }
+            // Gli oggetti davanti al sentiero coprono i personaggi (chi ha la base più in basso sta davanti); fumetti e barre restano sopra tutto.
+            _stage.Front.BringToFront();
+            _bubble.BringToFront();
+            _initiative.BringToFront();
+            _banner.BringToFront();
 
             // Fumetto di chi parla.
             var talk = p.Talk;
@@ -383,6 +430,15 @@ namespace FreeWarlockPacts.Game.UI
 
         public void Animate()
         {
+            if (_stripPending && _partyId != null)
+            {
+                var p = _game.S.Party(_partyId);
+                if (p != null)
+                {
+                    UpdateStrip(p);
+                    if (_stage.HasStrip) LayoutActors(p, _game.S.Members(p).ToList());
+                }
+            }
             _stage.Tick(Time.deltaTime);
             foreach (var a in _actors.Values) a.Animate();
             for (var i = _fx.Count - 1; i >= 0; i--)

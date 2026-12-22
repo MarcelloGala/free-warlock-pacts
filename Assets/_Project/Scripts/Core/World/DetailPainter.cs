@@ -110,12 +110,19 @@ namespace FreeWarlockPacts.Core.World
 
         /// <summary>Dipinge il rettangolo di celle (cx0, cy0, cw, ch) della mappa dettagliata. <paramref name="farDecor"/> serve solo se mancano gli oggetti da vicino.</summary>
         public static PixelImage Paint(DetailWorld w, IReadOnlyDictionary<string, PixelImage> farDecor, int cx0, int cy0, int cw, int ch)
+            => Paint(w, farDecor, cx0, cy0, cw, ch, null, int.MaxValue);
+
+        /// <summary>
+        /// Come sopra, ma gli oggetti con la base più in basso di <paramref name="frontFrom"/> (pixel dell'immagine) vanno in
+        /// <paramref name="front"/> (stessa misura, trasparente): uno strato da disegnare sopra i personaggi, che così passano dietro.
+        /// </summary>
+        public static PixelImage Paint(DetailWorld w, IReadOnlyDictionary<string, PixelImage> farDecor, int cx0, int cy0, int cw, int ch, PixelImage front, int frontFrom)
         {
             var g = w.Grid;
             var near = w.Objects.Count > 0;
             var img = HdTerrainPainter.Paint(g, near ? null : farDecor, cx0, cy0, cw, ch, Scale);
             PaintPaths(w, img, cx0, cy0, cw, ch);
-            if (near) PlaceObjects(w, img, cx0, cy0, cw, ch);
+            if (near) PlaceObjects(w, img, cx0, cy0, cw, ch, front, frontFrom);
             return img;
         }
 
@@ -173,7 +180,7 @@ namespace FreeWarlockPacts.Core.World
             }
         }
 
-        private static void PlaceObjects(DetailWorld w, PixelImage img, int cx0, int cy0, int cw, int ch)
+        private static void PlaceObjects(DetailWorld w, PixelImage img, int cx0, int cy0, int cw, int ch, PixelImage front, int frontFrom)
         {
             var g = w.Grid;
             const int S = Scale;
@@ -193,7 +200,9 @@ namespace FreeWarlockPacts.Core.World
             {
                 var sp = w.Objects[name];
                 var foot = w.Foot.TryGetValue(name, out var f) ? f : sp.H - 1;
-                Blit(img, sp, bx - cx0 * S - sp.W / 2, by - cy0 * S - foot);
+                var baseY = by - cy0 * S;
+                if (front != null && baseY >= frontFrom) Blit(front, sp, bx - cx0 * S - sp.W / 2, baseY - foot);
+                else Blit(img, sp, bx - cx0 * S - sp.W / 2, baseY - foot);
             }
         }
 
@@ -316,6 +325,7 @@ namespace FreeWarlockPacts.Core.World
                     var i = dy * dst.W + dx;
                     if (a == 255) { dst.Px[i] = s; continue; }
                     var d = dst.Px[i];
+                    if (d >> 24 == 0) { dst.Px[i] = s; continue; } // strato trasparente: si copia com'è
                     uint Ch(int sh) => (((s >> sh) & 0xff) * a + ((d >> sh) & 0xff) * (255 - a)) / 255;
                     dst.Px[i] = 0xff000000u | Ch(16) << 16 | Ch(8) << 8 | Ch(0);
                 }
