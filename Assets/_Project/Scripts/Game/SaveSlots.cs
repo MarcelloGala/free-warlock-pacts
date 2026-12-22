@@ -34,7 +34,7 @@ namespace FreeWarlockPacts.Game
     {
         public const int Count = 3;
         /// <summary>Cambia quando cambia la simulazione: i registri vecchi rigiocati darebbero un altro mondo.</summary>
-        public const int CurrentVersion = 6;
+        public const int CurrentVersion = 7;
 
         public static string PathFor(int slot) => Path.Combine(Application.persistentDataPath, $"fwp_slot{slot + 1}.json");
 

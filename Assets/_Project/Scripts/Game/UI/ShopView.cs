@@ -308,6 +308,11 @@ namespace FreeWarlockPacts.Game.UI
                 var rec = Simulation.RecommendedLevel(q.Difficulty);
                 Ui.Text($"{s.Region(q.RegionId)?.Name} · pericolo {q.Difficulty} · livello consigliato {rec} · influenza richiesta {Simulation.RequiredInfluence(q)}", "k wrap", item);
                 Ui.Text($"Reliquia {q.Item.KindLabel}. {q.Item.EffectText}", "k wrap acc", item);
+                if (q.Item.State == RelicItemState.Scomparsa)
+                {
+                    Ui.Text($"Scomparsa nel nulla. Torna disponibile tra {System.Math.Max(1, q.ReturnDay - s.Day)} giorni.", "k", item);
+                    continue;
+                }
                 if (q.Completed)
                 {
                     var by = s.Lord(q.CompletedByLordId);

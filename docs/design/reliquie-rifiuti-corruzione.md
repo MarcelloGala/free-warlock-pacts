@@ -41,6 +41,8 @@ Il risultato sta tra 2% e 95%, e il gioco te lo mostra prima che tu paghi.
 
 **Se accetta**: lo Stress sale di 1 + pericolo/3. La compagnia molla quello che stava facendo ("Cambio di programma") oppure parte con chi c'è in locanda, poi c'è uno scontro al pericolo della reliquia. Se vince, la reliquia è tua e lo Stress scende di 2. Se perde, lo Stress sale di 3.
 
+- **Reliquia scomparsa**: se la porta un Cacciatore quando la caccia finisce, svanisce con lui. La sfida riapre nello stesso luogo dopo 20 giorni (`relicReturnDays`), per tutti i Lord.
+
 ## 4. Il rifiuto
 
 - Il Dominio sale di 2, la Diffidenza di 1 (2 se è Tormentato), la Devozione scende di 1 (tranne Affamato).
