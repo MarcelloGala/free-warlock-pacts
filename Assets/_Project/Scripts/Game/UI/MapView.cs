@@ -37,6 +37,15 @@ namespace FreeWarlockPacts.Game.UI
         // Grandi più o meno come un albero (gli sprite PixelLab hanno margine attorno alla figura).
         private float CharacterPx => Mathf.Max(22f, PixelSize * 6f);
         private Vector2 _offset = new Vector2(20, 10);
+        private string _hoverRegion;
+
+        /// <summary>Lato a schermo dell'icona di un luogo: cresce con lo zoom.</summary>
+        private float SiteSize(Region r)
+        {
+            var px = PixelSize;
+            var size = WorldAssets.IconCell > 16 ? Mathf.Max(32f, px * 7f) : Mathf.Max(24f, px * 5f);
+            return r.IsRestStop ? size * 0.7f : size;
+        }
         private bool _userMoved;
         private bool _dragging;
         private bool _dragMoved;
@@ -104,6 +113,9 @@ namespace FreeWarlockPacts.Game.UI
                 dot.style.backgroundColor = KindColor[r.Kind];
                 dot.pickingMode = PickingMode.Position;
                 dot.RegisterCallback<ClickEvent>(_ => { if (!_dragMoved) _game.ShowInn(regionId); });
+                // Passandoci sopra il nome si accende e compaiono i dettagli.
+                dot.RegisterCallback<PointerEnterEvent>(_ => { _hoverRegion = regionId; Refresh(); });
+                dot.RegisterCallback<PointerLeaveEvent>(_ => { if (_hoverRegion == regionId) { _hoverRegion = null; Refresh(); } });
                 var label = Ui.Text(r.Name, "region-label", _layer);
                 var sub = Ui.Text("", "region-sub", _layer);
                 var seal = Ui.Text("◆", "seal-mark", _layer);
@@ -158,25 +170,53 @@ namespace FreeWarlockPacts.Game.UI
                     foreach (var e in parts) Ui.SetVisible(e, false);
                     continue;
                 }
-                foreach (var e in new VisualElement[] { dot, parts[0], parts[1], parts[2] })
-                {
-                    e.style.left = p.x;
-                    e.style.top = p.y;
-                }
                 var icon = HasArt && WorldAssets.TryIcon(r, out _);
+                var hover = _hoverRegion == r.Id;
+                // Il nome sta appena sotto l'icona, che cresce con lo zoom; i dettagli sotto il nome.
+                var below = icon ? SiteSize(r) * 0.42f : 18f;
+                foreach (var e in new VisualElement[] { dot, parts[0], parts[1], parts[2] })
+                    e.style.left = p.x;
+                dot.style.top = p.y;
+                parts[2].style.top = p.y;
+                parts[0].style.top = p.y + below;
+                parts[1].style.top = p.y + below + (hover ? 22f : 18f);
+                if (icon)
+                {
+                    // L'area cliccabile copre l'icona a ogni zoom.
+                    var hit = SiteSize(r) * 0.8f;
+                    dot.style.width = dot.style.height = hit;
+                    dot.style.translate = new Translate(-hit / 2f, -hit / 2f);
+                }
+                else
+                {
+                    dot.style.width = dot.style.height = StyleKeyword.Null;
+                    dot.style.translate = StyleKeyword.Null;
+                }
+                parts[0].EnableInClassList("region-label--hover", hover);
+                parts[0].EnableInClassList("region-label--small", r.IsRestStop && !hover);
+                parts[1].EnableInClassList("region-sub--hover", hover);
+                if (hover)
+                {
+                    parts[0].BringToFront();
+                    parts[1].BringToFront();
+                }
                 var detail = !HasArt || PixelSize >= 3.5f;
                 dot.EnableInClassList("region--icon", icon);
                 // Con l'icona il cerchio colorato non serve: resta solo l'area cliccabile.
                 dot.style.backgroundColor = HasArt ? new StyleColor(Color.clear) : KindColor[r.Kind];
                 var owner = s.Lord(r.OwnerLordId);
                 var siege = _game.Sim.SiegeAt(r.Id);
-                Ui.SetVisible(parts[0], !HasArt || r.IsCapital || owner != null || siege != null || PixelSize >= (r.IsRestStop ? 4f : 2.6f));
+                Ui.SetVisible(parts[0], hover || !HasArt || r.IsCapital || owner != null || siege != null || PixelSize >= (r.IsRestStop ? 4f : 2.6f));
                 // Le zone conquistate prendono il colore del loro Lord (nome e bordo).
-                parts[0].style.color = owner != null ? new StyleColor(Ui.Hex(owner.ColorHex)) : new StyleColor(StyleKeyword.Null);
+                // Testo sempre chiaro (i colori scuri dei Lord non si leggerebbero): il colore del Lord fa da bordo della targhetta.
+                var ownerBorder = owner != null && !hover ? new StyleColor(Ui.Hex(owner.ColorHex)) : new StyleColor(StyleKeyword.Null);
+                parts[0].style.borderTopColor = parts[0].style.borderBottomColor = parts[0].style.borderLeftColor = parts[0].style.borderRightColor = ownerBorder;
+                parts[0].EnableInClassList("region-label--owned", owner != null);
                 parts[0].text = (siege != null && siege.Arrived ? "[assedio] " : "") + r.Name;
                 dot.style.borderTopColor = dot.style.borderBottomColor = dot.style.borderLeftColor = dot.style.borderRightColor =
                     owner != null ? new StyleColor(Ui.Hex(owner.ColorHex)) : new StyleColor(StyleKeyword.Null);
-                Ui.SetVisible(parts[1], detail);
+                // Sulla mappa disegnata i dettagli (pericolo, padrone, locanda) solo passandoci sopra: coprono meno.
+                Ui.SetVisible(parts[1], HasArt ? hover : detail);
                 dot.EnableInClassList("region--fallen", r.Fallen);
                 dot.EnableInClassList("region--owned", owner != null);
                 var idle = s.Alive.Count(h => h.RegionId == r.Id && h.PartyId == null && !h.IsHunter);
@@ -220,7 +260,8 @@ namespace FreeWarlockPacts.Game.UI
                 // Sulla mappa in pixel art niente pallino colorato: si vedono i personaggi, col nome senza sfondo.
                 marker.style.backgroundColor = ShowCharacters ? new StyleColor(Color.clear) : (lord != null ? Ui.Hex(lord.ColorHex) : new Color(0.85f, 0.85f, 0.85f));
                 var nameLabel = marker.Q<Label>();
-                nameLabel.style.color = ShowCharacters && lord != null ? Ui.Hex(lord.ColorHex) : StyleKeyword.Null;
+                var lordBorder = ShowCharacters && lord != null ? new StyleColor(Ui.Hex(lord.ColorHex)) : new StyleColor(StyleKeyword.Null);
+                nameLabel.style.borderTopColor = nameLabel.style.borderBottomColor = nameLabel.style.borderLeftColor = nameLabel.style.borderRightColor = lordBorder;
                 var members = s.Members(party).ToList();
                 marker.EnableInClassList("party-marker--dying", members.Any(h => h.Dying));
                 marker.EnableInClassList("party-marker--frozen", party.State == PartyState.Fermo);
@@ -356,13 +397,13 @@ namespace FreeWarlockPacts.Game.UI
             if (WorldAssets.SiteIcons != null)
             {
                 // Le icone PixelLab (64px) hanno più dettaglio: un po' più grandi delle vecchie da 16.
-                var siteSize = WorldAssets.IconCell > 16 ? Mathf.Max(32f, px * 7f) : Mathf.Max(24f, px * 5f);
+
                 foreach (var r in s.Map.Regions)
                 {
                     if (!WorldAssets.TryIcon(r, out var cell) || (Fog && ProvinceOverlay.Hidden(s, r.Id))) continue;
                     var p = ToScreen(r.X, r.Y);
                     // Le soste sono più piccole dei paesi.
-                    var size = r.IsRestStop ? siteSize * 0.7f : siteSize;
+                    var size = SiteSize(r);
                     _items.Add(new SceneItem
                     {
                         Y = p.y + size / 2f,
