@@ -25,9 +25,10 @@ namespace FreeWarlockPacts.Game.UI
         public System.Func<int, (Texture2D back, Texture2D front)?> Chunk { get; set; }
         /// <summary>Strato sopra gli attori: chi la manda in primo piano (BringToFront) dopo averli aggiunti.</summary>
         public readonly VisualElement Front = new VisualElement();
-        /// <summary>Quanta strada ha fatto la compagnia (in celle): la scena ci tende piano.</summary>
+        /// <summary>Quanta strada ha fatto la compagnia (in celle), a scalini: uno per tick della simulazione.</summary>
         public float StripU { get; set; }
         private float _shownU = float.NaN;
+        private readonly SmoothWalk _walk = new SmoothWalk();
         /// <summary>Gli ultimi pezzi disegnati, per colonna: se cambia il bioma si vedono finché non è pronto il nuovo (mai buchi).</summary>
         private readonly Dictionary<int, (Texture2D back, Texture2D front)> _shown = new Dictionary<int, (Texture2D, Texture2D)>();
         /// <summary>Battaglia: il paesaggio del posto a tutto palco e gli oggetti davanti al campo (null: scacchiera di prima).</summary>
@@ -39,7 +40,7 @@ namespace FreeWarlockPacts.Game.UI
         public bool In3D { get; set; }
         /// <summary>Il riquadro con l'immagine della telecamera 3D, sotto agli attori.</summary>
         public readonly VisualElement View3D = new VisualElement();
-        /// <summary>La strada mostrata adesso (in celle): segue <see cref="StripU"/> senza scatti.</summary>
+        /// <summary>La strada mostrata adesso (in celle): segue <see cref="StripU"/> a passo costante.</summary>
         public float ShownU => float.IsNaN(_shownU) ? StripU : _shownU;
         private float StripScale => contentRect.height / (TravelScenery.Rows * (float)DetailPainter.Scale);
 
@@ -93,9 +94,7 @@ namespace FreeWarlockPacts.Game.UI
             if (Scene != SceneKind.Viaggio) return;
             if (Chunk != null || In3D)
             {
-                // Salto grande (si entra nella scena): si va subito lì; se no si scorre al passo della compagnia.
-                if (float.IsNaN(_shownU) || Mathf.Abs(StripU - _shownU) > 6f) _shownU = StripU;
-                else _shownU = Mathf.MoveTowards(_shownU, StripU, Mathf.Max(0.3f, Mathf.Abs(StripU - _shownU) * 1.5f) * dt);
+                _shownU = _walk.Advance(StripU, dt);
                 if (In3D) return;
                 MarkDirtyRepaint();
                 Front.MarkDirtyRepaint();

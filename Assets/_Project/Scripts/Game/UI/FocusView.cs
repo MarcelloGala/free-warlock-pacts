@@ -223,7 +223,8 @@ namespace FreeWarlockPacts.Game.UI
                     Offset = ((_walkers.Count - 1) * 0.5f - i) * WalkerGap, Side = i % 2 == 0 ? -0.1f : 0.15f
                 });
             }
-            _rig.Tick(_sceneryKey, () => WorldAssets.Diorama(_cellX, _cellY), x, Mathf.RoundToInt(size.x * pixels), Mathf.RoundToInt(size.y * pixels),
+            int cx = _cellX, cy = _cellY; // copiati: il paesaggio si costruisce su un altro thread
+            _rig.Tick(_sceneryKey, () => WorldAssets.Diorama(cx, cy), x, Mathf.RoundToInt(size.x * pixels), Mathf.RoundToInt(size.y * pixels),
                 _game.OptScenes == SceneQuality.Alta, _figures);
             var ready = _rig.Ready;
             _stage.View3D.style.display = ready ? DisplayStyle.Flex : DisplayStyle.None;

@@ -61,18 +61,38 @@ namespace FreeWarlockPacts.Game.Scene3D
         /// <summary>Un paesaggio (una chiave di bioma e quota) con i suoi pezzi già costruiti.</summary>
         private sealed class Landscape
         {
+            public string Key;
+            /// <summary>Quello che serve per nascere, calcolato su un altro thread; poi <see cref="D"/> non è più null.</summary>
+            public Task<(Diorama d, DioramaMood mood, Color32[] cliff, int cliffW, int cliffH, Color32[] grass, int grassW, int grassH)> Birth;
+            public bool Failed;
             public Diorama D;
             public DioramaMood Mood;
             public Transform Root;
             public Texture2D Cliff, Grass;
             public Material CliffMat, GrassMat, WaterMat;
             public readonly Dictionary<int, Piece> Pieces = new Dictionary<int, Piece>();
-            public readonly Dictionary<int, Task<DioramaChunk>> Jobs = new Dictionary<int, Task<DioramaChunk>>();
+            public readonly Dictionary<int, Task<Prepared>> Jobs = new Dictionary<int, Task<Prepared>>();
+            /// <summary>Il pezzo che si sta montando, un passo per frame.</summary>
+            public Prepared Mounting;
+            public Piece Half;
+            public int Step;
+        }
+
+        private enum Surface { Ground, Cliff, Water, Wood, Prop, Grass, Ray, Halo }
+
+        /// <summary>Un pezzo già tutto calcolato: al thread principale resta solo da passarlo alla scheda video.</summary>
+        private sealed class Prepared
+        {
+            public int K, W, H;
+            public Color32[] Ground;
+            public readonly List<(string name, DioramaMeshes.Data mesh, Surface surface, bool cast, bool receive)> Parts
+                = new List<(string, DioramaMeshes.Data, Surface, bool, bool)>();
         }
 
         private sealed class Piece
         {
             public GameObject Go;
+            public Material Ground;
             public readonly List<Object> Owned = new List<Object>();
         }
 
@@ -176,7 +196,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             _haloMat.SetColor("_Color", new Color(0.5f, 0.28f, 0.1f));
             _dustMat = new Material(_light) { hideFlags = HideFlags.DontSave };
             _dustMat.SetFloat("_Kind", 2);
-            Show(Child("Pulviscolo", transform), DioramaMeshes.Dust(150), _dustMat, false, false);
+            Show(Child("Pulviscolo", transform), DioramaMeshes.Dust(150).Upload(), _dustMat, false, false);
         }
 
         /// <summary>Gli oggetti "da vicino" della mappa in un'unica texture, con la riga dove toccano terra.</summary>
@@ -202,7 +222,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         // ---------------------------------------------------------------- uso, un frame alla volta
 
         /// <summary>
-        /// Da chiamare ogni frame finché la scena è a schermo. <paramref name="make"/> costruisce il paesaggio della chiave se è nuovo;
+        /// Da chiamare ogni frame finché la scena è a schermo. <paramref name="make"/> costruisce il paesaggio della chiave se è nuovo (su un altro thread);
         /// <paramref name="x"/> è la strada fatta, in unità.
         /// </summary>
         public void Tick(string key, System.Func<Diorama> make, float x, int width, int height, bool high, IReadOnlyList<Figure> figures)
@@ -211,12 +231,12 @@ namespace FreeWarlockPacts.Game.Scene3D
             SetQuality(high);
             Resize(width, height);
 
-            if (_shown?.D.Key != key && _next?.D.Key != key)
+            if (_shown?.Key != key && _next?.Key != key)
             {
                 Drop(_next);
-                _next = NewLandscape(make());
+                _next = NewLandscape(key, make);
             }
-            else if (_shown?.D.Key == key && _next != null)
+            else if (_shown?.Key == key && _next != null)
             {
                 Drop(_next); // si è tornati indietro prima che fosse pronto
                 _next = null;
@@ -321,28 +341,54 @@ namespace FreeWarlockPacts.Game.Scene3D
 
         // ---------------------------------------------------------------- paesaggi e pezzi
 
-        private Landscape NewLandscape(Diorama d)
+        private Landscape NewLandscape(string key, System.Func<Diorama> make)
         {
-            var l = new Landscape { D = d, Mood = DioramaMood.For(d), Root = Child("Paesaggio " + d.Key, transform).transform };
-            l.Cliff = Pixels(d.CliffTexture(), true);
+            var l = new Landscape { Key = key, Root = Child("Paesaggio " + key, transform).transform };
+            l.Root.gameObject.SetActive(false);
+            l.Birth = Task.Run(() =>
+            {
+                var d = make();
+                PixelImage cliff = d.CliffTexture(), grass = d.GrassTexture();
+                return (d, DioramaMood.For(d), WorldAssets.ToColors(cliff.W, cliff.H, cliff.Px), cliff.W, cliff.H,
+                    WorldAssets.ToColors(grass.W, grass.H, grass.Px), grass.W, grass.H);
+            });
+            return l;
+        }
+
+        /// <summary>Vero quando il paesaggio ha i suoi materiali e si possono montare i pezzi.</summary>
+        private bool Born(Landscape l)
+        {
+            if (l.D != null) return true;
+            if (l.Failed || !l.Birth.IsCompleted) return false;
+            if (l.Birth.IsFaulted)
+            {
+                l.Failed = true;
+                Debug.LogWarning("[FWP] Paesaggio non riuscito: " + l.Birth.Exception?.GetBaseException().Message);
+                return false;
+            }
+            var b = l.Birth.Result;
+            l.Mood = b.mood;
+            l.Cliff = Pixels(b.cliff, b.cliffW, b.cliffH, true);
             l.CliffMat = Textured(_terrain, l.Cliff);
-            l.Grass = Pixels(d.GrassTexture(), false);
+            l.Grass = Pixels(b.grass, b.grassW, b.grassH, false);
             l.GrassMat = Textured(_standing, l.Grass);
             l.GrassMat.SetFloat("_ReceiveShadows", 1);
             l.GrassMat.SetVector("_Normal", new Vector4(0, 1, 0, 0));
             l.WaterMat = new Material(_water) { hideFlags = HideFlags.DontSave };
             l.WaterMat.SetColor("_Tint", Rgb(l.Mood.Water));
-            l.Root.gameObject.SetActive(false);
-            return l;
+            l.D = b.d;
+            return true;
         }
 
         /// <summary>Chiede e monta i pezzi attorno a x, butta quelli lontani. Vero quando tutto quello che si vede è pronto.</summary>
         private bool Fill(Landscape l, float x, float half)
         {
+            if (!Born(l)) return false;
             var first = Mathf.FloorToInt((x - half) / Diorama.ChunkWidth);
             var last = Mathf.FloorToInt((x + half) / Diorama.ChunkWidth);
             var ready = true;
-            var built = false;
+            // Un passo per frame, così camminando non si perde mai un frame; solo quando non c'è ancora niente a schermo si monta tutto insieme.
+            var steps = _shown == null ? int.MaxValue : 1;
             for (var k = first; k <= last + 1; k++) // uno in più davanti, che si prepari per tempo
             {
                 if (l.Pieces.ContainsKey(k)) continue;
@@ -350,7 +396,7 @@ namespace FreeWarlockPacts.Game.Scene3D
                 {
                     var n = k;
                     var d = l.D;
-                    l.Jobs[k] = Task.Run(() => d.Build(n));
+                    l.Jobs[k] = Task.Run(() => Prepare(d.Build(n)));
                 }
                 else if (job.IsFaulted)
                 {
@@ -359,15 +405,25 @@ namespace FreeWarlockPacts.Game.Scene3D
                     l.Pieces[k] = new Piece { Go = Child("vuoto", l.Root) };
                     continue;
                 }
-                else if (job.IsCompleted && !built)
+                else if (job.IsCompleted && steps > 0 && (l.Mounting == null || l.Mounting.K == k))
                 {
-                    // Uno per frame: montare le mesh costa qualche millisecondo.
-                    l.Pieces[k] = Mount(l, job.Result);
-                    l.Jobs.Remove(k);
-                    built = true;
-                    continue;
+                    var done = false;
+                    while (!done && steps-- > 0) done = Mount(l, job.Result);
+                    if (done)
+                    {
+                        l.Jobs.Remove(k);
+                        continue;
+                    }
                 }
                 if (k <= last) ready = false;
+            }
+            if (l.Mounting != null && (l.Mounting.K < first || l.Mounting.K > last + 1))
+            {
+                // Montato a metà e già uscito di scena.
+                l.Jobs.Remove(l.Mounting.K);
+                Drop(l.Half);
+                l.Mounting = null;
+                l.Half = null;
             }
             List<int> far = null;
             foreach (var k in l.Pieces.Keys)
@@ -381,23 +437,16 @@ namespace FreeWarlockPacts.Game.Scene3D
             return ready;
         }
 
-        private Piece Mount(Landscape l, DioramaChunk c)
+        /// <summary>Su un altro thread: dal pezzo di paesaggio agli array per la scheda video.</summary>
+        private Prepared Prepare(DioramaChunk c)
         {
-            var piece = new Piece { Go = Child("pezzo " + c.K, l.Root) };
-            void Part(string name, Mesh mesh, Material mat, bool cast, bool receive)
-            {
-                piece.Owned.Add(mesh);
-                Show(Child(name, piece.Go.transform), mesh, mat, cast, receive);
-            }
+            var o = new Prepared { K = c.K, W = c.Ground.W, H = c.Ground.H, Ground = WorldAssets.ToColors(c.Ground.W, c.Ground.H, c.Ground.Px) };
+            void Part(string name, DioramaMeshes.Data mesh, Surface surface, bool cast, bool receive) => o.Parts.Add((name, mesh, surface, cast, receive));
 
-            var ground = Pixels(c.Ground, false);
-            var groundMat = Textured(_terrain, ground);
-            piece.Owned.Add(ground);
-            piece.Owned.Add(groundMat);
-            Part("terreno", DioramaMeshes.From(c.Top, "terreno"), groundMat, true, true);
-            if (c.Sides.Quads > 0) Part("pareti", DioramaMeshes.From(c.Sides, "pareti"), l.CliffMat, true, true);
-            if (c.Water.Quads > 0) Part("acqua", DioramaMeshes.From(c.Water, "acqua"), l.WaterMat, false, false);
-            if (c.Wood.Count > 0) Part("ponte", DioramaMeshes.Wood(c.Wood), _woodMat, true, true);
+            Part("terreno", DioramaMeshes.From(c.Top, "terreno"), Surface.Ground, true, true);
+            if (c.Sides.Quads > 0) Part("pareti", DioramaMeshes.From(c.Sides, "pareti"), Surface.Cliff, true, true);
+            if (c.Water.Quads > 0) Part("acqua", DioramaMeshes.From(c.Water, "acqua"), Surface.Water, false, false);
+            if (c.Wood.Count > 0) Part("ponte", DioramaMeshes.Wood(c.Wood), Surface.Wood, true, true);
 
             const float px = 1f / Diorama.Texels;
             var props = new DioramaMeshes.Standing();
@@ -409,7 +458,7 @@ namespace FreeWarlockPacts.Game.Scene3D
                 if (p.Name.StartsWith("lanterna", System.StringComparison.Ordinal))
                     halos.Add((new Vector3(p.X, p.Y + 0.95f * p.Scale, -p.D - 0.05f), 1.8f, 1.8f, 0f));
             }
-            if (!props.Empty) Part("oggetti", props.Build("oggetti"), _propMat, true, false);
+            if (!props.Empty) Part("oggetti", props.Build("oggetti"), Surface.Prop, true, false);
 
             var grass = new DioramaMeshes.Standing();
             for (var i = 0; i < c.Grass.Count; i += 4)
@@ -417,7 +466,7 @@ namespace FreeWarlockPacts.Game.Scene3D
                 var s = c.Grass[i + 3];
                 grass.Add(c.Grass[i], c.Grass[i + 1], c.Grass[i + 2], 0.5f * s, 0.375f * s, 0.02f, new Rect(0, 0, 1, 1), false, 1f);
             }
-            if (!grass.Empty) Part("erba", grass.Build("erba"), l.GrassMat, false, true);
+            if (!grass.Empty) Part("erba", grass.Build("erba"), Surface.Grass, false, true);
 
             // Raggi di sole tra gli alberi, fermi nel mondo.
             var rays = new List<(Vector3, float, float, float)>();
@@ -427,10 +476,52 @@ namespace FreeWarlockPacts.Game.Scene3D
                 if (R(411) < 0.25f) continue;
                 rays.Add((new Vector3((c.K + (i + R(412)) / 4f) * Diorama.ChunkWidth, 3.6f, 3.6f - R(413) * 1.8f), 1f + R(414) * 1.2f, 11f, -31f));
             }
-            if (rays.Count > 0) Part("raggi", DioramaMeshes.Cards(rays, "raggi"), _rayMat, false, false);
-            if (halos.Count > 0) Part("aloni", DioramaMeshes.Cards(halos, "aloni"), _haloMat, false, false);
-            return piece;
+            if (rays.Count > 0) Part("raggi", DioramaMeshes.Cards(rays, "raggi"), Surface.Ray, false, false);
+            if (halos.Count > 0) Part("aloni", DioramaMeshes.Cards(halos, "aloni"), Surface.Halo, false, false);
+            return o;
         }
+
+        /// <summary>Un passo del montaggio: prima la texture del terreno, poi una mesh alla volta. Vero quando il pezzo è finito (e si vede).</summary>
+        private bool Mount(Landscape l, Prepared c)
+        {
+            if (l.Mounting == null)
+            {
+                l.Mounting = c;
+                l.Step = 0;
+                l.Half = new Piece { Go = Child("pezzo " + c.K, l.Root) };
+                l.Half.Go.SetActive(false);
+                var ground = Pixels(c.Ground, c.W, c.H, false);
+                l.Half.Owned.Add(ground);
+                l.Half.Ground = Textured(_terrain, ground);
+                l.Half.Owned.Add(l.Half.Ground);
+                return false;
+            }
+            if (l.Step < c.Parts.Count)
+            {
+                var (name, data, surface, cast, receive) = c.Parts[l.Step++];
+                var mesh = data.Upload();
+                l.Half.Owned.Add(mesh);
+                Show(Child(name, l.Half.Go.transform), mesh, MaterialOf(l, surface), cast, receive);
+                if (l.Step < c.Parts.Count) return false;
+            }
+            l.Half.Go.SetActive(true);
+            l.Pieces[c.K] = l.Half;
+            l.Mounting = null;
+            l.Half = null;
+            return true;
+        }
+
+        private Material MaterialOf(Landscape l, Surface s) => s switch
+        {
+            Surface.Ground => l.Half.Ground,
+            Surface.Cliff => l.CliffMat,
+            Surface.Water => l.WaterMat,
+            Surface.Wood => _woodMat,
+            Surface.Prop => _propMat,
+            Surface.Grass => l.GrassMat,
+            Surface.Ray => _rayMat,
+            _ => _haloMat
+        };
 
         private static void Show(GameObject go, Mesh mesh, Material mat, bool cast, bool receive)
         {
@@ -457,13 +548,15 @@ namespace FreeWarlockPacts.Game.Scene3D
             return m;
         }
 
-        private static Texture2D Pixels(PixelImage img, bool repeat)
+        private static Texture2D Pixels(PixelImage img, bool repeat) => Pixels(WorldAssets.ToColors(img.W, img.H, img.Px), img.W, img.H, repeat);
+
+        private static Texture2D Pixels(Color32[] px, int w, int h, bool repeat)
         {
-            var tex = new Texture2D(img.W, img.H, TextureFormat.RGBA32, false)
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
             {
                 filterMode = FilterMode.Point, wrapMode = repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave
             };
-            tex.SetPixels32(WorldAssets.ToColors(img.W, img.H, img.Px));
+            tex.SetPixelData(px, 0);
             tex.Apply(false, true);
             return tex;
         }
@@ -534,8 +627,10 @@ namespace FreeWarlockPacts.Game.Scene3D
         {
             if (l == null) return;
             foreach (var p in l.Pieces.Values) Drop(p);
+            if (l.Half != null) Drop(l.Half);
             Destroy(l.Root.gameObject);
-            foreach (var o in new Object[] { l.Cliff, l.Grass, l.CliffMat, l.GrassMat, l.WaterMat }) Destroy(o);
+            foreach (var o in new Object[] { l.Cliff, l.Grass, l.CliffMat, l.GrassMat, l.WaterMat })
+                if (o != null) Destroy(o);
         }
 
         private void OnDestroy()

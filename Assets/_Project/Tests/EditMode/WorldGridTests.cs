@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -200,6 +201,39 @@ namespace FreeWarlockPacts.Tests
             Assert.Greater(frontTrees, 0);
             // Pezzi fuori dal giro: si ricomincia.
             Assert.IsTrue(scenery.Paint(-1).back.Px.SequenceEqual(scenery.Paint(TravelScenery.Chunks - 1).back.Px));
+        }
+
+        [TestCase(1f)]
+        [TestCase(0.5f)]
+        [TestCase(0.25f)]
+        public void SmoothWalkKeepsASteadyPace(float tick)
+        {
+            // La simulazione avanza a scalini, uno per tick; i frame e l'arrivo degli scalini non sono mai del tutto regolari.
+            var walk = new SmoothWalk();
+            var rng = new System.Random(5);
+            const float step = 1.8f;
+            float target = 0f, clock = 0f, time = 0f, last = walk.Advance(0f, 0f), min = float.MaxValue, max = 0f;
+            while (time < 20f)
+            {
+                var dt = 1f / 60f * (0.8f + 0.4f * (float)rng.NextDouble());
+                time += dt;
+                clock += dt;
+                if (clock >= tick) { clock -= tick; target += step; }
+                var now = walk.Advance(target, dt);
+                Assert.That(now, Is.InRange(last, target));
+                if (time > 6f)
+                {
+                    min = Math.Min(min, (now - last) / dt);
+                    max = Math.Max(max, (now - last) / dt);
+                }
+                last = now;
+            }
+            Assert.That(min, Is.GreaterThan(step / tick * 0.9f));
+            Assert.That(max, Is.LessThan(step / tick * 1.1f));
+
+            // Il mondo si ferma: la compagnia arriva dove deve e resta lì.
+            for (var i = 0; i < 600; i++) last = walk.Advance(target, 1f / 60f);
+            Assert.That(last, Is.EqualTo(target).Within(0.02f));
         }
 
         [Test]

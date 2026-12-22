@@ -10,7 +10,46 @@ namespace FreeWarlockPacts.Game.Scene3D
     /// </summary>
     public static class DioramaMeshes
     {
-        public static Mesh From(DioramaMesh m, string name)
+        /// <summary>Una mesh ancora da caricare: solo array, si prepara su un altro thread.</summary>
+        public sealed class Data
+        {
+            public string Name;
+            public Vector3[] Pos, Normal;
+            public Vector2[] Uv;
+            public Vector4[] Extra;
+            public Color[] Color;
+            public Bounds Bounds;
+
+            /// <summary>Sul thread principale: passa i dati alla scheda video.</summary>
+            public Mesh Upload()
+            {
+                var mesh = new Mesh { name = Name, indexFormat = IndexFormat.UInt32, hideFlags = HideFlags.DontSave };
+                mesh.SetVertices(Pos);
+                if (Normal != null) mesh.SetNormals(Normal);
+                mesh.SetUVs(0, Uv);
+                if (Extra != null) mesh.SetUVs(1, Extra);
+                if (Color != null) mesh.SetColors(Color);
+                mesh.SetTriangles(QuadIndices(Pos.Length / 4), 0, false);
+                mesh.bounds = Bounds;
+                mesh.UploadMeshData(true);
+                return mesh;
+            }
+
+            internal Data Fit()
+            {
+                if (Pos.Length == 0) return this;
+                Vector3 min = Pos[0], max = Pos[0];
+                foreach (var p in Pos)
+                {
+                    min = Vector3.Min(min, p);
+                    max = Vector3.Max(max, p);
+                }
+                Bounds = new Bounds((min + max) * 0.5f, max - min);
+                return this;
+            }
+        }
+
+        public static Data From(DioramaMesh m, string name)
         {
             var n = m.Pos.Count / 3;
             var pos = new Vector3[n];
@@ -22,16 +61,8 @@ namespace FreeWarlockPacts.Game.Scene3D
                 nor[i] = new Vector3(m.Normal[i * 3], m.Normal[i * 3 + 1], -m.Normal[i * 3 + 2]);
                 uv[i] = new Vector2(m.Uv[i * 2], m.Uv[i * 2 + 1]);
             }
-            var mesh = NewMesh(name);
-            mesh.vertices = pos;
-            mesh.normals = nor;
-            mesh.uv = uv;
-            mesh.triangles = QuadIndices(n / 4);
-            mesh.RecalculateBounds();
-            return mesh;
+            return new Data { Name = name, Pos = pos, Normal = nor, Uv = uv }.Fit();
         }
-
-        private static Mesh NewMesh(string name) => new Mesh { name = name, indexFormat = IndexFormat.UInt32, hideFlags = HideFlags.DontSave };
 
         private static int[] QuadIndices(int quads)
         {
@@ -47,7 +78,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         }
 
         /// <summary>Le assi e i parapetti dei ponti.</summary>
-        public static Mesh Wood(List<DioramaBox> boxes)
+        public static Data Wood(List<DioramaBox> boxes)
         {
             var m = new DioramaMesh();
             foreach (var b in boxes)
@@ -102,46 +133,34 @@ namespace FreeWarlockPacts.Game.Scene3D
 
             public bool Empty => _pos.Count == 0;
 
-            public Mesh Build(string name)
+            public Data Build(string name)
             {
-                var mesh = NewMesh(name);
-                mesh.SetVertices(_pos);
-                mesh.SetUVs(0, _uv);
-                mesh.SetUVs(1, _pivot);
-                mesh.SetColors(_color);
-                mesh.triangles = QuadIndices(_pos.Count / 4);
-                mesh.RecalculateBounds();
+                var data = new Data { Name = name, Pos = _pos.ToArray(), Uv = _uv.ToArray(), Extra = _pivot.ToArray(), Color = _color.ToArray() }.Fit();
                 // L'ombra si gira attorno alla base: la scatola va allargata anche in profondità.
-                var b = mesh.bounds;
-                b.Expand(new Vector3(0, 0, 6));
-                mesh.bounds = b;
-                return mesh;
+                data.Bounds.Expand(new Vector3(0, 0, 6));
+                return data;
             }
         }
 
         /// <summary>Quadrati nel piano dello schermo per raggi e aloni (shader FWP/Luce).</summary>
-        public static Mesh Cards(List<(Vector3 at, float w, float h, float tilt)> cards, string name)
+        public static Data Cards(List<(Vector3 at, float w, float h, float tilt)> cards, string name)
         {
             var pos = new List<Vector3>();
             var uv = new List<Vector2>();
             foreach (var (at, w, h, tilt) in cards)
             {
-                var turn = Quaternion.Euler(0, 0, tilt);
-                pos.Add(at + turn * new Vector3(-w / 2, h / 2, 0)); uv.Add(new Vector2(0, 1));
-                pos.Add(at + turn * new Vector3(w / 2, h / 2, 0)); uv.Add(new Vector2(1, 1));
-                pos.Add(at + turn * new Vector3(w / 2, -h / 2, 0)); uv.Add(new Vector2(1, 0));
-                pos.Add(at + turn * new Vector3(-w / 2, -h / 2, 0)); uv.Add(new Vector2(0, 0));
+                float cos = Mathf.Cos(tilt * Mathf.Deg2Rad), sin = Mathf.Sin(tilt * Mathf.Deg2Rad);
+                Vector3 Turn(float x, float y) => new Vector3(x * cos - y * sin, x * sin + y * cos, 0);
+                pos.Add(at + Turn(-w / 2, h / 2)); uv.Add(new Vector2(0, 1));
+                pos.Add(at + Turn(w / 2, h / 2)); uv.Add(new Vector2(1, 1));
+                pos.Add(at + Turn(w / 2, -h / 2)); uv.Add(new Vector2(1, 0));
+                pos.Add(at + Turn(-w / 2, -h / 2)); uv.Add(new Vector2(0, 0));
             }
-            var mesh = NewMesh(name);
-            mesh.SetVertices(pos);
-            mesh.SetUVs(0, uv);
-            mesh.triangles = QuadIndices(cards.Count);
-            mesh.RecalculateBounds();
-            return mesh;
+            return new Data { Name = name, Pos = pos.ToArray(), Uv = uv.ToArray() }.Fit();
         }
 
         /// <summary>Granelli di pulviscolo: li muove e li ripete lo shader.</summary>
-        public static Mesh Dust(int count)
+        public static Data Dust(int count)
         {
             var pos = new List<Vector3>();
             var uv = new List<Vector2>();
@@ -157,13 +176,10 @@ namespace FreeWarlockPacts.Game.Scene3D
                     extra.Add(new Vector4(c.x, c.y, R(404) * 6.3f, 0.3f + R(405)));
                 }
             }
-            var mesh = NewMesh("pulviscolo");
-            mesh.SetVertices(pos);
-            mesh.SetUVs(0, uv);
-            mesh.SetUVs(1, extra);
-            mesh.triangles = QuadIndices(count);
-            mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 1e6f);
-            return mesh;
+            return new Data
+            {
+                Name = "pulviscolo", Pos = pos.ToArray(), Uv = uv.ToArray(), Extra = extra.ToArray(), Bounds = new Bounds(Vector3.zero, Vector3.one * 1e6f)
+            };
         }
     }
 }
