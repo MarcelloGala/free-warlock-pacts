@@ -45,6 +45,49 @@ namespace FreeWarlockPacts.Core.Heroes
 
         public PactBond Pact { get; set; }
 
+        /// <summary>Pozioni di guarigione nello zaino, per tipo (indice = <see cref="Combat.PotionKind"/>).</summary>
+        private readonly int[] _potions = new int[Combat.PotionRules.Kinds];
+        public int PotionCount => _potions.Sum();
+        public int Potions(Combat.PotionKind kind) => _potions[(int)kind];
+
+        /// <summary>Mette una pozione nello zaino, se c'è posto.</summary>
+        public bool AddPotion(Combat.PotionKind kind)
+        {
+            if (PotionCount >= Combat.PotionRules.Cap(Level)) return false;
+            _potions[(int)kind]++;
+            return true;
+        }
+
+        /// <summary>Compra pozioni adatte al suo livello: riempie i posti liberi, poi cambia quelle ormai troppo deboli.</summary>
+        public void RestockPotions(int amount)
+        {
+            if (IsCommoner) return;
+            var kind = Combat.PotionRules.ForLevel(Level);
+            for (var i = 0; i < amount; i++)
+            {
+                if (AddPotion(kind)) continue;
+                var weakest = Array.FindIndex(_potions, n => n > 0);
+                if (weakest < 0 || weakest >= (int)kind) return;
+                _potions[weakest]--;
+                _potions[(int)kind]++;
+            }
+        }
+
+        /// <summary>Toglie dallo zaino la pozione da usare: la più debole che copre le ferite, altrimenti la più forte che ha.</summary>
+        public Combat.PotionKind? TakePotion(int missingHp)
+        {
+            var pick = -1;
+            for (var i = 0; i < _potions.Length; i++)
+            {
+                if (_potions[i] == 0) continue;
+                pick = i;
+                if (Combat.PotionRules.Average((Combat.PotionKind)i) >= missingHp) break;
+            }
+            if (pick < 0) return null;
+            _potions[pick]--;
+            return (Combat.PotionKind)pick;
+        }
+
         /// <summary>Scelte di livello ancora da fare (una carta alla volta). Si ricostruiscono rigiocando i comandi.</summary>
         public List<CardKind> PendingChoices { get; } = new List<CardKind>();
 

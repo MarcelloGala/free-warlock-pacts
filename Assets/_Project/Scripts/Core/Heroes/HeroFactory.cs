@@ -66,12 +66,14 @@ namespace FreeWarlockPacts.Core.Heroes
             var traits = Enumerable.Range(0, 6).Select(i => (Trait)i).ToList();
             _random.Shuffle(traits);
 
-            return new Hero("h" + _nextId++, name, heroClass ?? _random.Pick(HeroClass.All), _random.Pick(Quirks),
+            var hero = new Hero("h" + _nextId++, name, heroClass ?? _random.Pick(HeroClass.All), _random.Pick(Quirks),
                 traits.Take(2).ToList(), regionId)
             {
                 Attitude = (PowerAttitude)_random.Range(0, 4),
                 Ambition = _random.Pick(Attitudes.Ambitions)
             };
+            hero.RestockPotions(Combat.PotionRules.Cap(hero.Level));
+            return hero;
         }
 
         public static string QuirkLine(Hero hero)

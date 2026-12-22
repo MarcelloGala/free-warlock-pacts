@@ -141,6 +141,9 @@ namespace FreeWarlockPacts.Core.Simulation
             // Chi riposa guarisce: del tutto con un letto (paesi e soste), un quarto all'addiaccio.
             foreach (var h in State.Alive.Where(h => h.PartyId == null && !h.Dying))
                 h.Hp = State.Region(h.RegionId)?.CanRestHere == true ? h.MaxHp : Math.Min(h.MaxHp, h.Hp + (int)Math.Ceiling(h.MaxHp / 4f));
+            // E in paese ricompra le pozioni, poche al giorno.
+            foreach (var h in State.Alive.Where(h => h.PartyId == null && !h.Dying && SellsPotions(State.Region(h.RegionId))))
+                h.RestockPotions(b.potionRestock);
 
             // Le cacce non durano per sempre.
             foreach (var hunt in State.Parties.Where(p => p.Mission == MissionType.Cacciatori && p.State != PartyState.Battaglia && p.State != PartyState.Fermo && day - p.StartDay > 20).ToList())
