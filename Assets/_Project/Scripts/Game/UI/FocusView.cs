@@ -202,6 +202,14 @@ namespace FreeWarlockPacts.Game.UI
         {
             var battle = p.Battle;
             var seen = new HashSet<string>();
+            // Turni e cronaca dei dadi solo durante uno scontro: finito quello non restano sulla locanda o sul sentiero.
+            _initiative.style.display = battle != null ? DisplayStyle.Flex : DisplayStyle.None;
+            _banner.style.display = battle != null ? DisplayStyle.Flex : DisplayStyle.None;
+            if (battle == null)
+            {
+                _initiative.Clear();
+                _banner.text = "";
+            }
 
             if (battle != null)
             {

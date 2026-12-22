@@ -28,6 +28,8 @@ namespace FreeWarlockPacts.Core.Simulation
         /// <summary>Giorni di presenza per compiere un Sigillo.</summary>
         public int sealDays = 20;
         public int relicReward = 25;
+        /// <summary>Giorni prima che la sfida di una reliquia scomparsa con un Cacciatore torni disponibile.</summary>
+        public int relicReturnDays = 20;
         public int altarPerLevel = 2;
         public int ascensionReward = 50;
         public int revokeRefund = 3;

@@ -476,7 +476,7 @@ namespace FreeWarlockPacts.Game.UI
                         {
                             Y = y,
                             Layer = 1,
-                            Rect = new Rect(x - w / 2f, y - ch, w, ch),
+                            Rect = new Rect(x - w / 2f, y - ch + strip.Foot * ch / (float)strip.Height, w, ch), // piedi sul punto, non il bordo del frame
                             Texture = strip.Texture,
                             Uv = MeshDraw.StripUv(frame, strip.Frames, SpriteLibrary.FlipFor(key, a, goingLeft, !SpriteLibrary.IsFrontal(key) && !SpriteLibrary.FacesRight(key))),
                             Tint = SpriteLibrary.TintFor(h)
