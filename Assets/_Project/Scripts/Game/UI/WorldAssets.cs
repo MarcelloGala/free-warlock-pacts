@@ -164,6 +164,9 @@ namespace FreeWarlockPacts.Game.UI
                     Debug.LogWarning($"[FWP] decori/{name}.png non è leggibile (serve Read/Write: lo imposta MapTextureImporter).");
                 }
             }
+            _decor = decor;
+            ClearDetail();
+            _detailWorld = BuildDetailWorld();
             var grid = Grid;
             _hdW = grid.W * HdTerrainPainter.Scale;
             _hdH = grid.H * HdTerrainPainter.Scale;
@@ -191,6 +194,138 @@ namespace FreeWarlockPacts.Game.UI
             TerrainHd = tex;
             return true;
         }
+
+        // ------------------------------------------------------------------ mappa dettagliata (da vicino)
+
+        /// <summary>Pixel per cella della mappa dettagliata (la HD è a 8).</summary>
+        public const int DetailScale = DetailPainter.Scale;
+        /// <summary>Lato in celle di un riquadro dettagliato.</summary>
+        public const int DetailTile = 32;
+        private const int DetailPad = 4;
+        private const int DetailKeep = 48;
+        private static Dictionary<string, PixelImage> _decor;
+        private static DetailWorld _detailWorld;
+
+        /// <summary>Oggetti da vicino (Resources/Map/vicino), luoghi e sentieri di terra per la mappa dettagliata.</summary>
+        private static DetailWorld BuildDetailWorld()
+        {
+            var objects = new Dictionary<string, PixelImage>();
+            foreach (var t in Resources.LoadAll<Texture2D>("Map/vicino"))
+            {
+                try
+                {
+                    var c = t.GetPixels32();
+                    var px = new uint[c.Length];
+                    for (var y = 0; y < t.height; y++)
+                    for (var x = 0; x < t.width; x++)
+                    {
+                        var k = c[(t.height - 1 - y) * t.width + x];
+                        px[y * t.width + x] = (uint)(k.a << 24 | k.r << 16 | k.g << 8 | k.b);
+                    }
+                    objects[t.name] = new PixelImage(t.width, t.height, px);
+                }
+                catch (UnityException)
+                {
+                    Debug.LogWarning($"[FWP] vicino/{t.name}.png non è leggibile (serve Read/Write: lo imposta MapTextureImporter).");
+                }
+            }
+            var w = new DetailWorld(Grid, objects);
+            try
+            {
+                var root = (Dictionary<string, object>)MiniJson.Parse(_json);
+                var at = new Dictionary<string, (float x, float y)>();
+                foreach (var o in (List<object>)root["sites"])
+                    if (o is Dictionary<string, object> site)
+                    {
+                        float x = (float)(double)site["x"], y = (float)(double)site["y"];
+                        at[site["id"].ToString()] = (x, y);
+                        w.Sites.Add(((int)x, (int)y, site.TryGetValue("type", out var ty) ? ty?.ToString() : ""));
+                    }
+                foreach (var o in (List<object>)root["roads"])
+                    if (o is List<object> road && road.Count >= 2 && !(road.Count > 2 && road[2] is bool sea && sea)
+                        && at.TryGetValue(road[0].ToString(), out var a) && at.TryGetValue(road[1].ToString(), out var b))
+                        w.Paths.Add((a.x, a.y, b.x, b.y));
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("[FWP] Sentieri della mappa dettagliata non letti: " + e.Message);
+            }
+            return w.Build();
+        }
+        private static readonly Dictionary<(int, int), Texture2D> _detail = new Dictionary<(int, int), Texture2D>();
+        private static readonly Dictionary<(int, int), System.Threading.Tasks.Task<Color32[]>> _detailJobs =
+            new Dictionary<(int, int), System.Threading.Tasks.Task<Color32[]>>();
+        private static (int, int) _detailCenter;
+
+        private static void ClearDetail()
+        {
+            foreach (var t in _detail.Values) if (t != null) Object.Destroy(t);
+            _detail.Clear();
+            _detailJobs.Clear();
+        }
+
+        /// <summary>Il riquadro dettagliato (tx, ty), se è già pronto.</summary>
+        public static Texture2D Detail(int tx, int ty) => _detail.TryGetValue((tx, ty), out var t) ? t : null;
+
+        /// <summary>Chiede il riquadro: si calcola in background (al massimo due alla volta, prima i più vicini al centro).</summary>
+        public static void RequestDetail(int tx, int ty, int cx, int cy)
+        {
+            _detailCenter = (cx, cy);
+            var key = (tx, ty);
+            var grid = Grid;
+            if (grid == null || _detail.ContainsKey(key) || _detailJobs.ContainsKey(key) || _detailJobs.Count >= 2) return;
+            var decor = _decor;
+            var world = _detailWorld;
+            if (world == null) return;
+            _detailJobs[key] = System.Threading.Tasks.Task.Run(() =>
+            {
+                int x0 = tx * DetailTile - DetailPad, y0 = ty * DetailTile - DetailPad, side = DetailTile + 2 * DetailPad;
+                var img = DetailPainter.Paint(world, decor, x0, y0, side, side);
+                // Si ritaglia la cornice (serve solo perché onde e coste combacino tra riquadri).
+                var o = DetailPad * DetailScale;
+                var n = DetailTile * DetailScale;
+                var inner = new uint[n * n];
+                for (var y = 0; y < n; y++)
+                    System.Array.Copy(img.Px, (y + o) * img.W + o, inner, y * n, n);
+                return ToColors(n, n, inner);
+            });
+        }
+
+        /// <summary>Ogni frame: trasforma in texture i riquadri pronti e butta i più lontani. Vero se ne è arrivato uno.</summary>
+        public static bool PollDetail()
+        {
+            var any = false;
+            foreach (var kv in new List<KeyValuePair<(int, int), System.Threading.Tasks.Task<Color32[]>>>(_detailJobs))
+            {
+                if (!kv.Value.IsCompleted) continue;
+                _detailJobs.Remove(kv.Key);
+                if (kv.Value.IsFaulted)
+                {
+                    Debug.LogWarning("[FWP] Riquadro dettagliato non riuscito: " + kv.Value.Exception?.GetBaseException().Message);
+                    _detail[kv.Key] = null;
+                    continue;
+                }
+                var n = DetailTile * DetailScale;
+                var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+                tex.SetPixels32(kv.Value.Result);
+                tex.Apply(false, true);
+                _detail[kv.Key] = tex;
+                any = true;
+            }
+            if (_detail.Count > DetailKeep)
+            {
+                var far = new List<(int, int)>(_detail.Keys);
+                far.Sort((a, b) => Dist(b).CompareTo(Dist(a)));
+                for (var i = 0; i < far.Count - DetailKeep; i++)
+                {
+                    if (_detail[far[i]] != null) Object.Destroy(_detail[far[i]]);
+                    _detail.Remove(far[i]);
+                }
+            }
+            return any;
+        }
+
+        private static int Dist((int x, int y) t) => System.Math.Abs(t.x - _detailCenter.Item1) + System.Math.Abs(t.y - _detailCenter.Item2);
 
         /// <summary>Texture da pixel 0xAARRGGBB con la riga 0 in alto (le texture hanno y=0 in basso).</summary>
         public static Texture2D FromPixels(int w, int h, uint[] px)

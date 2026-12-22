@@ -35,8 +35,17 @@ namespace FreeWarlockPacts.Game.UI
         private bool HasArt => (_game?.S?.Map.PixelScale ?? 0) > 0 && WorldAssets.Terrain != null;
         /// <summary>Altezza a schermo di un personaggio sulla mappa.</summary>
         // Grandi più o meno come un albero (gli sprite PixelLab hanno margine attorno alla figura).
-        private float CharacterPx => Mathf.Clamp(PixelSize * 6f, 22f, 64f);
+        private float CharacterPx => Mathf.Max(22f, PixelSize * 6f);
         private Vector2 _offset = new Vector2(20, 10);
+        private string _hoverRegion;
+
+        /// <summary>Lato a schermo dell'icona di un luogo: cresce con lo zoom.</summary>
+        private float SiteSize(Region r)
+        {
+            var px = PixelSize;
+            var size = WorldAssets.IconCell > 16 ? Mathf.Max(32f, px * 7f) : Mathf.Max(24f, px * 5f);
+            return r.IsRestStop ? size * 0.7f : size;
+        }
         private bool _userMoved;
         private bool _dragging;
         private bool _dragMoved;
@@ -104,6 +113,9 @@ namespace FreeWarlockPacts.Game.UI
                 dot.style.backgroundColor = KindColor[r.Kind];
                 dot.pickingMode = PickingMode.Position;
                 dot.RegisterCallback<ClickEvent>(_ => { if (!_dragMoved) _game.ShowInn(regionId); });
+                // Passandoci sopra il nome si accende e compaiono i dettagli.
+                dot.RegisterCallback<PointerEnterEvent>(_ => { _hoverRegion = regionId; Refresh(); });
+                dot.RegisterCallback<PointerLeaveEvent>(_ => { if (_hoverRegion == regionId) { _hoverRegion = null; Refresh(); } });
                 var label = Ui.Text(r.Name, "region-label", _layer);
                 var sub = Ui.Text("", "region-sub", _layer);
                 var seal = Ui.Text("◆", "seal-mark", _layer);
@@ -135,6 +147,37 @@ namespace FreeWarlockPacts.Game.UI
             Refresh();
         }
 
+        /// <summary>Da quanti pixel di schermo per cella si passa alla mappa dettagliata.</summary>
+        private const float DetailFrom = 14f;
+        private bool Detailed => HasArt && !_showKingdoms && WorldAssets.TerrainHd != null && WorldAssets.Grid != null && PixelSize >= DetailFrom;
+
+        private void DrawDetail(MeshGenerationContext mgc, WorldMap map)
+        {
+            var g = WorldAssets.Grid;
+            var cell = map.Width / g.W; // unità di mappa per cella
+            var tileSize = WorldAssets.DetailTile * cell * _zoom;
+            var area = _canvas.contentRect;
+            int tx0 = Mathf.Max(0, Mathf.FloorToInt(-_offset.x / tileSize)), ty0 = Mathf.Max(0, Mathf.FloorToInt(-_offset.y / tileSize));
+            int tx1 = Mathf.Min((g.W - 1) / WorldAssets.DetailTile, Mathf.FloorToInt((area.width - _offset.x) / tileSize));
+            int ty1 = Mathf.Min((g.H - 1) / WorldAssets.DetailTile, Mathf.FloorToInt((area.height - _offset.y) / tileSize));
+            int cx = (tx0 + tx1) / 2, cy = (ty0 + ty1) / 2;
+            var missing = new List<(int, int)>();
+            for (var ty = ty0; ty <= ty1; ty++)
+            for (var tx = tx0; tx <= tx1; tx++)
+            {
+                var tex = WorldAssets.Detail(tx, ty);
+                if (tex == null)
+                {
+                    missing.Add((tx, ty));
+                    continue;
+                }
+                var tl = ToScreen(tx * WorldAssets.DetailTile * cell, ty * WorldAssets.DetailTile * cell);
+                MeshDraw.Quad(mgc, new Rect(tl.x, tl.y, tileSize, tileSize), Color.white, tex, new Rect(0, 0, 1, 1));
+            }
+            missing.Sort((a, b) => (Mathf.Abs(a.Item1 - cx) + Mathf.Abs(a.Item2 - cy)).CompareTo(Mathf.Abs(b.Item1 - cx) + Mathf.Abs(b.Item2 - cy)));
+            foreach (var (tx, ty) in missing) WorldAssets.RequestDetail(tx, ty, cx, cy);
+        }
+
         private Vector2 ToScreen(float x, float y) => new Vector2(x * _zoom + _offset.x, y * _zoom + _offset.y);
 
         public void Refresh()
@@ -158,25 +201,53 @@ namespace FreeWarlockPacts.Game.UI
                     foreach (var e in parts) Ui.SetVisible(e, false);
                     continue;
                 }
-                foreach (var e in new VisualElement[] { dot, parts[0], parts[1], parts[2] })
-                {
-                    e.style.left = p.x;
-                    e.style.top = p.y;
-                }
                 var icon = HasArt && WorldAssets.TryIcon(r, out _);
+                var hover = _hoverRegion == r.Id;
+                // Il nome sta appena sotto l'icona, che cresce con lo zoom; i dettagli sotto il nome.
+                var below = icon ? SiteSize(r) * 0.42f : 18f;
+                foreach (var e in new VisualElement[] { dot, parts[0], parts[1], parts[2] })
+                    e.style.left = p.x;
+                dot.style.top = p.y;
+                parts[2].style.top = p.y;
+                parts[0].style.top = p.y + below;
+                parts[1].style.top = p.y + below + (hover ? 22f : 18f);
+                if (icon)
+                {
+                    // L'area cliccabile copre l'icona a ogni zoom.
+                    var hit = SiteSize(r) * 0.8f;
+                    dot.style.width = dot.style.height = hit;
+                    dot.style.translate = new Translate(-hit / 2f, -hit / 2f);
+                }
+                else
+                {
+                    dot.style.width = dot.style.height = StyleKeyword.Null;
+                    dot.style.translate = StyleKeyword.Null;
+                }
+                parts[0].EnableInClassList("region-label--hover", hover);
+                parts[0].EnableInClassList("region-label--small", r.IsRestStop && !hover);
+                parts[1].EnableInClassList("region-sub--hover", hover);
+                if (hover)
+                {
+                    parts[0].BringToFront();
+                    parts[1].BringToFront();
+                }
                 var detail = !HasArt || PixelSize >= 3.5f;
                 dot.EnableInClassList("region--icon", icon);
                 // Con l'icona il cerchio colorato non serve: resta solo l'area cliccabile.
                 dot.style.backgroundColor = HasArt ? new StyleColor(Color.clear) : KindColor[r.Kind];
                 var owner = s.Lord(r.OwnerLordId);
                 var siege = _game.Sim.SiegeAt(r.Id);
-                Ui.SetVisible(parts[0], !HasArt || r.IsCapital || owner != null || siege != null || PixelSize >= (r.IsRestStop ? 4f : 2.6f));
+                Ui.SetVisible(parts[0], hover || !HasArt || r.IsCapital || owner != null || siege != null || PixelSize >= (r.IsRestStop ? 4f : 2.6f));
                 // Le zone conquistate prendono il colore del loro Lord (nome e bordo).
-                parts[0].style.color = owner != null ? new StyleColor(Ui.Hex(owner.ColorHex)) : new StyleColor(StyleKeyword.Null);
+                // Testo sempre chiaro (i colori scuri dei Lord non si leggerebbero): il colore del Lord fa da bordo della targhetta.
+                var ownerBorder = owner != null && !hover ? new StyleColor(Ui.Hex(owner.ColorHex)) : new StyleColor(StyleKeyword.Null);
+                parts[0].style.borderTopColor = parts[0].style.borderBottomColor = parts[0].style.borderLeftColor = parts[0].style.borderRightColor = ownerBorder;
+                parts[0].EnableInClassList("region-label--owned", owner != null);
                 parts[0].text = (siege != null && siege.Arrived ? "[assedio] " : "") + r.Name;
                 dot.style.borderTopColor = dot.style.borderBottomColor = dot.style.borderLeftColor = dot.style.borderRightColor =
                     owner != null ? new StyleColor(Ui.Hex(owner.ColorHex)) : new StyleColor(StyleKeyword.Null);
-                Ui.SetVisible(parts[1], detail);
+                // Sulla mappa disegnata i dettagli (pericolo, padrone, locanda) solo passandoci sopra: coprono meno.
+                Ui.SetVisible(parts[1], HasArt ? hover : detail);
                 dot.EnableInClassList("region--fallen", r.Fallen);
                 dot.EnableInClassList("region--owned", owner != null);
                 var idle = s.Alive.Count(h => h.RegionId == r.Id && h.PartyId == null && !h.IsHunter);
@@ -220,7 +291,8 @@ namespace FreeWarlockPacts.Game.UI
                 // Sulla mappa in pixel art niente pallino colorato: si vedono i personaggi, col nome senza sfondo.
                 marker.style.backgroundColor = ShowCharacters ? new StyleColor(Color.clear) : (lord != null ? Ui.Hex(lord.ColorHex) : new Color(0.85f, 0.85f, 0.85f));
                 var nameLabel = marker.Q<Label>();
-                nameLabel.style.color = ShowCharacters && lord != null ? Ui.Hex(lord.ColorHex) : StyleKeyword.Null;
+                var lordBorder = ShowCharacters && lord != null ? new StyleColor(Ui.Hex(lord.ColorHex)) : new StyleColor(StyleKeyword.Null);
+                nameLabel.style.borderTopColor = nameLabel.style.borderBottomColor = nameLabel.style.borderLeftColor = nameLabel.style.borderRightColor = lordBorder;
                 var members = s.Members(party).ToList();
                 marker.EnableInClassList("party-marker--dying", members.Any(h => h.Dying));
                 marker.EnableInClassList("party-marker--frozen", party.State == PartyState.Fermo);
@@ -247,7 +319,7 @@ namespace FreeWarlockPacts.Game.UI
         /// <summary>Ogni frame: da vicino i personaggi camminano, quindi la scena va ridisegnata.</summary>
         public void Animate()
         {
-            if (WorldAssets.PollHd()) _canvas.MarkDirtyRepaint();
+            if (WorldAssets.PollHd() | WorldAssets.PollDetail()) _canvas.MarkDirtyRepaint();
             if (ShowCharacters) _scene.MarkDirtyRepaint();
         }
 
@@ -262,6 +334,8 @@ namespace FreeWarlockPacts.Game.UI
             {
                 var tl = ToScreen(0, 0);
                 MeshDraw.Quad(mgc, new Rect(tl.x, tl.y, map.Width * _zoom, map.Height * _zoom), Color.white, bg, new Rect(0, 0, 1, 1));
+                // Da vicino: sopra si posano i riquadri della mappa dettagliata, calcolati man mano (prima quelli al centro).
+                if (bg == WorldAssets.TerrainHd && Detailed) DrawDetail(mgc, map);
                 // Province (confini e colore del padrone) e nebbia.
                 if (_overlay.Texture != null)
                     MeshDraw.Quad(mgc, new Rect(tl.x, tl.y, map.Width * _zoom, map.Height * _zoom), Color.white, _overlay.Texture, new Rect(0, 0, 1, 1));
@@ -275,6 +349,7 @@ namespace FreeWarlockPacts.Game.UI
                 var ra = map.Get(a);
                 var rb = map.Get(b);
                 var isSea = map.IsSeaRoad(a, b);
+                if (Detailed && !isSea) continue; // da vicino i sentieri sono disegnati nel terreno
                 var width = HasArt ? Mathf.Clamp(PixelSize * (isSea ? 0.5f : 0.8f), 1.5f, 6f) : Mathf.Max(2f, 6f * _zoom);
                 Line(mgc, ToScreen(ra.X, ra.Y), ToScreen(rb.X, rb.Y), width, isSea ? sea : land);
             }
@@ -322,7 +397,7 @@ namespace FreeWarlockPacts.Game.UI
             var hdTrees = WorldAssets.TreesHd != null;
             var near = NearTrees && (hdTrees || WorldAssets.TreesNear != null);
             var treeTex = hdTrees ? WorldAssets.TreesHd : near ? WorldAssets.TreesNear : WorldAssets.TreesSmall;
-            if (treeTex != null)
+            if (treeTex != null && !Detailed) // da vicino gli alberi sono quelli della mappa dettagliata
             {
                 // Lontano: alberi piccoli e radi (alti ~8 pixel di mappa). Avvicinandosi crescono e si infittiscono;
                 // da vicino diventano gli sprite grandi, alti 1,5 volte un personaggio.
@@ -356,13 +431,13 @@ namespace FreeWarlockPacts.Game.UI
             if (WorldAssets.SiteIcons != null)
             {
                 // Le icone PixelLab (64px) hanno più dettaglio: un po' più grandi delle vecchie da 16.
-                var siteSize = WorldAssets.IconCell > 16 ? Mathf.Clamp(px * 7f, 32f, 96f) : Mathf.Clamp(px * 5f, 24f, 64f);
+
                 foreach (var r in s.Map.Regions)
                 {
                     if (!WorldAssets.TryIcon(r, out var cell) || (Fog && ProvinceOverlay.Hidden(s, r.Id))) continue;
                     var p = ToScreen(r.X, r.Y);
                     // Le soste sono più piccole dei paesi.
-                    var size = r.IsRestStop ? siteSize * 0.7f : siteSize;
+                    var size = SiteSize(r);
                     _items.Add(new SceneItem
                     {
                         Y = p.y + size / 2f,
@@ -457,7 +532,8 @@ namespace FreeWarlockPacts.Game.UI
         private void OnWheel(WheelEvent e)
         {
             var local = Root.WorldToLocal(e.mousePosition);
-            var maxZoom = HasArt ? 9f / _game.S.Map.PixelScale : 2.5f;
+            // Da vicino si arriva a 48 pixel di schermo per cella (il terreno HD è a 8): tutto si ingrandisce insieme.
+            var maxZoom = HasArt ? 48f / _game.S.Map.PixelScale : 2.5f;
             var newZoom = Mathf.Clamp(_zoom * (e.delta.y < 0 ? 1.12f : 0.89f), _minZoom, Mathf.Max(_minZoom, maxZoom));
             _offset = local - (local - _offset) * (newZoom / _zoom);
             _zoom = newZoom;

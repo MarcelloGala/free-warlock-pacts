@@ -154,7 +154,7 @@ namespace FreeWarlockPacts.Game.UI
                     var a = GetActor(h.Id, h.Name);
                     SetupHero(a, h, onRight: true);
                     a.BaseAnim = p.State == PartyState.Viaggio && p.RestTicks <= 0 ? "walk" : "idle";
-                    a.WalkLeft = true; // la fila va verso sinistra lungo la strada
+                    a.WalkLeft = false; // gli alberi scorrono indietro: la fila cammina verso destra
                     // In fila in diagonale lungo la strada.
                     a.Place(_stage.Iso(0.35f + i * 0.1f, 0.62f - i * 0.1f));
                     a.Status.text = "";

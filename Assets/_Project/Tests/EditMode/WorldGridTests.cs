@@ -111,6 +111,53 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
+        public void DetailTilesMatchAcrossTheirBorders()
+        {
+            var json = WorldJson();
+            if (json == null) Assert.Ignore("world.json non trovato");
+            var g = WorldMap.FromJson(json, 1f).Grid;
+            const int S = 24, pad = 4;
+            // Due riquadri vicini dipinti con la loro cornice e uno grande che li contiene: dentro devono essere uguali.
+            var big = HdTerrainPainter.Paint(g, null, 200 - pad, 150 - pad, 16 + 2 * pad, 8 + 2 * pad, S);
+            foreach (var x0 in new[] { 200, 208 })
+            {
+                var tile = HdTerrainPainter.Paint(g, null, x0 - pad, 150 - pad, 8 + 2 * pad, 8 + 2 * pad, S);
+                for (var y = 0; y < 8 * S; y += 7)
+                for (var x = 0; x < 8 * S; x += 5)
+                    Assert.AreEqual(big.Px[(y + pad * S) * big.W + x + (x0 - 200 + pad) * S], tile.Px[(y + pad * S) * tile.W + x + pad * S], $"pixel {x},{y} del riquadro {x0}");
+            }
+            Assert.Greater(big.Px.Distinct().Count(), 40, "la mappa dettagliata deve avere più toni");
+        }
+
+        [Test]
+        public void DetailMapDrawsPathsAndObjectsTheSameInEveryTile()
+        {
+            var json = WorldJson();
+            if (json == null) Assert.Ignore("world.json non trovato");
+            var map = WorldMap.FromJson(json, 1f);
+            var g = map.Grid;
+            // Un albero finto: un quadrato pieno 20x30.
+            var tree = new PixelImage(20, 30);
+            for (var i = 0; i < tree.Px.Length; i++) tree.Px[i] = 0xff10a010;
+            var w = new DetailWorld(g, new Dictionary<string, PixelImage> { ["latifoglia_1"] = tree, ["conifera_1"] = tree });
+            foreach (var r in map.Regions) w.Sites.Add(((int)r.X, (int)r.Y, r.SiteType));
+            foreach (var (a, b) in map.Roads)
+                if (!map.IsSeaRoad(a, b)) w.Paths.Add((map.Get(a).X, map.Get(a).Y, map.Get(b).X, map.Get(b).Y));
+            w.Build();
+            Assert.Greater(w.PathCell.Count(v => v == 0), 500, "i sentieri occupano celle");
+            const int S = DetailPainter.Scale, pad = 4;
+            var big = DetailPainter.Paint(w, null, 180 - pad, 80 - pad, 16 + 2 * pad, 8 + 2 * pad);
+            Assert.Greater(big.Px.Count(c => c == 0xff10a010), 100, "nel bosco ci sono alberi");
+            foreach (var x0 in new[] { 180, 188 })
+            {
+                var tile = DetailPainter.Paint(w, null, x0 - pad, 80 - pad, 8 + 2 * pad, 8 + 2 * pad);
+                for (var y = 0; y < 8 * S; y += 7)
+                for (var x = 0; x < 8 * S; x += 5)
+                    Assert.AreEqual(big.Px[(y + pad * S) * big.W + x + (x0 - 180 + pad) * S], tile.Px[(y + pad * S) * tile.W + x + pad * S], $"pixel {x},{y} del riquadro {x0}");
+            }
+        }
+
+        [Test]
         public void FogLiftsWhereThePlayersWarlocksGo()
         {
             var json = WorldJson();

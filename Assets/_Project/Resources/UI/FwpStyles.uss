@@ -50,8 +50,13 @@
 .region { position: absolute; width: 34px; height: 34px; border-radius: 17px; border-width: 3px; border-color: #3a3450; translate: -17px -17px; }
 .region--fallen { border-color: #ec5b73; }
 .region--owned { border-color: #e9c46a; }
-.region-label { position: absolute; font-size: 13px; color: #e8e4f0; -unity-text-align: middle-center; width: 180px; translate: -90px 18px; }
-.region-sub { position: absolute; font-size: 11px; color: #8b8fa3; -unity-text-align: middle-center; width: 180px; translate: -90px 36px; }
+/* Nomi dei luoghi: targhetta scura semitrasparente, larga quanto il testo; passandoci sopra si accende. */
+.region-label { position: absolute; font-size: 13px; color: #f0e6d0; -unity-font-style: bold; -unity-text-align: middle-center; translate: -50% 0; padding: 0 6px 1px 6px; border-radius: 4px; background-color: rgba(14, 11, 20, 0.55); white-space: nowrap; }
+.region-label--small { font-size: 11px; -unity-font-style: normal; background-color: rgba(14, 11, 20, 0.4); }
+.region-label--hover { font-size: 15px; color: #ffd66b; background-color: rgba(34, 24, 12, 0.92); border-width: 1px; border-color: #e9c46a; }
+.region-sub { position: absolute; font-size: 11px; color: #c8c0b0; -unity-text-align: middle-center; translate: -50% 0; padding: 2px 6px; border-radius: 4px; background-color: rgba(14, 11, 20, 0.8); white-space: nowrap; }
+.region-sub--hover { color: #f0e6d0; }
+.region-label--owned { border-width: 1px; }
 .seal-mark { position: absolute; font-size: 16px; color: #e9c46a; translate: 12px -30px; }
 .party-marker { position: absolute; min-width: 22px; height: 22px; border-radius: 11px; border-width: 2px; border-color: #e8e4f0; translate: -11px -11px; padding: 0 6px; flex-direction: row; align-items: center; }
 .party-marker--dying { border-color: #ec5b73; border-width: 3px; }
@@ -67,7 +72,7 @@
 .iso-stage { flex-grow: 1; overflow: hidden; }
 .sprite { position: absolute; width: 96px; height: 96px; translate: -48px -96px; }
 .sprite--big { width: 144px; height: 144px; translate: -72px -144px; }
-.sprite-name { position: absolute; font-size: 11px; width: 140px; -unity-text-align: middle-center; translate: -70px 2px; color: #e8e4f0; }
+.sprite-name { position: absolute; font-size: 11px; width: 140px; -unity-text-align: middle-center; translate: -70px 24px; color: #e8e4f0; }
 .sprite-hp { position: absolute; width: 60px; height: 5px; translate: -30px 16px; }
 .dmg { position: absolute; font-size: 20px; -unity-font-style: bold; color: #ec5b73; translate: -20px -120px; }
 .dmg--heal { color: #5ad17a; }
@@ -221,10 +226,10 @@
 .region--icon.region--fallen { border-width: 2px; }
 .region--icon.region--owned { border-width: 2px; }
 .party-marker--ghost { background-color: rgba(0, 0, 0, 0); border-width: 0; }
-.party-marker--ghost > .party-label { color: #f2ecdc; translate: 0 -60%; -unity-text-outline-width: 1px; -unity-text-outline-color: #14121c; }
+.party-marker--ghost > .party-label { color: #f2ecdc; translate: 0 -60%; padding: 0 5px 1px 5px; border-radius: 4px; border-width: 1px; border-color: rgba(0, 0, 0, 0); background-color: rgba(14, 11, 20, 0.6); white-space: nowrap; }
+.party-marker--ghost:hover > .party-label { color: #ffd66b; background-color: rgba(34, 24, 12, 0.92); font-size: 13px; }
 .map-mode { position: absolute; right: 10px; top: 8px; }
-.region-label { -unity-text-outline-width: 1px; -unity-text-outline-color: #14121c; }
-.region-sub { -unity-text-outline-width: 1px; -unity-text-outline-color: #14121c; }
+
 .slot-actions { margin: -2px 0 6px 12px; }
 
 /* Altare come notifiche popup, in basso a destra */
@@ -246,7 +251,7 @@
 .sprite-shadow { position: absolute; width: 54px; height: 18px; border-radius: 27px; background-color: rgba(0, 0, 0, 0.35); translate: -27px -10px; }
 .sprite-shadow--active { background-color: rgba(233, 196, 106, 0.55); border-width: 2px; border-color: #e9c46a; }
 .sprite-name--active { color: #e9c46a; -unity-font-style: bold; }
-.sprite-status { position: absolute; font-size: 10px; width: 160px; -unity-text-align: middle-center; translate: -80px 24px; color: #c9a7ff; -unity-text-outline-width: 1px; -unity-text-outline-color: #14121c; }
+.sprite-status { position: absolute; font-size: 10px; width: 160px; -unity-text-align: middle-center; translate: -80px 40px; color: #c9a7ff; -unity-text-outline-width: 1px; -unity-text-outline-color: #14121c; }
 .initiative { position: absolute; left: 8px; top: 8px; right: 8px; flex-direction: row; flex-wrap: wrap; align-items: center; }
 .initiative-round { color: #e8e4f0; font-size: 12px; -unity-font-style: bold; margin-right: 8px; }
 .initiative-chip { font-size: 11px; padding: 2px 6px; margin: 0 4px 4px 0; border-radius: 4px; color: #e8e4f0; background-color: rgba(20, 18, 28, 0.75); border-width: 1px; }
