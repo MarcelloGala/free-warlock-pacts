@@ -1,0 +1,70 @@
+{
+ "tavola": "pannelli",
+ "nome": "Pannelli",
+ "font": "Pixelify Sans",
+ "pezzi": {
+  "cornice-grande": {
+   "stati": {
+    "normale": "cornice-grande.png"
+   },
+   "ruolo": "panel",
+   "testo": {
+    "t": "Mappa del mondo",
+    "size": 18,
+    "m": [
+     14,
+     10,
+     14,
+     10
+    ],
+    "al": "left",
+    "va": "top",
+    "col": "#e8e4f0"
+   }
+  },
+  "cornice-piccola": {
+   "stati": {
+    "normale": "cornice-piccola.png"
+   },
+   "ruolo": "panel",
+   "testo": {
+    "t": "Eventi",
+    "size": 16,
+    "m": [
+     10,
+     8,
+     10,
+     8
+    ],
+    "al": "left",
+    "va": "top",
+    "col": "#e8e4f0"
+   }
+  },
+  "titolo": {
+   "stati": {
+    "normale": "titolo.png"
+   },
+   "ruolo": "panel-title",
+   "testo": {
+    "t": "Il tuo Lord",
+    "size": 18,
+    "m": [
+     10,
+     6,
+     10,
+     6
+    ],
+    "al": "center",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "separatore": {
+   "stati": {
+    "normale": "separatore.png"
+   },
+   "ruolo": "divider"
+  }
+ }
+}

@@ -1,0 +1,242 @@
+{
+ "tavola": "pulsanti",
+ "nome": "Pulsanti",
+ "font": "Pixelify Sans",
+ "pezzi": {
+  "btn": {
+   "stati": {
+    "normale": "btn.png",
+    "hover": "btn__hover.png",
+    "pressed": "btn__pressed.png",
+    "disabled": "btn__disabled.png"
+   },
+   "ruolo": "btn",
+   "testo": {
+    "t": "Mappa",
+    "size": 15,
+    "m": [
+     12,
+     6,
+     12,
+     6
+    ],
+    "al": "center",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "btn-pri": {
+   "stati": {
+    "normale": "btn-pri.png",
+    "hover": "btn-pri__hover.png",
+    "pressed": "btn-pri__pressed.png",
+    "disabled": "btn-pri__disabled.png"
+   },
+   "ruolo": "btn--pri",
+   "testo": {
+    "t": "Prendi",
+    "size": 15,
+    "m": [
+     12,
+     6,
+     12,
+     6
+    ],
+    "al": "center",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "btn-bad": {
+   "stati": {
+    "normale": "btn-bad.png",
+    "hover": "btn-bad__hover.png",
+    "pressed": "btn-bad__pressed.png",
+    "disabled": "btn-bad__disabled.png"
+   },
+   "ruolo": "btn--bad",
+   "testo": {
+    "t": "Salva ed esci",
+    "size": 15,
+    "m": [
+     12,
+     6,
+     12,
+     6
+    ],
+    "al": "center",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "btn-gold": {
+   "stati": {
+    "normale": "btn-gold.png",
+    "hover": "btn-gold__hover.png",
+    "pressed": "btn-gold__pressed.png",
+    "disabled": "btn-gold__disabled.png"
+   },
+   "ruolo": "btn--gold",
+   "testo": {
+    "t": "Il mio warlock",
+    "size": 15,
+    "m": [
+     12,
+     6,
+     12,
+     6
+    ],
+    "al": "center",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "btn-small": {
+   "stati": {
+    "normale": "btn-small.png",
+    "hover": "btn-small__hover.png",
+    "pressed": "btn-small__pressed.png",
+    "disabled": "btn-small__disabled.png"
+   },
+   "ruolo": "btn--small",
+   "testo": {
+    "t": "Scheda",
+    "size": 12,
+    "m": [
+     8,
+     4,
+     8,
+     4
+    ],
+    "al": "center",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "tab": {
+   "stati": {
+    "normale": "tab.png",
+    "hover": "tab__hover.png",
+    "pressed": "tab__pressed.png",
+    "disabled": "tab__disabled.png"
+   },
+   "ruolo": "tab",
+   "testo": {
+    "t": "Patti",
+    "size": 14,
+    "m": [
+     10,
+     6,
+     10,
+     6
+    ],
+    "al": "center",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "tab-on": {
+   "stati": {
+    "normale": "tab-on.png",
+    "hover": "tab-on__hover.png",
+    "pressed": "tab-on__pressed.png",
+    "disabled": "tab-on__disabled.png"
+   },
+   "ruolo": "tab--on",
+   "testo": {
+    "t": "Missioni",
+    "size": 14,
+    "m": [
+     10,
+     6,
+     10,
+     6
+    ],
+    "al": "center",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "extra-1": {
+   "stati": {
+    "normale": "extra-1.png"
+   }
+  },
+  "extra-2": {
+   "stati": {
+    "normale": "extra-2.png"
+   }
+  },
+  "extra-3": {
+   "stati": {
+    "normale": "extra-3.png"
+   }
+  },
+  "extra-4": {
+   "stati": {
+    "normale": "extra-4.png"
+   }
+  },
+  "extra-5": {
+   "stati": {
+    "normale": "extra-5.png"
+   }
+  },
+  "extra-6": {
+   "stati": {
+    "normale": "extra-6.png"
+   }
+  },
+  "extra-7": {
+   "stati": {
+    "normale": "extra-7.png"
+   }
+  },
+  "extra-8": {
+   "stati": {
+    "normale": "extra-8.png"
+   }
+  },
+  "extra-9": {
+   "stati": {
+    "normale": "extra-9.png"
+   }
+  },
+  "btn-pausa": {
+   "stati": {
+    "normale": "btn-pausa.png",
+    "hover": "btn-pausa__hover.png",
+    "pressed": "btn-pausa__pressed.png",
+    "disabled": "btn-pausa__disabled.png"
+   },
+   "ruolo": "pausa"
+  },
+  "btn-veloce": {
+   "stati": {
+    "normale": "btn-veloce.png",
+    "hover": "btn-veloce__hover.png",
+    "pressed": "btn-veloce__pressed.png",
+    "disabled": "btn-veloce__disabled.png"
+   },
+   "ruolo": "velocita"
+  },
+  "btn-chiudi": {
+   "stati": {
+    "normale": "btn-chiudi.png",
+    "hover": "btn-chiudi__hover.png",
+    "pressed": "btn-chiudi__pressed.png",
+    "disabled": "btn-chiudi__disabled.png"
+   },
+   "ruolo": "chiudi"
+  },
+  "btn-mappa": {
+   "stati": {
+    "normale": "btn-mappa.png",
+    "hover": "btn-mappa__hover.png",
+    "pressed": "btn-mappa__pressed.png",
+    "disabled": "btn-mappa__disabled.png"
+   },
+   "ruolo": "mappa"
+  }
+ }
+}

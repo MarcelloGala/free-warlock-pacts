@@ -1,0 +1,126 @@
+/* Generato da tools/ui/costruisci_uss.py: non modificare a mano. Sfondi pixel art PixelLab sopra FwpStyles.uss. */
+
+.panel { background-image: resource("UI/Pixel/pannelli/cornice-grande"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 24; -unity-slice-right: 24; -unity-slice-top: 24; -unity-slice-bottom: 24; -unity-slice-scale: 0.5px; border-width: 0; border-radius: 0; }
+
+.topbar { background-image: resource("UI/Pixel/barra-negozio/barra"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 10; -unity-slice-right: 10; -unity-slice-top: 10; -unity-slice-bottom: 10; -unity-slice-scale: 0.5px; border-width: 0; border-radius: 0; }
+.topbar:hover { background-image: resource("UI/Pixel/barra-negozio/barra__hover"); }
+.topbar:active { background-image: resource("UI/Pixel/barra-negozio/barra__pressed"); }
+.shopbar { background-image: resource("UI/Pixel/barra-negozio/barra"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 10; -unity-slice-right: 10; -unity-slice-top: 10; -unity-slice-bottom: 10; -unity-slice-scale: 0.5px; border-width: 0; border-radius: 0; }
+.shopbar:hover { background-image: resource("UI/Pixel/barra-negozio/barra__hover"); }
+.shopbar:active { background-image: resource("UI/Pixel/barra-negozio/barra__pressed"); }
+
+.clock { background-image: resource("UI/Pixel/barra-negozio/orologio"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 17; -unity-slice-right: 17; -unity-slice-top: 17; -unity-slice-bottom: 17; -unity-slice-scale: 0.5px; padding: 5px 6px 5px 19px; border-width: 0; border-radius: 0; }
+.clock:hover { background-image: resource("UI/Pixel/barra-negozio/orologio__hover"); }
+.clock:active { background-image: resource("UI/Pixel/barra-negozio/orologio__pressed"); }
+
+.power { background-image: resource("UI/Pixel/barra-negozio/potere"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 18; -unity-slice-right: 18; -unity-slice-top: 18; -unity-slice-bottom: 18; -unity-slice-scale: 0.5px; padding: 5px 7px 5px 22px; border-width: 0; border-radius: 0; }
+.power:hover { background-image: resource("UI/Pixel/barra-negozio/potere__hover"); }
+.power:active { background-image: resource("UI/Pixel/barra-negozio/potere__pressed"); }
+
+.btn { background-image: resource("UI/Pixel/pulsanti/btn"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 18; -unity-slice-right: 18; -unity-slice-top: 18; -unity-slice-bottom: 18; -unity-slice-scale: 0.5px; padding: 5px 8px 5px 8px; border-width: 0; border-radius: 0; }
+.btn:hover { background-image: resource("UI/Pixel/pulsanti/btn__hover"); }
+.btn:active { background-image: resource("UI/Pixel/pulsanti/btn__pressed"); }
+.btn:disabled { background-image: resource("UI/Pixel/pulsanti/btn__disabled"); }
+
+.btn--pri { background-image: resource("UI/Pixel/pulsanti/btn-pri"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 18; -unity-slice-right: 18; -unity-slice-top: 18; -unity-slice-bottom: 18; -unity-slice-scale: 0.5px; border-width: 0; border-radius: 0; }
+.btn--pri:hover { background-image: resource("UI/Pixel/pulsanti/btn-pri__hover"); }
+.btn--pri:active { background-image: resource("UI/Pixel/pulsanti/btn-pri__pressed"); }
+.btn--pri:disabled { background-image: resource("UI/Pixel/pulsanti/btn-pri__disabled"); }
+
+.btn--bad { background-image: resource("UI/Pixel/pulsanti/btn-bad"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 18; -unity-slice-right: 18; -unity-slice-top: 18; -unity-slice-bottom: 18; -unity-slice-scale: 0.5px; border-width: 0; border-radius: 0; }
+.btn--bad:hover { background-image: resource("UI/Pixel/pulsanti/btn-bad__hover"); }
+.btn--bad:active { background-image: resource("UI/Pixel/pulsanti/btn-bad__pressed"); }
+.btn--bad:disabled { background-image: resource("UI/Pixel/pulsanti/btn-bad__disabled"); }
+
+.btn--gold { background-image: resource("UI/Pixel/pulsanti/btn-gold"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 18; -unity-slice-right: 18; -unity-slice-top: 18; -unity-slice-bottom: 18; -unity-slice-scale: 0.5px; border-width: 0; border-radius: 0; }
+.btn--gold:hover { background-image: resource("UI/Pixel/pulsanti/btn-gold__hover"); }
+.btn--gold:active { background-image: resource("UI/Pixel/pulsanti/btn-gold__pressed"); }
+.btn--gold:disabled { background-image: resource("UI/Pixel/pulsanti/btn-gold__disabled"); }
+
+.btn--small { background-image: resource("UI/Pixel/pulsanti/btn-small"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 15; -unity-slice-right: 15; -unity-slice-top: 15; -unity-slice-bottom: 15; -unity-slice-scale: 0.5px; border-width: 0; border-radius: 0; }
+.btn--small:hover { background-image: resource("UI/Pixel/pulsanti/btn-small__hover"); }
+.btn--small:active { background-image: resource("UI/Pixel/pulsanti/btn-small__pressed"); }
+.btn--small:disabled { background-image: resource("UI/Pixel/pulsanti/btn-small__disabled"); }
+
+.btn--on { background-image: resource("UI/Pixel/pulsanti/tab-on"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 14; -unity-slice-right: 14; -unity-slice-top: 14; -unity-slice-bottom: 14; -unity-slice-scale: 0.5px; border-width: 0; border-radius: 0; }
+.btn--on:hover { background-image: resource("UI/Pixel/pulsanti/tab-on__hover"); }
+.btn--on:active { background-image: resource("UI/Pixel/pulsanti/tab-on__pressed"); }
+.btn--on:disabled { background-image: resource("UI/Pixel/pulsanti/tab-on__disabled"); }
+
+#shop-patti { background-image: resource("UI/Pixel/barra-negozio/ico-patti"); background-color: rgba(0, 0, 0, 0); -unity-background-scale-mode: scale-to-fit; border-width: 0; border-radius: 0; }
+#shop-patti:hover { background-image: resource("UI/Pixel/barra-negozio/ico-patti__hover"); }
+#shop-patti:active { background-image: resource("UI/Pixel/barra-negozio/ico-patti__pressed"); }
+
+#shop-benedizioni { background-image: resource("UI/Pixel/barra-negozio/ico-benedizioni"); background-color: rgba(0, 0, 0, 0); -unity-background-scale-mode: scale-to-fit; border-width: 0; border-radius: 0; }
+#shop-benedizioni:hover { background-image: resource("UI/Pixel/barra-negozio/ico-benedizioni__hover"); }
+#shop-benedizioni:active { background-image: resource("UI/Pixel/barra-negozio/ico-benedizioni__pressed"); }
+
+#shop-missioni { background-image: resource("UI/Pixel/barra-negozio/ico-missioni"); background-color: rgba(0, 0, 0, 0); -unity-background-scale-mode: scale-to-fit; border-width: 0; border-radius: 0; }
+#shop-missioni:hover { background-image: resource("UI/Pixel/barra-negozio/ico-missioni__hover"); }
+#shop-missioni:active { background-image: resource("UI/Pixel/barra-negozio/ico-missioni__pressed"); }
+
+#shop-evocazioni { background-image: resource("UI/Pixel/barra-negozio/ico-evocazioni"); background-color: rgba(0, 0, 0, 0); -unity-background-scale-mode: scale-to-fit; border-width: 0; border-radius: 0; }
+#shop-evocazioni:hover { background-image: resource("UI/Pixel/barra-negozio/ico-evocazioni__hover"); }
+#shop-evocazioni:active { background-image: resource("UI/Pixel/barra-negozio/ico-evocazioni__pressed"); }
+
+#shop-sigilli { background-image: resource("UI/Pixel/barra-negozio/ico-sigilli"); background-color: rgba(0, 0, 0, 0); -unity-background-scale-mode: scale-to-fit; border-width: 0; border-radius: 0; }
+#shop-sigilli:hover { background-image: resource("UI/Pixel/barra-negozio/ico-sigilli__hover"); }
+#shop-sigilli:active { background-image: resource("UI/Pixel/barra-negozio/ico-sigilli__pressed"); }
+
+#shop-opere { background-image: resource("UI/Pixel/barra-negozio/ico-opere"); background-color: rgba(0, 0, 0, 0); -unity-background-scale-mode: scale-to-fit; border-width: 0; border-radius: 0; }
+#shop-opere:hover { background-image: resource("UI/Pixel/barra-negozio/ico-opere__hover"); }
+#shop-opere:active { background-image: resource("UI/Pixel/barra-negozio/ico-opere__pressed"); }
+
+.lord-portrait { background-image: resource("UI/Pixel/lord/cornice-ritratto"); background-color: rgba(0, 0, 0, 0); -unity-background-scale-mode: scale-to-fit; border-width: 0; border-radius: 0; }
+
+.altar { background-image: resource("UI/Pixel/lord/altare"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 24; -unity-slice-right: 24; -unity-slice-top: 24; -unity-slice-bottom: 24; -unity-slice-scale: 0.5px; border-width: 0; border-radius: 0; }
+
+.plea { background-image: resource("UI/Pixel/lord/supplica"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 21; -unity-slice-right: 21; -unity-slice-top: 21; -unity-slice-bottom: 21; -unity-slice-scale: 0.5px; padding: 5px 7px 5px 7px; border-width: 0; border-radius: 0; }
+
+.modal { background-image: resource("UI/Pixel/dialoghi/finestra"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 24; -unity-slice-right: 24; -unity-slice-top: 24; -unity-slice-bottom: 24; -unity-slice-scale: 0.5px; border-width: 0; border-radius: 0; }
+.modal:hover { background-image: resource("UI/Pixel/dialoghi/finestra__hover"); }
+
+.answer { background-image: resource("UI/Pixel/dialoghi/risposta"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 14; -unity-slice-right: 14; -unity-slice-top: 14; -unity-slice-bottom: 14; -unity-slice-scale: 0.5px; padding: 5px 7px 5px 7px; border-width: 0; border-radius: 0; }
+.answer:hover { background-image: resource("UI/Pixel/dialoghi/risposta__hover"); }
+.answer.choice--on { background-image: resource("UI/Pixel/dialoghi/risposta__selected"); }
+
+.whisper-card { background-image: resource("UI/Pixel/dialoghi/sussurro"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 24; -unity-slice-right: 24; -unity-slice-top: 24; -unity-slice-bottom: 24; -unity-slice-scale: 0.5px; padding: 6px 7px 6px 7px; border-width: 0; border-radius: 0; }
+.whisper-card:hover { background-image: resource("UI/Pixel/dialoghi/sussurro__hover"); }
+
+.card { background-image: resource("UI/Pixel/carte/carta-livello"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 24; -unity-slice-right: 24; -unity-slice-top: 24; -unity-slice-bottom: 24; -unity-slice-scale: 0.5px; padding: 67px 8px 8px 8px; }
+.card:hover { background-image: resource("UI/Pixel/carte/carta-livello__hover"); }
+.card.card--on { background-image: resource("UI/Pixel/carte/carta-livello__selected"); }
+
+.mark-card { background-image: resource("UI/Pixel/carte/carta-segno"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 24; -unity-slice-right: 24; -unity-slice-top: 24; -unity-slice-bottom: 24; -unity-slice-scale: 0.5px; padding: 67px 8px 8px 8px; border-width: 0; border-radius: 0; }
+.mark-card:hover { background-image: resource("UI/Pixel/carte/carta-segno__hover"); }
+
+.notif { background-image: resource("UI/Pixel/notifiche/notifica"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 24; -unity-slice-right: 24; -unity-slice-top: 24; -unity-slice-bottom: 24; -unity-slice-scale: 0.5px; padding: 7px 9px 7px 37px; border-width: 0; border-radius: 0; }
+.notif:hover { background-image: resource("UI/Pixel/notifiche/notifica__hover"); }
+
+.notif--urgent { background-image: resource("UI/Pixel/notifiche/notifica-urgente"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 24; -unity-slice-right: 24; -unity-slice-top: 24; -unity-slice-bottom: 24; -unity-slice-scale: 0.5px; border-width: 0; border-radius: 0; }
+.notif--urgent:hover { background-image: resource("UI/Pixel/notifiche/notifica-urgente__hover"); }
+
+.ev { background-image: resource("UI/Pixel/notifiche/evento"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 24; -unity-slice-right: 24; -unity-slice-top: 24; -unity-slice-bottom: 24; -unity-slice-scale: 0.5px; padding: 5px 8px 5px 8px; border-width: 0; border-radius: 0; }
+.ev:hover { background-image: resource("UI/Pixel/notifiche/evento__hover"); }
+
+.ev--gold { background-image: resource("UI/Pixel/notifiche/evento-oro"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 24; -unity-slice-right: 24; -unity-slice-top: 24; -unity-slice-bottom: 24; -unity-slice-scale: 0.5px; border-width: 0; border-radius: 0; }
+.ev--gold:hover { background-image: resource("UI/Pixel/notifiche/evento-oro__hover"); }
+
+.battle-banner { background-image: resource("UI/Pixel/battaglia/banner"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 24; -unity-slice-right: 24; -unity-slice-top: 24; -unity-slice-bottom: 24; -unity-slice-scale: 0.5px; padding: 7px 10px 7px 10px; border-width: 0; border-radius: 0; }
+
+.bubble { background-image: resource("UI/Pixel/battaglia/fumetto"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 18; -unity-slice-right: 18; -unity-slice-top: 18; -unity-slice-bottom: 18; -unity-slice-scale: 0.5px; padding: 6px 8px 6px 8px; border-width: 0; border-radius: 0; color: #e8e4f0; }
+
+.title-btn { background-image: resource("UI/Pixel/titolo/menu"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 20; -unity-slice-right: 20; -unity-slice-top: 20; -unity-slice-bottom: 20; -unity-slice-scale: 0.5px; border-width: 0; border-radius: 0; }
+.title-btn:hover { background-image: resource("UI/Pixel/titolo/menu__hover"); }
+
+.slot { background-image: resource("UI/Pixel/titolo/slot"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 24; -unity-slice-right: 24; -unity-slice-top: 24; -unity-slice-bottom: 24; -unity-slice-scale: 0.5px; padding: 6px 8px 6px 8px; border-width: 0; border-radius: 0; }
+.slot:hover { background-image: resource("UI/Pixel/titolo/slot__hover"); }
+.slot.slot--on { background-image: resource("UI/Pixel/titolo/slot__selected"); }
+
+.map-legend { background-image: resource("UI/Pixel/mappa/legenda"); background-color: rgba(0, 0, 0, 0); -unity-slice-left: 24; -unity-slice-right: 24; -unity-slice-top: 24; -unity-slice-bottom: 24; -unity-slice-scale: 0.5px; padding: 7px 8px 7px 8px; border-width: 0; border-radius: 0; }
+
+/* icone del negozio: quadrate, scritta piccola in basso */
+.shopbar { height: 76px; }
+.shop-ico { min-width: 64px; width: 64px; height: 64px; font-size: 10px; -unity-text-align: lower-center; padding: 0 0 3px 0; margin: 0 4px; }
+.shop-ico:hover { -unity-background-image-tint-color: rgb(255, 236, 200); }
+.shop-ico:active { -unity-background-image-tint-color: rgb(190, 180, 200); }

@@ -1,0 +1,88 @@
+{
+ "tavola": "battaglia",
+ "nome": "Battaglia",
+ "font": "Pixelify Sans",
+ "pezzi": {
+  "iniziativa": {
+   "stati": {
+    "normale": "iniziativa.png"
+   },
+   "ruolo": "initiative"
+  },
+  "chip-nemico": {
+   "stati": {
+    "normale": "chip-nemico.png"
+   },
+   "ruolo": "initiative-chip--foe"
+  },
+  "chip-party": {
+   "stati": {
+    "normale": "chip-party.png"
+   },
+   "ruolo": "initiative-chip--party"
+  },
+  "chip-turno": {
+   "stati": {
+    "normale": "chip-turno.png"
+   },
+   "ruolo": "initiative-chip--now",
+   "testo": {
+    "t": "3",
+    "size": 12,
+    "m": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "al": "center",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "fumetto": {
+   "stati": {
+    "normale": "fumetto.png"
+   },
+   "ruolo": "bubble",
+   "testo": {
+    "t": "Per il Patto!",
+    "size": 13,
+    "m": [
+     12,
+     8,
+     12,
+     8
+    ],
+    "al": "center",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "barra-vita": {
+   "stati": {
+    "normale": "barra-vita.png"
+   },
+   "ruolo": "sprite-hp"
+  },
+  "banner": {
+   "stati": {
+    "normale": "banner.png"
+   },
+   "ruolo": "battle-banner",
+   "testo": {
+    "t": "Battaglia!",
+    "size": 22,
+    "m": [
+     16,
+     10,
+     16,
+     10
+    ],
+    "al": "center",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  }
+ }
+}
