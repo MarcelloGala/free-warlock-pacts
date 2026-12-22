@@ -308,8 +308,13 @@ namespace FreeWarlockPacts.Game
             var pixel = Resources.Load<StyleSheet>("UI/FwpPixel");
             if (pixel != null) root.styleSheets.Add(pixel);
 
-            // Font di sistema: così il testo si vede anche senza tema UI Toolkit nel progetto.
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            // Caratteri del gioco (Cinzel per i titoli, Crimson Pro per i testi): generati da tools/ui/costruisci_font.py.
+            var fonts = Resources.Load<StyleSheet>("UI/FwpFonts");
+            if (fonts != null) root.styleSheets.Add(fonts);
+
+            // Testo normale in Crimson Pro; se manca, il font di sistema così il testo si vede comunque.
+            var font = Resources.Load<Font>("Fonts/CrimsonPro-Regular");
+            if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             if (font != null)
             {
                 root.style.unityFont = font;
