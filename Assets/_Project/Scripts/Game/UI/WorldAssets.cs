@@ -252,6 +252,102 @@ namespace FreeWarlockPacts.Game.UI
             }
             return w.Build();
         }
+        // ------------------------------------------------------------------ scena di viaggio
+
+        private static string _stripKey;
+        private static TravelStrip _strip;
+        private static Texture2D _stripTex, _stripFront;
+        private static string _stripJobKey;
+        private static System.Threading.Tasks.Task<(TravelStrip strip, Color32[] px, Color32[] front)> _stripJob;
+
+        /// <summary>
+        /// La striscia di mappa per il tratto tra due tappe (coordinate in celle della griglia), se è pronta; se no la chiede
+        /// (si dipinge in background, ~0,2 s) e intanto rende null. Ne tiene una sola: quella del tratto che si sta guardando.
+        /// </summary>
+        public static (TravelStrip strip, Texture2D tex, Texture2D front) Strip(string key, float ax, float ay, float bx, float by)
+        {
+            if (_stripKey == key && _stripTex != null) return (_strip, _stripTex, _stripFront);
+            if (_stripJob != null && _stripJob.IsCompleted)
+            {
+                var job = _stripJob;
+                var jobKey = _stripJobKey;
+                _stripJob = null;
+                if (job.IsFaulted)
+                    Debug.LogWarning("[FWP] Scena di viaggio non riuscita: " + job.Exception?.GetBaseException().Message);
+                else
+                {
+                    if (_stripTex != null) Object.Destroy(_stripTex);
+                    if (_stripFront != null) Object.Destroy(_stripFront);
+                    var st = job.Result.strip;
+                    _stripTex = PixelTex(st.Image.W, st.Image.H, job.Result.px);
+                    _stripFront = PixelTex(st.Image.W, st.Image.H, job.Result.front);
+                    _strip = st;
+                    _stripKey = jobKey;
+                    if (jobKey == key) return (_strip, _stripTex, _stripFront);
+                }
+            }
+            if (_stripJob == null)
+            {
+                var world = _detailWorld ?? (_detailWorld = Grid != null ? BuildDetailWorld() : null);
+                if (world == null) return (null, null, null);
+                _stripJobKey = key;
+                _stripJob = System.Threading.Tasks.Task.Run(() =>
+                {
+                    var st = TravelStrip.Build(world, ax, ay, bx, by);
+                    return (st, ToColors(st.Image.W, st.Image.H, st.Image.Px), ToColors(st.Front.W, st.Front.H, st.Front.Px));
+                });
+            }
+            return (null, null, null);
+        }
+
+        private static string _backKey, _backJobKey;
+        private static Texture2D _backTex, _backFront;
+        private static System.Threading.Tasks.Task<(Color32[] px, Color32[] front, int w, int h)> _backJob;
+
+        /// <summary>Lo sfondo della battaglia per la cella (x, y) e il rapporto del palco, se è pronto; se no lo chiede (in background).</summary>
+        public static (Texture2D tex, Texture2D front) Backdrop(int cellX, int cellY, float aspect)
+        {
+            var cols = Mathf.Max(BattleBackdrop.Rows, Mathf.RoundToInt(BattleBackdrop.Rows * aspect));
+            var key = $"{cellX},{cellY},{cols}";
+            if (_backKey == key && _backTex != null) return (_backTex, _backFront);
+            if (_backJob != null && _backJob.IsCompleted)
+            {
+                var job = _backJob;
+                _backJob = null;
+                if (job.IsFaulted)
+                    Debug.LogWarning("[FWP] Sfondo della battaglia non riuscito: " + job.Exception?.GetBaseException().Message);
+                else
+                {
+                    if (_backTex != null) Object.Destroy(_backTex);
+                    if (_backFront != null) Object.Destroy(_backFront);
+                    _backTex = PixelTex(job.Result.w, job.Result.h, job.Result.px);
+                    _backFront = PixelTex(job.Result.w, job.Result.h, job.Result.front);
+                    _backKey = _backJobKey;
+                    if (_backKey == key) return (_backTex, _backFront);
+                }
+            }
+            if (_backJob == null)
+            {
+                var world = _detailWorld ?? (_detailWorld = Grid != null ? BuildDetailWorld() : null);
+                if (world == null) return (null, null);
+                _backJobKey = key;
+                _backJob = System.Threading.Tasks.Task.Run(() =>
+                {
+                    var b = BattleBackdrop.Build(world, cellX, cellY, aspect);
+                    return (ToColors(b.Image.W, b.Image.H, b.Image.Px), ToColors(b.Front.W, b.Front.H, b.Front.Px), b.Image.W, b.Image.H);
+                });
+            }
+            return (null, null);
+        }
+
+        private static Texture2D PixelTex(int w, int h, Color32[] px)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return tex;
+        }
+
         private static readonly Dictionary<(int, int), Texture2D> _detail = new Dictionary<(int, int), Texture2D>();
         private static readonly Dictionary<(int, int), System.Threading.Tasks.Task<Color32[]>> _detailJobs =
             new Dictionary<(int, int), System.Threading.Tasks.Task<Color32[]>>();

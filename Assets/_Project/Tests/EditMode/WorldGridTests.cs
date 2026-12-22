@@ -158,6 +158,73 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
+        public void TravelSceneUnrollsTheRealRoadWithTreesInFrontOfTheParty()
+        {
+            var json = WorldJson();
+            if (json == null) Assert.Ignore("world.json non trovato");
+            var map = WorldMap.FromJson(json, 1f);
+            var tree = new PixelImage(20, 30);
+            for (var i = 0; i < tree.Px.Length; i++) tree.Px[i] = 0xff10a010;
+            var objs = new Dictionary<string, PixelImage>();
+            foreach (var n in new[] { "latifoglia_1", "latifoglia_2", "latifoglia_3", "latifoglia_4", "betulla_1", "betulla_2", "quercia_1", "quercia_2", "conifera_1", "conifera_2", "conifera_3", "conifera_4" }) objs[n] = tree;
+            var w = new DetailWorld(map.Grid, objs);
+            foreach (var r in map.Regions) w.Sites.Add(((int)r.X, (int)r.Y, r.SiteType));
+            foreach (var (a, b) in map.Roads)
+                if (!map.IsSeaRoad(a, b)) w.Paths.Add((map.Get(a).X, map.Get(a).Y, map.Get(b).X, map.Get(b).Y));
+            w.Build();
+            // Il tratto più lungo su terra che passa in un bosco: ci saranno alberi davanti e dietro.
+            var road = map.Roads.Where(r => !map.IsSeaRoad(r.Item1, r.Item2))
+                .OrderByDescending(r => (map.Get(r.Item1).X - map.Get(r.Item2).X) * (map.Get(r.Item1).X - map.Get(r.Item2).X) + (map.Get(r.Item1).Y - map.Get(r.Item2).Y) * (map.Get(r.Item1).Y - map.Get(r.Item2).Y))
+                .First(r => map.Get(r.Item1).Biome == "bosco" || map.Get(r.Item2).Biome == "bosco");
+            var A = map.Get(road.Item1);
+            var B = map.Get(road.Item2);
+            var strip = TravelStrip.Build(w, A.X, A.Y, B.X, B.Y);
+            const int S = DetailPainter.Scale;
+            Assert.AreEqual(TravelStrip.Rows * S, strip.Image.H);
+            Assert.AreEqual(strip.Cols * S, strip.Image.W);
+            Assert.AreEqual(TravelStrip.Margin, strip.ColumnOf(A.X, A.Y), 0.01f, "la partenza è a sinistra");
+            Assert.AreEqual(TravelStrip.Margin + strip.Length, strip.ColumnOf(B.X, B.Y), 0.01f, "l'arrivo a destra");
+            var (u, v) = strip.ToStrip((A.X + B.X) / 2, (A.Y + B.Y) / 2);
+            Assert.AreEqual(TravelStrip.PathRow, v, 0.01f, "il tratto è sul sentiero dritto");
+            // Lo strato davanti è trasparente dove non c'è un oggetto, e ha alberi solo sotto il sentiero.
+            Assert.IsTrue(strip.Front.Px.Any(c => c == 0xff10a010), "qualche albero sta davanti");
+            Assert.IsTrue(strip.Front.Px.Any(c => c >> 24 == 0));
+            var top = (int)(TravelStrip.PathRow * S) - 30;
+            for (var y = 0; y < top; y++)
+                for (var x = 0; x < strip.Front.W; x += 3)
+                    Assert.AreEqual(0u, strip.Front.Px[y * strip.Front.W + x] >> 24, $"sopra il sentiero niente davanti ({x},{y})");
+            // Deterministica: lo stesso tratto dà la stessa immagine.
+            var again = TravelStrip.Build(w, A.X, A.Y, B.X, B.Y);
+            Assert.IsTrue(strip.Image.Px.SequenceEqual(again.Image.Px));
+        }
+
+        [Test]
+        public void BattleBackdropKeepsTheFieldFreeAndPutsLowObjectsInFront()
+        {
+            var json = WorldJson();
+            if (json == null) Assert.Ignore("world.json non trovato");
+            var map = WorldMap.FromJson(json, 1f);
+            var tree = new PixelImage(20, 30);
+            for (var i = 0; i < tree.Px.Length; i++) tree.Px[i] = 0xff10a010;
+            var objs = new Dictionary<string, PixelImage>();
+            foreach (var n in new[] { "latifoglia_1", "latifoglia_2", "latifoglia_3", "latifoglia_4", "betulla_1", "betulla_2", "quercia_1", "quercia_2", "conifera_1", "conifera_2", "conifera_3", "conifera_4" }) objs[n] = tree;
+            var w = new DetailWorld(map.Grid, objs).Build();
+            var forest = map.Regions.First(r => r.Biome == "bosco");
+            var b = BattleBackdrop.Build(w, (int)forest.X, (int)forest.Y, 2f);
+            Assert.AreEqual(24, b.Cols);
+            Assert.AreEqual(b.Image.W, b.Front.W);
+            Assert.IsTrue(b.Image.Px.Any(c => c == 0xff10a010), "alberi dietro");
+            Assert.IsTrue(b.Front.Px.Any(c => c == 0xff10a010), "alberi davanti");
+            // Il centro del campo è libero da oggetti, davanti e dietro.
+            for (var y = (int)(b.Image.H * 0.5f); y < (int)(b.Image.H * 0.62f); y++)
+                for (var x = (int)(b.Image.W * 0.4f); x < (int)(b.Image.W * 0.6f); x++)
+                {
+                    Assert.AreNotEqual(0xff10a010u, b.Image.Px[y * b.Image.W + x]);
+                    Assert.AreEqual(0u, b.Front.Px[y * b.Front.W + x] >> 24);
+                }
+        }
+
+        [Test]
         public void FogLiftsWhereThePlayersWarlocksGo()
         {
             var json = WorldJson();

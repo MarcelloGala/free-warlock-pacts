@@ -52,6 +52,12 @@ namespace FreeWarlockPacts.Core.World
             River = new byte[w * h];
         }
 
+        /// <summary>Province già calcolate altrove (la striscia della scena di viaggio le copia dalla mappa vera).</summary>
+        public void SetProvinces(short[] province)
+        {
+            Province = province;
+        }
+
         public bool In(int x, int y) => x >= 0 && y >= 0 && x < W && y < H;
         public bool IsLand(int i) => Height[i] >= SeaLevel;
         public bool IsLand(int x, int y) => In(x, y) && Height[y * W + x] >= SeaLevel;
