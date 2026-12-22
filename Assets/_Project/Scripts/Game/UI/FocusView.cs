@@ -127,40 +127,41 @@ namespace FreeWarlockPacts.Game.UI
             BuildLog(p);
         }
 
-        private bool _stripPending;
+        private string _walkParty;
+        private Vector2 _walkLast;
+        private float _walked;
 
-        /// <summary>In viaggio su terra: dietro la compagnia il tratto vero di mappa tra le due tappe (si dipinge in background).</summary>
+        /// <summary>
+        /// In viaggio: dietro la compagnia un sentiero senza fine con il paesaggio del bioma in cui si trova (vedi TravelScenery),
+        /// che scorre di quanta strada fanno sulla mappa. Cambia solo il bioma, mai la scena: niente stacchi tra un tratto e l'altro.
+        /// </summary>
         private void UpdateStrip(Party p)
         {
-            _stage.StripTex = null;
-            _stage.StripFrontTex = null;
-            _stage.StripIcons.Clear();
-            _stripPending = false;
             var s = _game.S;
             var g = WorldAssets.Grid;
-            if (p.State != PartyState.Viaggio || p.Battle != null || g == null || s.Map.Width <= 0 || p.Path == null || p.Path.Count < 2) return;
-            var seg = Mathf.Clamp(p.Segment, 0, p.Path.Count - 2);
-            var from = s.Region(p.Path[seg]);
-            var to = s.Region(p.Path[seg + 1]);
-            if (from == null || to == null || s.Map.IsSeaRoad(from.Id, to.Id)) return;
-            var c = s.Map.Width / g.W; // unità di mappa per cella
-            var (strip, tex, front) = WorldAssets.Strip(from.Id + ">" + to.Id, from.X / c, from.Y / c, to.X / c, to.Y / c);
-            if (tex == null)
+            if (p.State != PartyState.Viaggio || p.Battle != null || g == null || s.Map.Width <= 0)
             {
-                _stripPending = true;
+                _stage.Chunk = null;
                 return;
             }
-            _stage.StripTex = tex;
-            _stage.StripFrontTex = front;
-            _stage.StripU = strip.ColumnOf(p.X / c, p.Y / c);
-            if (WorldAssets.SiteIcons == null) return;
-            foreach (var r in s.Map.Regions)
+            var c = s.Map.Width / g.W; // unità di mappa per cella
+            var here = new Vector2(p.X / c, p.Y / c);
+            if (_walkParty == p.Id)
             {
-                if (!WorldAssets.TryIcon(r, out var cell)) continue;
-                var (u, v) = strip.ToStrip(r.X / c + 0.5f, r.Y / c + 0.5f);
-                if (u < -3 || u > strip.Cols + 3 || v < -1 || v > TravelStrip.Rows + 3) continue;
-                _stage.StripIcons.Add((WorldAssets.SiteIcons, MeshDraw.GridUv(WorldAssets.SiteIcons, cell.x, cell.y, WorldAssets.IconCell), u, v, 2.6f));
+                var d = Vector2.Distance(here, _walkLast);
+                if (d < 5f) _walked += d;
             }
+            _walkParty = p.Id;
+            _walkLast = here;
+            int cx = Mathf.FloorToInt(here.x), cy = Mathf.FloorToInt(here.y);
+            var key = WorldAssets.SceneryKey(cx, cy);
+            if (key == null)
+            {
+                _stage.Chunk = null;
+                return;
+            }
+            _stage.Chunk = k => WorldAssets.TravelChunk(key, cx, cy, k);
+            _stage.StripU = _walked;
         }
 
         private bool _backdropPending;
@@ -220,7 +221,7 @@ namespace FreeWarlockPacts.Game.UI
                     a.WalkLeft = false; // la scena scorre indietro: la fila cammina verso destra
                     if (_stage.HasStrip)
                         // In fila sul sentiero, il primo davanti; la mappa scorre sotto di loro.
-                        a.Place(_stage.StripFixed(1.6f - i * 1.5f, TravelStrip.PathRow + (i % 2 == 0 ? -0.1f : 0.25f)));
+                        a.Place(_stage.StripFixed(1.6f - i * 1.5f, TravelScenery.PathRow + (i % 2 == 0 ? -0.1f : 0.25f)));
                     else
                         // In fila in diagonale lungo la strada.
                         a.Place(_stage.Iso(0.35f + i * 0.1f, 0.62f - i * 0.1f));
@@ -466,15 +467,6 @@ namespace FreeWarlockPacts.Game.UI
                         _stage.MarkDirtyRepaint();
                         _stage.Front.MarkDirtyRepaint();
                     }
-                }
-            }
-            if (_stripPending && _partyId != null)
-            {
-                var p = _game.S.Party(_partyId);
-                if (p != null)
-                {
-                    UpdateStrip(p);
-                    if (_stage.HasStrip) LayoutActors(p, _game.S.Members(p).ToList());
                 }
             }
             _stage.Tick(Time.deltaTime);

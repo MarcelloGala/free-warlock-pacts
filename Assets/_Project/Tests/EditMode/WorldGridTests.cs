@@ -158,7 +158,7 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void TravelSceneUnrollsTheRealRoadWithTreesInFrontOfTheParty()
+        public void TravelSceneryChunksMatchAndPutLowObjectsInFront()
         {
             var json = WorldJson();
             if (json == null) Assert.Ignore("world.json non trovato");
@@ -167,35 +167,39 @@ namespace FreeWarlockPacts.Tests
             for (var i = 0; i < tree.Px.Length; i++) tree.Px[i] = 0xff10a010;
             var objs = new Dictionary<string, PixelImage>();
             foreach (var n in new[] { "latifoglia_1", "latifoglia_2", "latifoglia_3", "latifoglia_4", "betulla_1", "betulla_2", "quercia_1", "quercia_2", "conifera_1", "conifera_2", "conifera_3", "conifera_4" }) objs[n] = tree;
-            var w = new DetailWorld(map.Grid, objs);
-            foreach (var r in map.Regions) w.Sites.Add(((int)r.X, (int)r.Y, r.SiteType));
-            foreach (var (a, b) in map.Roads)
-                if (!map.IsSeaRoad(a, b)) w.Paths.Add((map.Get(a).X, map.Get(a).Y, map.Get(b).X, map.Get(b).Y));
-            w.Build();
-            // Il tratto più lungo su terra che passa in un bosco: ci saranno alberi davanti e dietro.
-            var road = map.Roads.Where(r => !map.IsSeaRoad(r.Item1, r.Item2))
-                .OrderByDescending(r => (map.Get(r.Item1).X - map.Get(r.Item2).X) * (map.Get(r.Item1).X - map.Get(r.Item2).X) + (map.Get(r.Item1).Y - map.Get(r.Item2).Y) * (map.Get(r.Item1).Y - map.Get(r.Item2).Y))
-                .First(r => map.Get(r.Item1).Biome == "bosco" || map.Get(r.Item2).Biome == "bosco");
-            var A = map.Get(road.Item1);
-            var B = map.Get(road.Item2);
-            var strip = TravelStrip.Build(w, A.X, A.Y, B.X, B.Y);
+            var w = new DetailWorld(map.Grid, objs).Build();
+            var forest = map.Regions.First(r => r.Biome == "bosco");
+            var scenery = TravelScenery.For(w, (int)forest.X, (int)forest.Y);
+            Assert.AreEqual(TravelScenery.KeyFor(map.Grid, (int)forest.X, (int)forest.Y), scenery.Key);
             const int S = DetailPainter.Scale;
-            Assert.AreEqual(TravelStrip.Rows * S, strip.Image.H);
-            Assert.AreEqual(strip.Cols * S, strip.Image.W);
-            Assert.AreEqual(TravelStrip.Margin, strip.ColumnOf(A.X, A.Y), 0.01f, "la partenza è a sinistra");
-            Assert.AreEqual(TravelStrip.Margin + strip.Length, strip.ColumnOf(B.X, B.Y), 0.01f, "l'arrivo a destra");
-            var (u, v) = strip.ToStrip((A.X + B.X) / 2, (A.Y + B.Y) / 2);
-            Assert.AreEqual(TravelStrip.PathRow, v, 0.01f, "il tratto è sul sentiero dritto");
-            // Lo strato davanti è trasparente dove non c'è un oggetto, e ha alberi solo sotto il sentiero.
-            Assert.IsTrue(strip.Front.Px.Any(c => c == 0xff10a010), "qualche albero sta davanti");
-            Assert.IsTrue(strip.Front.Px.Any(c => c >> 24 == 0));
-            var top = (int)(TravelStrip.PathRow * S) - 30;
-            for (var y = 0; y < top; y++)
-                for (var x = 0; x < strip.Front.W; x += 3)
-                    Assert.AreEqual(0u, strip.Front.Px[y * strip.Front.W + x] >> 24, $"sopra il sentiero niente davanti ({x},{y})");
-            // Deterministica: lo stesso tratto dà la stessa immagine.
-            var again = TravelStrip.Build(w, A.X, A.Y, B.X, B.Y);
-            Assert.IsTrue(strip.Image.Px.SequenceEqual(again.Image.Px));
+            // Due pezzi uno accanto all'altro sono uguali al pezzo doppio: niente cuciture.
+            var a = scenery.Paint(3);
+            var b = scenery.Paint(4);
+            var both = scenery.PaintRange(TravelScenery.Pad + 3 * TravelScenery.Chunk, 2 * TravelScenery.Chunk);
+            var cw = TravelScenery.Chunk * S;
+            for (var y = 0; y < both.back.H; y += 3)
+                for (var x = 0; x < cw; x += 2)
+                {
+                    Assert.AreEqual(both.back.Px[y * both.back.W + x], a.back.Px[y * cw + x], $"pezzo 3, {x},{y}");
+                    Assert.AreEqual(both.back.Px[y * both.back.W + cw + x], b.back.Px[y * cw + x], $"pezzo 4, {x},{y}");
+                    Assert.AreEqual(both.front.Px[y * both.front.W + cw + x], b.front.Px[y * cw + x], $"davanti, pezzo 4, {x},{y}");
+                }
+            // Nel bosco ci sono alberi dietro e davanti; davanti solo sotto il sentiero.
+            var backTrees = 0; var frontTrees = 0;
+            for (var k = 0; k < 6; k++)
+            {
+                var (back, front) = scenery.Paint(k);
+                backTrees += back.Px.Count(c => c == 0xff10a010);
+                frontTrees += front.Px.Count(c => c == 0xff10a010);
+                var top = (int)(TravelScenery.PathRow * S) - 30;
+                for (var y = 0; y < top; y++)
+                    for (var x = 0; x < front.W; x += 3)
+                        Assert.AreEqual(0u, front.Px[y * front.W + x] >> 24, $"sopra il sentiero niente davanti ({k}: {x},{y})");
+            }
+            Assert.Greater(backTrees, 0);
+            Assert.Greater(frontTrees, 0);
+            // Pezzi fuori dal giro: si ricomincia.
+            Assert.IsTrue(scenery.Paint(-1).back.Px.SequenceEqual(scenery.Paint(TravelScenery.Chunks - 1).back.Px));
         }
 
         [Test]
