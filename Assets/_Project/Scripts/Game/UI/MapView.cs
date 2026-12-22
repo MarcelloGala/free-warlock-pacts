@@ -147,6 +147,36 @@ namespace FreeWarlockPacts.Game.UI
             Refresh();
         }
 
+        /// <summary>Da quanti pixel di schermo per cella si passa alla mappa dettagliata.</summary>
+        private const float DetailFrom = 14f;
+
+        private void DrawDetail(MeshGenerationContext mgc, WorldMap map)
+        {
+            var g = WorldAssets.Grid;
+            var cell = map.Width / g.W; // unità di mappa per cella
+            var tileSize = WorldAssets.DetailTile * cell * _zoom;
+            var area = _canvas.contentRect;
+            int tx0 = Mathf.Max(0, Mathf.FloorToInt(-_offset.x / tileSize)), ty0 = Mathf.Max(0, Mathf.FloorToInt(-_offset.y / tileSize));
+            int tx1 = Mathf.Min((g.W - 1) / WorldAssets.DetailTile, Mathf.FloorToInt((area.width - _offset.x) / tileSize));
+            int ty1 = Mathf.Min((g.H - 1) / WorldAssets.DetailTile, Mathf.FloorToInt((area.height - _offset.y) / tileSize));
+            int cx = (tx0 + tx1) / 2, cy = (ty0 + ty1) / 2;
+            var missing = new List<(int, int)>();
+            for (var ty = ty0; ty <= ty1; ty++)
+            for (var tx = tx0; tx <= tx1; tx++)
+            {
+                var tex = WorldAssets.Detail(tx, ty);
+                if (tex == null)
+                {
+                    missing.Add((tx, ty));
+                    continue;
+                }
+                var tl = ToScreen(tx * WorldAssets.DetailTile * cell, ty * WorldAssets.DetailTile * cell);
+                MeshDraw.Quad(mgc, new Rect(tl.x, tl.y, tileSize, tileSize), Color.white, tex, new Rect(0, 0, 1, 1));
+            }
+            missing.Sort((a, b) => (Mathf.Abs(a.Item1 - cx) + Mathf.Abs(a.Item2 - cy)).CompareTo(Mathf.Abs(b.Item1 - cx) + Mathf.Abs(b.Item2 - cy)));
+            foreach (var (tx, ty) in missing) WorldAssets.RequestDetail(tx, ty, cx, cy);
+        }
+
         private Vector2 ToScreen(float x, float y) => new Vector2(x * _zoom + _offset.x, y * _zoom + _offset.y);
 
         public void Refresh()
@@ -288,7 +318,7 @@ namespace FreeWarlockPacts.Game.UI
         /// <summary>Ogni frame: da vicino i personaggi camminano, quindi la scena va ridisegnata.</summary>
         public void Animate()
         {
-            if (WorldAssets.PollHd()) _canvas.MarkDirtyRepaint();
+            if (WorldAssets.PollHd() | WorldAssets.PollDetail()) _canvas.MarkDirtyRepaint();
             if (ShowCharacters) _scene.MarkDirtyRepaint();
         }
 
@@ -303,6 +333,8 @@ namespace FreeWarlockPacts.Game.UI
             {
                 var tl = ToScreen(0, 0);
                 MeshDraw.Quad(mgc, new Rect(tl.x, tl.y, map.Width * _zoom, map.Height * _zoom), Color.white, bg, new Rect(0, 0, 1, 1));
+                // Da vicino: sopra si posano i riquadri della mappa dettagliata, calcolati man mano (prima quelli al centro).
+                if (bg == WorldAssets.TerrainHd && PixelSize >= DetailFrom && WorldAssets.Grid != null) DrawDetail(mgc, map);
                 // Province (confini e colore del padrone) e nebbia.
                 if (_overlay.Texture != null)
                     MeshDraw.Quad(mgc, new Rect(tl.x, tl.y, map.Width * _zoom, map.Height * _zoom), Color.white, _overlay.Texture, new Rect(0, 0, 1, 1));

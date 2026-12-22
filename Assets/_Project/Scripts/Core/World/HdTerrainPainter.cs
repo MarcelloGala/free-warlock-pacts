@@ -147,15 +147,40 @@ namespace FreeWarlockPacts.Core.World
 
         // ------------------------------------------------------------------ pittura
 
+        private static WorldGrid _smoothFor;
+        private static float[] _smooth, _landCells;
+        private static readonly object SmoothLock = new object();
+
+        /// <summary>Altezze lisciate e terra/mare per cella, calcolate una volta per griglia (si rifanno se la griglia cambia oggetto).</summary>
+        private static (float[] smooth, float[] land) Prepared(WorldGrid g)
+        {
+            lock (SmoothLock)
+            {
+                if (_smoothFor != g)
+                {
+                    _smooth = SmoothHeights(g);
+                    _landCells = new float[g.W * g.H];
+                    for (var i = 0; i < _landCells.Length; i++) _landCells[i] = g.IsLand(i) ? 1f : 0f;
+                    _smoothFor = g;
+                }
+                return (_smooth, _landCells);
+            }
+        }
+
         /// <summary>
         /// Dipinge il rettangolo di celle (cx0, cy0, cw, ch) della mappa. Per tutta la mappa: 0, 0, g.W, g.H.
         /// <paramref name="decor"/>: le immagini di <see cref="DecorNames"/> (quelle mancanti si saltano).
+        /// <paramref name="scale"/>: pixel per cella. A 8 è la mappa "HD"; più grande è la mappa dettagliata da vicino:
+        /// stessa geografia (forme, colori, luce calcolati come a 8), più erba, fiori, sassi, onde e fiumi coi loro argini.
         /// </summary>
-        public static PixelImage Paint(WorldGrid g, IReadOnlyDictionary<string, PixelImage> decor, int cx0 = 0, int cy0 = 0, int cw = -1, int ch = -1)
+        public static PixelImage Paint(WorldGrid g, IReadOnlyDictionary<string, PixelImage> decor, int cx0 = 0, int cy0 = 0, int cw = -1, int ch = -1, int scale = Scale)
         {
             if (cw < 0) cw = g.W;
             if (ch < 0) ch = g.H;
-            const int S = Scale;
+            var S = scale;
+            var k = scale / (double)Scale; // quanto è più fine della mappa HD
+            var ki = Math.Max(1, (int)Math.Round(k));
+            var fine = k > 1.01;
             var pw = cw * S;
             var ph = ch * S;
             var n = pw * ph;
@@ -163,63 +188,72 @@ namespace FreeWarlockPacts.Core.World
             var land = new bool[n];
             var hs = new float[n];
             var biome = new byte[n];
-            var smooth = SmoothHeights(g);
-            var landCells = new float[g.W * g.H];
-            for (var i = 0; i < landCells.Length; i++) landCells[i] = g.IsLand(i) ? 1f : 0f;
+            var (smooth, landCells) = Prepared(g);
             var pal = new uint[g.Biomes.Count][];
             for (var b = 0; b < g.Biomes.Count; b++)
                 pal[b] = Palettes.TryGetValue(g.Biomes[b].Id, out var p) ? p : Palettes["prateria"];
             var hill = g.HillLevel;
 
-            // 1. terra, bioma (bordi deformati dal rumore) e altezza liscia per pixel
+            // 1. terra, bioma (bordi deformati dal rumore) e altezza liscia per pixel.
+            // Il rumore usa le coordinate della mappa HD (bx, by): da vicino la forma resta quella vista da lontano.
             for (var y = 0; y < ph; y++)
             for (var x = 0; x < pw; x++)
             {
                 var i = y * pw + x;
-                double ax = x + cx0 * S, ay = y + cy0 * S;
-                var wx = (Noise(ax, ay, 1 / 22.0, 11) - 0.5) * 1.5 + (Noise(ax, ay, 1 / 7.0, 12) - 0.5) * 0.5;
-                var wy = (Noise(ax, ay, 1 / 22.0, 13) - 0.5) * 1.5 + (Noise(ax, ay, 1 / 7.0, 14) - 0.5) * 0.5;
-                var u = (ax + 0.5) / S - 0.5 + wx;
-                var v = (ay + 0.5) / S - 0.5 + wy;
+                double bx = (x + cx0 * S + 0.5) / k - 0.5, by = (y + cy0 * S + 0.5) / k - 0.5;
+                var wx = (Noise(bx, by, 1 / 22.0, 11) - 0.5) * 1.5 + (Noise(bx, by, 1 / 7.0, 12) - 0.5) * 0.5;
+                var wy = (Noise(bx, by, 1 / 22.0, 13) - 0.5) * 1.5 + (Noise(bx, by, 1 / 7.0, 14) - 0.5) * 0.5;
+                if (fine)
+                {
+                    wx += (Noise(bx, by, 1 / 2.5, 15) - 0.5) * 0.25;
+                    wy += (Noise(bx, by, 1 / 2.5, 16) - 0.5) * 0.25;
+                }
+                var u = (bx + 0.5) / Scale - 0.5 + wx;
+                var v = (by + 0.5) / Scale - 0.5 + wy;
                 var ui = Math.Max(0, Math.Min(g.W - 1, (int)Math.Floor(u + 0.5)));
                 var vi = Math.Max(0, Math.Min(g.H - 1, (int)Math.Floor(v + 0.5)));
                 biome[i] = g.Biome[vi * g.W + ui];
                 land[i] = Bilinear(landCells, g.W, g.H, u, v) >= 0.5f;
-                var h0 = Bilinear(smooth, g.W, g.H, (ax + 0.5) / S - 0.5, (ay + 0.5) / S - 0.5);
+                var h0 = Bilinear(smooth, g.W, g.H, (bx + 0.5) / Scale - 0.5, (by + 0.5) / Scale - 0.5);
                 var hilly = Math.Max(0, Math.Min(1, (h0 - hill + 4) / 8.0));
-                hs[i] = (float)(h0 + (Noise(ax, ay, 1 / 5.0, 21) - 0.5) * 3 + (Noise(ax, ay, 1 / 11.0, 22) - 0.5) * 22 * hilly);
+                hs[i] = (float)(h0 + (Noise(bx, by, 1 / 5.0, 21) - 0.5) * 3 + (Noise(bx, by, 1 / 11.0, 22) - 0.5) * 22 * hilly);
             }
 
             // 2. texture e luce
+            var lo = Math.Max(1, (int)Math.Round(2 * k));
             for (var y = 0; y < ph; y++)
             for (var x = 0; x < pw; x++)
             {
                 var i = y * pw + x;
                 if (!land[i]) continue;
                 int ax = x + cx0 * S, ay = y + cy0 * S;
+                double bx = ax / k, by = ay / k;
                 var bay = Bayer[(ay & 3) * 4 + (ax & 3)];
                 var b = biome[i];
                 var id = b < g.Biomes.Count ? g.Biomes[b].Id : "prateria";
                 var pl = pal[Math.Min(b, pal.Length - 1)];
-                var tex = Noise(ax, ay, 1 / 6.0, 31) * 0.6 + Noise(ax, ay, 1 / 2.5, 32) * 0.4;
+                var tex = Noise(bx, by, 1 / 6.0, 31) * 0.6 + Noise(bx, by, 1 / 2.5, 32) * 0.4;
+                if (fine) tex = tex * 0.45 + Noise(ax, ay, 1 / 4.0, 33) * 0.3 + Noise(ax, ay, 1 / 1.6, 34) * 0.25;
                 var tone = (int)Math.Max(0, Math.Min(2, Math.Floor((tex + (bay - 0.5) * 0.35) * 3.2 - 0.6)));
                 var c = pl[tone];
-                var spark = WorldGrid.Rand(ax, ay, 41);
-                if (spark < 0.035 && Grassy.Contains(id)) c = pl[3];
-                if (id == "deserto" && Math.Sin(ax * 0.35 + ay * 0.9 + Noise(ax, ay, 1 / 10.0, 42) * 6) > 0.85) c = pl[0];
-                if (id == "palude" && Noise(ax, ay, 1 / 4.0, 43) > 0.72) c = Pool;
-                if (id == "corrotta" && spark < 0.02) c = pl[3];
+                var spark = WorldGrid.Rand((int)bx, (int)by, 41);
+                if (!fine && spark < 0.035 && Grassy.Contains(id)) c = pl[3];
+                if (id == "deserto" && Math.Sin(bx * 0.35 + by * 0.9 + Noise(bx, by, 1 / 10.0, 42) * 6) > 0.85) c = pl[0];
+                if (id == "palude" && Noise(bx, by, 1 / 4.0, 43) > 0.72) c = Pool;
+                if (!fine && id == "corrotta" && spark < 0.02) c = pl[3];
+                if (fine) c = FineDetail(id, pl, c, ax, ay, ki);
                 // luce da nord-ovest, a gradini con dithering
-                var gx = (Hs(hs, pw, ph, x + 2, y) - Hs(hs, pw, ph, x - 2, y)) / 4.0;
-                var gy = (Hs(hs, pw, ph, x, y + 2) - Hs(hs, pw, ph, x, y - 2)) / 4.0;
+                var gx = (Hs(hs, pw, ph, x + lo, y) - Hs(hs, pw, ph, x - lo, y)) / 4.0;
+                var gy = (Hs(hs, pw, ph, x, y + lo) - Hs(hs, pw, ph, x, y - lo)) / 4.0;
                 var shade = -(gx + gy) * 0.55;
                 var lv = Math.Max(-2, Math.Min(2, Math.Floor(shade * 2.2 + bay)));
                 var f = (1 + lv * 0.11) * (1 + Math.Max(0, Math.Min(0.25, (hs[i] - hill) / 40.0)));
                 col[i] = Mul(0xff000000u | c, f);
             }
 
-            // 3. fiumi: linee sottili tra i centri delle celle di fiume vicine
+            // 3. fiumi: linee tra i centri delle celle di fiume vicine (da vicino più larghe, con riflessi)
             var river = new bool[n];
+            var half = fine ? Math.Max(1, (int)Math.Round(k)) : 0;
             for (var cy = Math.Max(0, cy0 - 2); cy < Math.Min(g.H, cy0 + ch + 2); cy++)
             for (var cx = Math.Max(0, cx0 - 2); cx < Math.Min(g.W, cx0 + cw + 2); cx++)
             {
@@ -231,14 +265,15 @@ namespace FreeWarlockPacts.Core.World
                     if (dx != 0 && dy != 0 && (IsRiver(g, cx + dx, cy) || IsRiver(g, cx, cy + dy))) continue;
                     RiverPoint(cx, cy, out var x0, out var y0);
                     RiverPoint(nx, ny, out var x1, out var y1);
+                    x0 *= k; y0 *= k; x1 *= k; y1 *= k;
                     var steps = (int)Math.Ceiling(Math.Max(Math.Abs(x1 - x0), Math.Abs(y1 - y0)) * 2) + 1;
-                    for (var k = 0; k <= steps; k++)
+                    for (var t0 = 0; t0 <= steps; t0++)
                     {
-                        var t = (double)k / steps;
+                        var t = (double)t0 / steps;
                         var px = (int)Math.Floor(x0 + (x1 - x0) * t) - cx0 * S;
                         var py = (int)Math.Floor(y0 + (y1 - y0) * t) - cy0 * S;
-                        for (var oy = -1; oy <= 0; oy++)
-                        for (var ox = -1; ox <= 0; ox++)
+                        for (var oy = -1 - half; oy <= half; oy++)
+                        for (var ox = -1 - half; ox <= half; ox++)
                         {
                             int qx = px + ox, qy = py + oy;
                             if (qx >= 0 && qy >= 0 && qx < pw && qy < ph && land[qy * pw + qx]) river[qy * pw + qx] = true;
@@ -254,26 +289,42 @@ namespace FreeWarlockPacts.Core.World
                 if ((x > 0 && river[i - 1]) || (x < pw - 1 && river[i + 1]) || (y > 0 && river[i - pw]) || (y < ph - 1 && river[i + pw]))
                     col[i] = Mul(col[i], 0.78);
             }
-            for (var i = 0; i < n; i++)
-                if (river[i]) col[i] = 0xff000000u | RiverColor;
+            for (var y = 0; y < ph; y++)
+            for (var x = 0; x < pw; x++)
+            {
+                var i = y * pw + x;
+                if (!river[i]) continue;
+                var c = RiverColor;
+                if (fine)
+                {
+                    int ax = x + cx0 * S, ay = y + cy0 * S;
+                    var bank = (x > 0 && !river[i - 1]) || (y > 0 && !river[i - pw]);
+                    if (bank) c = 0x2e5490;
+                    else if (Noise(ax, ay, 1 / 3.0, 91) > 0.74) c = 0x6a94d0;
+                }
+                col[i] = 0xff000000u | c;
+            }
 
-            // 4. acqua: fasce di profondità, ombra della costa, schiuma, riflessi
+            // 4. acqua: fasce di profondità, ombra della costa, schiuma, riflessi (distanze in pixel della mappa HD)
             var dist = WaterDistance(land, pw, ph);
+            var sh = Math.Max(1, (int)Math.Round(3 * k));
             for (var y = 0; y < ph; y++)
             for (var x = 0; x < pw; x++)
             {
                 var i = y * pw + x;
                 if (land[i]) continue;
                 int ax = x + cx0 * S, ay = y + cy0 * S;
+                double bx = ax / k, by = ay / k;
                 var bay = Bayer[(ay & 3) * 4 + (ax & 3)];
-                var d = dist[i];
+                var d = dist[i] / k;
                 var deep = Math.Min(1.0, d / 26.0);
                 var wt = (int)Math.Max(0, Math.Min(3, Math.Floor(deep * 4 + (bay - 0.5) * 0.9)));
                 var c = 0xff000000u | WaterTones[wt];
-                if (x >= 3 && y >= 3 && land[(y - 3) * pw + x - 3]) c = Mul(c, 0.78);
-                if (d <= 2.2 && Noise(ax, ay, 1 / 3.0, 61) > 0.38) c = 0xff000000u | Foam;
-                else if (d > 4 && d < 6 && Noise(ax, ay, 1 / 5.0, 62) > 0.8) c = 0xff000000u | Foam2;
-                else if (d > 9 && WorldGrid.Rand(ax, ay, 41) < 0.0025) c = 0xff000000u | Glint;
+                if (x >= sh && y >= sh && land[(y - sh) * pw + x - sh]) c = Mul(c, 0.78);
+                if (d <= 2.2 && Noise(bx, by, 1 / 3.0, 61) > 0.38) c = 0xff000000u | Foam;
+                else if (d > 4 && d < 6 && Noise(bx, by, 1 / 5.0, 62) > 0.8) c = 0xff000000u | Foam2;
+                else if (fine && d > 6 && FineWave(ax, ay, ki)) c = Mul(c, 1.22);
+                else if (!fine && d > 9 && WorldGrid.Rand(ax, ay, 41) < 0.0025) c = 0xff000000u | Glint;
                 col[i] = c;
             }
 
@@ -287,13 +338,52 @@ namespace FreeWarlockPacts.Core.World
                     col[i] = 0xff000000u | Outline;
             }
 
-            // 6. decorazioni (dall'alto in basso, così quelle davanti coprono quelle dietro)
+            // 6. decorazioni (dall'alto in basso, così quelle davanti coprono quelle dietro); da vicino ingrandite
             var img = new PixelImage(pw, ph, col);
             if (decor != null)
                 foreach (var (by, bx, _, name) in DecorPlacements(g, cx0 - 6, cy0 - 6, cw + 12, ch + 12))
                     if (decor.TryGetValue(name, out var sp) && sp != null)
-                        Blit(img, sp, bx - cx0 * S - sp.W / 2, by - cy0 * S - sp.H + 4 + (sp.W >= 48 ? 4 : 0));
+                        Blit(img, sp, (int)Math.Round(bx * k) - cx0 * S - sp.W * ki / 2,
+                            (int)Math.Round(by * k) - cy0 * S - (sp.H - 4 - (sp.W >= 48 ? 4 : 0)) * ki, ki);
             return img;
+        }
+
+        // Fiori: rosso, giallo, bianco, lilla.
+        private static readonly uint[] Flowers = { 0xc8484a, 0xe0c050, 0xe8e4d8, 0xa888d0 };
+
+        /// <summary>Dettagli che si vedono solo da vicino: ciuffi d'erba, fiori, sassi, crepe, canne.</summary>
+        private static uint FineDetail(string id, uint[] pl, uint c, int ax, int ay, int ki)
+        {
+            // Una griglia di "zolle" grandi quanto un pixel HD: in ognuna al massimo un dettaglio.
+            var cell = Math.Max(5, ki * 2);
+            int gx = ax / cell, gy = ay / cell, lx = ax - gx * cell, ly = ay - gy * cell;
+            var r = WorldGrid.Rand(gx, gy, 83);
+            var mid = cell / 2 + (int)(WorldGrid.Hash(gx, gy, 85) % 3) - 1; // non tutti allineati
+            if (Grassy.Contains(id))
+            {
+                // ciuffo: tre fili verticali chiari col piede scuro
+                if (r < 0.22 && ly <= mid + 1 && ly >= mid - 2 && (lx == mid || (ly >= mid && (lx == mid - 1 || lx == mid + 1))))
+                    return ly == mid + 1 ? Mul(0xff000000u | pl[0], 0.85) & 0xffffff : ly == mid - 2 ? Mul(0xff000000u | pl[3], 1.12) & 0xffffff : pl[3];
+                if (r > 0.985 && id != "taiga" && lx >= mid - 1 && lx <= mid && ly >= mid - 1 && ly <= mid) return Flowers[(int)(WorldGrid.Hash(gx, gy, 84) % 4)];
+            }
+            else if (Dry.Contains(id) || id == "ghiacciaio")
+            {
+                // sasso: due pixel chiari sopra uno scuro
+                if (r < 0.06 && ly >= mid - 1 && ly <= mid + 1 && lx >= mid - 1 && lx <= mid + 1) return ly < mid + 1 ? Mul(0xff000000u | pl[2], 1.1) & 0xffffff : Mul(0xff000000u | pl[0], 0.8) & 0xffffff;
+                if (id == "brulla" && r > 0.97 && lx == ly) return pl[0];
+            }
+            else if (id == "palude" && r < 0.08 && lx == mid && ly < cell - 1) return 0x5a6a34;
+            else if (id == "corrotta" && r < 0.05 && ly == mid) return 0x7a3a6a;
+            return c;
+        }
+
+        /// <summary>Onde: trattini chiari orizzontali che si spostano di riga in riga.</summary>
+        private static bool FineWave(int ax, int ay, int ki)
+        {
+            var row = ay / (4 * ki);
+            if (ay % (4 * ki) != 0) return false;
+            var seg = (ax + row * 7) / (6 * ki);
+            return WorldGrid.Rand(seg, row, 92) < 0.18;
         }
 
         private static readonly (int, int)[] RiverSteps = { (1, 0), (0, 1), (1, 1), (1, -1) };
@@ -349,18 +439,18 @@ namespace FreeWarlockPacts.Core.World
             return outp;
         }
 
-        private static void Blit(PixelImage dst, PixelImage src, int ox, int oy)
+        private static void Blit(PixelImage dst, PixelImage src, int ox, int oy, int k = 1)
         {
-            for (var y = 0; y < src.H; y++)
+            for (var y = 0; y < src.H * k; y++)
             {
                 var dy = oy + y;
                 if (dy < 0 || dy >= dst.H) continue;
-                for (var x = 0; x < src.W; x++)
+                for (var x = 0; x < src.W * k; x++)
                 {
                     var dx = ox + x;
                     if (dx < 0 || dx >= dst.W) continue;
                     var i = dy * dst.W + dx;
-                    dst.Px[i] = Over(dst.Px[i], src.Px[y * src.W + x]);
+                    dst.Px[i] = Over(dst.Px[i], src.Px[(y / k) * src.W + x / k]);
                 }
             }
         }

@@ -111,6 +111,25 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
+        public void DetailTilesMatchAcrossTheirBorders()
+        {
+            var json = WorldJson();
+            if (json == null) Assert.Ignore("world.json non trovato");
+            var g = WorldMap.FromJson(json, 1f).Grid;
+            const int S = 24, pad = 4;
+            // Due riquadri vicini dipinti con la loro cornice e uno grande che li contiene: dentro devono essere uguali.
+            var big = HdTerrainPainter.Paint(g, null, 200 - pad, 150 - pad, 16 + 2 * pad, 8 + 2 * pad, S);
+            foreach (var x0 in new[] { 200, 208 })
+            {
+                var tile = HdTerrainPainter.Paint(g, null, x0 - pad, 150 - pad, 8 + 2 * pad, 8 + 2 * pad, S);
+                for (var y = 0; y < 8 * S; y += 7)
+                for (var x = 0; x < 8 * S; x += 5)
+                    Assert.AreEqual(big.Px[(y + pad * S) * big.W + x + (x0 - 200 + pad) * S], tile.Px[(y + pad * S) * tile.W + x + pad * S], $"pixel {x},{y} del riquadro {x0}");
+            }
+            Assert.Greater(big.Px.Distinct().Count(), 40, "la mappa dettagliata deve avere più toni");
+        }
+
+        [Test]
         public void FogLiftsWhereThePlayersWarlocksGo()
         {
             var json = WorldJson();
