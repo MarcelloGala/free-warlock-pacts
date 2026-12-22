@@ -70,11 +70,11 @@ namespace FreeWarlockPacts.Game.UI
             var u1 = (float)(frame + 1) / strip.Frames;
             if (_flip) (u0, u1) = (u1, u0);
 
-            // Pixel art: mantieni le proporzioni del frame, appoggiato in basso al centro.
+            // Pixel art: mantieni le proporzioni del frame, con i piedi (non il bordo del frame) sul fondo, al centro.
             var scale = Mathf.Min(r.width / strip.Width, r.height / strip.Height);
             var w = strip.Width * scale;
             var h = strip.Height * scale;
-            var rect = new Rect((r.width - w) / 2f, r.height - h, w, h);
+            var rect = new Rect((r.width - w) / 2f, r.height - h + strip.Foot * scale, w, h);
             Quad(mgc, rect, _tint, strip.Texture, new Rect(u0, 0, u1 - u0, 1));
         }
 
