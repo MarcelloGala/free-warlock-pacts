@@ -149,6 +149,7 @@ namespace FreeWarlockPacts.Game.UI
 
         /// <summary>Da quanti pixel di schermo per cella si passa alla mappa dettagliata.</summary>
         private const float DetailFrom = 14f;
+        private bool Detailed => HasArt && !_showKingdoms && WorldAssets.TerrainHd != null && WorldAssets.Grid != null && PixelSize >= DetailFrom;
 
         private void DrawDetail(MeshGenerationContext mgc, WorldMap map)
         {
@@ -334,7 +335,7 @@ namespace FreeWarlockPacts.Game.UI
                 var tl = ToScreen(0, 0);
                 MeshDraw.Quad(mgc, new Rect(tl.x, tl.y, map.Width * _zoom, map.Height * _zoom), Color.white, bg, new Rect(0, 0, 1, 1));
                 // Da vicino: sopra si posano i riquadri della mappa dettagliata, calcolati man mano (prima quelli al centro).
-                if (bg == WorldAssets.TerrainHd && PixelSize >= DetailFrom && WorldAssets.Grid != null) DrawDetail(mgc, map);
+                if (bg == WorldAssets.TerrainHd && Detailed) DrawDetail(mgc, map);
                 // Province (confini e colore del padrone) e nebbia.
                 if (_overlay.Texture != null)
                     MeshDraw.Quad(mgc, new Rect(tl.x, tl.y, map.Width * _zoom, map.Height * _zoom), Color.white, _overlay.Texture, new Rect(0, 0, 1, 1));
@@ -348,6 +349,7 @@ namespace FreeWarlockPacts.Game.UI
                 var ra = map.Get(a);
                 var rb = map.Get(b);
                 var isSea = map.IsSeaRoad(a, b);
+                if (Detailed && !isSea) continue; // da vicino i sentieri sono disegnati nel terreno
                 var width = HasArt ? Mathf.Clamp(PixelSize * (isSea ? 0.5f : 0.8f), 1.5f, 6f) : Mathf.Max(2f, 6f * _zoom);
                 Line(mgc, ToScreen(ra.X, ra.Y), ToScreen(rb.X, rb.Y), width, isSea ? sea : land);
             }
@@ -395,7 +397,7 @@ namespace FreeWarlockPacts.Game.UI
             var hdTrees = WorldAssets.TreesHd != null;
             var near = NearTrees && (hdTrees || WorldAssets.TreesNear != null);
             var treeTex = hdTrees ? WorldAssets.TreesHd : near ? WorldAssets.TreesNear : WorldAssets.TreesSmall;
-            if (treeTex != null)
+            if (treeTex != null && !Detailed) // da vicino gli alberi sono quelli della mappa dettagliata
             {
                 // Lontano: alberi piccoli e radi (alti ~8 pixel di mappa). Avvicinandosi crescono e si infittiscono;
                 // da vicino diventano gli sprite grandi, alti 1,5 volte un personaggio.

@@ -166,6 +166,7 @@ namespace FreeWarlockPacts.Game.UI
             }
             _decor = decor;
             ClearDetail();
+            _detailWorld = BuildDetailWorld();
             var grid = Grid;
             _hdW = grid.W * HdTerrainPainter.Scale;
             _hdH = grid.H * HdTerrainPainter.Scale;
@@ -197,12 +198,60 @@ namespace FreeWarlockPacts.Game.UI
         // ------------------------------------------------------------------ mappa dettagliata (da vicino)
 
         /// <summary>Pixel per cella della mappa dettagliata (la HD è a 8).</summary>
-        public const int DetailScale = 24;
+        public const int DetailScale = DetailPainter.Scale;
         /// <summary>Lato in celle di un riquadro dettagliato.</summary>
         public const int DetailTile = 32;
         private const int DetailPad = 4;
         private const int DetailKeep = 48;
         private static Dictionary<string, PixelImage> _decor;
+        private static DetailWorld _detailWorld;
+
+        /// <summary>Oggetti da vicino (Resources/Map/vicino), luoghi e sentieri di terra per la mappa dettagliata.</summary>
+        private static DetailWorld BuildDetailWorld()
+        {
+            var objects = new Dictionary<string, PixelImage>();
+            foreach (var t in Resources.LoadAll<Texture2D>("Map/vicino"))
+            {
+                try
+                {
+                    var c = t.GetPixels32();
+                    var px = new uint[c.Length];
+                    for (var y = 0; y < t.height; y++)
+                    for (var x = 0; x < t.width; x++)
+                    {
+                        var k = c[(t.height - 1 - y) * t.width + x];
+                        px[y * t.width + x] = (uint)(k.a << 24 | k.r << 16 | k.g << 8 | k.b);
+                    }
+                    objects[t.name] = new PixelImage(t.width, t.height, px);
+                }
+                catch (UnityException)
+                {
+                    Debug.LogWarning($"[FWP] vicino/{t.name}.png non è leggibile (serve Read/Write: lo imposta MapTextureImporter).");
+                }
+            }
+            var w = new DetailWorld(Grid, objects);
+            try
+            {
+                var root = (Dictionary<string, object>)MiniJson.Parse(_json);
+                var at = new Dictionary<string, (float x, float y)>();
+                foreach (var o in (List<object>)root["sites"])
+                    if (o is Dictionary<string, object> site)
+                    {
+                        float x = (float)(double)site["x"], y = (float)(double)site["y"];
+                        at[site["id"].ToString()] = (x, y);
+                        w.Sites.Add(((int)x, (int)y, site.TryGetValue("type", out var ty) ? ty?.ToString() : ""));
+                    }
+                foreach (var o in (List<object>)root["roads"])
+                    if (o is List<object> road && road.Count >= 2 && !(road.Count > 2 && road[2] is bool sea && sea)
+                        && at.TryGetValue(road[0].ToString(), out var a) && at.TryGetValue(road[1].ToString(), out var b))
+                        w.Paths.Add((a.x, a.y, b.x, b.y));
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("[FWP] Sentieri della mappa dettagliata non letti: " + e.Message);
+            }
+            return w.Build();
+        }
         private static readonly Dictionary<(int, int), Texture2D> _detail = new Dictionary<(int, int), Texture2D>();
         private static readonly Dictionary<(int, int), System.Threading.Tasks.Task<Color32[]>> _detailJobs =
             new Dictionary<(int, int), System.Threading.Tasks.Task<Color32[]>>();
@@ -226,10 +275,12 @@ namespace FreeWarlockPacts.Game.UI
             var grid = Grid;
             if (grid == null || _detail.ContainsKey(key) || _detailJobs.ContainsKey(key) || _detailJobs.Count >= 2) return;
             var decor = _decor;
+            var world = _detailWorld;
+            if (world == null) return;
             _detailJobs[key] = System.Threading.Tasks.Task.Run(() =>
             {
                 int x0 = tx * DetailTile - DetailPad, y0 = ty * DetailTile - DetailPad, side = DetailTile + 2 * DetailPad;
-                var img = HdTerrainPainter.Paint(grid, decor, x0, y0, side, side, DetailScale);
+                var img = DetailPainter.Paint(world, decor, x0, y0, side, side);
                 // Si ritaglia la cornice (serve solo perché onde e coste combacino tra riquadri).
                 var o = DetailPad * DetailScale;
                 var n = DetailTile * DetailScale;
