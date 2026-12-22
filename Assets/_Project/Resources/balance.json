@@ -16,6 +16,7 @@
   "sealReward": 20,
   "sealDays": 20,
   "relicReward": 25,
+  "relicReturnDays": 20,
   "altarPerLevel": 2,
   "ascensionReward": 50,
   "revokeRefund": 3,

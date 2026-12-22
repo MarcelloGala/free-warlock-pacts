@@ -480,6 +480,7 @@ namespace FreeWarlockPacts.Core.Simulation
 
         private void Vanish(Hero hero)
         {
+            foreach (var item in Items.Where(i => i.HolderHeroId == hero.Id && i.State == RelicItemState.Portata).ToList()) LoseTrack(item, hero);
             hero.Die();
             State.Heroes.Remove(hero);
         }
