@@ -1,0 +1,70 @@
+{
+ "tavola": "titolo",
+ "nome": "Schermata del titolo",
+ "font": "Pixelify Sans",
+ "pezzi": {
+  "logo": {
+   "stati": {
+    "normale": "logo.png",
+    "hover": "logo__hover.png",
+    "selected": "logo__selected.png"
+   },
+   "ruolo": "title-logo",
+   "testo": {
+    "t": "Free Warlock Pacts",
+    "size": 22,
+    "m": [
+     14,
+     10,
+     14,
+     10
+    ],
+    "al": "center",
+    "va": "top",
+    "col": "#e8e4f0"
+   }
+  },
+  "slot": {
+   "stati": {
+    "normale": "slot.png",
+    "hover": "slot__hover.png",
+    "selected": "slot__selected.png"
+   },
+   "ruolo": "slot",
+   "testo": {
+    "t": "Slot 1 · Giorno 40",
+    "size": 13,
+    "m": [
+     12,
+     8,
+     12,
+     8
+    ],
+    "al": "left",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "menu": {
+   "stati": {
+    "normale": "menu.png",
+    "hover": "menu__hover.png",
+    "selected": "menu__selected.png"
+   },
+   "ruolo": "title-btn",
+   "testo": {
+    "t": "Nuova partita",
+    "size": 15,
+    "m": [
+     10,
+     6,
+     10,
+     6
+    ],
+    "al": "center",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  }
+ }
+}

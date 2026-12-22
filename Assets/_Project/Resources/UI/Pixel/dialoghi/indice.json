@@ -1,0 +1,78 @@
+{
+ "tavola": "dialoghi",
+ "nome": "Finestre di dialogo",
+ "font": "Pixelify Sans",
+ "pezzi": {
+  "finestra": {
+   "stati": {
+    "normale": "finestra.png",
+    "hover": "finestra__hover.png",
+    "selected": "finestra__selected.png"
+   },
+   "ruolo": "modal",
+   "testo": {
+    "t": "Mirel ti prega: «Signore, la cripta è piena di non morti. Dammi la forza di andare avanti.»",
+    "size": 15,
+    "m": [
+     22,
+     22,
+     22,
+     22
+    ],
+    "al": "left",
+    "va": "top",
+    "col": "#e8e4f0"
+   }
+  },
+  "chiudi": {
+   "stati": {
+    "normale": "chiudi.png",
+    "hover": "chiudi__hover.png",
+    "selected": "chiudi__selected.png"
+   },
+   "ruolo": "chiudi"
+  },
+  "risposta": {
+   "stati": {
+    "normale": "risposta.png",
+    "hover": "risposta__hover.png",
+    "selected": "risposta__selected.png"
+   },
+   "ruolo": "answer",
+   "testo": {
+    "t": "Concedi il dono",
+    "size": 13,
+    "m": [
+     10,
+     6,
+     10,
+     6
+    ],
+    "al": "left",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "sussurro": {
+   "stati": {
+    "normale": "sussurro.png",
+    "hover": "sussurro__hover.png",
+    "selected": "sussurro__selected.png"
+   },
+   "ruolo": "whisper-card",
+   "testo": {
+    "t": "«Lascia indietro il nano.»",
+    "size": 12,
+    "m": [
+     10,
+     8,
+     10,
+     8
+    ],
+    "al": "left",
+    "va": "top",
+    "col": "#e8e4f0"
+   }
+  }
+ }
+}

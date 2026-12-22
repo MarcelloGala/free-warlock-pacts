@@ -1,0 +1,81 @@
+{
+ "tavola": "lord",
+ "nome": "Pannello del Lord",
+ "font": "Pixelify Sans",
+ "pezzi": {
+  "cornice-ritratto": {
+   "stati": {
+    "normale": "cornice-ritratto.png"
+   },
+   "ruolo": "lord-portrait"
+  },
+  "targa-nome": {
+   "stati": {
+    "normale": "targa-nome.png"
+   },
+   "ruolo": "lord-name",
+   "testo": {
+    "t": "L'Occhio Velato",
+    "size": 16,
+    "m": [
+     10,
+     6,
+     10,
+     6
+    ],
+    "al": "center",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "barra-minaccia": {
+   "stati": {
+    "normale": "barra-minaccia.png"
+   },
+   "ruolo": "threat-bar"
+  },
+  "altare": {
+   "stati": {
+    "normale": "altare.png"
+   },
+   "ruolo": "altar",
+   "testo": {
+    "t": "Altare",
+    "size": 16,
+    "m": [
+     12,
+     8,
+     12,
+     8
+    ],
+    "al": "left",
+    "va": "top",
+    "col": "#e8e4f0"
+   }
+  },
+  "supplica": {
+   "stati": {
+    "normale": "supplica.png"
+   },
+   "ruolo": "plea",
+   "testo": {
+    "t": "Supplica di Mirel",
+    "size": 14,
+    "m": [
+     10,
+     6,
+     10,
+     6
+    ],
+    "al": "left",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "extra-1": {
+   "stati": {
+    "normale": "extra-1.png"
+   }
+  }
+ }
+}
