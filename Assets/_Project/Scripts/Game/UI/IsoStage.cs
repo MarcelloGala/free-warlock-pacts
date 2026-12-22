@@ -20,40 +20,28 @@ namespace FreeWarlockPacts.Game.UI
         public RegionKind Kind { get; set; } = RegionKind.Valle;
         private float _scroll;
 
-        // Scena di viaggio sulla mappa vera: la striscia del tratto (vedi TravelStrip) che scorre sotto la compagnia.
-        /// <summary>La striscia del tratto, quando è pronta (null: si disegna il palco di prima).</summary>
-        public Texture2D StripTex { get; set; }
-        /// <summary>Gli oggetti davanti al sentiero (trasparente altrove): li disegna <see cref="Front"/>, sopra i personaggi.</summary>
-        public Texture2D StripFrontTex { get; set; }
+        // Scena di viaggio: un sentiero senza fine (vedi TravelScenery) che scorre sotto la compagnia, a pezzi di 16 celle.
+        /// <summary>Il pezzo k del sentiero, se è pronto (lo chiede se manca). Null: si disegna il palco di prima.</summary>
+        public System.Func<int, (Texture2D back, Texture2D front)?> Chunk { get; set; }
         /// <summary>Strato sopra gli attori: chi la manda in primo piano (BringToFront) dopo averli aggiunti.</summary>
         public readonly VisualElement Front = new VisualElement();
-        /// <summary>A che colonna della striscia (in celle) è la compagnia: la scena ci tende piano.</summary>
+        /// <summary>Quanta strada ha fatto la compagnia (in celle): la scena ci tende piano.</summary>
         public float StripU { get; set; }
         private float _shownU = float.NaN;
-        private Texture2D _shownTex;
-        /// <summary>Icone dei luoghi nella striscia: texture, uv, colonna e riga (celle), lato in celle.</summary>
-        public readonly List<(Texture2D tex, Rect uv, float u, float v, float size)> StripIcons = new List<(Texture2D, Rect, float, float, float)>();
+        /// <summary>Gli ultimi pezzi disegnati, per colonna: se cambia il bioma si vedono finché non è pronto il nuovo (mai buchi).</summary>
+        private readonly Dictionary<int, (Texture2D back, Texture2D front)> _shown = new Dictionary<int, (Texture2D, Texture2D)>();
         /// <summary>Battaglia: il paesaggio del posto a tutto palco e gli oggetti davanti al campo (null: scacchiera di prima).</summary>
         public Texture2D BackdropTex { get; set; }
         public Texture2D BackdropFrontTex { get; set; }
         public bool HasBackdrop => Scene == SceneKind.Battaglia && BackdropTex != null;
-        public bool HasStrip => Scene == SceneKind.Viaggio && StripTex != null;
-        private float StripScale => contentRect.height / (TravelStrip.Rows * (float)DetailPainter.Scale);
+        public bool HasStrip => Scene == SceneKind.Viaggio && Chunk != null;
+        private float StripScale => contentRect.height / (TravelScenery.Rows * (float)DetailPainter.Scale);
 
         /// <summary>Punto fisso sullo schermo: <paramref name="du"/> celle dal centro, riga <paramref name="v"/> (la compagnia sta ferma, scorre la mappa).</summary>
         public Vector2 StripFixed(float du, float v)
         {
             var k = StripScale * DetailPainter.Scale;
             return new Vector2(contentRect.width * 0.5f + du * k, v * k);
-        }
-
-        /// <summary>Punto sullo schermo per una cella (frazionaria) della striscia, con la compagnia al centro.</summary>
-        public Vector2 StripPoint(float u, float v)
-        {
-            var r = contentRect;
-            var k = StripScale * DetailPainter.Scale;
-            var at = float.IsNaN(_shownU) ? StripU : _shownU;
-            return new Vector2(r.width * 0.5f + (u - at) * k, v * k);
         }
 
         private static readonly Dictionary<RegionKind, (Color floor, Color edge, Color prop)> Palette = new Dictionary<RegionKind, (Color, Color, Color)>
@@ -92,12 +80,11 @@ namespace FreeWarlockPacts.Game.UI
         public void Tick(float dt)
         {
             if (Scene != SceneKind.Viaggio) return;
-            if (StripTex != null)
+            if (Chunk != null)
             {
-                // Nuova striscia o salto grande: si va subito lì; se no si scorre al passo della compagnia.
-                if (_shownTex != StripTex || float.IsNaN(_shownU) || Mathf.Abs(StripU - _shownU) > 6f) _shownU = StripU;
+                // Salto grande (si entra nella scena): si va subito lì; se no si scorre al passo della compagnia.
+                if (float.IsNaN(_shownU) || Mathf.Abs(StripU - _shownU) > 6f) _shownU = StripU;
                 else _shownU = Mathf.MoveTowards(_shownU, StripU, Mathf.Max(0.3f, Mathf.Abs(StripU - _shownU) * 1.5f) * dt);
-                _shownTex = StripTex;
                 MarkDirtyRepaint();
                 Front.MarkDirtyRepaint();
                 return;
@@ -185,9 +172,8 @@ namespace FreeWarlockPacts.Game.UI
         private void DrawStrip(MeshGenerationContext mgc)
         {
             var r = contentRect;
-            Poly(mgc, new[] { new Vector2(0, 0), new Vector2(r.width, 0), new Vector2(r.width, r.height), new Vector2(0, r.height) }, Ui.Hex("#171a22"));
-            // Solo la parte visibile (le texture lunghe a schermo intero si tagliano con le uv).
-            StripLayer(mgc, StripTex, false);
+            Poly(mgc, new[] { new Vector2(0, 0), new Vector2(r.width, 0), new Vector2(r.width, r.height), new Vector2(0, r.height) }, Ui.Hex("#2a3020"));
+            StripLayer(mgc, false);
         }
 
         private void DrawBackdrop(MeshGenerationContext mgc)
@@ -222,33 +208,34 @@ namespace FreeWarlockPacts.Game.UI
                 return;
             }
             if (!HasStrip) return;
-            StripLayer(mgc, StripFrontTex, true);
+            StripLayer(mgc, true);
         }
 
-        /// <summary>Uno strato della striscia: la texture (solo la parte a schermo) e le icone dei luoghi davanti o dietro al sentiero.</summary>
-        private void StripLayer(MeshGenerationContext mgc, Texture2D layer, bool front)
+        /// <summary>Uno strato del sentiero: i pezzi a schermo (e uno in più avanti, che si prepari per tempo).</summary>
+        private void StripLayer(MeshGenerationContext mgc, bool front)
         {
             var r = contentRect;
-            var cols = StripTex.width / (float)DetailPainter.Scale;
-            var a = StripPoint(0, 0);
-            var b = StripPoint(cols, TravelStrip.Rows);
-            var x0 = Mathf.Max(0f, a.x);
-            var x1 = Mathf.Min(r.width, b.x);
-            if (layer != null && x1 > x0)
+            var at = float.IsNaN(_shownU) ? StripU : _shownU;
+            var cell = StripScale * DetailPainter.Scale;
+            var side = TravelScenery.Chunk * cell;
+            var first = Mathf.FloorToInt((at - r.width * 0.5f / cell) / TravelScenery.Chunk);
+            var last = Mathf.FloorToInt((at + r.width * 0.5f / cell) / TravelScenery.Chunk) + 1;
+            var h = TravelScenery.Rows * cell;
+            for (var k = first; k <= last; k++)
             {
-                var u0 = (x0 - a.x) / (b.x - a.x);
-                var u1 = (x1 - a.x) / (b.x - a.x);
-                MeshDraw.Quad(mgc, new Rect(x0, 0, x1 - x0, b.y), Color.white, layer, new Rect(u0, 0, u1 - u0, 1));
+                if (!front)
+                {
+                    var got = Chunk(k);
+                    if (got.HasValue) _shown[k] = got.Value;
+                }
+                if (!_shown.TryGetValue(k, out var t)) continue;
+                var x = r.width * 0.5f + (k * TravelScenery.Chunk - at) * cell;
+                // un pixel in più per non lasciare righe tra un pezzo e l'altro
+                MeshDraw.Quad(mgc, new Rect(x, 0, side + 1f, h), Color.white, front ? t.front : t.back, new Rect(0, 0, 1, 1));
             }
-            var k = StripScale * DetailPainter.Scale;
-            foreach (var (tex, uv, u, v, size) in StripIcons)
-            {
-                if (v > TravelStrip.PathRow + 0.35f != front) continue;
-                var p = StripPoint(u, v);
-                var side = size * k;
-                if (p.x + side < 0 || p.x - side > r.width) continue;
-                MeshDraw.Quad(mgc, new Rect(p.x - side / 2f, p.y - side * 0.7f, side, side), Color.white, tex, uv);
-            }
+            if (!front)
+                foreach (var k in new List<int>(_shown.Keys))
+                    if (k < first - 2 || k > last + 2) _shown.Remove(k);
         }
 
         private void Tree(MeshGenerationContext mgc, Vector2 p, Color color)
