@@ -331,6 +331,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 h.IsHunter = true;
                 while (h.Level < Math.Max(1, prey.Level - 2)) { h.Xp = Hero.XpForNextLevel(h.Level); h.TryLevelUp(); }
                 h.HealFull();
+                h.RestockPotions(PotionRules.Cap(h.Level));
                 members.Add(h);
             }
             var p = CreateParty(members, prey.RegionId, MissionType.Cacciatori, $"dare la caccia a {prey.Name}", hunter.Id);

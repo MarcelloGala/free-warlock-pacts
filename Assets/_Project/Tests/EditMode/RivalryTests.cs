@@ -100,7 +100,7 @@ namespace FreeWarlockPacts.Tests
         [Test]
         public void ClashWinnerTakesTheRelicsOfTheLosers()
         {
-            var s = Story(3);
+            var s = Story(2);
             var sim = s.Sim;
             var mine = sim.PlayerWarlock;
             sim.GrantItem("ri3", mine.Id);

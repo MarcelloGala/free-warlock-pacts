@@ -126,6 +126,8 @@ namespace FreeWarlockPacts.Core.Simulation
             {
                 if (--p.RestTicks > 0) return;
                 foreach (var h in State.Members(p).Where(h => !h.Dying && h.Hp > 0)) h.Hp = h.MaxHp;
+                if (SellsPotions(State.Region(p.RestingAt)))
+                    foreach (var h in State.Members(p)) h.RestockPotions(Balance.Current.potionRestock);
                 p.AddLog($"Ripartono da {State.Region(p.RestingAt)?.Name} riposati.");
                 p.RestingAt = null;
                 return;
@@ -313,6 +315,9 @@ namespace FreeWarlockPacts.Core.Simulation
             {
                 var action = b.Step();
                 if (action != null) p.AddLog(action.Text);
+                // Chi è già stato rialzato da un compagno (cura o pozione) non ha più bisogno del Lord: la Supplica si spegne.
+                foreach (var plea in State.Altar.Open.Where(x => x.Type == PrayerType.Supplica && x.PartyId == p.Id && State.Hero(x.HeroId)?.Dying == false).ToList())
+                    State.Altar.Remove(plea);
             }
 
             if (b.Outcome != BattleOutcome.Ongoing) SettleEscorts(b);
@@ -352,6 +357,7 @@ namespace FreeWarlockPacts.Core.Simulation
                 GainXp(h, p.Danger * Balance.Current.xpVictoryPerDanger + Balance.Current.xpVictoryBase);
             }
             p.AddLog($"Vittoria! ({p.EncountersDone}/{p.EncountersTotal})");
+            LootPotion(p, standing);
             // Racconto: senza più il warlock che la guidava, la compagnia torna a casa.
             if (State.Story && p.Mission == MissionType.Avventura && !standing.Any(h => h.IsWarlock))
             {
@@ -409,6 +415,21 @@ namespace FreeWarlockPacts.Core.Simulation
                 Conquer(region, State.Lord(ambitious.Pact.LordId), "il suo warlock vi ha piantato lo stendardo", ambitious);
             }
             Disband(p, "vittoria");
+        }
+
+        /// <summary>Le pozioni si comprano solo nei luoghi abitati e in piedi, non nei bivacchi lungo la strada.</summary>
+        private static bool SellsPotions(Region r) => r != null && r.Inhabited && !r.Fallen;
+
+        /// <summary>Ogni tanto i nemici ne avevano una addosso: più erano pericolosi, migliore è.</summary>
+        private void LootPotion(Party p, IReadOnlyList<Hero> standing)
+        {
+            if (!R.Chance(Balance.Current.potionLoot)) return;
+            // La prende chi ne ha meno.
+            var finder = standing.Where(h => h.PotionCount < PotionRules.Cap(h.Level)).OrderBy(h => h.PotionCount).FirstOrDefault();
+            if (finder == null) return;
+            var kind = PotionRules.ForLevel(p.Danger + 1);
+            finder.AddPotion(kind);
+            p.AddLog($"{finder.FirstName} trova una {PotionRules.Name(kind)}.");
         }
 
         private void LoseBattle(Party p)

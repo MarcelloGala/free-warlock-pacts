@@ -49,6 +49,12 @@ namespace FreeWarlockPacts.Game.UI
             Ui.Text(string.Join(" · ", System.Enum.GetValues(typeof(Core.Combat.Ability)).Cast<Core.Combat.Ability>()
                 .Select(a => $"{a.ToString().ToUpperInvariant()} {h.Score(a)} ({(h.Mod(a) >= 0 ? "+" : "")}{h.Mod(a)})")), "k", c);
             Ui.Bar((float)h.Hp / h.MaxHp, Ui.Hp, null, c);
+            if (!h.IsCommoner)
+            {
+                var potions = System.Enum.GetValues(typeof(Core.Combat.PotionKind)).Cast<Core.Combat.PotionKind>().Where(k => h.Potions(k) > 0)
+                    .Select(k => $"{h.Potions(k)}× {Core.Combat.PotionRules.Name(k)} ({Core.Combat.PotionRules.Formula(k)} PF)").ToList();
+                Ui.Text($"Zaino ({h.PotionCount}/{Core.Combat.PotionRules.Cap(h.Level)}): {(potions.Count > 0 ? string.Join(", ", potions) : "nessuna pozione")}", "k wrap", c);
+            }
 
             if (h.Pact != null)
             {

@@ -329,6 +329,27 @@ namespace FreeWarlockPacts.Core.Combat
                 HealingWord(c, hurt);
                 hurt = WoundedAlly(c);
             }
+            // Pozioni (SRD 5.2): azione bonus per berla, o per darla a chi è a terra a un passo da lui.
+            if (!bonusUsed && hero.PotionCount > 0 && c.Hp <= c.MaxHp * Simulation.Balance.Current.potionDrinkBelow)
+            {
+                bonusUsed = true;
+                UsePotion(c, c);
+            }
+            if (!bonusUsed && hero.PotionCount > 0)
+            {
+                var fallen = Allies(c).Where(a => (a.Unconscious || a.Down) && Dist(c, a) - 1 <= move).OrderBy(a => Dist(c, a)).FirstOrDefault();
+                if (fallen != null)
+                {
+                    MoveToward(c, fallen, 1, ref move);
+                    if (!c.Standing) return;
+                    if (Dist(c, fallen) <= 1)
+                    {
+                        bonusUsed = true;
+                        UsePotion(c, fallen);
+                    }
+                }
+            }
+            if (bonusUsed) hurt = WoundedAlly(c);
             if (!bonusUsed && cls == "Ranger" && c.Slots > 0 && (c.MarkedTargetId == null || Find(c.MarkedTargetId)?.Standing != true))
             {
                 bonusUsed = true;
@@ -442,6 +463,16 @@ namespace FreeWarlockPacts.Core.Combat
             _hits.Add(new Hit(target.Id, HitKind.Heal, healed));
             _current.Kind = ActionKind.Cura;
             Say($"{c.Name} pronuncia una Parola Guaritrice su {target.Name} (+{healed} PF).");
+        }
+
+        private void UsePotion(Combatant c, Combatant target)
+        {
+            var kind = c.Hero.TakePotion(target.MaxHp - Math.Max(0, target.Hp));
+            if (kind == null) return;
+            var healed = target.Heal(Roll(PotionRules.Dice(kind.Value), 4) + PotionRules.Plus(kind.Value));
+            _hits.Add(new Hit(target.Id, HitKind.Heal, healed));
+            var name = PotionRules.Name(kind.Value);
+            Say(target == c ? $"{c.Name} beve una {name} (+{healed} PF)." : $"{c.Name} fa bere una {name} a {target.Name} (+{healed} PF).");
         }
 
         private void MeleeTurn(Combatant c, List<Combatant> foes, ref int move, bool bonusUsed)

@@ -310,5 +310,20 @@
   "encounterLethalMax": 0.04,
   "shortRestHeal": 0.25,
   "longRestDays": 0.5,
-  "longRestBelow": 0.75
+  "longRestBelow": 0.75,
+  "potionLevels": [
+    1,
+    5,
+    11,
+    17
+  ],
+  "potionCap": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "potionDrinkBelow": 0.4,
+  "potionRestock": 1,
+  "potionLoot": 0.15
 }

@@ -210,6 +210,18 @@ namespace FreeWarlockPacts.Core.Simulation
         public double longRestDays = 0.5;
         public double longRestBelow = 0.75;
 
+        // Pozioni di guarigione (SRD 5.2): 2d4+2, 4d4+4, 8d4+8, 10d4+20.
+        /// <summary>Da che livello si porta ogni tipo: guarigione, maggiore, superiore, suprema.</summary>
+        public int[] potionLevels = { 1, 5, 11, 17 };
+        /// <summary>Quante se ne portano al massimo, nella stessa fascia di livello.</summary>
+        public int[] potionCap = { 1, 2, 3, 4 };
+        /// <summary>Si beve sotto questa frazione di PF.</summary>
+        public double potionDrinkBelow = 0.4;
+        /// <summary>Pozioni ricomprate per ogni giorno (o sosta) in un luogo abitato.</summary>
+        public int potionRestock = 1;
+        /// <summary>Probabilità di trovarne una dopo uno scontro vinto.</summary>
+        public double potionLoot = 0.15;
+
         // Tardo gioco: Opere del Lord, favori dei notabili, coalizioni dei regni.
         /// <summary>Prezzo di un Sigillo per grado di Rinomanza (non più per Sigilli già compiuti).</summary>
         public int[] sealCostByTier = { 25, 30, 40, 55, 75, 100, 130 };

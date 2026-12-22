@@ -331,7 +331,7 @@ namespace FreeWarlockPacts.Game.UI
             foreach (var (id, x, y) in action.Moves) Find(b, id)?.WalkTo(Cell(x, y));
             var spell = action.Kind == ActionKind.Incantesimo || action.Kind == ActionKind.Area || action.Kind == ActionKind.Cura;
             if (action.Kind != ActionKind.Attesa) actor?.Flash(spell ? "cast" : "attack", 0.6f);
-            var firstTarget = action.Hits.Select(h => Find(b, h.TargetId)).FirstOrDefault(t => t != null && t != actor);
+            var firstTarget = action.Hits.Where(h => h.Kind != HitKind.Heal).Select(h => Find(b, h.TargetId)).FirstOrDefault(t => t != null && t != actor);
             if (actor != null && firstTarget != null && action.Kind == ActionKind.Mischia) actor.Lunge(firstTarget.Position);
 
             foreach (var hit in action.Hits)
@@ -340,7 +340,8 @@ namespace FreeWarlockPacts.Game.UI
                 if (target == null) continue;
                 if (actor != null && target != actor)
                 {
-                    if (action.Kind == ActionKind.Distanza || action.Kind == ActionKind.Incantesimo) Projectile(actor.Position, target.Position, action.Kind == ActionKind.Incantesimo);
+                    if (hit.Kind == HitKind.Heal) Burst(target.Position, "fx-heal");
+                    else if (action.Kind == ActionKind.Distanza || action.Kind == ActionKind.Incantesimo) Projectile(actor.Position, target.Position, action.Kind == ActionKind.Incantesimo);
                     else if (action.Kind == ActionKind.Area) Burst(target.Position, "fx-burst");
                     else if (action.Kind == ActionKind.Cura) Burst(target.Position, "fx-heal");
                 }
@@ -368,7 +369,7 @@ namespace FreeWarlockPacts.Game.UI
                 var lord = h.Pact != null ? _game.S.Lord(h.Pact.LordId) : null;
                 var name = Ui.Text($"{h.Name}{(h.IsWarlock ? " ◆" : "")}", null, col);
                 if (lord != null) name.style.color = Ui.Hex(lord.ColorHex);
-                Ui.Text($"{h.ClassName} liv. {h.Level} · PF {h.Hp}/{h.MaxHp}{(h.Dying ? " · a terra" : "")}", "k", col);
+                Ui.Text($"{h.ClassName} liv. {h.Level} · PF {h.Hp}/{h.MaxHp}{(h.Dying ? " · a terra" : "")}{(h.PotionCount > 0 ? $" · pozioni {h.PotionCount}" : "")}", "k", col);
                 Ui.Bar((float)h.Hp / h.MaxHp, h.Dying ? Ui.Blood : Ui.Hp, null, col);
                 var id = h.Id;
                 Ui.Btn("Scheda", () => _game.SelectHero(id), "btn--small", row);
