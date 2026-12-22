@@ -1,0 +1,70 @@
+{
+ "tavola": "carte",
+ "nome": "Carte",
+ "font": "Pixelify Sans",
+ "pezzi": {
+  "carta-segno": {
+   "stati": {
+    "normale": "carta-segno.png",
+    "hover": "carta-segno__hover.png",
+    "selected": "carta-segno__selected.png"
+   },
+   "ruolo": "mark-card",
+   "testo": {
+    "t": "Corna",
+    "size": 14,
+    "m": [
+     12,
+     130,
+     12,
+     12
+    ],
+    "al": "center",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "carta-livello": {
+   "stati": {
+    "normale": "carta-livello.png",
+    "hover": "carta-livello__hover.png",
+    "selected": "carta-livello__selected.png"
+   },
+   "ruolo": "card",
+   "testo": {
+    "t": "Invocazione: Lama del Patto",
+    "size": 14,
+    "m": [
+     12,
+     130,
+     12,
+     12
+    ],
+    "al": "center",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "carta-patto": {
+   "stati": {
+    "normale": "carta-patto.png",
+    "hover": "carta-patto__hover.png",
+    "selected": "carta-patto__selected.png"
+   },
+   "ruolo": "card--patto",
+   "testo": {
+    "t": "Patto del Tomo",
+    "size": 14,
+    "m": [
+     12,
+     130,
+     12,
+     12
+    ],
+    "al": "center",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  }
+ }
+}

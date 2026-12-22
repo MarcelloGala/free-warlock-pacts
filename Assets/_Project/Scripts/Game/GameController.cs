@@ -304,6 +304,9 @@ namespace FreeWarlockPacts.Game
             var sheet = Resources.Load<StyleSheet>("UI/FwpStyles");
             if (sheet != null) root.styleSheets.Add(sheet);
             else Debug.LogWarning("[FWP] Foglio di stile UI/FwpStyles non trovato in Resources.");
+            // Sfondi pixel art (PixelLab) sopra gli stili piatti: generati da tools/ui/costruisci_uss.py.
+            var pixel = Resources.Load<StyleSheet>("UI/FwpPixel");
+            if (pixel != null) root.styleSheets.Add(pixel);
 
             // Font di sistema: così il testo si vede anche senza tema UI Toolkit nel progetto.
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");

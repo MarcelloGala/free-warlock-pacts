@@ -1,0 +1,69 @@
+{
+ "tavola": "mappa",
+ "nome": "Mappa",
+ "font": "Pixelify Sans",
+ "pezzi": {
+  "regione": {
+   "stati": {
+    "normale": "regione.png"
+   },
+   "ruolo": "region",
+   "testo": {
+    "t": "Valfosca",
+    "size": 11,
+    "m": [
+     0,
+     84,
+     0,
+     0
+    ],
+    "al": "center",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "regione-tua": {
+   "stati": {
+    "normale": "regione-tua.png"
+   },
+   "ruolo": "region--owned"
+  },
+  "regione-caduta": {
+   "stati": {
+    "normale": "regione-caduta.png"
+   },
+   "ruolo": "region--fallen"
+  },
+  "gruppo": {
+   "stati": {
+    "normale": "gruppo.png"
+   },
+   "ruolo": "party-marker"
+  },
+  "sigillo": {
+   "stati": {
+    "normale": "sigillo.png"
+   },
+   "ruolo": "seal-mark"
+  },
+  "legenda": {
+   "stati": {
+    "normale": "legenda.png"
+   },
+   "ruolo": "map-legend",
+   "testo": {
+    "t": "Legenda",
+    "size": 15,
+    "m": [
+     12,
+     10,
+     12,
+     10
+    ],
+    "al": "left",
+    "va": "top",
+    "col": "#e8e4f0"
+   }
+  }
+ }
+}

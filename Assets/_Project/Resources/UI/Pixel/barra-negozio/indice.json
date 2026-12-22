@@ -1,0 +1,191 @@
+{
+ "tavola": "barra-negozio",
+ "nome": "Barra in alto e negozio",
+ "font": "Pixelify Sans",
+ "pezzi": {
+  "ico-benedizioni": {
+   "stati": {
+    "normale": "ico-benedizioni.png",
+    "hover": "ico-benedizioni__hover.png",
+    "pressed": "ico-benedizioni__pressed.png"
+   },
+   "ruolo": "shop-benedizioni",
+   "testo": {
+    "t": "Benedizioni",
+    "size": 9,
+    "m": [
+     2,
+     44,
+     2,
+     2
+    ],
+    "al": "center",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "ico-patti": {
+   "stati": {
+    "normale": "ico-patti.png",
+    "hover": "ico-patti__hover.png",
+    "pressed": "ico-patti__pressed.png"
+   },
+   "ruolo": "shop-patti",
+   "testo": {
+    "t": "Patti",
+    "size": 10,
+    "m": [
+     2,
+     44,
+     2,
+     2
+    ],
+    "al": "center",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "ico-missioni": {
+   "stati": {
+    "normale": "ico-missioni.png",
+    "hover": "ico-missioni__hover.png",
+    "pressed": "ico-missioni__pressed.png"
+   },
+   "ruolo": "shop-missioni",
+   "testo": {
+    "t": "Missioni",
+    "size": 10,
+    "m": [
+     2,
+     44,
+     2,
+     2
+    ],
+    "al": "center",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "orologio": {
+   "stati": {
+    "normale": "orologio.png",
+    "hover": "orologio__hover.png",
+    "pressed": "orologio__pressed.png"
+   },
+   "ruolo": "clock",
+   "testo": {
+    "t": "Giorno 12",
+    "size": 15,
+    "m": [
+     34,
+     6,
+     8,
+     6
+    ],
+    "al": "left",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "potere": {
+   "stati": {
+    "normale": "potere.png",
+    "hover": "potere__hover.png",
+    "pressed": "potere__pressed.png"
+   },
+   "ruolo": "power",
+   "testo": {
+    "t": "42 Potere",
+    "size": 20,
+    "m": [
+     40,
+     6,
+     10,
+     6
+    ],
+    "al": "right",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "ico-sigilli": {
+   "stati": {
+    "normale": "ico-sigilli.png",
+    "hover": "ico-sigilli__hover.png",
+    "pressed": "ico-sigilli__pressed.png"
+   },
+   "ruolo": "shop-sigilli",
+   "testo": {
+    "t": "Sigilli",
+    "size": 10,
+    "m": [
+     2,
+     44,
+     2,
+     2
+    ],
+    "al": "center",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "ico-evocazioni": {
+   "stati": {
+    "normale": "ico-evocazioni.png",
+    "hover": "ico-evocazioni__hover.png",
+    "pressed": "ico-evocazioni__pressed.png"
+   },
+   "ruolo": "shop-evocazioni",
+   "testo": {
+    "t": "Evocazioni",
+    "size": 9,
+    "m": [
+     2,
+     44,
+     2,
+     2
+    ],
+    "al": "center",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "ico-opere": {
+   "stati": {
+    "normale": "ico-opere.png",
+    "hover": "ico-opere__hover.png",
+    "pressed": "ico-opere__pressed.png"
+   },
+   "ruolo": "shop-opere",
+   "testo": {
+    "t": "Opere",
+    "size": 10,
+    "m": [
+     2,
+     44,
+     2,
+     2
+    ],
+    "al": "center",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "gemma-potere": {
+   "stati": {
+    "normale": "gemma-potere.png",
+    "hover": "gemma-potere__hover.png",
+    "pressed": "gemma-potere__pressed.png"
+   },
+   "ruolo": "power-icon"
+  },
+  "barra": {
+   "stati": {
+    "normale": "barra.png",
+    "hover": "barra__hover.png",
+    "pressed": "barra__pressed.png"
+   },
+   "ruolo": "topbar shopbar"
+  }
+ }
+}

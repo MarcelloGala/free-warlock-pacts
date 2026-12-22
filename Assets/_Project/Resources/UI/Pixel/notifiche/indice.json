@@ -1,0 +1,107 @@
+{
+ "tavola": "notifiche",
+ "nome": "Notifiche ed eventi",
+ "font": "Pixelify Sans",
+ "pezzi": {
+  "notifica": {
+   "stati": {
+    "normale": "notifica.png",
+    "hover": "notifica__hover.png"
+   },
+   "ruolo": "notif",
+   "testo": {
+    "t": "Il gruppo di Mirel ha raggiunto Valfosca",
+    "size": 14,
+    "m": [
+     70,
+     10,
+     14,
+     10
+    ],
+    "al": "left",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "etichetta": {
+   "stati": {
+    "normale": "etichetta.png",
+    "hover": "etichetta__hover.png"
+   },
+   "ruolo": "notif-pill",
+   "testo": {
+    "t": "Nuovo",
+    "size": 12,
+    "m": [
+     8,
+     4,
+     8,
+     4
+    ],
+    "al": "center",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "notifica-urgente": {
+   "stati": {
+    "normale": "notifica-urgente.png",
+    "hover": "notifica-urgente__hover.png"
+   },
+   "ruolo": "notif--urgent",
+   "testo": {
+    "t": "Mirel sta morendo!",
+    "size": 15,
+    "m": [
+     70,
+     10,
+     14,
+     10
+    ],
+    "al": "left",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "evento": {
+   "stati": {
+    "normale": "evento.png",
+    "hover": "evento__hover.png"
+   },
+   "ruolo": "ev",
+   "testo": {
+    "t": "Giorno 12 · Un mercante è stato derubato",
+    "size": 13,
+    "m": [
+     12,
+     6,
+     12,
+     6
+    ],
+    "al": "left",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  },
+  "evento-oro": {
+   "stati": {
+    "normale": "evento-oro.png",
+    "hover": "evento-oro__hover.png"
+   },
+   "ruolo": "ev--gold",
+   "testo": {
+    "t": "Sigillo spezzato a Torre Grigia",
+    "size": 13,
+    "m": [
+     12,
+     6,
+     12,
+     6
+    ],
+    "al": "left",
+    "va": "middle",
+    "col": "#e8e4f0"
+   }
+  }
+ }
+}

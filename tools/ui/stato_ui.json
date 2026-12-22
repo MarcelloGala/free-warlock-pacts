@@ -1,0 +1,55 @@
+{
+ "pulsanti": {
+  "template": "3e62792e-8d62-4a4c-ae3e-67e0fd944584",
+  "job_stati": "a2435ebc-c614-4e83-b0a0-0e7f662178e1",
+  "stati_fatti": true,
+  "fatto": true
+ },
+ "pannelli": {
+  "template": "5155a80b-4bac-482a-9c00-833c2619d025",
+  "mancano": [],
+  "fatto": true
+ },
+ "barra-negozio": {
+  "template": "799216fc-12fa-4de1-a5bf-718524b01125",
+  "mancano": [],
+  "fatto": true
+ },
+ "lord": {
+  "template": "3a19b55a-912e-49a9-903d-5d416fe11467",
+  "mancano": [],
+  "fatto": true
+ },
+ "dialoghi": {
+  "template": "a25ab422-4cf3-48e5-b528-91fc07153b78",
+  "mancano": [],
+  "fatto": true
+ },
+ "carte": {
+  "template": "95c4538f-6848-4442-ad01-7e5264b88c0c",
+  "mancano": [],
+  "fatto": true
+ },
+ "notifiche": {
+  "template": "dc4e8875-33a4-404d-b70b-285ef0f0323b",
+  "mancano": [
+   "notifica-icona"
+  ],
+  "fatto": true
+ },
+ "battaglia": {
+  "template": "2860f198-fbe8-4c39-83e3-887415fc5983",
+  "mancano": [],
+  "fatto": true
+ },
+ "titolo": {
+  "template": "897d6525-b476-4b5a-a464-c019980e3b22",
+  "mancano": [],
+  "fatto": true
+ },
+ "mappa": {
+  "template": "796fc7c0-fe60-485f-8c2e-73aeadd28d3e",
+  "mancano": [],
+  "fatto": true
+ }
+}

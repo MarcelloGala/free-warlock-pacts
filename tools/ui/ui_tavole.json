@@ -1,0 +1,1446 @@
+{
+ "versione": 1,
+ "versioneTavole": 2,
+ "stile": "dark fantasy pixel art game UI, worn black iron and deep violet stone, thin tarnished gold trim, small occult runes, crisp 1px dark outline, flat readable centre, no text, no letters",
+ "tavole": [
+  {
+   "id": "pannelli",
+   "nome": "Pannelli",
+   "uso": "Cornici di tutti i pannelli (.panel), titolo dei pannelli, separatori",
+   "size": {
+    "w": 688,
+    "h": 384
+   },
+   "descrizione": "set of window frames: big main window, small side panel, title banner, thin divider",
+   "palette": "",
+   "colori": [
+    "#14121c",
+    "#1d1a29",
+    "#3a3450",
+    "#8b8fa3",
+    "#e8e4f0",
+    "#5ad1b0",
+    "#e9c46a",
+    "#ec5b73"
+   ],
+   "stati": [],
+   "altriStati": "",
+   "stileImg": null,
+   "pezzi": [
+    {
+     "id": "cornice-grande",
+     "kind": "rounded_rect",
+     "x": 16,
+     "y": 16,
+     "w": 240,
+     "h": 190,
+     "radius": 10,
+     "label": "",
+     "ruolo": "panel",
+     "testo": {
+      "t": "Mappa del mondo",
+      "size": 18,
+      "m": [
+       14,
+       10,
+       14,
+       10
+      ],
+      "al": "left",
+      "va": "top",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "cornice-piccola",
+     "kind": "rounded_rect",
+     "x": 296,
+     "y": 16,
+     "w": 200,
+     "h": 110,
+     "radius": 10,
+     "label": "",
+     "ruolo": "panel",
+     "testo": {
+      "t": "Eventi",
+      "size": 16,
+      "m": [
+       10,
+       8,
+       10,
+       8
+      ],
+      "al": "left",
+      "va": "top",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "titolo",
+     "kind": "rounded_rect",
+     "x": 296,
+     "y": 166,
+     "w": 200,
+     "h": 40,
+     "radius": 6,
+     "label": "",
+     "ruolo": "panel-title",
+     "testo": {
+      "t": "Il tuo Lord",
+      "size": 18,
+      "m": [
+       10,
+       6,
+       10,
+       6
+      ],
+      "al": "center",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "separatore",
+     "kind": "rounded_rect",
+     "x": 16,
+     "y": 246,
+     "w": 240,
+     "h": 16,
+     "radius": 2,
+     "label": "thin ornamental divider",
+     "ruolo": "divider",
+     "testo": null
+    }
+   ]
+  },
+  {
+   "id": "pulsanti",
+   "nome": "Pulsanti",
+   "uso": "Pulsanti normali, primari (verde), pericolo (rosso), oro, piccoli, schede",
+   "size": {
+    "w": 512,
+    "h": 512
+   },
+   "descrizione": "set of game buttons: neutral, primary teal, danger red, gold highlight, small, tab",
+   "palette": "",
+   "colori": [
+    "#14121c",
+    "#1d1a29",
+    "#3a3450",
+    "#8b8fa3",
+    "#e8e4f0",
+    "#5ad1b0",
+    "#e9c46a",
+    "#ec5b73"
+   ],
+   "stati": [
+    "hover",
+    "pressed",
+    "disabled"
+   ],
+   "altriStati": "",
+   "stileImg": null,
+   "pezzi": [
+    {
+     "id": "btn",
+     "kind": "rounded_rect",
+     "x": 24,
+     "y": 24,
+     "w": 200,
+     "h": 56,
+     "radius": 8,
+     "label": "",
+     "ruolo": "btn",
+     "testo": {
+      "t": "Mappa",
+      "size": 15,
+      "m": [
+       12,
+       6,
+       12,
+       6
+      ],
+      "al": "center",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "btn-pri",
+     "kind": "rounded_rect",
+     "x": 288,
+     "y": 24,
+     "w": 200,
+     "h": 56,
+     "radius": 8,
+     "label": "teal gem",
+     "ruolo": "btn--pri",
+     "testo": {
+      "t": "Prendi",
+      "size": 15,
+      "m": [
+       12,
+       6,
+       12,
+       6
+      ],
+      "al": "center",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "btn-bad",
+     "kind": "rounded_rect",
+     "x": 24,
+     "y": 120,
+     "w": 200,
+     "h": 56,
+     "radius": 8,
+     "label": "red cracks",
+     "ruolo": "btn--bad",
+     "testo": {
+      "t": "Salva ed esci",
+      "size": 15,
+      "m": [
+       12,
+       6,
+       12,
+       6
+      ],
+      "al": "center",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "btn-gold",
+     "kind": "rounded_rect",
+     "x": 288,
+     "y": 120,
+     "w": 200,
+     "h": 56,
+     "radius": 8,
+     "label": "gold leaf",
+     "ruolo": "btn--gold",
+     "testo": {
+      "t": "Il mio warlock",
+      "size": 15,
+      "m": [
+       12,
+       6,
+       12,
+       6
+      ],
+      "al": "center",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "btn-small",
+     "kind": "rounded_rect",
+     "x": 24,
+     "y": 216,
+     "w": 128,
+     "h": 40,
+     "radius": 6,
+     "label": "",
+     "ruolo": "btn--small",
+     "testo": {
+      "t": "Scheda",
+      "size": 12,
+      "m": [
+       8,
+       4,
+       8,
+       4
+      ],
+      "al": "center",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "tab",
+     "kind": "rounded_rect",
+     "x": 192,
+     "y": 216,
+     "w": 128,
+     "h": 44,
+     "radius": 6,
+     "label": "",
+     "ruolo": "tab",
+     "testo": {
+      "t": "Patti",
+      "size": 14,
+      "m": [
+       10,
+       6,
+       10,
+       6
+      ],
+      "al": "center",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "tab-on",
+     "kind": "rounded_rect",
+     "x": 360,
+     "y": 216,
+     "w": 128,
+     "h": 44,
+     "radius": 6,
+     "label": "lit tab",
+     "ruolo": "tab--on",
+     "testo": {
+      "t": "Missioni",
+      "size": 14,
+      "m": [
+       10,
+       6,
+       10,
+       6
+      ],
+      "al": "center",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "btn-pausa",
+     "kind": "circle",
+     "x": 70,
+     "y": 390,
+     "r": 40,
+     "label": "icon pause",
+     "ruolo": "pausa",
+     "testo": null
+    },
+    {
+     "id": "btn-veloce",
+     "kind": "circle",
+     "x": 190,
+     "y": 390,
+     "r": 40,
+     "label": "icon fast forward",
+     "ruolo": "velocita",
+     "testo": null
+    },
+    {
+     "id": "btn-chiudi",
+     "kind": "circle",
+     "x": 322,
+     "y": 390,
+     "r": 40,
+     "label": "icon close cross",
+     "ruolo": "chiudi",
+     "testo": null
+    },
+    {
+     "id": "btn-mappa",
+     "kind": "circle",
+     "x": 442,
+     "y": 390,
+     "r": 40,
+     "label": "icon map",
+     "ruolo": "mappa",
+     "testo": null
+    }
+   ]
+  },
+  {
+   "id": "barra-negozio",
+   "nome": "Barra in alto e negozio",
+   "uso": "Barra in alto e del negozio (stessa cornice), le 6 voci del negozio, orologio e contatore del Potere",
+   "size": {
+    "w": 688,
+    "h": 384
+   },
+   "descrizione": "six square shop icon buttons, a clock plate, a power counter plate, a power gem, a long toolbar strip",
+   "palette": "",
+   "colori": [
+    "#14121c",
+    "#1d1a29",
+    "#3a3450",
+    "#8b8fa3",
+    "#e8e4f0",
+    "#5ad1b0",
+    "#e9c46a",
+    "#ec5b73"
+   ],
+   "stati": [
+    "hover",
+    "pressed"
+   ],
+   "altriStati": "",
+   "stileImg": null,
+   "pezzi": [
+    {
+     "id": "ico-patti",
+     "kind": "rounded_rect",
+     "x": 16,
+     "y": 16,
+     "w": 56,
+     "h": 56,
+     "radius": 8,
+     "label": "icon pact scroll",
+     "ruolo": "shop-patti",
+     "testo": {
+      "t": "Patti",
+      "size": 10,
+      "m": [
+       2,
+       44,
+       2,
+       2
+      ],
+      "al": "center",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "ico-benedizioni",
+     "kind": "rounded_rect",
+     "x": 112,
+     "y": 16,
+     "w": 56,
+     "h": 56,
+     "radius": 8,
+     "label": "icon halo",
+     "ruolo": "shop-benedizioni",
+     "testo": {
+      "t": "Benedizioni",
+      "size": 9,
+      "m": [
+       2,
+       44,
+       2,
+       2
+      ],
+      "al": "center",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "ico-missioni",
+     "kind": "rounded_rect",
+     "x": 208,
+     "y": 16,
+     "w": 56,
+     "h": 56,
+     "radius": 8,
+     "label": "icon crossed swords",
+     "ruolo": "shop-missioni",
+     "testo": {
+      "t": "Missioni",
+      "size": 10,
+      "m": [
+       2,
+       44,
+       2,
+       2
+      ],
+      "al": "center",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "ico-evocazioni",
+     "kind": "rounded_rect",
+     "x": 16,
+     "y": 112,
+     "w": 56,
+     "h": 56,
+     "radius": 8,
+     "label": "icon summoning circle",
+     "ruolo": "shop-evocazioni",
+     "testo": {
+      "t": "Evocazioni",
+      "size": 9,
+      "m": [
+       2,
+       44,
+       2,
+       2
+      ],
+      "al": "center",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "ico-sigilli",
+     "kind": "rounded_rect",
+     "x": 112,
+     "y": 112,
+     "w": 56,
+     "h": 56,
+     "radius": 8,
+     "label": "icon broken seal",
+     "ruolo": "shop-sigilli",
+     "testo": {
+      "t": "Sigilli",
+      "size": 10,
+      "m": [
+       2,
+       44,
+       2,
+       2
+      ],
+      "al": "center",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "ico-opere",
+     "kind": "rounded_rect",
+     "x": 208,
+     "y": 112,
+     "w": 56,
+     "h": 56,
+     "radius": 8,
+     "label": "icon dark tower",
+     "ruolo": "shop-opere",
+     "testo": {
+      "t": "Opere",
+      "size": 10,
+      "m": [
+       2,
+       44,
+       2,
+       2
+      ],
+      "al": "center",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "orologio",
+     "kind": "rounded_rect",
+     "x": 300,
+     "y": 16,
+     "w": 196,
+     "h": 44,
+     "radius": 6,
+     "label": "icon hourglass",
+     "ruolo": "clock",
+     "testo": {
+      "t": "Giorno 12",
+      "size": 15,
+      "m": [
+       34,
+       6,
+       8,
+       6
+      ],
+      "al": "left",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "potere",
+     "kind": "rounded_rect",
+     "x": 300,
+     "y": 100,
+     "w": 196,
+     "h": 44,
+     "radius": 8,
+     "label": "",
+     "ruolo": "power",
+     "testo": {
+      "t": "42 Potere",
+      "size": 20,
+      "m": [
+       40,
+       6,
+       10,
+       6
+      ],
+      "al": "right",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "gemma-potere",
+     "kind": "circle",
+     "x": 330,
+     "y": 200,
+     "r": 20,
+     "label": "icon violet gem",
+     "ruolo": "power-icon",
+     "testo": null
+    },
+    {
+     "id": "barra",
+     "kind": "rounded_rect",
+     "x": 16,
+     "y": 214,
+     "w": 240,
+     "h": 32,
+     "radius": 6,
+     "label": "",
+     "ruolo": "topbar shopbar",
+     "testo": null
+    }
+   ]
+  },
+  {
+   "id": "lord",
+   "nome": "Pannello del Lord",
+   "uso": "Pannello in basso a destra: ritratto del tuo Lord, nome, barre della minaccia dei rivali, altare",
+   "size": {
+    "w": 512,
+    "h": 512
+   },
+   "descrizione": "ancient entity round portrait frame with eldritch eye motifs, name plate, threat bar, offering altar frame, plea plate",
+   "palette": "",
+   "colori": [
+    "#14121c",
+    "#1d1a29",
+    "#3a3450",
+    "#8b8fa3",
+    "#e8e4f0",
+    "#5ad1b0",
+    "#e9c46a",
+    "#ec5b73"
+   ],
+   "stati": [],
+   "altriStati": "",
+   "stileImg": null,
+   "pezzi": [
+    {
+     "id": "cornice-ritratto",
+     "kind": "circle",
+     "x": 130,
+     "y": 130,
+     "r": 100,
+     "label": "",
+     "ruolo": "lord-portrait",
+     "testo": null
+    },
+    {
+     "id": "targa-nome",
+     "kind": "rounded_rect",
+     "x": 280,
+     "y": 40,
+     "w": 212,
+     "h": 44,
+     "radius": 6,
+     "label": "",
+     "ruolo": "lord-name",
+     "testo": {
+      "t": "L'Occhio Velato",
+      "size": 16,
+      "m": [
+       10,
+       6,
+       10,
+       6
+      ],
+      "al": "center",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "barra-minaccia",
+     "kind": "rounded_rect",
+     "x": 280,
+     "y": 124,
+     "w": 212,
+     "h": 24,
+     "radius": 4,
+     "label": "red bar",
+     "ruolo": "threat-bar",
+     "testo": null
+    },
+    {
+     "id": "altare",
+     "kind": "rounded_rect",
+     "x": 24,
+     "y": 290,
+     "w": 220,
+     "h": 190,
+     "radius": 10,
+     "label": "",
+     "ruolo": "altar",
+     "testo": {
+      "t": "Altare",
+      "size": 16,
+      "m": [
+       12,
+       8,
+       12,
+       8
+      ],
+      "al": "left",
+      "va": "top",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "supplica",
+     "kind": "rounded_rect",
+     "x": 284,
+     "y": 290,
+     "w": 208,
+     "h": 64,
+     "radius": 6,
+     "label": "",
+     "ruolo": "plea",
+     "testo": {
+      "t": "Supplica di Mirel",
+      "size": 14,
+      "m": [
+       10,
+       6,
+       10,
+       6
+      ],
+      "al": "left",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "dialoghi",
+   "nome": "Finestre di dialogo",
+   "uso": "Preghiera, bivacco, giudizio, scelte di risposta e sussurri del Lord",
+   "size": {
+    "w": 688,
+    "h": 384
+   },
+   "descrizione": "modal dialogue window with heavy ornate border, answer choice box, whisper card, round close button",
+   "palette": "",
+   "colori": [
+    "#14121c",
+    "#1d1a29",
+    "#3a3450",
+    "#8b8fa3",
+    "#e8e4f0",
+    "#5ad1b0",
+    "#e9c46a",
+    "#ec5b73"
+   ],
+   "stati": [
+    "hover",
+    "selected"
+   ],
+   "altriStati": "",
+   "stileImg": null,
+   "pezzi": [
+    {
+     "id": "finestra",
+     "kind": "rounded_rect",
+     "x": 16,
+     "y": 16,
+     "w": 260,
+     "h": 254,
+     "radius": 12,
+     "label": "",
+     "ruolo": "modal",
+     "testo": {
+      "t": "Mirel ti prega: «Signore, la cripta è piena di non morti. Dammi la forza di andare avanti.»",
+      "size": 15,
+      "m": [
+       22,
+       22,
+       22,
+       22
+      ],
+      "al": "left",
+      "va": "top",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "chiudi",
+     "kind": "circle",
+     "x": 340,
+     "y": 40,
+     "r": 20,
+     "label": "icon close cross",
+     "ruolo": "chiudi",
+     "testo": null
+    },
+    {
+     "id": "risposta",
+     "kind": "rounded_rect",
+     "x": 336,
+     "y": 100,
+     "w": 160,
+     "h": 44,
+     "radius": 6,
+     "label": "",
+     "ruolo": "answer",
+     "testo": {
+      "t": "Concedi il dono",
+      "size": 13,
+      "m": [
+       10,
+       6,
+       10,
+       6
+      ],
+      "al": "left",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "sussurro",
+     "kind": "rounded_rect",
+     "x": 336,
+     "y": 184,
+     "w": 160,
+     "h": 86,
+     "radius": 8,
+     "label": "ghostly violet",
+     "ruolo": "whisper-card",
+     "testo": {
+      "t": "«Lascia indietro il nano.»",
+      "size": 12,
+      "m": [
+       10,
+       8,
+       10,
+       8
+      ],
+      "al": "left",
+      "va": "top",
+      "col": "#e8e4f0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "carte",
+   "nome": "Carte",
+   "uso": "Carte delle salite di livello, carte del patto, segni di corruzione",
+   "size": {
+    "w": 688,
+    "h": 384
+   },
+   "descrizione": "three vertical card frames: level up card, pact card with seal, corruption mark card",
+   "palette": "",
+   "colori": [
+    "#14121c",
+    "#1d1a29",
+    "#3a3450",
+    "#8b8fa3",
+    "#e8e4f0",
+    "#5ad1b0",
+    "#e9c46a",
+    "#ec5b73"
+   ],
+   "stati": [
+    "hover",
+    "selected"
+   ],
+   "altriStati": "",
+   "stileImg": null,
+   "pezzi": [
+    {
+     "id": "carta-livello",
+     "kind": "rounded_rect",
+     "x": 20,
+     "y": 23,
+     "w": 130,
+     "h": 240,
+     "radius": 10,
+     "label": "",
+     "ruolo": "card",
+     "testo": {
+      "t": "Invocazione: Lama del Patto",
+      "size": 14,
+      "m": [
+       12,
+       130,
+       12,
+       12
+      ],
+      "al": "center",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "carta-patto",
+     "kind": "rounded_rect",
+     "x": 191,
+     "y": 23,
+     "w": 130,
+     "h": 240,
+     "radius": 10,
+     "label": "wax seal",
+     "ruolo": "card--patto",
+     "testo": {
+      "t": "Patto del Tomo",
+      "size": 14,
+      "m": [
+       12,
+       130,
+       12,
+       12
+      ],
+      "al": "center",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "carta-segno",
+     "kind": "rounded_rect",
+     "x": 362,
+     "y": 23,
+     "w": 130,
+     "h": 240,
+     "radius": 10,
+     "label": "thorny border",
+     "ruolo": "mark-card",
+     "testo": {
+      "t": "Corna",
+      "size": 14,
+      "m": [
+       12,
+       130,
+       12,
+       12
+      ],
+      "al": "center",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "notifiche",
+   "nome": "Notifiche ed eventi",
+   "uso": "Notifiche in alto a destra, righe degli eventi, etichette",
+   "size": {
+    "w": 512,
+    "h": 512
+   },
+   "descrizione": "notification toast frame, round icon badge, urgent variant, event log rows, small pill tag",
+   "palette": "",
+   "colori": [
+    "#14121c",
+    "#1d1a29",
+    "#3a3450",
+    "#8b8fa3",
+    "#e8e4f0",
+    "#5ad1b0",
+    "#e9c46a",
+    "#ec5b73"
+   ],
+   "stati": [
+    "hover"
+   ],
+   "altriStati": "",
+   "stileImg": null,
+   "pezzi": [
+    {
+     "id": "notifica",
+     "kind": "rounded_rect",
+     "x": 16,
+     "y": 16,
+     "w": 480,
+     "h": 90,
+     "radius": 8,
+     "label": "",
+     "ruolo": "notif",
+     "testo": {
+      "t": "Il gruppo di Mirel ha raggiunto Valfosca",
+      "size": 14,
+      "m": [
+       70,
+       10,
+       14,
+       10
+      ],
+      "al": "left",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "notifica-icona",
+     "kind": "circle",
+     "x": 60,
+     "y": 170,
+     "r": 30,
+     "label": "icon exclamation",
+     "ruolo": "notif-icon",
+     "testo": null
+    },
+    {
+     "id": "etichetta",
+     "kind": "rounded_rect",
+     "x": 140,
+     "y": 152,
+     "w": 140,
+     "h": 36,
+     "radius": 18,
+     "label": "",
+     "ruolo": "notif-pill",
+     "testo": {
+      "t": "Nuovo",
+      "size": 12,
+      "m": [
+       8,
+       4,
+       8,
+       4
+      ],
+      "al": "center",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "notifica-urgente",
+     "kind": "rounded_rect",
+     "x": 16,
+     "y": 240,
+     "w": 480,
+     "h": 90,
+     "radius": 8,
+     "label": "red edge",
+     "ruolo": "notif--urgent",
+     "testo": {
+      "t": "Mirel sta morendo!",
+      "size": 15,
+      "m": [
+       70,
+       10,
+       14,
+       10
+      ],
+      "al": "left",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "evento",
+     "kind": "rounded_rect",
+     "x": 16,
+     "y": 370,
+     "w": 220,
+     "h": 52,
+     "radius": 4,
+     "label": "",
+     "ruolo": "ev",
+     "testo": {
+      "t": "Giorno 12 · Un mercante è stato derubato",
+      "size": 13,
+      "m": [
+       12,
+       6,
+       12,
+       6
+      ],
+      "al": "left",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "evento-oro",
+     "kind": "rounded_rect",
+     "x": 276,
+     "y": 370,
+     "w": 220,
+     "h": 52,
+     "radius": 4,
+     "label": "gold edge",
+     "ruolo": "ev--gold",
+     "testo": {
+      "t": "Sigillo spezzato a Torre Grigia",
+      "size": 13,
+      "m": [
+       12,
+       6,
+       12,
+       6
+      ],
+      "al": "left",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "battaglia",
+   "nome": "Battaglia",
+   "uso": "Barra dell'iniziativa, barre vita, banner di battaglia, fumetti",
+   "size": {
+    "w": 688,
+    "h": 384
+   },
+   "descrizione": "turn order bar, round portrait rings, health bar, battle banner, speech bubble",
+   "palette": "",
+   "colori": [
+    "#14121c",
+    "#1d1a29",
+    "#3a3450",
+    "#8b8fa3",
+    "#e8e4f0",
+    "#5ad1b0",
+    "#e9c46a",
+    "#ec5b73"
+   ],
+   "stati": [],
+   "altriStati": "",
+   "stileImg": null,
+   "pezzi": [
+    {
+     "id": "iniziativa",
+     "kind": "rounded_rect",
+     "x": 16,
+     "y": 16,
+     "w": 300,
+     "h": 48,
+     "radius": 8,
+     "label": "",
+     "ruolo": "initiative",
+     "testo": null
+    },
+    {
+     "id": "chip-party",
+     "kind": "circle",
+     "x": 376,
+     "y": 40,
+     "r": 22,
+     "label": "teal ring",
+     "ruolo": "initiative-chip--party",
+     "testo": null
+    },
+    {
+     "id": "chip-nemico",
+     "kind": "circle",
+     "x": 456,
+     "y": 40,
+     "r": 22,
+     "label": "red ring",
+     "ruolo": "initiative-chip--foe",
+     "testo": null
+    },
+    {
+     "id": "chip-turno",
+     "kind": "circle",
+     "x": 60,
+     "y": 130,
+     "r": 26,
+     "label": "gold ring",
+     "ruolo": "initiative-chip--now",
+     "testo": {
+      "t": "3",
+      "size": 12,
+      "m": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "al": "center",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "barra-vita",
+     "kind": "rounded_rect",
+     "x": 130,
+     "y": 120,
+     "w": 180,
+     "h": 20,
+     "radius": 4,
+     "label": "green bar",
+     "ruolo": "sprite-hp",
+     "testo": null
+    },
+    {
+     "id": "banner",
+     "kind": "rounded_rect",
+     "x": 120,
+     "y": 180,
+     "w": 230,
+     "h": 70,
+     "radius": 6,
+     "label": "war banner",
+     "ruolo": "battle-banner",
+     "testo": {
+      "t": "Battaglia!",
+      "size": 22,
+      "m": [
+       16,
+       10,
+       16,
+       10
+      ],
+      "al": "center",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "fumetto",
+     "kind": "rounded_rect",
+     "x": 400,
+     "y": 110,
+     "w": 96,
+     "h": 60,
+     "radius": 14,
+     "label": "",
+     "ruolo": "bubble",
+     "testo": {
+      "t": "Per il Patto!",
+      "size": 13,
+      "m": [
+       12,
+       8,
+       12,
+       8
+      ],
+      "al": "center",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "titolo",
+   "nome": "Schermata del titolo",
+   "uso": "Logo, menu principale, slot di salvataggio",
+   "size": {
+    "w": 688,
+    "h": 384
+   },
+   "descrizione": "title screen: big logo frame, main menu button, save slot frame",
+   "palette": "",
+   "colori": [
+    "#14121c",
+    "#1d1a29",
+    "#3a3450",
+    "#8b8fa3",
+    "#e8e4f0",
+    "#5ad1b0",
+    "#e9c46a",
+    "#ec5b73"
+   ],
+   "stati": [
+    "hover",
+    "selected"
+   ],
+   "altriStati": "",
+   "stileImg": null,
+   "pezzi": [
+    {
+     "id": "logo",
+     "kind": "rounded_rect",
+     "x": 16,
+     "y": 16,
+     "w": 270,
+     "h": 90,
+     "radius": 10,
+     "label": "",
+     "ruolo": "title-logo",
+     "testo": {
+      "t": "Free Warlock Pacts",
+      "size": 22,
+      "m": [
+       14,
+       10,
+       14,
+       10
+      ],
+      "al": "center",
+      "va": "top",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "menu",
+     "kind": "rounded_rect",
+     "x": 16,
+     "y": 146,
+     "w": 200,
+     "h": 44,
+     "radius": 6,
+     "label": "",
+     "ruolo": "title-btn",
+     "testo": {
+      "t": "Nuova partita",
+      "size": 15,
+      "m": [
+       10,
+       6,
+       10,
+       6
+      ],
+      "al": "center",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "slot",
+     "kind": "rounded_rect",
+     "x": 330,
+     "y": 16,
+     "w": 166,
+     "h": 80,
+     "radius": 8,
+     "label": "",
+     "ruolo": "slot",
+     "testo": {
+      "t": "Slot 1 · Giorno 40",
+      "size": 13,
+      "m": [
+       12,
+       8,
+       12,
+       8
+      ],
+      "al": "left",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "mappa",
+   "nome": "Mappa",
+   "uso": "Segnalini delle regioni (neutra, tua, caduta), segnalino del gruppo, sigillo, legenda",
+   "size": {
+    "w": 512,
+    "h": 512
+   },
+   "descrizione": "world map markers: neutral region token, owned gold token, fallen red token, party marker, seal star, legend frame",
+   "palette": "",
+   "colori": [
+    "#14121c",
+    "#1d1a29",
+    "#3a3450",
+    "#8b8fa3",
+    "#e8e4f0",
+    "#5ad1b0",
+    "#e9c46a",
+    "#ec5b73"
+   ],
+   "stati": [],
+   "altriStati": "",
+   "stileImg": null,
+   "pezzi": [
+    {
+     "id": "regione",
+     "kind": "circle",
+     "x": 80,
+     "y": 80,
+     "r": 40,
+     "label": "",
+     "ruolo": "region",
+     "testo": {
+      "t": "Valfosca",
+      "size": 11,
+      "m": [
+       0,
+       84,
+       0,
+       0
+      ],
+      "al": "center",
+      "va": "middle",
+      "col": "#e8e4f0"
+     }
+    },
+    {
+     "id": "regione-tua",
+     "kind": "circle",
+     "x": 200,
+     "y": 80,
+     "r": 40,
+     "label": "gold crown rim",
+     "ruolo": "region--owned",
+     "testo": null
+    },
+    {
+     "id": "regione-caduta",
+     "kind": "circle",
+     "x": 320,
+     "y": 80,
+     "r": 40,
+     "label": "cracked red rim",
+     "ruolo": "region--fallen",
+     "testo": null
+    },
+    {
+     "id": "gruppo",
+     "kind": "circle",
+     "x": 440,
+     "y": 80,
+     "r": 30,
+     "label": "icon tiny banner",
+     "ruolo": "party-marker",
+     "testo": null
+    },
+    {
+     "id": "sigillo",
+     "kind": "polygon",
+     "x": 80,
+     "y": 220,
+     "r": 40,
+     "sides": 8,
+     "phase": 0,
+     "label": "gold seal star",
+     "ruolo": "seal-mark",
+     "testo": null
+    },
+    {
+     "id": "legenda",
+     "kind": "rounded_rect",
+     "x": 160,
+     "y": 180,
+     "w": 330,
+     "h": 300,
+     "radius": 10,
+     "label": "",
+     "ruolo": "map-legend",
+     "testo": {
+      "t": "Legenda",
+      "size": 15,
+      "m": [
+       12,
+       10,
+       12,
+       10
+      ],
+      "al": "left",
+      "va": "top",
+      "col": "#e8e4f0"
+     }
+    }
+   ]
+  }
+ ],
+ "font": "Pixelify Sans",
+ "salvato": "22/12/2026, 08:54:04",
+ "editor": "Editor della UI"
+}
