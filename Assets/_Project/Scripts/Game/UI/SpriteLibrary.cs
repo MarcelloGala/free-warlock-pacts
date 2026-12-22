@@ -20,6 +20,7 @@ namespace FreeWarlockPacts.Game.UI
             public int h;
             public int fps;
             public bool loop;
+            public int foot;
         }
 
         [Serializable]
@@ -36,6 +37,8 @@ namespace FreeWarlockPacts.Game.UI
             public int Height;
             public int Fps;
             public bool Loop;
+            /// <summary>Righe vuote sotto i piedi (pixel della striscia): si abbassa lo sprite di tanto, così i piedi toccano l'ombra.</summary>
+            public int Foot;
         }
 
         private static Dictionary<string, Strip> _strips;
@@ -245,7 +248,7 @@ namespace FreeWarlockPacts.Game.UI
                 tex.filterMode = FilterMode.Point;
                 var name = System.IO.Path.GetFileNameWithoutExtension(e.file); // guerriero_idle_32x32
                 var key = name.Substring(0, name.LastIndexOf('_')); // guerriero_idle
-                _strips[key] = new Strip { Texture = tex, Frames = Mathf.Max(1, e.frames), Width = e.w, Height = e.h, Fps = Mathf.Max(1, e.fps), Loop = e.loop };
+                _strips[key] = new Strip { Texture = tex, Frames = Mathf.Max(1, e.frames), Width = e.w, Height = e.h, Fps = Mathf.Max(1, e.fps), Loop = e.loop, Foot = Mathf.Clamp(e.foot, 0, e.h / 2) };
             }
         }
     }

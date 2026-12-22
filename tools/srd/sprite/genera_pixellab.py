@@ -138,7 +138,9 @@ def salva(r, anim, frames_png, fps, loop, indice):
         os.makedirs(os.path.dirname(os.path.join(SPRITES, rel)), exist_ok=True)
         img.save(os.path.join(SPRITES, rel))
         indice[:] = [e for e in indice if not e["file"].startswith(base)]
-        indice.append({"file": rel, "anim": anim, "frames": len(frames_png), "w": w, "h": h, "fps": fps, "loop": loop})
+        from piedi import piede
+        indice.append({"file": rel, "anim": anim, "frames": len(frames_png), "w": w, "h": h, "fps": fps, "loop": loop,
+                       "foot": piede(img, len(frames_png))})
 
 def immagine_da_job(j):
     """Le risposte dei job portano l'immagine come base64 o come URL: prende la prima che trova."""
