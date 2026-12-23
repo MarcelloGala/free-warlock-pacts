@@ -133,6 +133,15 @@ namespace FreeWarlockPacts.Game.UI
             Apply(p + offset);
         }
 
+        /// <summary>Lo sprite e l'ombra li disegna la scena 3D: qui restano nome, barra e area cliccabile.</summary>
+        public void SetIn3D(bool on)
+        {
+            if (Sprite.Drawn == !on) return;
+            Sprite.Drawn = !on;
+            Sprite.MarkDirtyRepaint();
+            Ui.SetVisible(Shadow, !on);
+        }
+
         public void SetHp(int hp, int max)
         {
             _hpFill.style.width = Length.Percent(Mathf.Clamp01(max <= 0 ? 0 : (float)hp / max) * 100f);

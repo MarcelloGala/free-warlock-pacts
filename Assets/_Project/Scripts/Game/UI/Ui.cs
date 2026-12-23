@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -62,11 +63,61 @@ namespace FreeWarlockPacts.Game.UI
 
         public static void SetVisible(VisualElement e, bool visible) => e.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
 
-        /// <summary>Svuota un contenitore e lo ricostruisce: semplice, e a 5 aggiornamenti al secondo basta.</summary>
+        /// <summary>
+        /// Ricostruisce un contenitore, ma tocca quello a schermo solo se è cambiato qualcosa: rimettere in fila e ridisegnare la UI costa molto
+        /// più che crearla, e a ogni tick si perderebbe un frame. Quello che i pulsanti usano e non si legge (gli id) va messo in un <c>name</c>.
+        /// </summary>
         public static void Rebuild(VisualElement container, Action<VisualElement> build)
         {
+            var fresh = new VisualElement();
+            build(fresh);
+            _sign.Clear();
+            for (var i = 0; i < fresh.childCount; i++) Sign(fresh[i]);
+            if (container.userData is string old && Same(old, _sign)) return;
+            Forget(container);
+            container.userData = _sign.ToString();
+            while (fresh.childCount > 0) container.Add(fresh[0]);
+        }
+
+        /// <summary>Svuota un contenitore di <see cref="Rebuild"/>, che la prossima volta lo rifarà da capo.</summary>
+        public static void Forget(VisualElement container)
+        {
+            container.userData = null;
             container.Clear();
-            build(container);
+        }
+
+        private static readonly StringBuilder _sign = new StringBuilder(16384);
+
+        private static bool Same(string a, StringBuilder b)
+        {
+            if (a.Length != b.Length) return false;
+            for (var i = 0; i < a.Length; i++)
+                if (a[i] != b[i]) return false;
+            return true;
+        }
+
+        /// <summary>Tutto quello che questa classe e i pannelli impostano su un elemento: tipo, nome, classi, testo, colori, larghezza.</summary>
+        private static void Sign(VisualElement e)
+        {
+            _sign.Append('<').Append(e.GetType().Name).Append('#').Append(e.name);
+            foreach (var c in e.GetClasses()) _sign.Append('.').Append(c);
+            if (e is TextElement t) _sign.Append('|').Append(t.text);
+            _sign.Append('|').Append(e.tooltip).Append('|').Append(e.enabledSelf ? '1' : '0');
+            Sign(e.style.color);
+            Sign(e.style.backgroundColor);
+            Sign(e.style.borderLeftColor);
+            if (e.style.width.keyword == StyleKeyword.Undefined) _sign.Append('w').Append(e.style.width.value.value);
+            if (e.style.display == DisplayStyle.None) _sign.Append('-');
+            for (var i = 0; i < e.childCount; i++) Sign(e[i]);
+            _sign.Append('>');
+        }
+
+        private static void Sign(StyleColor c)
+        {
+            _sign.Append(';');
+            if (c.keyword != StyleKeyword.Undefined) return;
+            Color32 k = c.value;
+            _sign.Append(k.r << 24 | k.g << 16 | k.b << 8 | k.a);
         }
     }
 }

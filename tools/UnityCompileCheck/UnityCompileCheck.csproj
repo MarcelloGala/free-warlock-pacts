@@ -8,10 +8,12 @@
     <TargetFramework>netstandard2.1</TargetFramework>
     <LangVersion>9.0</LangVersion>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefineConstants>$(DefineConstants);FWP_URP</DefineConstants>
     <NoWarn>CS0618;CS0649</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" />
+    <Compile Include="../UnityCompileCheck/UrpStubs.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Core/**/*.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Game/**/*.cs" />
   </ItemGroup>

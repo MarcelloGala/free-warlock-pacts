@@ -117,6 +117,7 @@ namespace FreeWarlockPacts.Game.UI
             _stage.Kind = s.Region(members.FirstOrDefault()?.RegionId ?? p.TargetRegionId).Kind;
             _stage.Scene = p.State == PartyState.Battaglia ? SceneKind.Battaglia : p.State == PartyState.Viaggio ? SceneKind.Viaggio : SceneKind.Campo;
             UpdateStrip(p);
+            Update3D(p);
             UpdateBackdrop(p);
             _stage.MarkDirtyRepaint();
             _stage.Front.MarkDirtyRepaint();
@@ -139,6 +140,7 @@ namespace FreeWarlockPacts.Game.UI
         {
             var s = _game.S;
             var g = WorldAssets.Grid;
+            _sceneryKey = null;
             if (p.State != PartyState.Viaggio || p.Battle != null || g == null || s.Map.Width <= 0)
             {
                 _stage.Chunk = null;
@@ -149,7 +151,7 @@ namespace FreeWarlockPacts.Game.UI
             if (_walkParty == p.Id)
             {
                 var d = Vector2.Distance(here, _walkLast);
-                if (d < 5f) _walked += d;
+                if (d < 5f) _walked += SmoothWalk.WholeSteps(d, Simulation.FocusTravelSpeed / c);
             }
             _walkParty = p.Id;
             _walkLast = here;
@@ -160,9 +162,87 @@ namespace FreeWarlockPacts.Game.UI
                 _stage.Chunk = null;
                 return;
             }
+            _sceneryKey = key;
+            _cellX = cx;
+            _cellY = cy;
             _stage.Chunk = k => WorldAssets.TravelChunk(key, cx, cy, k);
             _stage.StripU = _walked;
         }
+
+        /// <summary>Cella della mappa dove si trova la compagnia in viaggio e chiave del suo paesaggio (null: non è in viaggio).</summary>
+        private string _sceneryKey;
+        private int _cellX, _cellY;
+        private readonly List<Actor> _walkers = new List<Actor>();
+
+        /// <summary>Unità del diorama per cella di mappa: la strada scorre veloce come nella scena 2D.</summary>
+        private const float UnitsPerCell = 0.72f;
+        private const float WalkerGap = 1.6f;
+
+#if FWP_URP
+        private Scene3D.DioramaRig _rig;
+        private bool _rigTried;
+        private readonly List<Scene3D.DioramaRig.Figure> _figures = new List<Scene3D.DioramaRig.Figure>();
+#endif
+
+        /// <summary>In viaggio, se si può e se il giocatore non ha scelto la grafica 2D, la scena la disegna il diorama 3D.</summary>
+        private void Update3D(Party p)
+        {
+            var on = false;
+#if FWP_URP
+            if (_sceneryKey != null && _game.OptScenes != SceneQuality.Piatta)
+            {
+                if (_rig == null && !_rigTried)
+                {
+                    _rigTried = true;
+                    _rig = Scene3D.DioramaRig.Create();
+                }
+                on = _rig != null;
+            }
+#endif
+            _stage.In3D = on;
+            if (on) _stage.Chunk = null;
+            else _stage.View3D.style.display = DisplayStyle.None;
+        }
+
+        /// <summary>Un frame della scena 3D: strada, personaggi (con i frame scelti dagli attori) e i nomi sotto i loro piedi.</summary>
+        private void Animate3D()
+        {
+#if FWP_URP
+            if (!_stage.In3D || _rig == null || _sceneryKey == null || !_stage.HasSize) return;
+            var size = _stage.contentRect.size;
+            var root = _stage.panel?.visualTree.layout.width ?? 0f;
+            var pixels = root > 0 ? Screen.width / root : 1f;
+            var x = _stage.ShownU * UnitsPerCell;
+            _figures.Clear();
+            for (var i = 0; i < _walkers.Count; i++)
+            {
+                var strip = _walkers[i].Sprite.Current(out var frame, out var flip, out var tint);
+                _figures.Add(new Scene3D.DioramaRig.Figure
+                {
+                    Strip = strip, Frame = frame, Flip = flip, Tint = tint,
+                    Offset = ((_walkers.Count - 1) * 0.5f - i) * WalkerGap, Side = i % 2 == 0 ? -0.1f : 0.15f
+                });
+            }
+            int cx = _cellX, cy = _cellY; // copiati: il paesaggio si costruisce su un altro thread
+            _rig.Tick(_sceneryKey, () => WorldAssets.Diorama(cx, cy), x, Mathf.RoundToInt(size.x * pixels), Mathf.RoundToInt(size.y * pixels),
+                _game.OptScenes == SceneQuality.Alta, _figures);
+            var ready = _rig.Ready;
+            _stage.View3D.style.display = ready ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!ready) return;
+            if (_shownOutput != _rig.Output)
+            {
+                _shownOutput = _rig.Output;
+                _stage.View3D.style.backgroundImage = new StyleBackground(Background.FromRenderTexture(_shownOutput));
+            }
+            for (var i = 0; i < _walkers.Count; i++)
+            {
+                var at = _rig.Project(x, _figures[i].Offset, _figures[i].Side);
+                _walkers[i].Place(new Vector2(at.x * size.x, at.y * size.y));
+            }
+#endif
+        }
+
+        private RenderTexture _shownOutput;
 
         private bool _backdropPending;
 
@@ -202,6 +282,7 @@ namespace FreeWarlockPacts.Game.UI
         {
             var battle = p.Battle;
             var seen = new HashSet<string>();
+            _walkers.Clear();
             // Turni e cronaca dei dadi solo durante uno scontro: finito quello non restano sulla locanda o sul sentiero.
             _initiative.style.display = battle != null ? DisplayStyle.Flex : DisplayStyle.None;
             _banner.style.display = battle != null ? DisplayStyle.Flex : DisplayStyle.None;
@@ -228,7 +309,10 @@ namespace FreeWarlockPacts.Game.UI
                     a.BaseAnim = p.State == PartyState.Viaggio && p.RestTicks <= 0 ? "walk" : "idle";
                     a.Turned = false;
                     a.WalkLeft = false; // la scena scorre indietro: la fila cammina verso destra
-                    if (_stage.HasStrip)
+                    a.SetIn3D(_stage.In3D);
+                    if (_stage.In3D)
+                        _walkers.Add(a); // il posto a schermo lo dà la telecamera 3D, a ogni frame
+                    else if (_stage.HasStrip)
                         // In fila sul sentiero, il primo davanti; la mappa scorre sotto di loro.
                         a.Place(_stage.StripFixed(1.6f - i * 1.5f, TravelScenery.PathRow + (i % 2 == 0 ? -0.1f : 0.25f)));
                     else
@@ -298,6 +382,7 @@ namespace FreeWarlockPacts.Game.UI
                     a.Down = false;
                 }
                 a.BaseAnim = "idle";
+                a.SetIn3D(false);
                 // Verso il nemico più vicino: gli sprite si specchiano (frontali e pose girate guardano a destra, i vecchi disegni a mano a sinistra).
                 var left = FacesLeft(c, foes);
                 a.Turned = true;
@@ -392,12 +477,12 @@ namespace FreeWarlockPacts.Game.UI
             }
         }
 
-        private void BuildMembers(List<Hero> members)
+        private void BuildMembers(List<Hero> members) => Ui.Rebuild(_members, root =>
         {
-            _members.Clear();
             foreach (var h in members)
             {
-                var row = Ui.El("hero-row", _members);
+                var row = Ui.El("hero-row", root);
+                row.name = h.Id;
                 var col = Ui.El("grow", row);
                 var lord = h.Pact != null ? _game.S.Lord(h.Pact.LordId) : null;
                 var name = Ui.Text($"{h.Name}{(h.IsWarlock ? " ◆" : "")}", null, col);
@@ -407,7 +492,7 @@ namespace FreeWarlockPacts.Game.UI
                 var id = h.Id;
                 Ui.Btn("Scheda", () => _game.SelectHero(id), "btn--small", row);
             }
-        }
+        });
 
         private void BuildControls(Party p)
         {
@@ -503,6 +588,7 @@ namespace FreeWarlockPacts.Game.UI
                 }
             }
             _stage.Tick(Time.deltaTime);
+            Animate3D();
             foreach (var a in _actors.Values) a.Animate();
             for (var i = _fx.Count - 1; i >= 0; i--)
             {

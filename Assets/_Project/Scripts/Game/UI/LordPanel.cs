@@ -58,20 +58,21 @@ namespace FreeWarlockPacts.Game.UI
                 (_game.Sim.CoalitionAgainst(me.Id) is { } coal ? $" · i regni ti muovono guerra (crociata il giorno {coal.NextCrusadeDay})" : "");
 
             // Minaccia: chi è in testa diventa il bersaglio di tutti.
-            _threats.Clear();
             var max = Mathf.Max(1, s.Lords.Max(l => _game.Sim.ThreatScore(l)));
-            foreach (var lord in s.Lords)
+            Ui.Rebuild(_threats, root =>
             {
-                var row = Ui.El("threat-row", _threats);
-                var name = Ui.Text(lord.Name + (lord.IsPlayer ? " ★" : ""), "threat-name", row);
-                name.style.color = Ui.Hex(lord.ColorHex);
-                var bar = Ui.Bar((float)_game.Sim.ThreatScore(lord) / max, Ui.Hex(lord.ColorHex), "threat-bar", row);
-                bar.style.flexGrow = 1;
-                Ui.Text(lord.InOblivion ? "oblio" : NewsPanel.LevelText(_game.Sim.ThreatLevelOf(lord)), "threat-level k", row);
-            }
+                foreach (var lord in s.Lords)
+                {
+                    var row = Ui.El("threat-row", root);
+                    var name = Ui.Text(lord.Name + (lord.IsPlayer ? " ★" : ""), "threat-name", row);
+                    name.style.color = Ui.Hex(lord.ColorHex);
+                    var bar = Ui.Bar((float)_game.Sim.ThreatScore(lord) / max, Ui.Hex(lord.ColorHex), "threat-bar", row);
+                    bar.style.flexGrow = 1;
+                    Ui.Text(lord.InOblivion ? "oblio" : NewsPanel.LevelText(_game.Sim.ThreatLevelOf(lord)), "threat-level k", row);
+                }
+            });
 
-            _relics.Clear();
-            ConquestUi.RelicList(_game, _relics);
+            Ui.Rebuild(_relics, root => ConquestUi.RelicList(_game, root));
 
             var open = s.Altar.Open.ToList();
             var anyUrgent = open.Any(p => p.Urgent);

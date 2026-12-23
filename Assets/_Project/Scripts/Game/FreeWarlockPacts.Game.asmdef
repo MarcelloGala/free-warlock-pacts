@@ -3,7 +3,9 @@
     "rootNamespace": "FreeWarlockPacts.Game",
     "references": [
         "FreeWarlockPacts.Core",
-        "undream.llmunity.Runtime"
+        "undream.llmunity.Runtime",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
@@ -17,6 +19,11 @@
             "name": "ai.undream.llm",
             "expression": "3.0.0",
             "define": "FWP_LLMUNITY"
+        },
+        {
+            "name": "com.unity.render-pipelines.universal",
+            "expression": "17.0.0",
+            "define": "FWP_URP"
         }
     ],
     "noEngineReferences": false

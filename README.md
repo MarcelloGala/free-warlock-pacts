@@ -58,6 +58,12 @@ Dove scrive e con che regole:
 
 Il file del modello non va su git (è in `.gitignore`). Controllo di compilazione con la libreria: `git clone -b v3.0.3 https://github.com/undreamai/LLMUnity.git /tmp/LLMUnity && dotnet build tools/UnityCompileCheckLlm`.
 
+## Scena di viaggio in 3D
+
+Il gruppo in cammino si vede in un piccolo paesaggio 3D con gli sprite in pixel art (sole, ombre, acqua, sfocatura). Usa il pacchetto URP, che è nel manifest: alla prima apertura Unity lo scarica e `Editor/UrpSetup.cs` crea le sue impostazioni in `Assets/_Project/Rendering/` e passa il progetto allo spazio colore Linear. Se non parte da solo: menu **FWP > Grafica > Configura URP**. Nelle opzioni del gioco, **Scena di viaggio**: Alta, Bassa (senza sfocatura e aloni) o 2D (la scena di prima, usata anche se URP manca).
+
+Il terreno lo genera `Core/World/Diorama.cs`, luci e nebbia per bioma sono in `DioramaMood.cs`, la parte Unity è in `Scripts/Game/Diorama/` e gli shader in `Resources/Diorama/`. `tools/UnityCompileCheck/UrpStubs.cs` contiene solo firme finte di URP per il controllo di compilazione fuori da Unity.
+
 ## Struttura
 
 ```

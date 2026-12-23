@@ -25,9 +25,10 @@ namespace FreeWarlockPacts.Game.UI
         public System.Func<int, (Texture2D back, Texture2D front)?> Chunk { get; set; }
         /// <summary>Strato sopra gli attori: chi la manda in primo piano (BringToFront) dopo averli aggiunti.</summary>
         public readonly VisualElement Front = new VisualElement();
-        /// <summary>Quanta strada ha fatto la compagnia (in celle): la scena ci tende piano.</summary>
+        /// <summary>Quanta strada ha fatto la compagnia (in celle), a scalini: uno per tick della simulazione.</summary>
         public float StripU { get; set; }
         private float _shownU = float.NaN;
+        private readonly SmoothWalk _walk = new SmoothWalk();
         /// <summary>Gli ultimi pezzi disegnati, per colonna: se cambia il bioma si vedono finché non è pronto il nuovo (mai buchi).</summary>
         private readonly Dictionary<int, (Texture2D back, Texture2D front)> _shown = new Dictionary<int, (Texture2D, Texture2D)>();
         /// <summary>Battaglia: il paesaggio del posto a tutto palco e gli oggetti davanti al campo (null: scacchiera di prima).</summary>
@@ -35,6 +36,12 @@ namespace FreeWarlockPacts.Game.UI
         public Texture2D BackdropFrontTex { get; set; }
         public bool HasBackdrop => Scene == SceneKind.Battaglia && BackdropTex != null;
         public bool HasStrip => Scene == SceneKind.Viaggio && Chunk != null;
+        /// <summary>La scena la disegna il diorama 3D, dentro <see cref="View3D"/>: qui sotto resta solo il fondo scuro.</summary>
+        public bool In3D { get; set; }
+        /// <summary>Il riquadro con l'immagine della telecamera 3D, sotto agli attori.</summary>
+        public readonly VisualElement View3D = new VisualElement();
+        /// <summary>La strada mostrata adesso (in celle): segue <see cref="StripU"/> a passo costante.</summary>
+        public float ShownU => float.IsNaN(_shownU) ? StripU : _shownU;
         private float StripScale => contentRect.height / (TravelScenery.Rows * (float)DetailPainter.Scale);
 
         /// <summary>Punto fisso sullo schermo: <paramref name="du"/> celle dal centro, riga <paramref name="v"/> (la compagnia sta ferma, scorre la mappa).</summary>
@@ -60,6 +67,11 @@ namespace FreeWarlockPacts.Game.UI
         {
             AddToClassList("iso-stage");
             generateVisualContent += Draw;
+            View3D.pickingMode = PickingMode.Ignore;
+            View3D.style.position = Position.Absolute;
+            View3D.style.left = 0; View3D.style.top = 0; View3D.style.right = 0; View3D.style.bottom = 0;
+            View3D.style.display = DisplayStyle.None;
+            Add(View3D);
             Front.pickingMode = PickingMode.Ignore;
             Front.style.position = Position.Absolute;
             Front.style.left = 0; Front.style.top = 0; Front.style.right = 0; Front.style.bottom = 0;
@@ -80,11 +92,10 @@ namespace FreeWarlockPacts.Game.UI
         public void Tick(float dt)
         {
             if (Scene != SceneKind.Viaggio) return;
-            if (Chunk != null)
+            if (Chunk != null || In3D)
             {
-                // Salto grande (si entra nella scena): si va subito lì; se no si scorre al passo della compagnia.
-                if (float.IsNaN(_shownU) || Mathf.Abs(StripU - _shownU) > 6f) _shownU = StripU;
-                else _shownU = Mathf.MoveTowards(_shownU, StripU, Mathf.Max(0.3f, Mathf.Abs(StripU - _shownU) * 1.5f) * dt);
+                _shownU = _walk.Advance(StripU, dt);
+                if (In3D) return;
                 MarkDirtyRepaint();
                 Front.MarkDirtyRepaint();
                 return;
@@ -108,6 +119,11 @@ namespace FreeWarlockPacts.Game.UI
         {
             var r = contentRect;
             if (r.width <= 0) return;
+            if (In3D)
+            {
+                Poly(mgc, new[] { new Vector2(0, 0), new Vector2(r.width, 0), new Vector2(r.width, r.height), new Vector2(0, r.height) }, Ui.Hex("#171a22"));
+                return;
+            }
             var (floor, edge, prop) = Palette[Kind];
             if (HasStrip)
             {

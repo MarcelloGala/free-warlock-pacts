@@ -27,11 +27,14 @@ namespace FreeWarlockPacts.Game.UI
             var s = _game.S;
             var h = s.Hero(_game.SelectedHeroId);
             Ui.SetVisible(Root, h != null);
-            if (h == null) return;
-            var c = _scroll.contentContainer;
-            c.Clear();
+            if (h != null) Ui.Rebuild(_scroll.contentContainer, c => Build(c, h));
+        }
 
+        private void Build(VisualElement c, Core.Heroes.Hero h)
+        {
+            var s = _game.S;
             var head = Ui.El("row", c);
+            head.name = h.Id;
             Ui.Text(h.Name, "panel-title grow wrap", head);
             Ui.Btn("✕", () => _game.SelectHero(null), "btn--small", head);
             Ui.Text($"{(string.IsNullOrEmpty(h.Race) || h.Race == "nessuna" ? "" : h.Race + " · ")}{h.ClassName} liv. {h.Level} · {h.Xp}/{Core.Heroes.Hero.XpForNextLevel(h.Level)} PE", "k", c);

@@ -9,13 +9,14 @@
     <LangVersion>9.0</LangVersion>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <NoWarn>CS0618;CS0649;CS0414;CS0162;CS1998;CS0169;CS0067</NoWarn>
-    <DefineConstants>$(DefineConstants);FWP_LLMUNITY</DefineConstants>
+    <DefineConstants>FWP_URP;$(DefineConstants);FWP_LLMUNITY</DefineConstants>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LlmUnityDir Condition="'$(LlmUnityDir)' == ''">/tmp/LLMUnity</LlmUnityDir>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <Compile Include="../UnityCompileCheck/UrpStubs.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Core/**/*.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Game/**/*.cs" />
     <Compile Include="$(LlmUnityDir)/Runtime/**/*.cs" Exclude="$(LlmUnityDir)/Runtime/Helpers/EventSystemAutoSetup.cs" />

@@ -10,6 +10,14 @@ using UnityEngine.UIElements;
 
 namespace FreeWarlockPacts.Game
 {
+    /// <summary>Grafica delle scene di viaggio (Opzioni).</summary>
+    public enum SceneQuality
+    {
+        Piatta,
+        Bassa,
+        Alta
+    }
+
     public enum MainView
     {
         Mappa,
@@ -97,6 +105,13 @@ namespace FreeWarlockPacts.Game
             }
         }
 
+        /// <summary>Come disegnare le scene di viaggio: 3D con tutti gli effetti, 3D leggero o il disegno piatto di prima.</summary>
+        public SceneQuality OptScenes
+        {
+            get => (SceneQuality)PlayerPrefs.GetInt("fwp.scene", (int)SceneQuality.Alta);
+            set => PlayerPrefs.SetInt("fwp.scene", (int)value);
+        }
+
         public int OptSpeed
         {
             get => PlayerPrefs.GetInt("fwp.speed", 1);
@@ -105,6 +120,7 @@ namespace FreeWarlockPacts.Game
 
         private void Awake()
         {
+            SmoothFrames();
             LoadBalance();
             var random = new SeededRandom(Random.Range(1, int.MaxValue));
             Narrator = new SwitchableNarrator(new TemplateNarrator(random), new LocalNarrator());
@@ -113,6 +129,20 @@ namespace FreeWarlockPacts.Game
             Speed = OptSpeed;
             BuildUi();
             ShowTitle();
+        }
+
+        /// <summary>Fotogrammi a ritmo regolare: uno per ogni aggiornamento dello schermo, e la memoria si ripulisce a pezzetti più corti.</summary>
+        private static void SmoothFrames()
+        {
+            UnityEngine.Scripting.GarbageCollector.incrementalTimeSliceNanoseconds = 1_000_000;
+#if UNITY_EDITOR
+            // Nell'editor il sincronismo verticale lo decide la finestra Game (di base spento): senza un tetto si fanno centinaia di fotogrammi inutili
+            // e la memoria si riempie prima.
+            var hz = Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value);
+            if (hz >= 30) Application.targetFrameRate = hz < 100 ? hz * 2 : hz;
+#else
+            QualitySettings.vSyncCount = 1;
+#endif
         }
 
         // ---------------------------------------------------------------- titolo, slot, salvataggi
