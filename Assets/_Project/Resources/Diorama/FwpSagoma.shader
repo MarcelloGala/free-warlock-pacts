@@ -9,6 +9,7 @@ Shader "FWP/Sagoma"
         _ReceiveShadows ("Riceve ombre", Range(0, 1)) = 0
         _Normal ("Verso della luce ricevuta", Vector) = (0, 0.72, -0.69, 0)
         _Dissolve ("Dissolvenza", Vector) = (0, 1, 0, 0)
+        _Glow ("Luce propria", Float) = 0
     }
     SubShader
     {
@@ -23,6 +24,7 @@ Shader "FWP/Sagoma"
         float4 _Normal;
         float4 _Dissolve;
         float _ReceiveShadows;
+        float _Glow;
         CBUFFER_END
         struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float4 pivot : TEXCOORD1; half4 color : COLOR; };
         struct Cut { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
@@ -56,7 +58,7 @@ Shader "FWP/Sagoma"
                 half4 c = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
                 clip(c.a - 0.5);
                 FwpDissolve(i.positionCS, _Dissolve.xy);
-                half3 lit = FwpLight(c.rgb * i.color.rgb, normalize(_Normal.xyz), i.positionWS, _ReceiveShadows);
+                half3 lit = FwpLight(c.rgb * i.color.rgb, normalize(_Normal.xyz), i.positionWS, _ReceiveShadows) + c.rgb * i.color.rgb * _Glow;
                 return half4(FwpFog(lit, i.positionWS), 1);
             }
             ENDHLSL

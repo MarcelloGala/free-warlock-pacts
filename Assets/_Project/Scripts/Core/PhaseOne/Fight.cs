@@ -1,0 +1,398 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace FreeWarlockPacts.Core.PhaseOne
+{
+    /// <summary>Lo stato completo di uno scontro. Solo campi semplici, per salvarlo in qualunque momento.</summary>
+    [Serializable]
+    public sealed class FightState
+    {
+        /// <summary>In ordine di turno.</summary>
+        public List<Fighter> fighters = new List<Fighter>();
+        public int turn = -1;
+        public int round;
+        public bool lampUp = true;
+        public float moveLeft;
+        public bool action, bonus;
+        public bool over, won;
+    }
+
+    public enum Act
+    {
+        Deflagrazione,
+        Lama,
+        Spinta,
+        Pozione
+    }
+
+    public enum FightEventKind
+    {
+        Turno,
+        /// <summary>Cammina lungo <see cref="FightEvent.Path"/>.</summary>
+        Cammina,
+        /// <summary>Colpo da vicino; <see cref="FightEvent.Hit"/> dice se è andato a segno.</summary>
+        Colpo,
+        Deflagrazione,
+        Lampadario,
+        /// <summary>Spinta riuscita se <see cref="FightEvent.Hit"/>: il bersaglio finisce in fondo a <see cref="FightEvent.Path"/>.</summary>
+        Spinta,
+        /// <summary>Il bersaglio della spinta è finito nella fossa.</summary>
+        Precipita,
+        Danno,
+        Cade,
+        Cura,
+        Bloccato,
+        Libero,
+        Battuta,
+        Fine
+    }
+
+    /// <summary>Una cosa successa nello scontro, nell'ordine in cui va mostrata.</summary>
+    public sealed class FightEvent
+    {
+        public FightEventKind Kind;
+        public string Who;
+        public string Target;
+        public bool Hit;
+        public int Amount;
+        /// <summary>I punti vita del bersaglio dopo l'evento.</summary>
+        public int Hp;
+        public List<Spot> Path;
+        public string Text;
+    }
+
+    /// <summary>Probabilità di colpire, con i motivi da scrivere sopra il bersaglio.</summary>
+    public readonly struct Odds
+    {
+        public readonly double Chance;
+        public readonly string Why;
+
+        public Odds(double chance, string why)
+        {
+            Chance = chance;
+            Why = why;
+        }
+
+        public int Percent => (int)Math.Round(Chance * 100);
+    }
+
+    /// <summary>
+    /// Le regole del combattimento nuovo: turni, movimento libero, un'azione e un'azione bonus, reazioni e ambiente.
+    /// Decide tutto subito e racconta cosa è successo con una lista di <see cref="FightEvent"/>: la scena la mostra con calma.
+    /// </summary>
+    public sealed partial class Fight
+    {
+        /// <summary>Fin dove arriva un colpo da vicino.</summary>
+        public const float Reach = 1.35f;
+        public const float BoltRange = 10f;
+        public const int BoltToHit = 5;
+        private const float PushLength = 2f;
+        private const int MaxRounds = 60;
+
+        public FightState S { get; }
+        public Arena Arena { get; }
+        public SavedDice Dice { get; }
+
+        private List<FightEvent> _events = new List<FightEvent>();
+
+        public Fight(FightState state, Arena arena, SavedDice dice)
+        {
+            S = state;
+            Arena = arena;
+            Dice = dice;
+        }
+
+        /// <summary>Nuovo scontro. <paramref name="first"/> comincia sempre; gli altri tirano l'iniziativa.</summary>
+        public static Fight Start(Arena arena, SavedDice dice, IEnumerable<Fighter> fighters, string first = null)
+        {
+            var order = fighters.Select(f => (f, roll: f.id == first ? 99 : dice.Die(20) + f.initiative)).OrderByDescending(o => o.roll).Select(o => o.f).ToList();
+            foreach (var f in order) f.reaction = true;
+            return new Fight(new FightState { fighters = order }, arena, dice);
+        }
+
+        // ---------------------------------------------------------------- chi c'è
+
+        public Fighter Current => S.turn >= 0 && S.turn < S.fighters.Count ? S.fighters[S.turn] : null;
+        public Fighter Find(string id) => S.fighters.Find(f => f.id == id);
+        public IEnumerable<Fighter> Living => S.fighters.Where(f => f.Alive);
+        public IEnumerable<Fighter> FoesOf(Fighter a) => S.fighters.Where(f => f.Alive && f.mine != a.mine);
+        private bool Crowded(Fighter a) => FoesOf(a).Any(f => f.At.To(a.At) < Reach + 0.1f);
+
+        // ---------------------------------------------------------------- turni
+
+        /// <summary>Passa al prossimo che può muoversi. Chi è bloccato si libera e perde il turno.</summary>
+        public List<FightEvent> NextTurn() => Collect(() =>
+        {
+            for (var guard = 0; guard < S.fighters.Count * 3 && !S.over; guard++)
+            {
+                if (S.turn < 0) S.round = 1;
+                S.turn++;
+                if (S.turn >= S.fighters.Count)
+                {
+                    S.turn = 0;
+                    if (++S.round > MaxRounds) End(false);
+                }
+                var a = Current;
+                if (S.over || !a.Alive) continue;
+                a.reaction = true;
+                S.moveLeft = a.speed;
+                S.action = S.bonus = true;
+                Tell(FightEventKind.Turno, a);
+                if (!a.stuck) return;
+                a.stuck = false;
+                // Uscendo dalla ragnatela si ritrova sul bordo più vicino.
+                var free = Field(a, 3).Best((p, cost) => (Arena.InWeb(p) ? -9 : 0) - cost);
+                a.MoveTo(free);
+                var e = Tell(FightEventKind.Libero, a);
+                e.Path = new List<Spot> { free };
+                e.Text = $"{a.name} strappa la ragnatela e perde il turno.";
+            }
+        });
+
+        private MoveField Field(Fighter a, float reach) => new MoveField(Arena, a.At, Living.Where(f => f != a).Select(f => f.At), reach);
+
+        /// <summary>Dove può arrivare chi è di turno.</summary>
+        public MoveField Field() => Field(Current, S.moveLeft);
+
+        // ---------------------------------------------------------------- probabilità
+
+        public Odds OddsFor(Fighter a, Fighter b, Act act)
+        {
+            if (act == Act.Spinta) return new Odds(Math.Max(0.1, Math.Min(0.9, 0.6 - b.weight * 0.1)), PushEnd(a, b).falls ? "finisce nella fossa" : "indietro");
+            var far = act == Act.Deflagrazione;
+            var edge = 0;
+            var why = new List<string>();
+            if (Arena.Height(a.At) >= Arena.Height(b.At) + 0.4f) { edge++; why.Add("dall'alto"); }
+            if (b.stuck) { edge++; why.Add("nella tela"); }
+            if (far && Crowded(a)) { edge--; why.Add("nemico addosso"); }
+            if (far && Arena.Covered(a.At, b.At)) { edge--; why.Add("al riparo"); }
+            var p = Math.Max(0.05, Math.Min(0.95, (21 + (far ? BoltToHit : a.toHit) - b.armor) / 20.0));
+            // Vantaggio e svantaggio di D&D: due dadi, si tiene il migliore o il peggiore.
+            if (edge > 0) p = 1 - (1 - p) * (1 - p);
+            else if (edge < 0) p *= p;
+            return new Odds(p, string.Join(", ", why));
+        }
+
+        public IEnumerable<Fighter> TargetsOf(Act act)
+        {
+            var a = Current;
+            if (a == null || act == Act.Pozione) return Enumerable.Empty<Fighter>();
+            return FoesOf(a).Where(b => a.At.To(b.At) <= (act == Act.Deflagrazione ? BoltRange : Reach));
+        }
+
+        public bool CanTargetLamp => S.lampUp && S.action && Current != null && Current.pacted;
+
+        public static bool IsBonus(Act act) => act == Act.Spinta || act == Act.Pozione;
+
+        /// <summary>Perché adesso non si può fare, o null se si può.</summary>
+        public string WhyNot(Act act)
+        {
+            var a = Current;
+            if (a == null || S.over) return "scontro finito";
+            if (IsBonus(act) ? !S.bonus : !S.action) return IsBonus(act) ? "bonus già usato" : "azione già usata";
+            if (act == Act.Deflagrazione && !a.pacted) return "serve un patto";
+            if (act == Act.Pozione) return a.potions <= 0 ? "finita" : a.hp >= a.maxHp ? "sei sano" : null;
+            if (act == Act.Deflagrazione && S.lampUp) return null;
+            return TargetsOf(act).Any() ? null : "nessuno vicino";
+        }
+
+        /// <summary>Dove finisce chi viene spinto, e se cade nella fossa.</summary>
+        public (Spot at, bool falls) PushEnd(Fighter a, Fighter b)
+        {
+            var l = Math.Max(0.01f, a.At.To(b.At));
+            float dx = (b.x - a.x) / l, dd = (b.d - a.d) / l;
+            var at = b.At;
+            for (var i = 1; i <= (int)(PushLength * 10); i++)
+            {
+                var q = new Spot(b.x + dx * i * 0.1f, b.d + dd * i * 0.1f);
+                if (Arena.InPit(q)) return (new Spot(q.X + dx * 0.4f, q.D + dd * 0.4f), true);
+                var edge = Arena.Pit.Has(q, 0.2f);
+                if (!edge && Arena.Blocked(q) || Living.Any(o => o != b && o != a && o.At.To(q) < 0.6f)) break;
+                at = q;
+            }
+            return (Arena.Blocked(at) ? b.At : at, false);
+        }
+
+        // ---------------------------------------------------------------- mosse di chi è di turno
+
+        public List<FightEvent> Move(Spot to) => Collect(() =>
+        {
+            var path = Field().PathTo(to);
+            if (path == null) return;
+            S.moveLeft = Math.Max(0, S.moveLeft - MoveField.Length(path));
+            Walk(Current, path);
+        });
+
+        public List<FightEvent> Use(Act act, string targetId = null) => Collect(() =>
+        {
+            var a = Current;
+            var b = targetId == null ? null : Find(targetId);
+            if (WhyNot(act) != null || act != Act.Pozione && (b == null || !TargetsOf(act).Contains(b))) return;
+            if (IsBonus(act)) S.bonus = false;
+            else S.action = false;
+            switch (act)
+            {
+                case Act.Deflagrazione: Bolt(a, b); break;
+                case Act.Lama: Strike(a, b); break;
+                case Act.Spinta: Push(a, b); break;
+                case Act.Pozione: Drink(a); break;
+            }
+        });
+
+        /// <summary>La Deflagrazione contro la catena: il lampadario cade su chi c'è sotto, amici compresi.</summary>
+        public List<FightEvent> DropLamp() => Collect(() =>
+        {
+            if (!CanTargetLamp) return;
+            S.action = false;
+            LampFalls();
+        });
+
+        private void LampFalls()
+        {
+            S.lampUp = false;
+            var under = Living.Where(f => f.At.To(Arena.Lamp.At) < Arena.Lamp.R).ToList();
+            Tell(FightEventKind.Lampadario, Current).Text = under.Count > 0
+                ? $"Il lampadario crolla su {string.Join(" e ", under.Select(f => f.name))}."
+                : "Il lampadario crolla sul pavimento vuoto.";
+            foreach (var f in under) Hurt(f, Dice.Die(6) + Dice.Die(6));
+        }
+
+        // ---------------------------------------------------------------- effetti
+
+        private void Walk(Fighter a, List<Spot> path)
+        {
+            var shown = new List<Spot> { path[0] };
+            for (var i = 1; i < path.Count; i++)
+            {
+                Spot from = path[i - 1], to = path[i];
+                var n = Math.Max(1, (int)Math.Ceiling(from.To(to) / 0.08f));
+                for (var k = 1; k <= n; k++)
+                {
+                    var before = a.At;
+                    a.MoveTo(from.Toward(to, k / (float)n));
+                    foreach (var foe in FoesOf(a).ToList())
+                    {
+                        if (!foe.reaction || foe.stuck || before.To(foe.At) >= Reach || a.At.To(foe.At) < Reach) continue;
+                        foe.reaction = false;
+                        shown.Add(a.At);
+                        Tell(FightEventKind.Cammina, a).Path = shown;
+                        shown = new List<Spot> { a.At };
+                        Strike(foe, a, $"{a.name} si allontana e {foe.name} ne approfitta. ");
+                        if (!a.Alive) return;
+                    }
+                    // La tela è della patrona: chi ha un patto ci passa.
+                    if (a.pacted || !Arena.InWeb(a.At)) continue;
+                    shown.Add(a.At);
+                    Tell(FightEventKind.Cammina, a).Path = shown;
+                    Catch(a);
+                    S.moveLeft = 0;
+                    return;
+                }
+                shown.Add(to);
+            }
+            if (shown.Count > 1) Tell(FightEventKind.Cammina, a).Path = shown;
+        }
+
+        private void Catch(Fighter a)
+        {
+            a.stuck = true;
+            Tell(FightEventKind.Bloccato, a).Text = $"{a.name} resta impigliato nella ragnatela!";
+        }
+
+        private void Strike(Fighter a, Fighter b, string before = "")
+        {
+            var hit = Dice.NextDouble() < OddsFor(a, b, Act.Lama).Chance;
+            var damage = Dice.Die(a.damageDie) + a.damageBonus;
+            var e = Tell(FightEventKind.Colpo, a, b);
+            e.Hit = hit;
+            e.Text = before + (hit ? $"{a.name} colpisce {b.name} con {a.weapon}: {damage} danni." : $"{a.name} manca {b.name}.");
+            if (hit) Hurt(b, damage);
+        }
+
+        private void Bolt(Fighter a, Fighter b)
+        {
+            var hit = Dice.NextDouble() < OddsFor(a, b, Act.Deflagrazione).Chance;
+            var damage = Dice.Die(10);
+            var e = Tell(FightEventKind.Deflagrazione, a, b);
+            e.Hit = hit;
+            e.Text = hit ? $"La Deflagrazione prende {b.name}: {damage} danni." : "La Deflagrazione va fuori bersaglio.";
+            if (hit) Hurt(b, damage);
+        }
+
+        private void Push(Fighter a, Fighter b)
+        {
+            var ok = Dice.NextDouble() < OddsFor(a, b, Act.Spinta).Chance;
+            var e = Tell(FightEventKind.Spinta, a, b);
+            e.Hit = ok;
+            if (!ok)
+            {
+                e.Text = $"{b.name} pianta i piedi e resiste.";
+                return;
+            }
+            var (at, falls) = PushEnd(a, b);
+            e.Path = new List<Spot> { b.At, at };
+            e.Text = falls ? $"{b.name} precipita nella fossa!" : $"{b.name} viene spinto indietro.";
+            b.MoveTo(at);
+            if (falls)
+            {
+                b.hp = 0;
+                Tell(FightEventKind.Precipita, b);
+                CheckEnd();
+            }
+            else if (!b.pacted && Arena.InWeb(at)) Catch(b);
+        }
+
+        private void Drink(Fighter a)
+        {
+            a.potions--;
+            var n = Math.Min(a.maxHp - a.hp, Dice.Die(4) + Dice.Die(4) + 2);
+            a.hp += n;
+            var e = Tell(FightEventKind.Cura, a, a);
+            e.Amount = n;
+            e.Hp = a.hp;
+            e.Text = $"{a.name} beve una pozione: +{n}.";
+        }
+
+        private void Hurt(Fighter b, int amount)
+        {
+            b.hp = Math.Max(0, b.hp - amount);
+            var e = Tell(FightEventKind.Danno, b, b);
+            e.Amount = amount;
+            e.Hp = b.hp;
+            if (b.Alive) return;
+            Tell(FightEventKind.Cade, b);
+            CheckEnd();
+        }
+
+        private void CheckEnd()
+        {
+            if (S.over) return;
+            if (!S.fighters.Any(f => f.Alive && f.mine)) End(false);
+            else if (!S.fighters.Any(f => f.Alive && !f.mine)) End(true);
+        }
+
+        private void End(bool won)
+        {
+            S.over = true;
+            S.won = won;
+            Tell(FightEventKind.Fine, null).Hit = won;
+        }
+
+        private FightEvent Tell(FightEventKind kind, Fighter who, Fighter target = null)
+        {
+            var e = new FightEvent { Kind = kind, Who = who?.id, Target = target?.id };
+            _events.Add(e);
+            return e;
+        }
+
+        private void Say(Fighter who, string text) => Tell(FightEventKind.Battuta, who).Text = text;
+
+        private List<FightEvent> Collect(Action what)
+        {
+            _events = new List<FightEvent>();
+            if (!S.over) what();
+            return _events;
+        }
+    }
+}

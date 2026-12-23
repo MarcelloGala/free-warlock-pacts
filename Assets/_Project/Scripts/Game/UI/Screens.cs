@@ -74,7 +74,11 @@ namespace FreeWarlockPacts.Game.UI
             BuildTitle();
         }
 
-        private void BuildTitle()
+        private const string NoScene = "La Fase 1 è in 3D e qui la scena non parte: serve il pacchetto Universal RP (vedi Console).";
+
+        private void BuildTitle() => BuildTitle(null);
+
+        private void BuildTitle(string warning)
         {
             var root = Begin("title-screen");
             var left = Ui.El("title-left", root);
@@ -85,8 +89,19 @@ namespace FreeWarlockPacts.Game.UI
             var slots = Enumerable.Range(0, SaveSlots.Count).Select(SaveSlots.Load).ToArray();
             var selected = slots[_selectedSlot];
 
-            var newLabel = selected == null ? "Nuova partita" : _confirmOverwrite ? $"Sicuro? Sovrascrivi lo slot {_selectedSlot + 1}" : "Nuova partita";
-            Ui.Btn(newLabel, () =>
+            Ui.Btn("Nuova partita", () =>
+            {
+                if (!_game.NewPhaseOne()) BuildTitle(NoScene);
+            }, "title-btn btn--pri", menu);
+            var auto = SaveSlots.Load(SaveSlots.Auto);
+            if (auto != null && auto.Playable)
+                Ui.Btn("Riprendi da dove eri", () =>
+                {
+                    if (!_game.Continue(SaveSlots.Auto)) BuildTitle(NoScene);
+                }, "title-btn", menu);
+            if (warning != null) Ui.Text(warning, "wrap blood", menu);
+
+            void OldGame()
             {
                 if (selected != null && !_confirmOverwrite)
                 {
@@ -95,17 +110,19 @@ namespace FreeWarlockPacts.Game.UI
                     return;
                 }
                 _game.NewGame(_selectedSlot);
-            }, "title-btn " + (_confirmOverwrite ? "btn--bad" : "btn--pri"), menu);
+            }
 
-            var compatible = selected != null && selected.version == SaveSlots.CurrentVersion;
-            var cont = Ui.Btn(selected != null ? $"Continua (slot {_selectedSlot + 1})" : "Continua", () =>
+            var compatible = selected != null && selected.Playable;
+            var cont = Ui.Btn($"Carica lo slot {_selectedSlot + 1}", () =>
             {
-                if (!_game.Continue(_selectedSlot)) BuildTitle();
+                if (!_game.Continue(_selectedSlot)) BuildTitle(selected.IsPhaseOne ? NoScene : null);
             }, "title-btn", menu);
             cont.SetEnabled(compatible);
             Ui.Btn("Opzioni", BuildOptions, "title-btn", menu);
             Ui.Btn("Crediti", BuildCredits, "title-btn", menu);
             Ui.Btn("Esci", () => _game.QuitGame(), "title-btn", menu);
+            Ui.Btn(_confirmOverwrite ? $"Sicuro? Sovrascrivi lo slot {_selectedSlot + 1}" : $"Gioco vecchio (nello slot {_selectedSlot + 1})", OldGame,
+                "btn--small" + (_confirmOverwrite ? " btn--bad" : ""), menu);
 
             var right = Ui.El("title-right", root);
             Ui.Text("Slot di salvataggio", "panel-title", right);
@@ -132,8 +149,8 @@ namespace FreeWarlockPacts.Game.UI
                     Ui.Text(data.lordName, "slot-lord", card);
                     var who = string.IsNullOrEmpty(data.heroClass) ? data.heroName : $"{data.heroName} · {data.heroClass} liv. {data.heroLevel}";
                     Ui.Text(who, "slot-line", card);
-                    Ui.Text($"Era {data.era}, giorno {data.day} · salvato il {data.savedAt}", "k", card);
-                    if (data.version != SaveSlots.CurrentVersion) Ui.Text("Versione precedente del gioco: non si può continuare.", "k blood", card);
+                    Ui.Text((data.IsPhaseOne ? "Fase 1" : $"Gioco vecchio, era {data.era}") + $", giorno {data.day} · salvato il {data.savedAt}", "k", card);
+                    if (!data.Playable) Ui.Text("Versione precedente del gioco: non si può continuare.", "k blood", card);
                     // Le azioni stanno fuori dal pulsante dello slot, così un clic non seleziona anche lo slot.
                     var actions = Ui.El("row slot-actions");
                     actionRows[index] = actions;
@@ -158,7 +175,7 @@ namespace FreeWarlockPacts.Game.UI
                 right.Add(card);
                 if (actionRows.TryGetValue(index, out var row)) right.Add(row);
             }
-            Ui.Text("La partita si salva da sola ogni giorno di gioco e quando esci.", "k", right);
+            Ui.Text("Negli slot salvi tu, quando vuoi. La partita in corso si ricorda da sola a ogni scena e quando esci: la ritrovi con \"Riprendi da dove eri\".", "k", right);
         }
 
         private void BuildOptions()

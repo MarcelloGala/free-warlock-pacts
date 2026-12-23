@@ -10,7 +10,15 @@ Gestionale roguelike in Unity 6. Sei un antico Lord che concede **patti** a stra
 
 Non serve configurare scene, prefab o asset: la UI è costruita da codice (UI Toolkit) con il foglio di stile in `Resources/UI/FwpStyles.uss`.
 
-## Cosa c'è (milestone 2)
+## Fase 1 (il gioco nuovo)
+
+"Nuova partita" apre la Fase 1, la demo vera. Per ora c'è il primo pezzo, tutto nella cripta: Fosco si sveglia nel bozzolo, stringe il patto e affronta il primo goblin. Serve URP (menu **FWP > Grafica > Configura URP**). Il gioco di prima non gira insieme alla Fase 1, ma si apre ancora dal pulsante piccolo "Gioco vecchio".
+
+- **Scontro**: movimento libero, un'azione e un'azione bonus, probabilità di colpire in vista, reazioni, fossa, ragnatela, lampadario, altezza e coperture. Clic a terra per muoversi, clic destro per annullare la scelta. "Filo teso" = giochi tu Fosco, "Filo molle" = fa da solo; si cambia quando vuoi, come il 2x. Se cade, si disfa e rinasce nel bozzolo.
+- **Salvataggi**: una fotografia dello stato, non un registro da rigiocare: cambiando le regole restano buoni. Negli slot salva solo il giocatore, in qualsiasi momento (anche a metà scontro o dialogo). La partita in corso si ricorda a parte (`fwp_fase1_auto.json`): "Riprendi da dove eri".
+- **Dove sta**: regole e tappe in `Scripts/Core/PhaseOne` (senza Unity, test in `PhaseOneTests`), schermate in `Scripts/Game/PhaseOne`, stanza 3D in `RoomRig`. Le battute sono in `Dialogues.cs`.
+
+## Cosa c'è nel gioco vecchio (milestone 2)
 
 **Layout D**, come nel prototipo HTML:
 - Finestra principale: **Mappa** (clic su una compagnia per seguirla, su una regione per la locanda; trascina e rotella), **Focus** isometrico sulla compagnia (viaggio, campo, battaglia in diagonale con nemici a sinistra e party a destra, battaglia a passi o automatica), **Locanda**, **Negozio**.
@@ -36,7 +44,7 @@ Non serve configurare scene, prefab o asset: la UI è costruita da codice (UI To
 
 Contenuti di regole: solo **SRD 5.1/5.2 (CC-BY 4.0)**, nomi tradotti e rinominati.
 
-## Avvio: titolo, slot e Racconto
+## Avvio: titolo, slot e Racconto (gioco vecchio)
 
 - **Schermata titolo**: Nuova partita, Continua, Opzioni, Esci e 3 slot di salvataggio (`fwp_slotN.json` in `Application.persistentDataPath`, il percorso è in Opzioni).
 - **Salvataggi**: il file non contiene il mondo ma il seed e i comandi del giocatore con il tick in cui sono avvenuti. Al caricamento la simulazione (deterministica) li rigioca. Si salva da solo ogni giorno di gioco, con "Salva ed esci" e alla chiusura.
