@@ -20,6 +20,8 @@ namespace FreeWarlockPacts.Game.Scene3D
         public float Flash;
         /// <summary>Tirato (1) o molle (0). Negativo: nessun filo.</summary>
         public float Pull = -1f;
+        /// <summary>In paese i fili salgono dritti nel cielo, invece di raccogliersi sotto il soffitto.</summary>
+        public bool OpenSky;
 
         private readonly StandingSprite _sprite;
         private readonly string _key;
@@ -132,6 +134,11 @@ namespace FreeWarlockPacts.Game.Scene3D
             var feet = Feet;
             Vector3 Joint(int strand, float u)
             {
+                if (OpenSky)
+                {
+                    float rise = 3 + _shownPull * 10, loose = (1 - _shownPull) * 0.6f, taut = Mathf.Sin(u * Mathf.PI) * 0.35f * _shownPull;
+                    return feet + new Vector3((strand - 1) * 0.33f + Mathf.Sin(t * 31 + u * 9) * 0.09f * taut + Mathf.Sin(u * 5 + t * 0.9f) * loose * u, (strand == 1 ? Height : 0.75f) + u * rise, -0.05f + u * 1.2f);
+                }
                 float x0 = feet.x + (strand - 1) * 0.33f, y0 = feet.y + (strand == 1 ? Height : 0.75f), x1 = feet.x * 0.7f + (strand - 1) * 0.5f;
                 var sway = Mathf.Sin(u * Mathf.PI * 1.5f + t * 0.9f + strand * 2) * (1 - _shownPull) * 0.8f * u + Mathf.Sin(t * 38 + strand) * 0.012f * _shownPull;
                 return new Vector3(x0 + (x1 - x0) * u + sway, y0 + (7.5f - y0) * u, feet.z - 0.04f + u * 0.6f);
@@ -150,6 +157,9 @@ namespace FreeWarlockPacts.Game.Scene3D
             }
             _threadMesh.vertices = _threadPos;
         }
+
+        /// <summary>Con che animazione parte, sfasata: così chi sta fermo non respira tutto insieme.</summary>
+        public void Shuffle() => _start -= Random.value * 2;
 
         public void Drop()
         {

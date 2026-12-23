@@ -69,7 +69,7 @@ namespace FreeWarlockPacts.Tests
             for (var seed = 1; ; seed++)
             {
                 var f = NewFight(seed, Put(Bestiary.Fosco(14, 14, 1), 3.4f, 0.3f), Put(Bestiary.Goblin(), 3.4f, -0.7f));
-                Assert.That(f.OddsFor(f.Current, f.Find("goblin"), Act.Spinta).Why, Is.EqualTo("finisce nella fossa"));
+                Assert.That(f.OddsFor(f.Current, f.Find("goblin"), Act.Spinta).Why, Is.EqualTo("finisce di sotto"));
                 var events = f.Use(Act.Spinta, "goblin");
                 if (!events[0].Hit) continue;
                 Assert.That(f.S.over && f.S.won, Is.True);
@@ -173,17 +173,107 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void Defeat_RemakesFosco_AtTheCocoon()
+        public void Defeat_InTheCrypt_RemakesFosco_AndTheGoblinStaysHurt()
         {
             var s = PhaseOneState.New(1);
             s.devotion = 3;
             var f = s.OpenFight();
+            Assert.That(f.S.lessons, Is.True);
             f.Find("fosco").hp = 0;
+            f.Find("goblin").hp = 5;
             f.S.over = true;
             s.CloseFight();
-            Assert.That(s.step, Is.EqualTo(Steps.Risveglio));
-            Assert.That((s.deaths, s.hp, s.devotion, s.fighting), Is.EqualTo((1, 14, 3, false)));
-            Assert.That(Dialogues.AtCocoon(1), Is.Not.SameAs(Dialogues.AtCocoon(0)));
+            Assert.That((s.step, s.deaths, s.devotion, s.fighting), Is.EqualTo((Steps.Rinascita, 1, 3, false)));
+            Assert.That(Dialogues.Remade(1), Is.Not.SameAs(Dialogues.Remade(2)));
+            s.GoTo(Steps.Soglia);
+            f = s.OpenFight(new Spot(-3, 1));
+            Assert.That((f.Find("goblin").hp, f.Find("fosco").hp, f.S.lessons), Is.EqualTo((5, 14, false)));
+        }
+
+        /// <summary>Con le lezioni si comincia dalla Deflagrazione, e in tre giri si ha tutto.</summary>
+        [Test]
+        public void Lessons_UnlockActionsRoundByRound()
+        {
+            var s = PhaseOneState.New(1);
+            var f = s.OpenFight();
+            f.NextTurn();
+            Assert.That(new[] { Act.Deflagrazione, Act.Lama, Act.Spinta, Act.Pozione }.Select(f.Unlocked), Is.EqualTo(new[] { true, false, false, false }));
+            f.S.round = 2;
+            Assert.That(f.Unlocked(Act.Spinta) && !f.Unlocked(Act.Pozione), Is.True);
+            f.S.round = 3;
+            Assert.That(f.Unlocked(Act.Pozione), Is.True);
+        }
+
+        [Test]
+        public void RoadFight_IsFair_AndIsNeverRepeated()
+        {
+            var wins = 0;
+            const int n = 300;
+            for (var seed = 1; seed <= n; seed++)
+            {
+                var s = PhaseOneState.New(seed);
+                s.GoTo(Steps.Strada);
+                var f = s.OpenFight();
+                f.NextTurn();
+                Play(f);
+                Assert.That(f.S.over, Is.True, "seed " + seed);
+                foreach (var a in f.Living) Assert.That(Arena.Road.Blocked(a.At), Is.False, $"seed {seed}: {a.name} dentro un sasso");
+                var won = f.S.won;
+                s.CloseFight();
+                Assert.That((s.step, s.power, s.deaths, s.bond), Is.EqualTo((Steps.Fuoco, won ? 1 : 0, won ? 0 : 1, won ? 1 : 0)));
+                if (won) wins++;
+            }
+            TestContext.WriteLine($"Vittorie in automatico sulla strada: {wins * 100 / n}%");
+            Assert.That(wins * 100 / n, Is.InRange(55, 85));
+        }
+
+        [Test]
+        public void Choices_MoveTheScale_AndTheTalkContinues()
+        {
+            var s = PhaseOneState.New(1);
+            s.GoTo(Steps.Risveglio);
+            var l = Dialogues.Awakening(s);
+            Assert.That(l[l.Count - 1].Choices.Length, Is.EqualTo(3));
+            s.line = l.Count - 1;
+            s.Pick(l[s.line], 0);
+            Assert.That(s.devotion, Is.EqualTo(1));
+            l = Dialogues.Awakening(s);
+            Assert.That(l[s.line].Text, Does.Contain("appoggiato un attimo"));
+            s.line = l.Count - 1;
+            s.Pick(l[s.line], 2);
+            Assert.That((s.devotion, s.notes.Count), Is.EqualTo((0, 2)));
+            Assert.That(Dialogues.Awakening(s).Last().Text, Does.StartWith("Bravo, tesoro"));
+        }
+
+        private static PhaseOneState Dream(int power, int devotion, params int[] picks)
+        {
+            var s = PhaseOneState.New(1);
+            s.power = power;
+            s.devotion = devotion;
+            s.GoTo(Steps.Sogno);
+            foreach (var p in picks)
+            {
+                var l = Dreams.Night(s);
+                s.line = l.Count - 1;
+                s.Pick(l[s.line], p);
+            }
+            return s;
+        }
+
+        [Test]
+        public void Dream_CostsPower_AndShowsInTheMorning()
+        {
+            var free = Dream(0, 0, 0, 0, 1);
+            Assert.That((free.power, free.devotion, Dreams.VotesForest(free)), Is.EqualTo((0, 2, true)), "con dolcezza, e si fida");
+            var cold = Dream(0, -3, 0, 0, 1);
+            Assert.That(Dreams.VotesForest(cold), Is.False, "con dolcezza, ma non si fida");
+            var lie = Dream(2, 0, 0, 0, 3);
+            Assert.That((lie.power, Dreams.VotesForest(lie)), Is.EqualTo((0, true)));
+            var scared = Dream(1, 0, 2);
+            Assert.That((scared.power, scared.upset, scared.devotion), Is.EqualTo((0, true, -2)));
+            Assert.That(Dreams.Breakfast(scared)[0].Text, Does.Contain("gallo"));
+            var broke = Dream(0, 0, 2);
+            Assert.That((broke.picks.Count, broke.upset), Is.EqualTo((0, false)), "senza Potere non si può spaventare");
         }
 
         /// <summary>Copia come fa JsonUtility: solo campi pubblici di tipi semplici, liste e classi serializzabili; tutto il resto è un errore.</summary>
@@ -212,7 +302,10 @@ namespace FreeWarlockPacts.Tests
             var f = s.OpenFight();
             f.NextTurn();
             f.AutoTurn();
+            s.town = new TownState();
+            new TownDay(s.town, new SavedDice(1)).Tick(1);
             var copy = (PhaseOneState)Photo(s);
+            Assert.That(copy.town.people.Count, Is.EqualTo(s.town.people.Count));
             var g = copy.OpenFight();
             string Rest(Fight x)
             {

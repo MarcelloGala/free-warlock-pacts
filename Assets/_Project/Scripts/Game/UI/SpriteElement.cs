@@ -91,7 +91,20 @@ namespace FreeWarlockPacts.Game.UI
             Quad(mgc, rect, _tint, strip.Texture, new Rect(u0, 0, u1 - u0, 1));
         }
 
-        private static void Quad(MeshGenerationContext mgc, Rect rect, Color color, Texture2D texture, Rect uv)
+        /// <summary>Una forma piena e convessa, con i vertici in senso orario sullo schermo.</summary>
+        internal static void Shape(MeshGenerationContext mgc, Color color, params Vector2[] points)
+        {
+            var mesh = mgc.Allocate(points.Length, (points.Length - 2) * 3);
+            foreach (var p in points) mesh.SetNextVertex(new Vertex { position = new Vector3(p.x, p.y, Vertex.nearZ), tint = color });
+            for (var i = 2; i < points.Length; i++)
+            {
+                mesh.SetNextIndex(0);
+                mesh.SetNextIndex((ushort)(i - 1));
+                mesh.SetNextIndex((ushort)i);
+            }
+        }
+
+        internal static void Quad(MeshGenerationContext mgc, Rect rect, Color color, Texture2D texture, Rect uv)
         {
             var mesh = mgc.Allocate(4, 6, texture);
             // Se la texture finisce nell'atlante dinamico, le UV vanno rimappate nella sua regione.

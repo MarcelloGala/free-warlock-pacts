@@ -55,15 +55,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
             toHit = 5, damageDie = 8, damageBonus = 3, weapon = "la spada", initiative = 1, weight = 1
         };
 
-        public static Fighter Goblin(string id = "goblin", string name = "Goblin") => new Fighter
+        public static Fighter Goblin(string id = "goblin", string name = "Goblin", int hp = 12) => new Fighter
         {
-            id = id, kind = "goblin", name = name, hp = 12, maxHp = 12, armor = 13, speed = 6,
+            id = id, kind = "goblin", name = name, hp = hp, maxHp = hp, armor = 13, speed = 6,
             toHit = 5, damageDie = 6, damageBonus = 2, weapon = "la scimitarra", initiative = 2
         };
 
-        public static Fighter Wolf(string id = "lupo", string name = "Lupo") => new Fighter
+        public static Fighter Wolf(string id = "lupo", string name = "Lupo", int hp = 15) => new Fighter
         {
-            id = id, kind = "lupo", name = name, hp = 15, maxHp = 15, armor = 13, speed = 8,
+            id = id, kind = "lupo", name = name, hp = hp, maxHp = hp, armor = 13, speed = 8,
             toHit = 5, damageDie = 8, damageBonus = 2, weapon = "i denti", initiative = 2, weight = 1
         };
     }

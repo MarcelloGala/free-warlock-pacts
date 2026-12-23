@@ -64,6 +64,29 @@ namespace FreeWarlockPacts.Game.Scene3D
             return new Data { Name = name, Pos = pos, Normal = nor, Uv = uv }.Fit();
         }
 
+        /// <summary>Un pezzo di un luogo della Fase 1: triangoli sciolti.</summary>
+        public static Mesh From(Core.PhaseOne.PlaceModel.Piece p, string name)
+        {
+            var pos = new Vector3[p.Count];
+            var nor = new Vector3[p.Count];
+            var uv = new Vector2[p.Count];
+            var ix = new int[p.Count];
+            for (var i = 0; i < p.Count; i++)
+            {
+                pos[i] = new Vector3(p.Positions[i * 3], p.Positions[i * 3 + 1], -p.Positions[i * 3 + 2]);
+                nor[i] = new Vector3(p.Normals[i * 3], p.Normals[i * 3 + 1], -p.Normals[i * 3 + 2]);
+                uv[i] = new Vector2(p.Uvs[i * 2], p.Uvs[i * 2 + 1]);
+                ix[i] = i;
+            }
+            var mesh = new Mesh { name = name, indexFormat = IndexFormat.UInt32, hideFlags = HideFlags.DontSave };
+            mesh.SetVertices(pos);
+            mesh.SetNormals(nor);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(ix, 0, true);
+            mesh.UploadMeshData(true);
+            return mesh;
+        }
+
         private static int[] QuadIndices(int quads)
         {
             var ix = new int[quads * 6];
@@ -114,13 +137,15 @@ namespace FreeWarlockPacts.Game.Scene3D
             private readonly List<Color> _color = new List<Color>();
 
             /// <param name="foot">Quanto della sagoma sta sotto la base (righe vuote sotto i piedi), in unità.</param>
-            public void Add(float x, float y, float d, float w, float h, float foot, Rect uv, bool flip, float shade)
+            /// <param name="lean">Quanto è piegata all'indietro (radianti), per i luoghi che si guardano dall'alto.</param>
+            public void Add(float x, float y, float d, float w, float h, float foot, Rect uv, bool flip, float shade, float lean = 0)
             {
+                float cos = Mathf.Cos(lean), sin = Mathf.Sin(lean);
                 var root = new Vector3(x, y, -d);
                 float u0 = flip ? uv.xMax : uv.xMin, u1 = flip ? uv.xMin : uv.xMax;
                 void V(float ox, float oy, float u, float v)
                 {
-                    _pos.Add(root + new Vector3(ox, oy, 0));
+                    _pos.Add(root + new Vector3(ox, oy * cos, oy * sin));
                     _uv.Add(new Vector2(u, v));
                     _pivot.Add(new Vector4(root.x, root.y, root.z, ox));
                     _color.Add(new Color(shade, shade, shade, 1));

@@ -16,6 +16,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public float moveLeft;
         public bool action, bonus;
         public bool over, won;
+        /// <summary>È il primo scontro: le azioni si sbloccano una alla volta, un giro dopo l'altro.</summary>
+        public bool lessons;
     }
 
     public enum Act
@@ -88,7 +90,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const float BoltRange = 10f;
         public const int BoltToHit = 5;
         private const float PushLength = 2f;
-        private const int MaxRounds = 60;
+        private const int MaxRounds = 40;
 
         public FightState S { get; }
         public Arena Arena { get; }
@@ -159,7 +161,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         public Odds OddsFor(Fighter a, Fighter b, Act act)
         {
-            if (act == Act.Spinta) return new Odds(Math.Max(0.1, Math.Min(0.9, 0.6 - b.weight * 0.1)), PushEnd(a, b).falls ? "finisce nella fossa" : "indietro");
+            if (act == Act.Spinta) return new Odds(Math.Max(0.1, Math.Min(0.9, 0.6 - b.weight * 0.1)), PushEnd(a, b).falls ? "finisce di sotto" : "indietro");
             var far = act == Act.Deflagrazione;
             var edge = 0;
             var why = new List<string>();
@@ -184,6 +186,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool CanTargetLamp => S.lampUp && S.action && Current != null && Current.pacted;
 
         public static bool IsBonus(Act act) => act == Act.Spinta || act == Act.Pozione;
+
+        /// <summary>Nel primo scontro si comincia con la Deflagrazione; le altre arrivano nei giri dopo.</summary>
+        public bool Unlocked(Act act) => !S.lessons || S.round >= (act == Act.Deflagrazione ? 1 : act == Act.Pozione ? 3 : 2);
 
         /// <summary>Perché adesso non si può fare, o null se si può.</summary>
         public string WhyNot(Act act)
@@ -253,8 +258,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             S.lampUp = false;
             var under = Living.Where(f => f.At.To(Arena.Lamp.At) < Arena.Lamp.R).ToList();
             Tell(FightEventKind.Lampadario, Current).Text = under.Count > 0
-                ? $"Il lampadario crolla su {string.Join(" e ", under.Select(f => f.name))}."
-                : "Il lampadario crolla sul pavimento vuoto.";
+                ? $"{Arena.LampFalls} su {string.Join(" e ", under.Select(f => f.name))}."
+                : $"{Arena.LampFalls} {Arena.LampMisses}.";
             foreach (var f in under) Hurt(f, Dice.Die(6) + Dice.Die(6));
         }
 
@@ -332,7 +337,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             var (at, falls) = PushEnd(a, b);
             e.Path = new List<Spot> { b.At, at };
-            e.Text = falls ? $"{b.name} precipita nella fossa!" : $"{b.name} viene spinto indietro.";
+            e.Text = falls ? $"{b.name} precipita giù!" : $"{b.name} viene spinto indietro.";
             b.MoveTo(at);
             if (falls)
             {
@@ -368,7 +373,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private void CheckEnd()
         {
             if (S.over) return;
-            if (!S.fighters.Any(f => f.Alive && f.mine)) End(false);
+            // Senza Fosco non si va avanti: caduto lui, lo scontro è perso anche se i compagni sono in piedi.
+            if (!S.fighters.Any(f => f.Alive && f.mine) || S.fighters.Any(f => f.pacted && !f.Alive)) End(false);
             else if (!S.fighters.Any(f => f.Alive && !f.mine)) End(true);
         }
 

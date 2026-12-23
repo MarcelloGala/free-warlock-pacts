@@ -64,6 +64,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public Disc Lamp;
         public Disc Cocoon;
         public IReadOnlyList<Disc> Columns = Array.Empty<Disc>();
+        /// <summary>La cosa appesa che si può far cadere, per le scritte.</summary>
+        public string LampName = "il lampadario", LampFalls = "Il lampadario crolla", LampMisses = "sul pavimento vuoto";
 
         /// <summary>La cripta dei Resti di Gorrok, come nella prova giocabile approvata.</summary>
         public static readonly Arena Crypt = new Arena
@@ -80,11 +82,35 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Columns = new[] { new Disc(-2.4f, -3, 0.42f, 4.4f), new Disc(0.2f, -0.9f, 0.42f, 1.35f), new Disc(6.6f, -0.6f, 0.42f, 4.4f), new Disc(-1.2f, 3.9f, 0.42f, 0.9f) }
         };
 
+        /// <summary>
+        /// La radura sulla strada per Gormash: gli stessi elementi della cripta (roccia da cui tirare, crepaccio, ragnatela, qualcosa da far cadere).
+        /// </summary>
+        public static readonly Arena Road = new Arena
+        {
+            Room = new Area(-9, 9, -5, 5),
+            Pit = new Area(3.5f, 6.5f, 1.8f, 3.8f),
+            Dais = new Area(-9, -4.6f, -6.3f, -1.6f),
+            DaisHeight = 0.8f,
+            Steps = new Area(-4.6f, -3.85f, -3.7f, -2.1f),
+            StepsHeight = 0.4f,
+            Web = new Disc(0.6f, -2.9f, 1.25f),
+            Lamp = new Disc(3.4f, -0.9f, 1.5f, 3.3f),
+            Cocoon = new Disc(-99, -99, 0),
+            Columns = new[] { new Disc(-1.8f, 0.2f, 0.42f, 0.8f), new Disc(1.9f, 2.9f, 0.42f, 0.9f), new Disc(6.9f, -1.9f, 0.4f, 4.4f), new Disc(-3.4f, 3.7f, 0.42f, 0.75f) },
+            LampName = "il vespaio", LampFalls = "Il vespaio crolla", LampMisses = "dove non c’è nessuno"
+        };
+
+        /// <summary>Il sogno: un piano vuoto.</summary>
+        public static readonly Arena Dream = new Arena
+        {
+            Room = new Area(-9, 9, -5, 5), Web = new Disc(98, 98, 1), Lamp = new Disc(98, 98, 1, 3), Cocoon = new Disc(-99, -99, 0)
+        };
+
         public bool InPit(Spot p) => Pit.Has(p);
 
         public float Height(Spot p)
         {
-            if (p.X < Dais.X1 && p.D < Dais.D1) return DaisHeight;
+            if (p.X > Dais.X0 && p.X < Dais.X1 && p.D > Dais.D0 && p.D < Dais.D1) return DaisHeight;
             return p.X < Steps.X1 && p.X >= Steps.X0 && p.D > Steps.D0 && p.D < Steps.D1 ? StepsHeight : 0;
         }
 

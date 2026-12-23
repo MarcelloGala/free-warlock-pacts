@@ -10,18 +10,11 @@ using UnityEngine.UIElements;
 namespace FreeWarlockPacts.Game.PhaseOne
 {
     /// <summary>
-    /// La Fase 1 giocata: manda avanti le tappe di <see cref="PhaseOneState"/>, mostra gli eventi dello scontro uno alla volta
-    /// e raccoglie i comandi. Le regole stanno tutte in <see cref="Fight"/>.
+    /// La Fase 1 giocata, dal bozzolo alla prima notte: manda avanti le tappe di <see cref="PhaseOneState"/> e mostra quello che succede.
+    /// Le regole stanno in Core. Qui c'è il giro generale; ogni capitolo ha il suo file (Crypt, Road, Town, Dream), e così gli scontri (Fight).
     /// </summary>
     public sealed partial class PhaseOneGame : MonoBehaviour
     {
-        private const string FoscoSprite = "popolano-umani-m";
-
-        private static readonly Dictionary<string, string> Sprites = new Dictionary<string, string>
-        {
-            ["fosco"] = FoscoSprite, ["ottavia"] = "avv-guerriero-umani-f", ["goblin"] = "srd-goblin", ["lupo"] = "srd-wolf"
-        };
-
         public PhaseOneState State { get; private set; }
         public bool Playing => State != null;
 
@@ -35,6 +28,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _view.SaveClicked += () => ShowSlots(true, -1);
             _view.ReloadClicked += () => ShowSlots(false, -1);
             _view.QuitClicked += () => _game.QuitToTitle();
+            _view.MenuToggled += open =>
+            {
+                if (Playing) Time.timeScale = open ? 0 : 1;
+            };
 #if FWP_URP
             Listen();
 #endif
@@ -70,11 +67,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public void Close()
         {
             StopAllCoroutines();
+            if (Playing) Time.timeScale = 1;
             State = null;
             _view.Reset();
             _view.Show(false);
 #if FWP_URP
-            DropRoom();
+            DropScene();
 #endif
         }
 
@@ -91,7 +89,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             public Scene3D.RoomFigure Figure;
             public PhaseOneView.HeadSign Sign;
-            public string Name;
+            public string Kind;
             public int MaxHp;
         }
 
@@ -102,27 +100,23 @@ namespace FreeWarlockPacts.Game.PhaseOne
             public float Born;
         }
 
-        private static readonly Color HurtColor = new Color(1f, 0.56f, 0.49f), HealColor = new Color(0.56f, 0.88f, 0.66f), CalmColor = new Color(0.81f, 0.78f, 0.87f);
-        private static readonly Color WebColor = new Color(0.85f, 0.78f, 1f), GoldColor = new Color(1f, 0.85f, 0.56f);
-        private static readonly Color Violet = new Color(1.1f, 0.5f, 1.8f);
+        private static readonly Color HurtColor = Ui.Hex("#ff8f7d"), BoltHurtColor = Ui.Hex("#d9a6ff"), HealColor = Ui.Hex("#8fe0a8"), CalmColor = Ui.Hex("#cfc6df");
+        private static readonly Color WebColor = Ui.Hex("#d9c6ff"), GoldColor = Ui.Hex("#ffd890");
+        // Scintille: colori che si accendono, non quelli della scritta.
+        private static readonly Color Violet = new Color(1.1f, 0.5f, 1.8f), Pale = new Color(1.3f, 1.1f, 1.7f), Red = new Color(1.5f, 0.35f, 0.18f);
 
-        private Scene3D.RoomRig _rig;
+        private Scene3D.PlaceRig _rig;
         private readonly Dictionary<string, Shown> _shown = new Dictionary<string, Shown>();
         private readonly List<Rising> _rising = new List<Rising>();
-        private Texture2D _spider;
+        /// <summary>Quello che il capitolo fa a ogni frame (telecamera che segue, paese che vive).</summary>
+        private Action<float> _eachFrame;
 
         /// <summary>Apre la partita sulla tappa in cui era. Falso se la scena 3D non si può mostrare.</summary>
         public bool Open(PhaseOneState state)
         {
             Close();
-            _rig = Scene3D.RoomRig.Create();
+            _rig = Scene3D.PlaceRig.Create();
             if (_rig == null) return false;
-            if (_spider == null)
-            {
-                _spider = Scene3D.DioramaRig.Pixels(Core.PhaseOne.CryptModel.SpiderTexture(), false);
-                _spider.filterMode = FilterMode.Point;
-                _view.SetSpider(_spider);
-            }
             State = state;
             _view.Show(true);
             _view.SetSpeed(state.doubleSpeed);
@@ -131,184 +125,159 @@ namespace FreeWarlockPacts.Game.PhaseOne
             return true;
         }
 
-        private void DropRoom()
+        private void DropScene()
         {
             _shown.Clear();
             _rising.Clear();
-            _command = null;
-            _select = null;
-            _field = null;
-            _hover = null;
-            _fight = null;
+            _eachFrame = null;
+            _floorTapped = null;
+            _tapped = null;
+            ForgetTurn();
+            _day = null;
+            _outing = null;
+            _free = _arriving = false;
             _view.SetImage(null);
             if (_rig != null) Destroy(_rig.gameObject);
             _rig = null;
-        }
-
-        private void OnDestroy()
-        {
-            if (_spider != null) Destroy(_spider);
         }
 
         // ---------------------------------------------------------------- le tappe
 
         private IEnumerator Run()
         {
-            while (true)
+            while (State.step != Steps.Fine)
             {
                 _game.SavePhaseOne();
-                switch (State.step)
-                {
-                    case Steps.Buio: yield return Dark(); break;
-                    case Steps.Risveglio: yield return Awakening(); break;
-                    case Steps.Soglia: yield return Threshold(); break;
-                    case Steps.Scontro: yield return FightScene(); break;
-                    case Steps.Vittoria: yield return Victory(); break;
-                    default:
-                        yield return TheEnd();
-                        yield break;
-                }
+                yield return Chapter(State.step);
+            }
+            _game.SavePhaseOne();
+            ShowEnd();
+        }
+
+        private IEnumerator Chapter(string step)
+        {
+            switch (step)
+            {
+                case Steps.Buio: return Dark();
+                case Steps.Risveglio: return Awakening();
+                case Steps.Patto: return Pact();
+                case Steps.Soglia: return Threshold();
+                case Steps.Scontro: return CryptFight();
+                case Steps.Rinascita: return Rebirth();
+                case Steps.Vittoria: return Victory();
+                case Steps.Partenza: return Journey(0, 2, "Resti di Gorrok", "Fosco esce dalla rovina. Il resto del mondo è ancora nebbia.", Steps.Strada);
+                case Steps.Strada: return Road();
+                case Steps.ScontroStrada: return RoadBattle();
+                case Steps.Fuoco: return Campfire();
+                case Steps.VersoGormash: return Journey(2, 8, "Verso Gormash", "Un giorno di cammino, il primo in due.", Steps.Arrivo);
+                case Steps.Arrivo: return Arrival();
+                case Steps.Gormash: return Town();
+                case Steps.Sera: return Evening();
+                case Steps.Sogno: return Dream();
+                case Steps.Colazione: return Breakfast();
+                default: throw new InvalidOperationException("Tappa sconosciuta: " + step);
             }
         }
 
-        private IEnumerator Dark()
+        private IEnumerator Journey(int from, int to, string title, string text, string next)
         {
-            foreach (var text in Dialogues.Dark)
+            var go = false;
+            _view.ShowMap(from, to, title, text, () => go = true);
+            while (!go) yield return null;
+            _view.HideMap();
+            State.GoTo(next);
+        }
+
+        // ---------------------------------------------------------------- scena, sipario, telecamera
+
+        /// <summary>Apre un luogo (vuoto, se prima si era altrove) e lo mostra dietro al sipario.</summary>
+        private void Enter(string place)
+        {
+            if (_rig.Place?.Id == place) return;
+            ClearFigures();
+            _eachFrame = null;
+            if (!_rig.Open(place)) throw new InvalidOperationException("Non riesco ad aprire il luogo " + place);
+        }
+
+        /// <summary>Chiude o apre il sipario nero. Se è già così non aspetta.</summary>
+        private IEnumerator Curtain(bool closed, float seconds = 0.8f)
+        {
+            var to = closed ? 1f : 0f;
+            if (Mathf.Approximately(_view.Curtain, to)) yield break;
+            while (!Mathf.Approximately(_view.Curtain, to))
+            {
+                yield return null;
+                _view.Curtain = Mathf.MoveTowards(_view.Curtain, to, Time.deltaTime / seconds);
+            }
+        }
+
+        /// <param name="x">Il centro dell'inquadratura, a terra: x e verso chi guarda, più l'altezza.</param>
+        private void Look(Scene3D.Shot shot, float x = 0, float d = 0, float y = 0, bool cut = false)
+        {
+            _rig.View = shot;
+            _rig.Center = new Vector3(x, y, -d);
+            if (cut) _rig.Cut();
+        }
+
+        private IEnumerator Tell(params string[] lines)
+        {
+            foreach (var text in lines)
             {
                 var next = false;
                 _view.ShowDark(text, () => next = true);
                 while (!next) yield return null;
             }
             _view.HideDark();
-            State.step = Steps.Risveglio;
-            State.line = 0;
         }
 
-        private IEnumerator Awakening()
+        /// <summary>
+        /// Un discorso, dalla battuta a cui si era. Il copione si richiede a ogni battuta, perché dopo una scelta si allunga con la risposta.
+        /// </summary>
+        /// <param name="main">Chi sta a sinistra.</param>
+        /// <param name="picked">Avvisato di ogni scelta, dopo i suoi effetti.</param>
+        private IEnumerator Talk(Func<IReadOnlyList<Line>> script, string main = Cast.Fosco, Action<Choice> picked = null)
         {
-            ClearFigures();
-            _rig.SetLamp(true);
-            var fosco = AddFosco(FirstFight.CocoonAt);
-            if (State.line == 0)
-            {
-                // Il bozzolo si apre da solo, poi Fosco si tira su (la caduta, al contrario).
-                _rig.SetCocoon(false);
-                fosco.Figure.Visible = false;
-                _rig.CloseUp = 1;
-                _rig.Cut();
-                yield return new WaitForSeconds(1.6f);
-                var at = _rig.Model.Arena.Cocoon.At;
-                _rig.SetCocoon(true);
-                _rig.Shake = 0.12f;
-                _rig.Sparks(new Vector3(at.X, 2.1f, -at.D - 0.2f), Violet, 34);
-                fosco.Figure.Visible = true;
-                yield return new WaitForSeconds(fosco.Figure.Once("death", 5, reverse: true) + 0.5f);
-                fosco.Figure.Play("idle");
-            }
-            _rig.CloseUp = 0.55f;
-            yield return Talk(Dialogues.AtCocoon(State.deaths));
-            if (State.deaths == 0)
-            {
-                _rig.Sparks(fosco.Figure.Feet + Vector3.up, Violet, 40);
-                fosco.Figure.Flash = 1;
-                fosco.Figure.Pull = 1;
-                _view.Voice("Il patto è stretto: Fosco ha un filo del tuo potere.");
-                yield return new WaitForSeconds(2f);
-                _view.Voice("");
-            }
-            State.step = Steps.Soglia;
-            State.line = 0;
-        }
-
-        private IEnumerator Threshold()
-        {
-            ClearFigures();
-            _rig.SetLamp(true);
-            _rig.CloseUp = 0;
-            var fosco = AddFosco(FirstFight.CocoonAt);
-            fosco.Figure.Pull = 0;
-            _rig.Focus = fosco.Figure;
-            var goblin = Add("goblin", "goblin", "Goblin", false, FirstFight.GoblinAt, 12, 12);
-            goblin.Figure.Left = true;
-            Ui.SetVisible(goblin.Sign.Root, false);
-            var path = new MoveField(_rig.Model.Arena, FirstFight.CocoonAt, new Spot[0], 30).PathTo(FirstFight.FoscoAt);
-            yield return Walk(fosco, path, 3.2f);
-            fosco.Figure.Left = false;
-            yield return Bubble(fosco, State.deaths == 0 ? "C'è qualcuno. Ha un coltello. Perché ha un coltello?" : "È ancora lì. Con lo stesso coltello.", 2.4f);
-            State.OpenFight();
-        }
-
-        private IEnumerator Victory()
-        {
-            ClearFigures();
-            _rig.CloseUp = 0;
-            var fosco = AddFosco(FirstFight.FoscoAt);
-            yield return Talk(Dialogues.Victory);
-            var path = new MoveField(_rig.Model.Arena, FirstFight.FoscoAt, new Spot[0], 40).PathTo(new Spot(8.5f, 2.2f));
-            yield return Walk(fosco, path, 3.6f);
-            State.step = Steps.Fine;
-        }
-
-        private IEnumerator TheEnd()
-        {
-            ClearFigures();
-            _view.ShowEnd("Fuori dalla rovina",
-                $"Qui finisce il primo pezzo della demo. Fosco verso di te: {State.DevotionText}." + (State.deaths > 0 ? $" Rinato dal bozzolo: {State.deaths}." : "") +
-                "\n\nIl prossimo pezzo è la strada, con l'incontro con Ottavia.",
-                ("Rifai lo scontro", () =>
-                {
-                    State.hp = State.maxHp;
-                    State.potions = 1;
-                    State.step = Steps.Soglia;
-                    Open(State);
-                }),
-                ("Torna al titolo", () => _game.QuitToTitle()));
-            yield break;
-        }
-
-        private IEnumerator Talk(IReadOnlyList<Line> lines)
-        {
-            _rig.Blurred = true;
-            while (State.line < lines.Count)
+            for (var lines = script(); State.line < lines.Count; lines = script())
             {
                 var line = lines[State.line];
-                var next = false;
-                Whisper picked = null;
-                _view.Say(line.Who, line.Text, FoscoSprite, () => next = true, line.Whispers, w => picked = w);
-                while (!next && picked == null) yield return null;
-                if (picked != null)
+                bool next = false, skip = false;
+                var choice = -1;
+                bool Other(Line l) => l.Who.Length > 0 && l.Who != main;
+                var other = lines.Take(State.line + 1).LastOrDefault(Other) ?? lines.Skip(State.line).FirstOrDefault(Other);
+                _view.Say(line, lines.Any(l => l.Who == main) ? main : null, other?.Who, State.power, () => next = true, () => skip = true, i => choice = i);
+                while (!next && !skip && choice < 0) yield return null;
+                if (choice >= 0)
                 {
-                    // La scelta conta subito: se si salva durante la risposta, il sussurro è già stato detto.
-                    State.Lean(picked.Lean);
-                    State.line++;
-                    next = false;
-                    _view.Say(Dialogues.Fosco, picked.Reply, FoscoSprite, () => next = true);
-                    while (!next) yield return null;
+                    if (State.Pick(line, choice)) picked?.Invoke(line.Choices[choice]);
                 }
+                // Saltando si arriva alla prossima scelta, o alla fine.
+                else if (skip) State.line = lines[lines.Count - 1].Choices.Length > 0 ? lines.Count - 1 : lines.Count;
                 else State.line++;
             }
             State.line = 0;
             _view.HideTalk();
-            _rig.Blurred = false;
         }
 
         // ---------------------------------------------------------------- figure
 
-        private Shown Add(string id, string kind, string name, bool mine, Spot at, int hp, int maxHp)
+        /// <param name="id">Il nome con cui lo si ritrova; <paramref name="kind"/> dice che aspetto ha.</param>
+        private Shown Add(string id, string kind, Spot at, string label = null, bool mine = true, int hp = 1, int maxHp = 1)
         {
-            var s = new Shown { Figure = _rig.AddFigure(Sprites[kind], at), Sign = _view.AddSign(name, mine), Name = name, MaxHp = maxHp };
+            var s = new Shown { Figure = _rig.AddFigure(Portraits.Sprite(kind), at), Sign = _view.AddSign(label ?? "", mine), Kind = kind, MaxHp = maxHp };
             _shown[id] = s;
             SetHp(s, hp);
+            s.Sign.ShowLife(label != null);
             return s;
         }
 
-        private Shown AddFosco(Spot at)
+        private Shown AddFosco(Spot at, float pull)
         {
-            var s = Add("fosco", "fosco", "Fosco", true, at, State.hp, State.maxHp);
-            s.Figure.Pull = State.deaths > 0 || State.step != Steps.Risveglio ? 0 : -1;
-            Ui.SetVisible(s.Sign.Root, false);
+            var s = Add(Cast.Fosco, Cast.Fosco, at);
+            s.Figure.Pull = pull;
             return s;
         }
+
+        private Shown Find(string id) => id != null && _shown.TryGetValue(id, out var s) ? s : null;
 
         private void ClearFigures()
         {
@@ -322,7 +291,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private static void SetHp(Shown s, int hp) => s.Sign.Fill.style.width = Length.Percent(Mathf.Clamp01(hp / (float)s.MaxHp) * 100);
 
-        private float Pace => State != null && State.doubleSpeed && State.fighting ? 2f : 1f;
+        private float Pace => State != null && State.doubleSpeed ? 2f : 1f;
 
         /// <summary>Aspetta, dimezzando a 2x (anche se si cambia velocità a metà).</summary>
         private IEnumerator Wait(float seconds)
@@ -330,7 +299,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
             for (var t = 0f; t < seconds; t += Time.deltaTime * Pace) yield return null;
         }
 
-        private IEnumerator Walk(Shown s, IReadOnlyList<Spot> path, float speed = 4.6f)
+        private IEnumerator Walk(Shown s, params Spot[] path) => Walk(s, (IReadOnlyList<Spot>)path.Prepend(s.Figure.At).ToList());
+
+        private IEnumerator Walk(Shown s, IReadOnlyList<Spot> path)
         {
             if (path == null) yield break;
             s.Figure.Play("walk", 11);
@@ -342,8 +313,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 for (var d = 0f; d < length;)
                 {
                     yield return null;
-                    d = Mathf.Min(length, d + Time.deltaTime * speed * Pace);
-                    _rig.Place(s.Figure, from.Toward(to, d / length));
+                    d = Mathf.Min(length, d + Time.deltaTime * 4.6f * Pace);
+                    _rig.Put(s.Figure, from.Toward(to, d / length));
                 }
             }
             s.Figure.Play("idle");
@@ -351,15 +322,15 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private IEnumerator Bubble(Shown s, string text, float seconds)
         {
-            Ui.SetVisible(s.Sign.Root, true);
             s.Sign.Bubble.text = text;
             Ui.SetVisible(s.Sign.Bubble, true);
             yield return Wait(seconds);
-            Ui.SetVisible(s.Sign.Bubble, false);
+            // Nel frattempo può averne cominciato un altro.
+            if (s.Sign.Bubble.text == text) Ui.SetVisible(s.Sign.Bubble, false);
         }
 
         private void Rise(Shown s, string text, Color color) =>
-            _rising.Add(new Rising { Label = _view.Number(text, color), At = s.Figure.Feet + Vector3.up * (s.Figure.Height + 0.2f), Born = Time.time });
+            _rising.Add(new Rising { Label = _view.Number(text, color), At = s.Figure.Feet + Vector3.up * 1.3f, Born = Time.time });
 
         // ---------------------------------------------------------------- ogni frame
 
@@ -367,10 +338,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             if (_view == null || !Playing) return;
             _view.Tick();
-            if (_rig == null) return;
+            _view.Power(State.power, (State.power > 0 || Started) && State.step != Steps.Fine);
+            if (_rig == null || _rig.Place == null) return;
             var size = _view.Stage.contentRect.size;
             var root = _view.Stage.panel?.visualTree.layout.width ?? 0f;
             if (float.IsNaN(size.x) || size.x < 1 || size.y < 1 || root <= 0) return;
+            var dt = Mathf.Min(0.05f, Time.deltaTime);
+            _eachFrame?.Invoke(dt);
             var pixels = Screen.width / root;
             _rig.Tick(Mathf.RoundToInt(size.x * pixels), Mathf.RoundToInt(size.y * pixels), _game.OptScenes != SceneQuality.Bassa);
             _view.SetImage(_rig.Output);
@@ -389,6 +363,93 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 r.Label.style.opacity = 1 - age * age;
                 _view.Pin(r.Label, _rig.Project(r.At + Vector3.up * age));
             }
+        }
+
+        /// <summary>La cripta è finita: da qui il Potere si vede anche a zero.</summary>
+        private bool Started => State.step != Steps.Buio && State.step != Steps.Risveglio && State.step != Steps.Patto && State.step != Steps.Soglia && State.step != Steps.Scontro && State.step != Steps.Rinascita;
+
+        // ---------------------------------------------------------------- mouse sulla scena
+
+        /// <summary>Toccato il pavimento fuori dagli scontri; null se adesso non serve.</summary>
+        private Action<Spot> _floorTapped;
+        /// <summary>Toccata la scena, dovunque.</summary>
+        private Action _tapped;
+        private Vector2 _pressedAt, _panFrom;
+        private bool _pressed, _dragged;
+
+        private Vector2 ToScreen(Vector3 local)
+        {
+            var size = _view.Stage.contentRect.size;
+            return new Vector2(local.x / Mathf.Max(1, size.x), local.y / Mathf.Max(1, size.y));
+        }
+
+        private void Listen()
+        {
+            var stage = _view.Stage;
+            stage.RegisterCallback<PointerDownEvent>(e =>
+            {
+                if (_rig == null) return;
+                if (e.button == 1) Deselect();
+                if (e.button != 0) return;
+                stage.CapturePointer(e.pointerId);
+                (_pressed, _dragged, _pressedAt, _panFrom) = (true, false, e.localPosition, _rig.Pan);
+            });
+            stage.RegisterCallback<PointerMoveEvent>(e =>
+            {
+                if (_rig == null) return;
+                Vector2 at = e.localPosition, by = at - _pressedAt;
+                if (_pressed && by.magnitude > 9) _dragged = true;
+                if (_pressed && _dragged) Drag(by / Mathf.Max(1, stage.contentRect.height));
+                else if (!_pressed) Hover(ToScreen(at));
+            });
+            stage.RegisterCallback<PointerUpEvent>(e =>
+            {
+                if (!_pressed || e.button != 0) return;
+                _pressed = false;
+                stage.ReleasePointer(e.pointerId);
+                if (_dragged || _rig == null) return;
+                var at = ToScreen(e.localPosition);
+                _tapped?.Invoke();
+                if (_fight != null) Click(at);
+                else if (_floorTapped != null && _rig.Floor(at) is Spot spot) _floorTapped(spot);
+            });
+            stage.RegisterCallback<PointerCaptureOutEvent>(_ => _pressed = false);
+            stage.RegisterCallback<WheelEvent>(e =>
+            {
+                if (_rig == null || !Strolling) return;
+                _rig.Zoom = Mathf.Clamp(_rig.Zoom * Mathf.Exp(e.delta.y * 0.033f), 0.45f, 1.15f);
+                _rig.Pace = 0.12f;
+            });
+            ListenFight();
+            ListenTown();
+        }
+
+        /// <summary>Trascinando si sposta la vista: di lato negli scontri, dappertutto sopra i tetti. <paramref name="by"/> è in altezze di schermo.</summary>
+        private void Drag(Vector2 by)
+        {
+            if (_rig.View == Scene3D.Shot.Low || _rig.View == Scene3D.Shot.High) _rig.Pan = new Vector2(Mathf.Clamp(_panFrom.x - by.x * 14, -9, 9), 0);
+            else if (_rig.View == Scene3D.Shot.Roofs && Strolling)
+            {
+                var k = 19 * _rig.Zoom;
+                _rig.Pan = new Vector2(Mathf.Clamp(_panFrom.x - by.x * k, -14, 14), Mathf.Clamp(_panFrom.y - by.y * k * 1.4f, -8, 8));
+                _rig.Pace = 0.2f;
+            }
+        }
+
+        // ---------------------------------------------------------------- la fine
+
+        private void ShowEnd()
+        {
+            List<string> Titles(params SceneStatus[] which) => TownStories.Scenes.Where(s => which.Contains(State.town.Status(s.Id))).Select(s => s.Title).ToList();
+            _view.ShowEnd(
+                Dreams.VotesForest(State) ? "Fosco e Ottavia vanno nel bosco a cercare Dagna." : "La moneta è ancora in piedi. Decidi tu da che parte cade, la prossima volta.",
+                new[]
+                {
+                    ("Fosco verso di te", State.DevotionText), ("Fosco e Ottavia", State.BondText), ("Potere rimasto", State.power.ToString()), ("Volte che Fosco è morto", State.deaths.ToString()),
+                    ("Scene viste a Gormash", $"{Titles(SceneStatus.Seen).Count} su {TownStories.Scenes.Length}")
+                },
+                State.notes, Titles(SceneStatus.Missed, SceneStatus.Never),
+                ("Ricomincia dal bozzolo", () => _game.NewPhaseOne()), ("Carica una partita", () => ShowSlots(false, -1)), ("Torna al titolo", () => _game.QuitToTitle()));
         }
     }
 #endif

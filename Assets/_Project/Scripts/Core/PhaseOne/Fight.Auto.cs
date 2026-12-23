@@ -20,61 +20,40 @@ namespace FreeWarlockPacts.Core.PhaseOne
             else Brawler(a);
         });
 
-        /// <summary>Il fifone: si cura presto, scappa se è ferito e gli sono addosso, e usa l'ambiente quando conviene.</summary>
+        /// <summary>Il fifone: si cura quando sta male, scappa se è ferito e gli sono addosso, poi tira da lontano al nemico più malconcio.</summary>
         private void Coward(Fighter a)
         {
+            var scared = Crowded(a);
             if (S.bonus && a.potions > 0 && a.hp < a.maxHp * 0.45f)
             {
                 S.bonus = false;
                 Drink(a);
             }
-            // Una spinta nella fossa vale più di qualunque colpo.
-            var falling = S.bonus ? TargetsOf(Act.Spinta).FirstOrDefault(b => PushEnd(a, b).falls) : null;
-            if (falling != null)
-            {
-                S.bonus = false;
-                Push(a, falling);
-                if (S.over) return;
-            }
-            var scared = Crowded(a) && a.hp < a.maxHp * 0.7f;
+            scared &= a.hp < a.maxHp * 0.7f;
             Say(a, Pick(scared ? Scared : Safe));
             if (scared && S.moveLeft > 0)
             {
                 var foes = FoesOf(a).Select(b => b.At).ToList();
-                var path = Field().PathTo(Field().Best((p, _) => foes.Min(f => f.To(p))));
+                var field = Field();
+                var path = field.PathTo(field.Best((p, _) => foes.Min(f => f.To(p))));
                 S.moveLeft = 0;
                 if (path != null) Walk(a, path);
                 if (S.over || !a.Alive) return;
             }
-            if (S.action) BestAction(a);
-        }
-
-        /// <summary>Confronta i danni che si aspetta da ogni azione e fa la migliore.</summary>
-        private void BestAction(Fighter a)
-        {
-            var best = 0.0;
-            Action chosen = null;
-            void Weigh(double score, Action act)
+            else if (S.moveLeft > 0 && S.action && !TargetsOf(Act.Deflagrazione).Any())
             {
-                if (score <= best) return;
-                best = score;
-                chosen = act;
+                // Sono tutti troppo lontani: fa solo i passi che servono per arrivare a tiro.
+                var near = FoesOf(a).OrderBy(b => a.At.To(b.At)).First().At;
+                var field = Field();
+                var path = field.PathTo(field.Best((p, cost) => -Math.Max(0, p.To(near) - BoltRange + 0.3f) * 10 - cost));
+                S.moveLeft = 0;
+                if (path != null) Walk(a, path);
+                if (S.over || !a.Alive) return;
             }
-
-            // Finire un nemico vale più che ferirne uno sano: un nemico in meno sono turni in meno da subire.
-            double Value(Fighter b, double average) => Math.Min(average, b.hp) + (b.hp <= average ? 3 : 0);
-            foreach (var foe in TargetsOf(Act.Deflagrazione))
-                Weigh(OddsFor(a, foe, Act.Deflagrazione).Chance * Value(foe, 5.5), () => Bolt(a, foe));
-            foreach (var foe in TargetsOf(Act.Lama))
-                Weigh(OddsFor(a, foe, Act.Lama).Chance * Value(foe, (a.damageDie + 1) / 2.0 + a.damageBonus), () => Strike(a, foe));
-            if (CanTargetLamp)
-            {
-                var under = Living.Where(f => f.At.To(Arena.Lamp.At) < Arena.Lamp.R).ToList();
-                Weigh(under.Sum(f => f.mine ? -14 : Value(f, 7)), LampFalls);
-            }
-            if (chosen == null) return;
+            var target = S.action ? TargetsOf(Act.Deflagrazione).OrderBy(b => b.hp).FirstOrDefault() : null;
+            if (target == null) return;
             S.action = false;
-            chosen();
+            Bolt(a, target);
         }
 
         /// <summary>Va dritto dal nemico più vicino (i mostri preferiscono di poco chi ha un patto) e picchia.</summary>

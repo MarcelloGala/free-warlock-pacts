@@ -7,6 +7,7 @@ namespace UnityEngine.Rendering
     public class VolumeComponent : ScriptableObject { public bool active = true; }
     public sealed class VolumeProfile : ScriptableObject { public T Add<T>(bool overrides = false) where T : VolumeComponent => null; }
     public class Volume : MonoBehaviour { public bool isGlobal { get; set; } public VolumeProfile sharedProfile; }
+    public class Vector4Parameter : VolumeParameter<Vector4> { }
     public class FloatParameter : VolumeParameter<float> { }
     public class MinFloatParameter : FloatParameter { }
     public class ClampedFloatParameter : FloatParameter { }
@@ -41,6 +42,7 @@ namespace UnityEngine.Rendering.Universal
     public sealed class Bloom : VolumeComponent { public MinFloatParameter threshold, intensity; public ClampedFloatParameter scatter; }
     public sealed class Vignette : VolumeComponent { public ClampedFloatParameter intensity, smoothness; }
     public sealed class ColorAdjustments : VolumeComponent { public FloatParameter postExposure; public ClampedFloatParameter contrast, saturation; }
+    public sealed class ShadowsMidtonesHighlights : VolumeComponent { public Vector4Parameter shadows, midtones, highlights; }
     public enum TonemappingMode { None, Neutral, ACES }
     public sealed class TonemappingModeParameter : VolumeParameter<TonemappingMode> { }
     public sealed class Tonemapping : VolumeComponent { public TonemappingModeParameter mode; }

@@ -9,9 +9,10 @@ float4 _FwpSky;   // luce dall'alto
 float4 _FwpSoil;  // luce riflessa dal terreno
 float4 _FwpFog;   // colore della foschia
 float4 _FwpFogRange; // x = inizio, y = fine (distanza dalla telecamera)
+float _FwpFogDensity; // se non è zero la foschia cresce col quadrato della distanza (luoghi della Fase 1)
 
-// Luci puntiformi delle stanze (fiaccole, fossa, magie): le imposta RoomRig. All'aperto sono zero.
-#define FWP_MAX_LAMPS 8
+// Luci puntiformi delle stanze (fiaccole, fossa, magie): le imposta PlaceRig. Nei viaggi sono zero.
+#define FWP_MAX_LAMPS 12
 float _FwpLampCount;
 float4 _FwpLampPos[FWP_MAX_LAMPS];   // xyz = posizione, w = portata
 float4 _FwpLampColor[FWP_MAX_LAMPS]; // colore lineare, già moltiplicato per la forza
@@ -41,6 +42,8 @@ half3 FwpLight(half3 albedo, half3 normalWS, float3 positionWS, half shadowed)
 half3 FwpFog(half3 color, float3 positionWS)
 {
     float depth = -TransformWorldToView(positionWS).z;
+    float thick = depth * _FwpFogDensity;
+    if (_FwpFogDensity > 0) return lerp(_FwpFog.rgb, color, exp(-thick * thick));
     return lerp(color, _FwpFog.rgb, saturate((depth - _FwpFogRange.x) / max(0.01, _FwpFogRange.y - _FwpFogRange.x)));
 }
 

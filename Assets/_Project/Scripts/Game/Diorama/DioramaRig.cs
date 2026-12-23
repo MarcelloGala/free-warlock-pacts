@@ -357,6 +357,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             Shader.SetGlobalVector("_FwpSky", Vector4.Lerp(Linear(a.Sky) * a.Ambient, Linear(b.Sky) * b.Ambient, t));
             Shader.SetGlobalVector("_FwpSoil", Vector4.Lerp(Linear(a.Soil) * a.Ambient, Linear(b.Soil) * b.Ambient, t));
             Shader.SetGlobalVector("_FwpFog", Vector4.Lerp(Linear(a.Fog), Linear(b.Fog), t));
+            Shader.SetGlobalFloat("_FwpFogDensity", 0);
             Shader.SetGlobalVector("_FwpFogRange", Vector4.Lerp(new Vector4(a.FogStart, a.FogEnd), new Vector4(b.FogStart, b.FogEnd), t));
             _cam.backgroundColor = Color.Lerp(Rgb(a.Fog), Rgb(b.Fog), t);
             _sun.color = Color.Lerp(Rgb(a.Sun), Rgb(b.Sun), t);
