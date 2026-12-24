@@ -19,7 +19,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private readonly VisualElement _talk, _choices, _curtain, _dark, _end, _powers, _menu, _slots;
         private readonly Label _hint, _darkText, _talkName, _talkText, _toast, _power;
         private readonly PixelCrop _left, _right;
-        private readonly Button _next, _skip, _quality;
+        private readonly Button _next, _skip, _quality, _skipTutorial;
         private readonly HashSet<KeyCode> _held = new HashSet<KeyCode>();
         private RenderTexture _shown;
         private Action _onNext, _onSkip;
@@ -27,7 +27,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private float _toastUntil, _powerGlow, _darkSince;
         private int _powerShown = -1;
 
-        public event Action SaveClicked, ReloadClicked, QuitClicked, QualityClicked;
+        public event Action SaveClicked, ReloadClicked, QuitClicked, QualityClicked, SkipTutorialClicked;
         /// <summary>Il menu si apre o si chiude: la partita sta ferma finché è aperto.</summary>
         public event Action<bool> MenuToggled;
         /// <summary>Premuto E fuori dai dialoghi.</summary>
@@ -84,6 +84,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Ui.Btn("Riprendi", () => ShowMenu(false), "f1-btn f1-strong", panel);
             Ui.Btn("Salva", () => SaveClicked?.Invoke(), "f1-btn", panel);
             Ui.Btn("Carica", () => ReloadClicked?.Invoke(), "f1-btn", panel);
+            _skipTutorial = Ui.Btn("", () =>
+            {
+                // Non si torna indietro: serve un secondo clic.
+                if (_skipTutorial.text == SkipTutorial) _skipTutorial.text = "Sicuro? Vai al primo viaggio";
+                else SkipTutorialClicked?.Invoke();
+            }, "f1-btn", panel);
             _quality = Ui.Btn("", () => QualityClicked?.Invoke(), "f1-btn", panel);
             Ui.Btn("Torna al titolo", () => QuitClicked?.Invoke(), "f1-btn", panel);
 
@@ -323,6 +329,14 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             Ui.SetVisible(_menu, on);
             TellPause();
+        }
+
+        private const string SkipTutorial = "Salta il tutorial";
+
+        public void CanSkipTutorial(bool can)
+        {
+            _skipTutorial.text = SkipTutorial;
+            Ui.SetVisible(_skipTutorial, can);
         }
 
         public void Quality(string name) => _quality.text = "Qualità delle scene: " + name;

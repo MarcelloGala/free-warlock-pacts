@@ -351,5 +351,34 @@ namespace FreeWarlockPacts.Tests
                 }
             }
         }
+
+        // ---------------------------------------------------------------- saltare il tutorial
+
+        [Test]
+        public void SkippingTheTutorial_StartsRightAfterTheVote()
+        {
+            var s = Tutorial.After(5);
+            Assert.That(s.step, Is.EqualTo(Steps.VersoBosco));
+            Assert.That(Dreams.VotesForest(s), Is.True);
+            Assert.That((s.day, s.level, s.power, s.bond), Is.EqualTo((2, 1, 2, 1)));
+            Assert.That(Tutorial.Running(s), Is.False);
+            Assert.That(new WorldTrip(s, Map()).W.visited, Does.Contain(WorldTrip.Ruin).And.Contain(WorldTrip.Home));
+            Assert.That(Journal.Quests(s).First().Title, Is.EqualTo("La ricerca di Dagna"));
+        }
+
+        [Test]
+        public void SkippingTheTutorial_MidFight_KeepsWhatWasEarned()
+        {
+            var s = PhaseOneState.New(5);
+            s.power = 4;
+            s.devotion = 3;
+            s.GoTo(Steps.Strada);
+            s.OpenFight();
+            Tutorial.Skip(s);
+            Assert.That((s.power, s.devotion, s.fighting), Is.EqualTo((4, 3, false)));
+            s.GoTo(Steps.Capanna);
+            Tutorial.Skip(s);
+            Assert.That(s.step, Is.EqualTo(Steps.Capanna), "dopo il voto non c'è più niente da saltare");
+        }
     }
 }
