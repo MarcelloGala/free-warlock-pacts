@@ -1,7 +1,7 @@
 // I Resti di Gorrok: la cripta della prova di combattimento, con il bozzolo che si apre.
 import * as THREE from './three.module.min.js';
 import { ragnatela, tela, trama, hash, scegli, pavimento, mattoni, legno } from './pixel.js';
-const X0 = -9, X1 = 9, Z0 = -5, Z1 = 5, FOSSA = { x0: 2, x1: 5, z0: -3.4, z1: -1 }, PEDANA = { x1: -4.6, z1: -1.6 }, TELA = { x: 3.4, z: 2.6, r: 1.25 }, LAMPADARIO = { x: .4, z: 1.7, r: 1.5, y: 3.7 };
+const X0 = -9, X1 = 9, Z0 = -5, Z1 = 5, FOSSA = { x0: 2, x1: 5, z0: -3.4, z1: -1 }, PEDANA = { x1: -4.6, z1: -1.6 }, TELA = { x: 3.4, z: 2.6, r: 1.25 }, LAMPADARIO = { x: .4, z: 1.7, r: 1.5, y: 2.7 };
 const COLONNE = [[-2.4, -3, .42, 4.4], [.2, -.9, .42, 1.35], [6.6, -.6, .42, 4.4], [-1.2, 3.9, .42, .9]];
 function altezza(x, z) {
   if (x < PEDANA.x1 && z < PEDANA.z1) return .8;
@@ -42,7 +42,7 @@ function costruisci(K) {
   { const z = K.scatola(mat.legno, -5.7, 1.02, -4.1, .5, .44, .34); z.rotation.y = .4; K.scatola(mat.legno, -5.7, 1.3, -4.1, .42, .14, .3).rotation.y = .4; } // lo zaino di un uomo che non c'è più
   // lampadario
   const lamp = new THREE.Group(); { const prendi = o => { gruppo.remove(o); lamp.add(o); return o; }; for (let i = 0; i < 4; i++) { const o = prendi(K.scatola(mat.legno, 0, 0, 0, 1.7, .1, .13)); o.rotation.y = i * Math.PI / 4; } lamp.position.set(LAMPADARIO.x, LAMPADARIO.y, LAMPADARIO.z); sc.add(lamp); }
-  const catena = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 3), new THREE.MeshLambertMaterial({ color: 0x6b6070 })); catena.position.set(LAMPADARIO.x, LAMPADARIO.y + 1.5, LAMPADARIO.z); sc.add(catena);
+  const catena = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 4), new THREE.MeshLambertMaterial({ color: 0x6b6070 })); catena.position.set(LAMPADARIO.x, LAMPADARIO.y + 2, LAMPADARIO.z); sc.add(catena);
   // luci
   sc.add(new THREE.HemisphereLight(0x8c86c8, 0x2a2036, 1.15));
   const luna = new THREE.DirectionalLight(0xa99aff, 1.7); luna.position.set(-7, 12, 6); luna.castShadow = true; luna.shadow.mapSize.set(2048, 2048); Object.assign(luna.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 1, far: 30 }); luna.shadow.bias = -.0008; luna.shadow.normalBias = .03; sc.add(luna);

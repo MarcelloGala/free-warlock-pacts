@@ -189,7 +189,7 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void EveryPlace_HasItsMood([Values("cripta", "strada", "bosco", "pascoli", "sogno", "gormash", "locanda", "fabbro", "erborista", "capo", "mulino", "ortolana")] string place, [Values(8.4f, 12f, 18f, 20.2f)] float hour)
+        public void EveryPlace_HasItsMood([Values("cripta", "strada", "bosco", "pascoli", "santuario", "sogno", "gormash", "locanda", "fabbro", "erborista", "capo", "mulino", "ortolana")] string place, [Values(8.4f, 12f, 18f, 20.2f)] float hour)
         {
             var m = PlaceMood.For(place, hour, hour > 18);
             Assert.That(m.Night, Is.InRange(0, 1));
@@ -204,9 +204,10 @@ namespace FreeWarlockPacts.Tests
 
         /// <summary>I luoghi preparati da tools/luoghi si leggono fino in fondo e hanno le parti che la scena cerca per nome.</summary>
         [TestCase("cripta", "bozzolo,lampadario,catena")]
-        [TestCase("strada", "lampadario,catena,fuoco")]
+        [TestCase("strada", "lampadario,catena,fuoco,carro")]
         [TestCase("bosco", "lampadario,catena")]
-        [TestCase("pascoli", "lampadario,catena")]
+        [TestCase("pascoli", "lampadario,catena,refurtiva")]
+        [TestCase("santuario", "lampadario,catena")]
         [TestCase("sogno", "tela,ragno,zampa0,zampa7,cosa1")]
         [TestCase("gormash", "pale,stendardo0,stendardo2")]
         [TestCase("locanda", "stendardo0")]
@@ -242,6 +243,25 @@ namespace FreeWarlockPacts.Tests
                 if (Directory.Exists(at)) return at;
             }
             throw new DirectoryNotFoundException("Resources/Luoghi");
+        }
+
+        [Test]
+        public void LaterScenes_CanAllHappen_AndEverySpeakerHasAName()
+        {
+            foreach (var s in TownStories.Later)
+            {
+                var day = NewDay();
+                day.S.hour = s.From - 0.3f;
+                day.Again();
+                Pass(day, 0.4f * 18);
+                Assert.That(day.ActiveAt(s.Place), Is.SameAs(s), s.Id);
+                day.Watch(s);
+                foreach (var l in day.TalkLines().Where(l => l.Who.Length > 0)) Assert.That(Cast.Name(l.Who), Is.Not.Empty, l.Who);
+                day.EndTalk();
+                Assert.That(day.S.Status("spada"), Is.EqualTo(SceneStatus.Missed), "il primo giorno resta com'era");
+                day.Again();
+                Assert.That(day.ActiveAt(s.Place), Is.Null, "già vista");
+            }
         }
     }
 }

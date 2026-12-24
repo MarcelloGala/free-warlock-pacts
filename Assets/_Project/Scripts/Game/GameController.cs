@@ -508,6 +508,8 @@ namespace FreeWarlockPacts.Game
             MarkDirty();
         }
 
+        public string DangerText(Core.World.Region r) => $"pericolo {r.Threat}";
+
         public void ShowInn(string regionId)
         {
             Do(Command.Unfocus());

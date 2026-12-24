@@ -150,7 +150,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             for (var k = 0; k < _cost.Length; k++)
             {
                 if (float.IsPositiveInfinity(_cost[k])) continue;
-                var p = Center(k);
+                // Il centro della cella di partenza può cadere dentro un muro: lì conta dove sta davvero.
+                var p = k == _start ? _from : Center(k);
                 var s = score(p, _cost[k]);
                 if (s <= best) continue;
                 best = s;

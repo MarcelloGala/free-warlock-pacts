@@ -411,6 +411,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             {
                 // Dal mondo si torna sulla mappa: il racconto della sera è solo del primo giorno.
                 yield return Curtain(true);
+                if (_toEvening && State.Hour < TownDay.EveningHour) Clock.Until(State, TownDay.EveningHour);
                 LeaveTown();
                 State.GoTo(Steps.Mondo);
             }
@@ -421,7 +422,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             yield return Curtain(true);
             if (_day == null) OpenDay();
-            if (_day.S.hour < TownDay.EveningHour) _day.Evening();
+            if (State.line == 0 && _day.S.hour < TownDay.EveningHour) _day.Evening();
             ShowTable();
             _view.ShowTown(true, false);
             _view.Day(_day, null, true, null);

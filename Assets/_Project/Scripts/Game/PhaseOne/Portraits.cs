@@ -43,6 +43,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             [Cast.Nello] = new Body("avv-chierico-umani-m", 19, 11, 55, 57),
             [Cast.Shepherd] = new Body("popolano-orchi-m", 16, 11, 50, 57),
             [Cast.Poacher] = new Body("avv-ranger-umani-m", 12, 11, 56, 57),
+            [Cast.Trader] = new Body("popolano-nani-f", 17, 11, 50, 57), [Cast.Carter] = new Body("popolano-gnomi-m", 14, 9, 39, 47), [Cast.Boy] = new Body("popolano-halfling-m", 19, 11, 49, 56),
+            [Cast.Deserter] = new Body("avv-paladino-orchi-m", 12, 12, 55, 57), [Cast.Collector] = new Body("avv-barbaro-umani-m", 12, 11, 55, 57), ["arciere"] = new Body("avv-ranger-umani-f", 11, 11, 49, 57),
             // Finché l'orsa non ha il suo disegno: il lupo, più grosso e marrone.
             ["orsa"] = new Body("srd-wolf", 10, 14, 57, 56), ["cucciolo"] = new Body("srd-wolf", 10, 14, 57, 56),
             // La Nidiata non ha ancora un disegno: per ora è uno sciame, più piccolo e viola.

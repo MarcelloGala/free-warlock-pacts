@@ -31,7 +31,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private WorldTrip Trip => Board.Trip;
         private int RoadSpeed => Mathf.Max(1, Trip.W.speed);
         /// <summary>Da vicino i passi accelerano meno della strada, o sembrerebbero correre sul posto.</summary>
-        private float NearSpeed => _paused ? 0 : Mathf.Sqrt(RoadSpeed);
+        private float NearSpeed => _paused || Trip.Camping ? 0 : Mathf.Sqrt(RoadSpeed);
 
         private void ListenWorld()
         {
@@ -71,7 +71,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _board.PlaceTapped += id =>
                 {
                     if (!_onMap || !Trip.Known().Contains(id)) _view.PlaceCard(null, null);
-                    else _view.PlaceCard(Trip.NameOf(id), !Trip.Walking && id == Trip.W.at ? "Sono qui." : Trip.W.ideas.Contains(id) ? $"{Trip.About(id)}.\n{Trip.WhoWants(id)}" : Trip.About(id) + ".");
+                    else _view.PlaceCard(Trip.NameOf(id), !Trip.Walking && id == Trip.Stop?.Id ? "Sono qui." : Trip.W.ideas.Contains(id) ? $"{Trip.About(id)}.\n{Trip.WhoWants(id)}" : Trip.About(id) + ".");
                 };
                 _board.PartyTapped += () =>
                 {
@@ -117,7 +117,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>Si vedono loro e tutte le mete: quelle di cui si parla, o la strada da fare.</summary>
         private void FrameTrip()
         {
-            var seen = Trip.Walking ? Trip.Stretch() : Trip.W.ideas.Append(Trip.W.at).Select(id => (x: Trip.Map.Get(id).X, y: Trip.Map.Get(id).Y)).ToList();
+            var seen = Trip.Walking ? Trip.Stretch() : Trip.W.ideas.Select(id => (x: Trip.Map.Get(id).X, y: Trip.Map.Get(id).Y)).Append((x: Board.X, y: Board.Y)).ToList();
             float x0 = seen.Min(p => p.x), x1 = seen.Max(p => p.x), y0 = seen.Min(p => p.y), y1 = seen.Max(p => p.y);
             _view.WorldMap.Frame(new Rect(x0, y0, x1 - x0, y1 - y0));
         }
@@ -128,7 +128,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             var briefing = new List<JournalEntry>();
             if (Trip.Walking) briefing.Add(new JournalEntry(Trip.Title, StoryRoad.For(State.step)?.Text ?? Trip.About(Trip.W.target) + "."));
-            else briefing.AddRange(Trip.W.ideas.Select(id => new JournalEntry("Si parla di " + Trip.NameOf(id), Trip.About(id) + ".", Trip.WhoWants(id))));
+            else briefing.AddRange(Trip.W.ideas.Distinct().Select(id => new JournalEntry((Trip.Deciding ? "Per " : "Si parla di ") + Trip.NameOf(id), Trip.About(id) + ".", Trip.WhoWants(id))));
             briefing.AddRange(Journal.Quests(State).Where(e => e.State == JournalEntry.Mark.Open));
             _view.WorldNews(briefing, Journal.Chronicle(State), Journal.Lord(State), State.power);
         }
@@ -152,9 +152,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 Board.Sync();
                 _view.WorldMap.Refresh();
                 _view.Narrator(_game.Narrator.Label);
-                _view.WorldTitle(Trip.Walking ? Trip.Title : Trip.Here.Name, Trip.Walking ? $"Giorno {State.day}" : $"Giorno {State.day}, {WorldTrip.KindName(Trip.Here)}");
+                _view.WorldTitle(Trip.Walking ? Trip.Title : Trip.Stop?.Name ?? Trip.Title, $"Giorno {State.day} · {Clock.Text(State.Hour)}");
             }
             _view.WorldMap.Animate();
+            _view.WorldDark(Clock.Dark(State.Hour));
             if (_near) NearFrame();
             PlaceRoadBubble();
             return true;
@@ -188,7 +189,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var i = 0;
             foreach (var who in Journal.Party(State).OrderBy(w => w != Cast.Ottavia))
             {
-                var strip = SpriteLibrary.Get(Portraits.Sprite(who), "walk");
+                var strip = SpriteLibrary.Get(Portraits.Sprite(who), Trip.Camping ? "idle" : "walk");
                 if (strip == null) continue;
                 _nearAt[who] = new Vector2((0.5f - i) * NearGap, i == 0 ? -0.1f : 0.15f);
                 _pair.Add(new DioramaRig.Figure
@@ -210,11 +211,15 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return Curtain(true);
             OpenMap();
             var next = "";
-            var sleep = ("Entra nel sogno di Fosco", true, (Action)(() => next = Steps.SognoMondo));
+            // Prima la sera insieme, poi il sogno: se è ancora giorno, si salta fino ad allora.
+            var sleep = (State.Hour < 19 ? "Aspetta la sera e passala con loro" : "Passa la sera con loro", true, (Action)(() => next = Steps.SognoMondo));
             if (Trip.CanStroll) _view.WorldButtons(("Scendi a Gormash", false, () => next = Steps.Giro), sleep);
             else _view.WorldButtons(sleep);
-            _view.WorldVoice(Trip.W.fell ? "Fosco si è rifatto nella rovina e ha raggiunto Ottavia. Lei non ha fatto domande."
-                : Trip.W.trips == 0 ? "Fuori da Gormash è quasi tutto nebbia. Dove andare lo votano loro: tu puoi parlargli stanotte." : null);
+            _view.WorldVoice(Trip.Deciding ? Trip.Stop != null ? "Qui la strada si divide. Si fermano a dormire, e domattina scelgono." : "Domani la strada si divide. Si accampano e ne parlano attorno al fuoco."
+                : Trip.W.fell ? "Fosco si è rifatto nella rovina e ha raggiunto Ottavia. Lei non ha fatto domande."
+                : Trip.W.stayedOn == State.day ? "Per oggi restano a Gormash."
+                : Trip.W.trips > 0 && Trip.StayChance > 0.4f ? "Sono arrivati tardi: in paese resta poco da sentire, e domani è facile che vogliano fermarsi."
+                : Trip.W.trips == 0 ? "Fuori da Gormash è quasi tutto nebbia. La prossima città la votano loro: tu puoi parlargli stanotte." : null);
             yield return Curtain(false);
             while (next.Length == 0) yield return null;
             yield return Curtain(true);
@@ -288,8 +293,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (State.line == 0) yield return new WaitForSeconds(0.9f);
             yield return Talk(() => Trip.Morning());
             yield return Curtain(true);
-            Trip.Depart();
-            State.GoTo(Steps.Cammino);
+            State.GoTo(Trip.Depart());
         }
 
         /// <summary>Un viaggio del racconto: la strada è decisa, e chi ha fretta la può saltare.</summary>
@@ -308,11 +312,17 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _view.WorldButtons(buttons);
             _view.WorldVoice(voice);
             string next = null;
+            var camping = false;
             yield return Curtain(false);
             while (next == null)
             {
                 yield return null;
                 RoadChatter();
+                if (Trip.Camping != camping)
+                {
+                    camping = !camping;
+                    _view.WorldVoice(camping ? "È notte. Si accampano lungo la strada." : voice);
+                }
                 if (skipped()) next = Trip.Skip();
                 else if (!_paused) next = Trip.Walk(Mathf.Min(0.1f, Time.deltaTime) * RoadSpeed);
             }

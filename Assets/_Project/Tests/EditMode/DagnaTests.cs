@@ -32,13 +32,15 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void TheCoin_FallsWhereYouWant()
+        public void OnATie_TheyDecide_AndPotsWinOnlyBetweenFriends()
         {
             foreach (var pots in new[] { false, true })
             {
                 var s = At(Steps.Colazione);
+                s.bond = pots ? 2 : 0;
                 Assert.That(Dreams.VotesForest(s), Is.False);
-                Read(s, () => Dreams.Breakfast(s), pots ? 1 : 0);
+                Read(s, () => Dreams.Breakfast(s));
+                Dreams.CloseVote(s);
                 Assert.That(s.Has(Dagna.Late), Is.EqualTo(pots));
             }
             var agreed = At(Steps.Colazione);

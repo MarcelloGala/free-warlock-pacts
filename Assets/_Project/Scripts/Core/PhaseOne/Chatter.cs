@@ -194,6 +194,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Where = ChatSpot.Road, Present = Journal.Party(s), Place = $"In cammino{(string.IsNullOrEmpty(land) ? "" : ", attraversando " + land.ToLowerInvariant())}{(string.IsNullOrEmpty(towards) ? "" : ". " + towards)}"
         };
 
+        /// <summary>Di notte, accampati lungo la strada.</summary>
+        public static ChatSpot Camp(PhaseOneState s) => Before(s, "strada", true, Journal.Party(s));
+
         /// <summary>Quanto devono essere vicini due abitanti per parlarsi.</summary>
         public const float Earshot = 4;
 

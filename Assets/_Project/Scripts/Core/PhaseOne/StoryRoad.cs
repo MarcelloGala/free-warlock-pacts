@@ -11,13 +11,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>I due luoghi della strada, e il tratto che si fa (0 = al primo, 1 = al secondo).</summary>
         public string A, B;
         public float From, To = 1;
+        /// <summary>Se arrivano prima di quest'ora aspettano fuori; 0 = entrano quando arrivano.</summary>
+        public float Arrive;
         public string Title, Text;
     }
 
     public static class StoryRoad
     {
         /// <summary>A che punto tra la rovina e Gormash Fosco incontra Ottavia.</summary>
-        private const float Meeting = 0.42f;
+        private const float Meeting = 0.54f;
 
         public static readonly StoryLeg[] Legs =
         {
@@ -28,7 +30,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             },
             new StoryLeg
             {
-                Step = Steps.VersoGormash, Next = Steps.Arrivo, A = WorldTrip.Ruin, B = WorldTrip.Home, From = Meeting, Title = "Verso Gormash",
+                Step = Steps.VersoGormash, Next = Steps.Arrivo, A = WorldTrip.Ruin, B = WorldTrip.Home, From = Meeting, Arrive = TownDay.Start, Title = "Verso Gormash",
                 Text = "Il primo viaggio in due."
             },
             // Il bosco e i pascoli non sono luoghi della mappa: si va un pezzo verso sud, e un pezzo verso i monti.
@@ -41,6 +43,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 Step = Steps.VersoPascoli, Next = Steps.Pascoli, A = WorldTrip.Home, B = "accampamento_del_crocevia_2", To = 0.5f, Title = "Verso i pascoli alti",
                 Text = "Salgono in tre. Nello saluta tutte le pecore. Nessuna risponde, e lui dice che è abituato."
+            },
+            new StoryLeg
+            {
+                Step = Steps.VersoCarro, Next = Steps.Lavoro, A = WorldTrip.Home, B = WorldTrip.Ruin, To = 0.4f, Title = "Verso il carro rubato",
+                Text = "La stessa strada dell’andata, al contrario. Fosco riconosce un sasso. Dice che è cresciuto."
+            },
+            new StoryLeg
+            {
+                Step = Steps.VersoTana, Next = Steps.Lavoro, A = WorldTrip.Home, B = "accampamento_del_crocevia_2", To = 0.5f, Title = "Di nuovo ai pascoli alti",
+                Text = "Risalgono verso la tana. Nello saluta le pecore. Questa volta una risponde."
             }
         };
 

@@ -13,7 +13,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
     /// </summary>
     public sealed partial class PhaseOneView
     {
-        private VisualElement _world, _worldNear, _worldButtons, _placeCard;
+        private VisualElement _world, _worldNear, _worldNight, _worldButtons, _placeCard;
         private Label _worldTitle, _worldInfo, _worldStill, _worldVoice, _worldPower, _lordStats;
         private Label _roadBubble;
         private Button _pause, _roadSpeed, _worldNarrator;
@@ -52,6 +52,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             WorldMap.Root.AddToClassList("view");
             main.Add(WorldMap.Root);
             _worldNear = Ignored(Ui.El("f1-fill", main));
+            _worldNight = Ignored(Ui.El("f1-fill", main));
             _roadBubble = Ignored(Ui.Text("", "f1-bubble f1-road-bubble", main));
             _placeCard = Ui.El("f1-place-card", main);
             var bottom = Ignored(Ui.El("f1-bottom", main));
@@ -137,6 +138,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _roadBubble.style.left = Mathf.Clamp(at.x, half, Mathf.Max(half, NearSize.x - half));
             _roadBubble.style.top = Mathf.Max(at.y, 80);
         }
+
+        /// <summary>La notte scende sulla mappa: 0 giorno, 1 notte.</summary>
+        public void WorldDark(float dark) => _worldNight.style.backgroundColor = new Color(0.03f, 0.04f, 0.16f, 0.55f * dark);
 
         public void WorldVoice(string text) => SetText(_worldVoice, text);
 
