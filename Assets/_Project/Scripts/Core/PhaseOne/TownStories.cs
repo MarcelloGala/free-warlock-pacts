@@ -155,44 +155,23 @@ namespace FreeWarlockPacts.Core.PhaseOne
             },
         };
 
-        /// <summary>Cosa succede quando entri con Fosco e non c'è una scena in corso: chi ti risponde e cosa vi dite.</summary>
-        public static readonly IReadOnlyDictionary<string, (string with, Line[] lines)> Visits = new Dictionary<string, (string, Line[])>
+        /// <summary>Cosa succede quando ci porti Fosco e non c'è una scena in corso, nei luoghi all'aperto (nelle case si entra: <see cref="Rooms"/>).</summary>
+        public static readonly IReadOnlyDictionary<string, Line[]> Visits = new Dictionary<string, Line[]>
         {
-            ["fabbro"] = ("fabbro", new Line[]
-            {
-                new Line("fabbro", "Guarda pure. Se tocchi, compri. Se ti tagli, compri lo stesso."),
-                new Line("fosco", "Guardo e basta. Da qui.")
-            }),
-            ["erborista"] = ("erborista", new Line[]
-            {
-                new Line("erborista", "Pozioni a destra. A sinistra le altre cose."),
-                new Line("fosco", "Quali altre cose?"),
-                new Line("erborista", "Se lo chiedi, non sono per te.")
-            }),
-            ["capo"] = ("capo", new Line[]
-            {
-                new Line("capo", "Lo straniero. Hai bisogno di qualcosa, o stai solo guardando la mia porta?"),
-                new Line("fosco", "È una bella porta.")
-            }),
-            ["bacheca"] = (null, new Line[]
+            ["bacheca"] = new Line[]
             {
                 new Line("", "Due fogli: una ragazza scomparsa nel bosco e un carro di pentole da scortare."),
                 new Line("fosco", "Le pentole. Le pentole mi piacciono.")
-            }),
-            ["mulino"] = ("mugnaio", new Line[]
-            {
-                new Line("mugnaio", "Se vai verso il bosco, chiamala. Dagna. Risponde sempre, se la chiami."),
-                new Line("", "Dietro la porta un cane ringhia piano.")
-            }),
-            ["santuario"] = (null, new Line[]
+            },
+            ["santuario"] = new Line[]
             {
                 new Line("", "Nessuno cura questo posto da anni. Eppure sull’altare non c’è polvere."),
                 new Line("fosco", "Perché ho l’impressione che qui mi conoscano?")
-            }),
+            },
         };
 
-        /// <summary>Dentro la locanda: con chi puoi parlare e cosa puoi guardare.</summary>
-        public static readonly IReadOnlyDictionary<string, Line[]> Inn = new Dictionary<string, Line[]>
+        /// <summary>Dentro le case: con chi puoi parlare e cosa puoi guardare, per ogni <see cref="RoomSpot"/> tranne l'uscita.</summary>
+        public static readonly IReadOnlyDictionary<string, Line[]> Rooms = new Dictionary<string, Line[]>
         {
             ["oste"] = new Line[]
             {
@@ -219,6 +198,122 @@ namespace FreeWarlockPacts.Core.PhaseOne
             ["scale"] = new Line[]
             {
                 new Line("", "Di sopra ci sono le stanze. Stanotte Fosco dormirà lì, e tu saprai dove trovarlo.")
+            },
+
+            // dal fabbro
+            ["da-fabbro"] = new Line[]
+            {
+                new Line("fabbro", "Guarda pure. Se tocchi, compri. Se ti tagli, compri lo stesso."),
+                new Line("fosco", "Guardo e basta. Da qui.")
+            },
+            ["armi"] = new Line[]
+            {
+                new Line("", "Sei spade in fila. Cinque sono storte. La sesta ha un cartellino: «quasi dritta»."),
+                new Line("fosco", "Quella costerà di più."),
+                new Line("fabbro", "Quella costa meno. Non ha ancora vinto niente.")
+            },
+            ["elmi"] = new Line[]
+            {
+                new Line("", "Gli elmi sono in ordine di misura. Uno ha ancora il manico."),
+                new Line("fosco", "Non dico niente."),
+                new Line("fabbro", "Bravo.")
+            },
+            ["forgia"] = new Line[]
+            {
+                new Line("", "Fosco tiene la mano sopra le braci. Aspetta di sentire caldo. Aspetta ancora."),
+                new Line("fosco", "Dev’essere quasi spenta."),
+                new Line("fabbro", "Togli quella mano, matto!")
+            },
+
+            // dall'erborista
+            ["da-erborista"] = new Line[]
+            {
+                new Line("erborista", "Pozioni a destra. A sinistra le altre cose."),
+                new Line("fosco", "Quali altre cose?"),
+                new Line("erborista", "Se lo chiedi, non sono per te.")
+            },
+            ["pozioni"] = new Line[]
+            {
+                new Line("", "Le etichette sono in ordine: «ferite», «ferite gravi», «ferite che ti sei cercato»."),
+                new Line("fosco", "Dell’ultima ne fate tanta?"),
+                new Line("erborista", "Non sta mai sullo scaffale più di un giorno.")
+            },
+            ["barattoli"] = new Line[]
+            {
+                new Line("", "Dietro la tenda i barattoli non hanno etichetta. In uno, qualcosa si gira dall’altra parte."),
+                new Line("fosco", "Scusate.")
+            },
+            ["calderone"] = new Line[]
+            {
+                new Line("", "Bolle piano. Sa di menta e di temporale."),
+                new Line("erborista", "Non assaggiare."),
+                new Line("fosco", "Non stavo assaggiando."),
+                new Line("erborista", "Non ancora.")
+            },
+
+            // dal capo
+            ["da-capo"] = new Line[]
+            {
+                new Line("capo", "Lo straniero. Hai bisogno di qualcosa, o sei entrato solo a guardare il mio trono?"),
+                new Line("fosco", "È un bel trono.")
+            },
+            ["trono"] = new Line[]
+            {
+                new Line("", "Il trono è tutto zanne. Solo il cuscino è consumato, come se qualcuno ci passasse anche le notti."),
+                new Line("fosco", "Comodo non è. Però si vede bene la porta.")
+            },
+            ["registro"] = new Line[]
+            {
+                new Line("", "È il registro di chi entra in paese. Oggi dice: «una donna con la spada», «un uomo pallido». Sotto c’è un numero tre, e la riga è vuota."),
+                new Line("fosco", "Avrà perso il conto.")
+            },
+            ["radici"] = new Line[]
+            {
+                new Line("", "Sacchi di radici, uno sopra l’altro. Basterebbero a tutto il paese per anni."),
+                new Line("fosco", "Nessuno mangia così tanta zuppa."),
+                new Line("capo", "Non toccare quelle.")
+            },
+
+            // al mulino
+            ["da-mugnaio"] = new Line[]
+            {
+                new Line("mugnaio", "Se vai verso il bosco, chiamala. Dagna. Risponde sempre, se la chiami."),
+                new Line("", "Dietro i sacchi un cane ringhia piano.")
+            },
+            ["macina"] = new Line[]
+            {
+                new Line("", "La macina gira. La farina trabocca da tre giorni e nessuno la raccoglie."),
+                new Line("mugnaio", "Era compito suo.")
+            },
+            ["letto"] = new Line[]
+            {
+                new Line("", "Un letto piccolo, rifatto bene. Sotto, nella farina, resta l’impronta di due stivali che non ci sono più."),
+                new Line("fosco", "Si è messa gli stivali buoni.")
+            },
+            ["cane"] = new Line[]
+            {
+                new Line("", "Due occhi, dietro i sacchi. Il ringhio si sente fin nel pavimento."),
+                new Line("fosco", "Ciao."),
+                new Line("", "Il ringhio sale di un tono.")
+            },
+
+            // dall'ortolana
+            ["da-ortolana"] = new Line[]
+            {
+                new Line("ortolana", "Chiudi, che entra il paese."),
+                new Line("fosco", "Sono entrato solo io."),
+                new Line("ortolana", "E ti pare poco? Siediti. Non sulle cipolle.")
+            },
+            ["zuppa"] = new Line[]
+            {
+                new Line("", "Zuppa di cavolo. La casa sa di cavolo, le coperte sanno di cavolo."),
+                new Line("fosco", "Finalmente so di qualcosa anch’io.")
+            },
+            ["cavoli"] = new Line[]
+            {
+                new Line("", "Cavoli grossi come teste. A uno hanno disegnato una faccia."),
+                new Line("fosco", "Somiglia all’oste."),
+                new Line("ortolana", "È l’oste.")
             },
         };
     }

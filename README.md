@@ -16,7 +16,7 @@ Non serve configurare scene, prefab o asset: la UI è costruita da codice (UI To
 
 1. **Cripta**: il risveglio dal bozzolo, il patto, il primo goblin (con le azioni che si sbloccano un giro alla volta).
 2. **Strada**: l'incontro con Ottavia, due goblin e un lupo, la sera attorno al fuoco.
-3. **Gormash**: il primo giorno visto dai tetti. Dove un filo vibra succede qualcosa; "Prendi Fosco" per muoverlo con clic o frecce e farlo entrare nei luoghi (E). Quello che ti perdi lo raccontano la sera in locanda.
+3. **Gormash**: il primo giorno visto dai tetti. Dove un filo vibra succede qualcosa; "Prendi Fosco" per muoverlo con clic o frecce e farlo entrare nelle case (E), dove trova chi ci abita e qualcosa da guardare. Quello che ti perdi lo raccontano la sera in locanda.
 4. **Sogno**: tre scambi con Fosco, poi il voto della mattina e il riassunto.
 
 - **Scontro**: movimento libero, un'azione e un'azione bonus, probabilità di colpire in vista, reazioni, fossa, ragnatela, altezza e coperture. Clic a terra per muoversi, clic destro per annullare la scelta, trascina per spostare la vista. "Filo teso" = giochi tu Fosco, "Filo molle" = fa da solo. Chi non ha un patto gioca sempre da solo.
@@ -24,6 +24,7 @@ Non serve configurare scene, prefab o asset: la UI è costruita da codice (UI To
 - **Salvataggi**: una fotografia dello stato, non un registro da rigiocare. Negli slot salva solo il giocatore, in qualsiasi momento (anche a metà scontro o dialogo). La partita in corso si ricorda a parte (`fwp_fase1_auto.json`): "Riprendi da dove eri".
 - **Dove sta**: regole, tappe, battute e giornata in paese in `Scripts/Core/PhaseOne` (senza Unity, test in `PhaseOneTests` e `TownTests`); regia e schermate in `Scripts/Game/PhaseOne`, un file per capitolo; scena 3D in `PlaceRig` e `PlaceScene`.
 - **I luoghi** (`Resources/Luoghi/*.bytes`) nascono dal codice della demo HTML: si cambia `tools/luoghi/sorgente` e si rifanno con `node tools/luoghi/esporta.js <cartella della demo HTML>`. L'aria e le luci stanno in `PlaceMood.cs`.
+- **Gli interni**: ogni casa di Gormash si visita dentro. Le stanze si arredano in `tools/luoghi/sorgente/interni.js` (la locanda in `citta.js`); dove si cammina, cosa si tocca e chi ci abita sta in `TownRooms.cs`, le battute in `TownStories.Rooms`. Per un paese nuovo si aggiunge una funzione di là e una riga di qua.
 
 ## Cosa c'è nel gioco vecchio (milestone 2)
 

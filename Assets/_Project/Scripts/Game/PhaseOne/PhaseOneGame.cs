@@ -209,6 +209,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 yield return null;
                 _view.Curtain = Mathf.MoveTowards(_view.Curtain, to, Time.deltaTime / seconds);
             }
+            // Giusto giusto: un avanzo minuscolo sembrerebbe un sipario ancora chiuso.
+            _view.Curtain = to;
         }
 
         /// <param name="x">Il centro dell'inquadratura, a terra: x e verso chi guarda, più l'altezza.</param>

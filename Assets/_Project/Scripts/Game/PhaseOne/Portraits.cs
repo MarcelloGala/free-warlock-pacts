@@ -37,6 +37,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ["mugnaio"] = new Body("avv-ladro-orchi-m", 14, 10, 49, 54),
             ["mercante"] = new Body("popolano-nani-m", 17, 11, 49, 57),
             ["viandante"] = new Body("popolano-tiefling-f", 18, 11, 46, 57),
+            ["ortolana"] = new Body("popolano-orchi-f", 16, 11, 52, 57),
             ["goblin"] = new Body("srd-goblin", 11, 6, 32, 34),
             ["lupo"] = new Body("srd-wolf", 10, 14, 57, 56),
             // Questi si vedono in paese ma non parlano.

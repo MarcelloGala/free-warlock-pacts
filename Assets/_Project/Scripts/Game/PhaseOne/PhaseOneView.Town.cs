@@ -17,7 +17,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private readonly Dictionary<string, (Button button, Label who)> _places = new Dictionary<string, (Button, Label)>();
         private readonly Dictionary<string, (Button button, Label where)> _party = new Dictionary<string, (Button, Label)>();
 
-        /// <summary>Toccato il nome di un luogo, o di qualcosa nella sala.</summary>
+        /// <summary>Toccato il nome di un luogo, o di qualcosa in una stanza.</summary>
         public event Action<string> PlaceClicked;
         /// <summary>Toccato un compagno: lo si segue con la telecamera.</summary>
         public event Action<string> PartyClicked;
@@ -26,7 +26,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void BuildTown()
         {
             _labels = Ignored(Ui.El("f1-fill f1-clip", Root));
-            foreach (var (id, name) in TownMap.Places.Select(p => (p.Id, p.Name)).Concat(TownMap.Inn.Select(p => (p.Id, p.Name))))
+            foreach (var (id, name) in TownMap.Places.Select(p => (p.Id, p.Name)).Concat(TownRooms.All.SelectMany(r => r.Spots).Select(p => (p.Id, p.Name)).Distinct()))
             {
                 var b = Ui.Btn("", () => PlaceClicked?.Invoke(id), "f1-btn f1-place", _labels);
                 Ignored(Ui.Text(name, "f1-place-name", b));

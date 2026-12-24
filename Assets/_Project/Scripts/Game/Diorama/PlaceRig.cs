@@ -21,9 +21,9 @@ namespace FreeWarlockPacts.Game.Scene3D
         Roofs,
         /// <summary>Dietro a chi cammina in paese.</summary>
         Follow,
-        /// <summary>Bassa, su chi parla in paese o in locanda; la distanza la dà <see cref="PlaceRig.Offset"/>.</summary>
+        /// <summary>Bassa, su chi parla in paese o in casa; la distanza la dà <see cref="PlaceRig.Offset"/>.</summary>
         Talk,
-        /// <summary>La sala della locanda, come un palcoscenico.</summary>
+        /// <summary>L'interno di una casa, come un palcoscenico.</summary>
         Room
     }
 
@@ -59,7 +59,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         public RoomFigure Focus;
         public float Shake;
 
-        /// <summary>L'ora, per Gormash e la locanda.</summary>
+        /// <summary>L'ora, per Gormash e i suoi interni.</summary>
         public float Hour = 10;
         /// <summary>È sera sulla strada: si accende il fuoco dell'accampamento.</summary>
         public bool Evening;
@@ -246,13 +246,13 @@ namespace FreeWarlockPacts.Game.Scene3D
         // ---------------------------------------------------------------- luoghi
 
         /// <summary>
-        /// Mostra un luogo, costruendolo se serve. Gormash e la locanda restano pronti tutti e due, perché si passa dall'uno all'altra
+        /// Mostra un luogo, costruendolo se serve. Gormash e gli interni già visti restano pronti, perché si entra e si esce
         /// di continuo; gli altri si buttano via. Falso se il luogo non si può costruire.
         /// </summary>
         public bool Open(string id)
         {
             if (Place?.Id == id) return true;
-            bool Town(string p) => p == "gormash" || p == "locanda";
+            bool Town(string p) => p == "gormash" || TownRooms.Find(p) != null;
             foreach (var other in new List<string>(_places.Keys))
             {
                 if (other == id || Town(other) && Town(id)) continue;
@@ -456,6 +456,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         private void Animate(float t)
         {
             Place.Move("pale", Vector3.zero, Turn(0, -t * 0.55f));
+            Place.Move("macina", Vector3.zero, Quaternion.Euler(0, t * 26, 0));
             for (var i = 0; i < 3; i++) Place.Move("stendardo" + i, Vector3.zero, Turn(Mathf.Sin(t * 1.7f + i) * 0.06f + 0.03f, 0));
             if (Place.Id == "sogno")
             {
@@ -518,8 +519,10 @@ namespace FreeWarlockPacts.Game.Scene3D
                     (fov, lean, sharp) = (32, 0.25f, 3.6f);
                     break;
                 case Shot.Room:
-                    var stage = Mathf.Min(1.7f, roomy);
-                    var x = Mathf.Clamp(c.x, -3.4f, 3.4f) * (roomy > 1.15f ? 0.9f : 0.3f);
+                    // Le stanze più piccole della locanda si guardano un po' più da vicino.
+                    var width = TownRooms.Find(Place.Id)?.Width ?? 13;
+                    var stage = Mathf.Min(1.7f, roomy) * Mathf.Lerp(1, width / 13, 0.6f);
+                    var x = Mathf.Clamp(c.x, 3.1f - width / 2, width / 2 - 3.1f) * (roomy > 1.15f ? 0.9f : 0.3f);
                     look = new Vector3(x, 1.2f, 0.7f);
                     eye = look + new Vector3(0, 6, -12.6f) * stage;
                     (fov, lean, sharp, soft) = (32, 0.15f, 3.6f, 0.8f);
@@ -734,7 +737,7 @@ namespace FreeWarlockPacts.Game.Scene3D
                 var p = ray.origin + ray.direction * k;
                 return k > 0 ? new Spot(p.x, -p.z) : (Spot?)null;
             }
-            if (Place.Id == "locanda") return At(0);
+            if (TownRooms.Find(Place.Id) != null) return At(0);
             if (Arena == null)
             {
                 var up = At(1.5f);
