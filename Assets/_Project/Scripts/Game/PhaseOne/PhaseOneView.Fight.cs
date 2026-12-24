@@ -25,7 +25,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         }
 
         private VisualElement _signs, _fight, _order, _bar, _fightCorner;
-        private Label _voice, _advice, _threadName, _threadInfo, _dropNote;
+        private Label _voice, _barInfo, _advice, _threadName, _threadInfo, _dropNote;
         private Button _thread, _speed, _view, _habits;
 
         public event Action ThreadClicked, SpeedClicked, ViewClicked, HabitsClicked;
@@ -42,6 +42,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _thread = TwoLines(bottom, "", "", () => ThreadClicked?.Invoke(), "f1-thread");
             _threadName = (Label)_thread[0];
             _threadInfo = (Label)_thread[1];
+            _barInfo = Ignored(Ui.Text("", "f1-bar-info", bottom));
             _bar = Ui.El("f1-bar", bottom);
         }
 
@@ -88,12 +89,42 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public void SetSpeed(bool fast) => _speed.EnableInClassList("f1-btn--on", fast);
         public void SetView(bool above) => _view.EnableInClassList("f1-btn--on", above);
 
-        /// <summary>I comandi del turno; vuoto = barra nascosta.</summary>
-        public void Bar(params (string label, string info, bool enabled, bool on, Action go)[] items)
+        /// <summary>Un comando del turno: l'icona, e quello che si legge quando ci si passa sopra.</summary>
+        public sealed class Command
+        {
+            public string Label, Info, Icon, Badge;
+            public bool Enabled = true, On, Bonus, Spell;
+            /// <summary>Se va detto col colore che spende l'azione o l'azione bonus.</summary>
+            public bool Kind = true;
+            public Action Go;
+        }
+
+        private const float MostAct = 100;
+
+        /// <summary>I comandi del turno, una fila di icone; vuoto = barra nascosta.</summary>
+        public void Bar(params Command[] items)
         {
             _bar.Clear();
             Ui.SetVisible(_bar, items.Length > 0);
-            foreach (var (label, info, enabled, on, go) in items) TwoLines(_bar, label, info, go, "f1-act" + (on ? " f1-btn--on" : "")).SetEnabled(enabled);
+            Ui.SetVisible(_barInfo, items.Length > 0);
+            if (items.Length == 0) return;
+            var side = PixelIcon.Snap(Root, CellPixels, MostAct);
+            var now = Array.Find(items, i => i.On);
+            void Read(Command c) => _barInfo.text = c == null ? "Passa sopra un’icona per sapere cosa fa" : $"<color=#ffd890><b>{c.Label}</b></color>   {c.Info}";
+            Read(now);
+            foreach (var c in items)
+            {
+                var b = Ui.Btn("", c.Go, "f1-btn f1-act" + (c.Enabled ? "" : " f1-act--off"), _bar);
+                b.focusable = false;
+                b.style.width = side + 32;
+                AddCell(new Cell { Icon = c.Icon, Frame = c.Spell ? "casella-magia" : "casella", On = c.On, Badge = c.Badge }, side, b).pickingMode = PickingMode.Ignore;
+                if (c.Kind) Ignored(Ui.El("f1-act-kind" + (c.Bonus ? " f1-act-kind--bonus" : ""), b));
+                Ignored(Ui.Text(c.Label, "f1-act-name", b));
+                // Anche quello che adesso non si può fare si può leggere: perché no.
+                b.RegisterCallback<PointerEnterEvent>(_ => Read(c));
+                b.RegisterCallback<PointerLeaveEvent>(_ => Read(now));
+                b.SetEnabled(c.Enabled);
+            }
         }
 
         public void Order(IEnumerable<(string who, bool mine, bool now)> turns)

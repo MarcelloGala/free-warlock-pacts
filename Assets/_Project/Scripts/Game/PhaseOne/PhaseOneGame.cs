@@ -35,6 +35,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             };
             TellQuality();
             _view.BookAsked += Book;
+            ListenBag();
             _view.SkipTutorialClicked += () =>
             {
                 var state = State;

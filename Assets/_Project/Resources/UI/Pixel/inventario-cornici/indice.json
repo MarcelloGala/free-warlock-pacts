@@ -1,0 +1,43 @@
+{
+ "tavola": "inventario-cornici",
+ "nome": "Cornici dell'inventario",
+ "font": "Pixelify Sans",
+ "pezzi": {
+  "nicchia": {
+   "stati": {
+    "normale": "nicchia.png"
+   },
+   "ruolo": "nicchia"
+  },
+  "finestra": {
+   "stati": {
+    "normale": "finestra.png"
+   },
+   "ruolo": "finestra"
+  },
+  "scheda": {
+   "stati": {
+    "normale": "scheda.png"
+   },
+   "ruolo": "scheda"
+  },
+  "linguetta": {
+   "stati": {
+    "normale": "linguetta.png"
+   },
+   "ruolo": "linguetta"
+  },
+  "linguetta-accesa": {
+   "stati": {
+    "normale": "linguetta-accesa.png"
+   },
+   "ruolo": "linguetta-accesa"
+  },
+  "barra-esperienza": {
+   "stati": {
+    "normale": "barra-esperienza.png"
+   },
+   "ruolo": "barra-esperienza"
+  }
+ }
+}

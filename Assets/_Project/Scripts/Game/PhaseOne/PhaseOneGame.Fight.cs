@@ -152,7 +152,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             foreach (var s in _shown.Values) s.Sign.ShowLife(false);
             _rig.Focus = null;
             ForgetTurn();
-            State.CloseFight();
+            yield return ShowSpoils(State.CloseFight());
         }
 
         // ---------------------------------------------------------------- comandi
@@ -217,33 +217,39 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void RefreshBar()
         {
             var a = _fight.Current;
-            (string, string, bool, bool, Action) Item(Act act, string name, string info)
+            var items = new List<PhaseOneView.Command>();
+            void Offer(Act act, string name, string info, string icon = null, string badge = null)
             {
+                if (!_fight.Unlocked(act)) return;
                 var no = _fight.WhyNot(act);
-                return (name, no ?? $"{(Fight.IsBonus(act) ? "bonus" : "azione")} · {info}", no == null, _select == act, () =>
+                items.Add(new PhaseOneView.Command
                 {
-                    if (!_waiting) return;
-                    if (Fight.OnSelf(act)) Do(() => _fight.Use(act));
-                    else Select(_select == act ? (Act?)null : act);
+                    Label = name, Info = (Fight.IsBonus(act) ? "azione bonus · " : "azione · ") + info + (no == null ? "" : $" <color=#ff8f7d>({no})</color>"), Icon = icon ?? Icons.Of(act), Badge = badge,
+                    Enabled = no == null, On = _select == act, Bonus = Fight.IsBonus(act), Spell = act == Act.Deflagrazione || Spells.Find(act) != null, Go = () =>
+                    {
+                        if (!_waiting) return;
+                        if (Fight.OnSelf(act)) Do(() => _fight.Use(act));
+                        else Select(_select == act ? (Act?)null : act);
+                    }
                 });
             }
-            var items = new List<(string, string, bool, bool, Action)>();
-            void Offer(Act act, string name, string info)
-            {
-                if (_fight.Unlocked(act)) items.Add(Item(act, name, info));
-            }
-            Offer(Act.Deflagrazione, "Deflagrazione", (a.art > 0 ? $"1d10+{a.art}" : "1d10") + ", da lontano");
-            Offer(Act.Lama, "Lama", $"1d{a.damageDie}+{a.damageBonus}, da vicino");
-            foreach (var id in a.spells)
+            var weapon = State.KitOf(Cast.Fosco).At(Slot.Arma);
+            var icon = weapon?.Icon ?? Icons.Of(Act.Spinta);
+            var name = weapon?.Name ?? "Pugni";
+            if (a.archer) Offer(Act.Tiro, name, a.DamageText + ", da lontano", icon);
+            else Offer(Act.Lama, name, a.DamageText + ", da vicino", icon);
+            if (a.nimble) Offer(Act.Rapida, "Secondo colpo", $"1d{a.damageDie}, da vicino", icon, "x2");
+            foreach (var id in State.InOrder(a.spells.Prepend(nameof(Act.Deflagrazione))))
             {
                 var s = Spells.Find(id);
-                if (s != null) Offer(s.Act, s.Name, s.Info + (s.Cantrip ? "" : $" · cariche {a.charges}"));
+                if (s != null) Offer(s.Act, s.Name, s.Info + (s.Cantrip ? "" : $" · cariche rimaste {a.charges}"), null, s.Cantrip ? null : a.charges.ToString());
+                else if (id == nameof(Act.Deflagrazione)) Offer(Act.Deflagrazione, "Deflagrazione", (a.art > 0 ? $"1d10+{a.art}" : "1d10") + ", da lontano");
             }
             if (a.tied.Length > 0) Offer(Act.Strappo, "Strappo al filo", "1d8 sicuro");
             Offer(Act.Spinta, "Spinta", "sposta di 3 metri");
-            if (_fight.Downed(a).Any()) Offer(Act.Rialza, "Rialza", "un compagno a terra");
-            Offer(Act.Pozione, "Pozione", "cura 2d4+2");
-            items.Add(("Fine turno", $"{Meters(_fight.S.moveLeft)} m rimasti", true, false, () => _endTurn = _waiting));
+            if (_fight.Downed(a).Any()) Offer(Act.Rialza, "Rialza", "rimette in piedi un compagno");
+            Offer(Act.Pozione, "Pozione", "cura 2d4+2", null, a.potions > 0 ? a.potions.ToString() : null);
+            items.Add(new PhaseOneView.Command { Label = "Fine turno", Info = $"{Meters(_fight.S.moveLeft)} m rimasti", Icon = Icons.EndTurn, Kind = false, Go = () => _endTurn = _waiting });
             _view.Bar(items.ToArray());
         }
 
@@ -379,7 +385,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
             if (_select.HasValue && Fight.TakesAll(_select.Value))
                 foreach (var b in _fight.TargetsOf(_select.Value)) m.Ring(b.x, b.d, 0.5f, gold);
-            if (_select == Act.Lama || _select == Act.Rialza || _select == Act.Spinta || _select == Act.MorsoAffamato || _select == Act.OttoZampe || _select == Act.MorsoVedova) m.Ring(a.x, a.d, Fight.Reach, gold);
+            if (_select == Act.Lama || _select == Act.Rapida || _select == Act.Rialza || _select == Act.Spinta || _select == Act.MorsoAffamato || _select == Act.OttoZampe || _select == Act.MorsoVedova) m.Ring(a.x, a.d, Fight.Reach, gold);
             if (_select == Act.Deflagrazione && _fight.S.lampUp)
             {
                 var lamp = _rig.Arena.Lamp;

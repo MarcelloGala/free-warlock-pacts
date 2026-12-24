@@ -21,7 +21,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var a = Current;
             if (a == null || !a.Alive) return;
-            if (a.pacted) Coward(a);
+            a.loose = true;
+            if (a.pacted && !a.clumsy) Coward(a);
             else if (a.archer && !Crowded(a) && Archer(a)) return;
             else Brawler(a);
         });
@@ -161,6 +162,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 Strike(a, b);
                 // Caduto uno, il colpo che resta va a chi ha più vicino.
+                if (a.nimble && S.bonus && b.Alive && a.Alive && !S.over)
+                {
+                    S.bonus = false;
+                    Again(a, b);
+                }
                 if (!b.Alive) b = all.Where(f => f.Alive && !f.hidden && a.At.To(f.At) <= Reach + 0.05f && Sees(a.At)).OrderBy(f => a.At.To(f.At)).FirstOrDefault();
             }
         }

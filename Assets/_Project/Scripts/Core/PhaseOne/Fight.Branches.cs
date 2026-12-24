@@ -64,6 +64,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (f.asleep > 0) yield return Turns("dorme", f.asleep);
             if (f.scared > 0) yield return "spaventato";
             if (f.marked) yield return "marchiato";
+            if (f.sapped) yield return "fiaccato";
+            if (f.slowed) yield return "rallentato";
+            if (f.prone) yield return "atterrato";
             if (f.knots > 0) yield return "annodato";
             if (f.weak > 0) yield return "debole";
             if (f.haunted > 0) yield return "vede un mostro";
@@ -298,7 +301,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Tell(FightEventKind.Balza, b).Path = new List<Spot> { here };
             var web = InWeb(here);
             if (!web) b.stuck = false;
-            else if (!b.pacted && !b.stuck) Catch(b);
+            else if (!b.pacted && !b.stuck && !b.Has(Items.SpiderStep)) Catch(b);
         }
 
         // ---------------------------------------------------------------- le altre

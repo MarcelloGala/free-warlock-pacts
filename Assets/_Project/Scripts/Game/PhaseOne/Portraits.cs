@@ -100,6 +100,57 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Show(e, b, new Rect((strip.Width - side) / 2, b.Y0 - 1, side, side), false, Look(who).tint);
         }
 
+        // ---------------------------------------------------------------- il personaggio vestito
+
+        private const int DollWide = 76;
+
+        /// <summary>Gli strati di vestiti disegnati per ogni corpo, nell'ordine in cui stanno nell'immagine.</summary>
+        private static readonly Dictionary<string, (string Image, string[] Rows)> Dolls = new Dictionary<string, (string, string[])>
+        {
+            [Cast.Fosco] = ("vestiti-fosco", new[] { "nudo", "tunica", "cuoio", "corazza", "seta", "maglia", "pantaloni", "stivali", "bracciali", "cintura", "capelli", "zaino", "mantello", "elmo", "cappuccio" }),
+            [Cast.Ottavia] = ("vestiti-ottavia", new[] { "nudo", "tunica", "cuoio", "corazza", "seta", "maglia", "pantaloni", "gambali", "stivali", "cintura", "capelli", "mantello", "elmo", "cappuccio" })
+        };
+
+        private static readonly Dictionary<string, string[]> Clothes = new Dictionary<string, string[]>
+        {
+            [Items.Padded] = new[] { "tunica", "cintura" }, ["cuoio-borchiato"] = new[] { "cuoio" }, ["corazza"] = new[] { "corazza" }, [Items.ChainShirt] = new[] { "maglia" },
+            [Items.ChainMail] = new[] { "gambali", "maglia" }, ["tunica-seta"] = new[] { "seta" }, [Items.Boots] = new[] { "stivali" }, ["bracciali"] = new[] { "bracciali" }, ["guanti"] = new[] { "bracciali" },
+            ["zaino"] = new[] { "zaino" }, ["mantello"] = new[] { "mantello" }, ["mantello-tela"] = new[] { "mantello" }, ["elmo"] = new[] { "elmo" }, ["cappuccio-velato"] = new[] { "cappuccio" }
+        };
+
+        /// <summary>Dallo strato più vicino alla pelle a quello più esterno.</summary>
+        private static readonly Slot[] Dressing = { Slot.Piedi, Slot.Corpo, Slot.Mani, Slot.Schiena, Slot.Testa };
+
+        /// <summary>Chi si sta guardando nell'inventario, con addosso i suoi vestiti. Chi non li ha ancora disegnati si vede com'è sempre.</summary>
+        public static void Doll(PixelIcon e, string who, IEnumerable<Item> worn)
+        {
+            if (!Dolls.TryGetValue(who, out var doll))
+            {
+                var b = Bodies[who];
+                var strip = Strip(b);
+                if (strip != null) e.With(strip.Texture, new Rect(b.X0 - 1, b.Y0 - 1, b.X1 - b.X0 + 2, b.Y1 - b.Y0 + 2), Look(who).tint);
+                return;
+            }
+            var texture = PixelIcon.Load("inventario/" + doll.Image);
+            void Put(string row, Color tint)
+            {
+                var at = System.Array.IndexOf(doll.Rows, row);
+                if (at >= 0) e.With(texture, new Rect(13, at * DollWide + 2, 50, 62), tint);
+            }
+            Put("nudo", Color.white);
+            Put("pantaloni", Color.white);
+            var hat = false;
+            foreach (var slot in Dressing)
+            foreach (var item in worn)
+            {
+                if (item.Slot != slot || !Clothes.TryGetValue(item.Id, out var rows)) continue;
+                hat |= slot == Slot.Testa;
+                var tint = item.Id == "mantello" ? new Color(0.9f, 1f, 0.35f) : item.Id == "guanti" ? new Color(0.45f, 0.45f, 0.5f) : Color.white;
+                foreach (var row in rows) Put(row, tint);
+            }
+            if (!hat) Put("capelli", Color.white);
+        }
+
         private static SpriteLibrary.Strip Strip(Body b) => SpriteLibrary.Get(b.Sprite, SpriteLibrary.Has(b.Sprite, "idle-lato") ? "idle-lato" : "idle");
 
         private static void Show(PixelCrop e, Body b, Rect crop, bool flip, Color tint)
