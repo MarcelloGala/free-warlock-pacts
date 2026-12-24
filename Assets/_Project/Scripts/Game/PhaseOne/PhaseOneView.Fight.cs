@@ -25,7 +25,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         }
 
         private VisualElement _signs, _fight, _order, _bar, _fightCorner;
-        private Label _voice, _advice, _threadName, _threadInfo;
+        private Label _voice, _advice, _threadName, _threadInfo, _dropNote;
         private Button _thread, _speed, _view, _habits;
 
         public event Action ThreadClicked, SpeedClicked, ViewClicked, HabitsClicked;
@@ -34,6 +34,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             _signs = Ignored(Ui.El("f1-fill f1-clip", Root));
             _fight = Ignored(Ui.El("f1-fill", Root));
+            _dropNote = Ignored(Ui.Text("", "f1-drop", _fight));
             _order = Ignored(Ui.El("f1-order", _fight));
             var bottom = Ignored(Ui.El("f1-bottom", _fight));
             _advice = Ignored(Ui.Text("", "f1-advice", bottom));
@@ -57,6 +58,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _signs.Clear();
             ShowFight(false);
             Voice(null);
+            DropNote(null);
             Advice(null);
             Bar();
         }
@@ -128,6 +130,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
             SetText(s.Odds, odds);
             SetText(s.Why, why);
         }
+
+        /// <summary>Cosa cade nel cerchio arancione; null la nasconde.</summary>
+        public void DropNote(string text) => SetText(_dropNote, text);
+
+        public void PinDropNote(Vector2 at) => Pin(_dropNote, at);
 
         /// <summary>Un numero o una parola che sale e svanisce. Chi chiama lo sposta e lo toglie.</summary>
         public Label Number(string text, Color color)

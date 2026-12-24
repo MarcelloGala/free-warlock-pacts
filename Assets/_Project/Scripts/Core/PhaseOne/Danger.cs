@@ -19,7 +19,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>Quanto devono essere più forti dei nemici perché sia facile, medio o difficile. Tarato giocando gli agguati (vedi WorldTripTests).</summary>
-        private const float Easy = 1.8f, Medium = 1.2f, Hard = 0.72f;
+        private const float Easy = 1.5f, Medium = 1, Hard = 0.65f;
+        /// <summary>In tre c'è sempre qualcuno che rialza chi cade: vale più di una spada.</summary>
+        private const float Helped = 1.3f;
 
         /// <param name="threat">Il pericolo del luogo sulla mappa, da 0 a 100.</param>
         public static Grade Of(PhaseOneState s, int threat)
@@ -32,7 +34,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static float Ratio(PhaseOneState s, int threat)
         {
             var party = Ambush.Party(s);
-            return Enumerable.Range(0, Ambush.Kinds).Select(k => Ambush.Foes(k, threat)).Average(foes => Might(party, foes) / Might(foes, party));
+            return Enumerable.Range(0, Ambush.Kinds).Select(k => Ambush.Foes(k, threat)).Average(foes => Might(party, foes) / Might(foes, party)) * (party.Count > 2 ? Helped : 1);
         }
 
         /// <summary>Vita per danni a turno: conta quanto resistono e quanto fanno male a quelli che hanno davanti.</summary>

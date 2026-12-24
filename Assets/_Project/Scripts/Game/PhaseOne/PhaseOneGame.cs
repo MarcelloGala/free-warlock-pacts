@@ -10,8 +10,8 @@ using UnityEngine.UIElements;
 namespace FreeWarlockPacts.Game.PhaseOne
 {
     /// <summary>
-    /// La Fase 1 giocata, dal bozzolo alla bestia dei pascoli: manda avanti le tappe di <see cref="PhaseOneState"/> e mostra quello che succede.
-    /// Le regole stanno in Core. Qui c'è il giro generale; ogni capitolo ha il suo file (Crypt, Road, Town, Dream, Woods, Lesson, Pastures), e così gli scontri (Fight).
+    /// La Fase 1 giocata, dal bozzolo ai lavori della bacheca: manda avanti le tappe di <see cref="PhaseOneState"/> e mostra quello che succede.
+    /// Le regole stanno in Core. Qui c'è il giro generale; ogni capitolo ha il suo file (Crypt, Road, Town, Dream, Woods, Lesson, Pastures, Jobs), e così gli scontri (Fight).
     /// </summary>
     public sealed partial class PhaseOneGame : MonoBehaviour
     {
@@ -35,6 +35,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
             };
             TellQuality();
             _view.BookAsked += Book;
+            _view.NarratorClicked += () =>
+            {
+                _game.OptUseLlm = !_game.Narrator.UseLocal;
+                _view.Narrator(_game.Narrator.Label);
+            };
             _view.SkipTutorialClicked += () =>
             {
                 var state = State;
@@ -45,6 +50,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             {
                 if (!Playing) return;
                 Time.timeScale = open ? 0 : 1;
+                _view.Narrator(_game.Narrator.Label);
                 _view.CanSkipTutorial(Tutorial.Running(State));
             };
 #if FWP_URP
@@ -144,6 +150,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (_rig == null) return false;
             State = state;
             State.CatchUp();
+            OpenChatter();
             _view.Show(true);
             _view.SetSpeed(state.doubleSpeed);
             _view.SetThread(state.taut);
@@ -153,6 +160,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private void DropScene()
         {
+            if (_chatter != null) Hush();
             _shown.Clear();
             _rising.Clear();
             _eachFrame = null;
@@ -161,7 +169,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ForgetTurn();
             _day = null;
             _outing = null;
-            _free = _arriving = false;
+            _free = _arriving = _flying = false;
             DropWorld();
             _view.SetImage(null);
             if (_rig != null) Destroy(_rig.gameObject);
@@ -226,6 +234,22 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.ProvaRamo: return DoubleTrial();
                 case Steps.ScontroRamo: return DoubleBattle();
                 case Steps.DopoRamo: return AfterDouble();
+                case Steps.MattinaLavori: return JobsMorning();
+                case Steps.GiroLavori: return JobsWork();
+                case Steps.SeraLavori: return JobsEvening();
+                case Steps.SognoFogli: return SheetsNight();
+                case Steps.Bacheca: return NoticeBoard();
+                case Steps.VersoCarro: return StoryWalk();
+                case Steps.VersoTana: return StoryWalk();
+                case Steps.Lavoro: return ErrandTraces();
+                case Steps.Bivio: return ErrandChoice();
+                case Steps.AttesaLavoro: return BeforeErrandFight();
+                case Steps.ScontroLavoro: return ErrandBattle();
+                case Steps.DopoLavoro: return AfterErrand();
+                case Steps.RitornoLavoro: return ErrandHome();
+                case Steps.QuartaNotte: return FourthNight();
+                case Steps.Crescita: return ChooseGrowth();
+                case Steps.DopoCrescita: return AfterGrowth();
                 case Steps.Mondo: return World();
                 case Steps.SognoMondo: return WorldDream();
                 case Steps.VotoMondo: return WorldVote();
@@ -286,8 +310,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// </summary>
         /// <param name="main">Chi sta a sinistra.</param>
         /// <param name="picked">Avvisato di ogni scelta, dopo i suoi effetti.</param>
-        private IEnumerator Talk(Func<IReadOnlyList<Line>> script, string main = Cast.Fosco, Action<Choice> picked = null)
+        /// <param name="atOnce">Comincia subito. Di solito, alla prima battuta, aspetta che il giocatore abbia finito di guardarsi intorno (<see cref="Linger"/>).</param>
+        private IEnumerator Talk(Func<IReadOnlyList<Line>> script, string main = Cast.Fosco, Action<Choice> picked = null, bool atOnce = false)
         {
+            if (!atOnce && State.line == 0 && State.picks.Count == 0) yield return Linger();
+            Hush();
             for (var lines = script(); State.line < lines.Count; lines = script())
             {
                 var line = lines[State.line];
@@ -334,6 +361,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private void ClearFigures()
         {
+            Hush();
             foreach (var s in _shown.Values)
             {
                 _rig.Remove(s.Figure);
@@ -405,6 +433,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _view.SetImage(_rig.Output);
 
             foreach (var s in _shown.Values) _view.Pin(s.Sign.Root, _rig.Project(s.Figure.Feet + Vector3.up * (s.Figure.Height + 0.12f)));
+            // La scritta sta sotto il bordo del cerchio più vicino a chi guarda.
+            if (_fight != null && _rig.Arena != null) _view.PinDropNote(_rig.Project(new Vector3(_rig.Arena.Lamp.At.X, 0, -_rig.Arena.Lamp.At.D - _rig.Arena.Lamp.R - 0.75f)));
             for (var i = _rising.Count - 1; i >= 0; i--)
             {
                 var r = _rising[i];
@@ -465,24 +495,30 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 if (_dragged || _rig == null) return;
                 var at = ToScreen(e.localPosition);
                 _tapped?.Invoke();
-                if (_fight != null) Click(at);
+                if (_flying) FlyTap(at);
+                else if (_fight != null) Click(at);
                 else if (_floorTapped != null && _rig.Floor(at) is Spot spot) _floorTapped(spot);
             });
             stage.RegisterCallback<PointerCaptureOutEvent>(_ => _pressed = false);
             stage.RegisterCallback<WheelEvent>(e =>
             {
-                if (_rig == null || !Strolling) return;
-                _rig.Zoom = Mathf.Clamp(_rig.Zoom * Mathf.Exp(e.delta.y * 0.033f), 0.45f, 1.15f);
+                if (_rig == null || !Strolling && !_flying) return;
+                _rig.Zoom = Mathf.Clamp(_rig.Zoom * Mathf.Exp(e.delta.y * 0.033f), _flying ? 0.6f : 0.45f, _flying ? 1.4f : 1.15f);
                 _rig.Pace = 0.12f;
             });
             ListenFight();
             ListenTown();
         }
 
-        /// <summary>Trascinando si sposta la vista: di lato negli scontri, dappertutto sopra i tetti. <paramref name="by"/> è in altezze di schermo.</summary>
+        /// <summary>Trascinando si sposta la vista: di lato negli scontri, dappertutto sopra i tetti e prima dei dialoghi. <paramref name="by"/> è in altezze di schermo.</summary>
         private void Drag(Vector2 by)
         {
-            if (_rig.View == Scene3D.Shot.Low || _rig.View == Scene3D.Shot.High) _rig.Pan = new Vector2(Mathf.Clamp(_panFrom.x - by.x * 14, -9, 9), 0);
+            if (_flying)
+            {
+                FlyTo(_panFrom - new Vector2(by.x, by.y * 1.4f) * (7 * _rig.Zoom));
+                _rig.Pace = 0.2f;
+            }
+            else if (_rig.View == Scene3D.Shot.Low || _rig.View == Scene3D.Shot.High) _rig.Pan = new Vector2(Mathf.Clamp(_panFrom.x - by.x * 14, -9, 9), 0);
             else if (_rig.View == Scene3D.Shot.Roofs && Strolling)
             {
                 var k = 19 * _rig.Zoom;
@@ -496,15 +532,32 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void ShowEnd()
         {
             List<string> Titles(params SceneStatus[] which) => TownStories.Scenes.Where(s => which.Contains(State.town.Status(s.Id))).Select(s => s.Title).ToList();
+            // Finché ci sono fogli grandi in bacheca si può prenderne un altro.
+            var ends = new List<(string, Action)>();
+            if (Errands.Left(State).Count > 0 && State.gift.Length > 0) ends.Add(("Prendi un altro foglio", AnotherSheet));
+            ends.AddRange(new (string, Action)[]
+            {
+                ("Continua nel mondo", IntoTheWorld), ("Ricomincia dal bozzolo", () => _game.NewPhaseOne()), ("Carica una partita", () => ShowSlots(false, -1)), ("Torna al titolo", () => _game.QuitToTitle())
+            });
             _view.ShowEnd(
-                Beast.Outcome(State),
+                Errands.Of(State)?.Outcome(State) ?? Beast.Outcome(State),
                 new[]
                 {
-                    ("Livello di Fosco", State.level.ToString()), ("Ramo di Fosco", Lesson.Path(State)), ("Poteri di Fosco", Lesson.Known(State)), ("Fili di Gormash", $"{State.threads.Count} su 5"), ("Fosco verso di te", State.DevotionText), ("Fosco e Ottavia", State.BondText), ("Fosco e Nello", State.NelloText), ("Potere rimasto", State.power.ToString()), ("Volte che Fosco è morto", State.deaths.ToString()),
+                    ("Livello di Fosco", State.level.ToString()), ("Ramo di Fosco", Lesson.Path(State)), ("Dono di Fosco", Gifts.Find(State.gift)?.Name ?? "Nessuno, ancora"), ("Poteri di Fosco", Lesson.Known(State)), ("Fili di Gormash", $"{State.threads.Count} su 5"), ("Fosco verso di te", State.DevotionText), ("Fosco e Ottavia", State.BondText), ("Fosco e Nello", State.NelloText), ("Potere rimasto", State.power.ToString()), ("Volte che Fosco è morto", State.deaths.ToString()),
                     ("Scene viste a Gormash", $"{Titles(SceneStatus.Seen).Count} su {TownStories.Scenes.Length}")
                 },
                 State.notes, Titles(SceneStatus.Missed, SceneStatus.Never),
-                ("Continua nel mondo", IntoTheWorld), ("Ricomincia dal bozzolo", () => _game.NewPhaseOne()), ("Carica una partita", () => ShowSlots(false, -1)), ("Torna al titolo", () => _game.QuitToTitle()));
+                ends.ToArray());
+            void AnotherSheet()
+            {
+                _view.HideEnd();
+                _view.Curtain = 1;
+                Errands.Clear(State);
+                // Con un foglio solo non c'è niente da scegliere, e la notte passa senza sogni.
+                if (Errands.Left(State).Count == 1) Clock.Sleep(State);
+                State.GoTo(Errands.Left(State).Count == 1 ? Steps.Bacheca : Steps.SognoFogli);
+                StartCoroutine(Run());
+            }
         }
     }
 #endif

@@ -22,6 +22,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var a = Current;
             if (a == null || !a.Alive) return;
             if (a.pacted) Coward(a);
+            else if (a.archer && !Crowded(a) && Archer(a)) return;
             else Brawler(a);
         });
 
@@ -73,6 +74,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 if (S.over || !a.Alive) return;
             }
             if (!S.action || waits) return;
+            if (!scared && AutoRaise(a, true)) return;
+            if (S.over || !a.Alive || !S.action) return;
             if (a.spells.Count > 0)
             {
                 AutoAction(a);
@@ -84,10 +87,51 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Bolt(a, target);
         }
 
+        /// <summary>
+        /// Sta lontano, si mette dietro qualcosa e tira a chi prende meglio. Con un nemico addosso si arrangia col coltello, come gli altri.
+        /// Falso se non c'è nessuno a cui tirare: allora si comporta come tutti.
+        /// </summary>
+        private bool Archer(Fighter a)
+        {
+            var turned = a.turned > 0;
+            bool Sees(Spot p, Fighter b) => !InShadow(b.At) || InShadow(p);
+            var all = (turned ? Living.Where(f => f != a) : FoesOf(a)).Where(f => !f.hidden && (a.mine ? !Spared(f) : true)).ToList();
+            if (all.Count == 0) return false;
+            if (turned) a.turned--;
+            var enemies = FoesOf(a).Where(f => !f.Absent).Select(f => f.At).ToList();
+            // Il bersaglio: chi è più vicino pesa, e i mostri preferiscono di poco chi ha un patto. Chi è manovrato tira al più vicino.
+            var b = all.OrderBy(f => a.At.To(f.At) - (!a.mine && f.pacted && !turned ? 1.5f : 0) + (Sees(a.At, f) ? 0 : 20)).First();
+            if (S.moveLeft > 0)
+            {
+                var field = Field(a, S.moveLeft, true);
+                float Worth(Spot p, float cost)
+                {
+                    var l = p.To(b.At);
+                    var near = enemies.Count == 0 ? 9 : enemies.Min(f => f.To(p));
+                    // Un riparo che ferma chi gli tira, ma non lui.
+                    var behind = Arena.Covered(b.At, p) && !Arena.Covered(p, b.At, Peek);
+                    return -Math.Max(0, l - BoltRange + 0.3f) * 10 - Math.Max(0, 4.5f - near) * 2 + (behind ? 4 : 0) - (Arena.Covered(p, b.At, Peek) ? 4 : 0)
+                        + (Arena.Height(p) > Arena.Height(b.At) + 0.3f ? 3 : 0) - cost * 0.25f - (Sees(p, b) ? 0 : 8) - (InBlades(p) ? 8 : 0) - (a.scared > 0 ? PactedAt(a, p) : 0);
+                }
+                var to = field.Best(Worth);
+                var stay = field.PathTo(to);
+                if (stay != null && to.To(a.At) > 0.4f && Worth(to, MoveField.Length(stay)) > Worth(a.At, 0) + 0.5f)
+                {
+                    S.moveLeft = 0;
+                    Walk(a, stay);
+                }
+            }
+            if (S.over || !a.Alive || !b.Alive || a.stuck || !S.action || a.At.To(b.At) > BoltRange || !Sees(a.At, b)) return true;
+            S.action = false;
+            Shoot(a, b);
+            return true;
+        }
+
         /// <summary>Va dritto dal nemico più vicino (i mostri preferiscono di poco chi ha un patto) e picchia.</summary>
         private void Brawler(Fighter a)
         {
             if (a.prayers > 0) Pray(a);
+            if (a.mine && AutoRaise(a, false)) return;
             // Chi è manovrato se la prende con il più vicino, chiunque sia. Gli altri lasciano stare chi dorme, se c'è altro da fare.
             var turned = a.turned > 0;
             if (turned) a.turned--;
@@ -113,7 +157,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             if (S.over || !a.Alive || !b.Alive || a.stuck || !S.action || a.At.To(b.At) > Reach + 0.05f || !Sees(a.At)) return;
             S.action = false;
-            for (var i = 0; i <= a.extraBlows && a.Alive && b.Alive && !S.over; i++) Strike(a, b);
+            for (var i = 0; i <= a.extraBlows && a.Alive && b != null && !S.over; i++)
+            {
+                Strike(a, b);
+                // Caduto uno, il colpo che resta va a chi ha più vicino.
+                if (!b.Alive) b = all.Where(f => f.Alive && !f.hidden && a.At.To(f.At) <= Reach + 0.05f && Sees(a.At)).OrderBy(f => a.At.To(f.At)).FirstOrDefault();
+            }
         }
 
         /// <summary>Per chi ha paura: quanto quel punto lo porterebbe più vicino a chi ha un patto.</summary>

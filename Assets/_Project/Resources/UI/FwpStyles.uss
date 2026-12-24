@@ -316,6 +316,9 @@
 .f1-odds { font-size: 24px; color: #ffd890; text-shadow: 0 1px 4px #000000; -unity-font-definition: resource("Fonts/Cinzel-Bold"); }
 .f1-why { font-size: 16px; text-shadow: 0 1px 3px #000000; }
 .f1 .f1-bubble { background-color: rgba(243, 236, 220, 0.96); color: #241a33; border-radius: 6px; padding: 5px 12px; margin-bottom: 6px; max-width: 260px; white-space: normal; }
+.f1 .f1-road-bubble { position: absolute; translate: -50% -100%; margin-bottom: 0; }
+.f1-start { position: absolute; left: 0; right: 0; bottom: 22px; align-items: center; }
+.f1-drop { position: absolute; translate: -50% -100%; font-size: 17px; color: #ffc46e; text-shadow: 0 1px 4px #000000; }
 .f1-number { position: absolute; translate: -50% -100%; font-size: 31px; text-shadow: 0 2px 4px #000000; -unity-font-definition: resource("Fonts/Cinzel-Bold"); }
 .f1-order { position: absolute; top: 12px; left: 0; right: 0; flex-direction: row; justify-content: center; }
 .f1-turn { width: 56px; height: 60px; margin: 0 3px; border-width: 1px; border-radius: 4px; border-color: #5c4a86; background-color: #17111f; overflow: hidden; }
@@ -405,12 +408,12 @@
 .f1-columns { flex-direction: row; justify-content: space-between; }
 .f1-column { width: 48%; }
 .f1-fact { flex-direction: row; justify-content: space-between; border-bottom-width: 1px; border-color: #3d3158; padding: 6px 0; }
-.f1-fact-value { -unity-font-definition: resource("Fonts/CrimsonPro-SemiBold"); }
+.f1-fact-value { white-space: normal; flex-shrink: 1; max-width: 62%; -unity-text-align: upper-right; -unity-font-definition: resource("Fonts/CrimsonPro-SemiBold"); }
 .f1 .f1-subtitle { font-size: 19px; color: #c79bff; margin-top: 6px; -unity-font-definition: resource("Fonts/Cinzel-Bold"); }
 .f1 .f1-item { white-space: normal; margin: 3px 0; }
 .f1 .f1-always { color: #c0b4d6; white-space: normal; margin-bottom: 4px; }
 .f1 .f1-card { margin-top: 7px; padding: 6px 13px; }
 .f1-card-top { flex-direction: row; justify-content: space-between; align-items: center; }
 .f1-card-text { font-size: 17px; color: #c0b4d6; white-space: normal; }
-.f1-panel--wide .f1-row { margin-top: 18px; }
-.f1-panel--wide .f1-row > .f1-btn { margin-right: 9px; }
+.f1-panel--wide .f1-row { margin-top: 10px; flex-wrap: wrap; }
+.f1-panel--wide .f1-row > .f1-btn { margin-right: 9px; margin-top: 8px; }

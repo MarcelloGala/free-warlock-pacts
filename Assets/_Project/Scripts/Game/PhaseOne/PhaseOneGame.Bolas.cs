@@ -35,7 +35,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 Camp(false);
                 yield return new WaitForSeconds(1.2f);
                 yield return Curtain(false, 1.6f);
-                yield return Talk(() => Bolas.Morning(State));
+                yield return Talk(() => Bolas.Morning(State), atOnce: true);
                 yield return Curtain(true, 1.6f);
                 Bolas.Bury(State);
             }

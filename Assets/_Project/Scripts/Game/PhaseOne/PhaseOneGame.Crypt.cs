@@ -89,7 +89,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 }
                 yield return new WaitForSeconds(0.7f);
             }
-            yield return Talk(() => Dialogues.Pact);
+            yield return Talk(() => Dialogues.Pact, atOnce: true);
             State.GoTo(Steps.Soglia);
         }
 

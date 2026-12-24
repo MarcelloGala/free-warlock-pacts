@@ -82,6 +82,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
                         Sun = new Spot3(-8, 15, 8), SunColor = Rgb(0xfff0d0, 3.3f), Sky = Rgb(0xb4d4f4, 1.5f), Soil = Rgb(0x7a7c4c, 1.5f),
                         Background = Rgb(0xa8c4cc), Fog = Rgb(0xa8c4cc), FogDensity = 0.013f
                     };
+                case "santuario":
+                    // Si vede sempre di notte: la luna, e le candele di chi ci si nasconde.
+                    return new PlaceMood
+                    {
+                        Sun = new Spot3(-8, 14, 7), SunColor = Rgb(0x9ab4ff, 1.5f), Sky = Rgb(0x5a6cb4, 1), Soil = Rgb(0x2c2a40, 1),
+                        Background = Rgb(0x141a3a), Fog = Rgb(0x141a3a), FogDensity = 0.018f
+                    };
                 case "sogno":
                     return new PlaceMood
                     {

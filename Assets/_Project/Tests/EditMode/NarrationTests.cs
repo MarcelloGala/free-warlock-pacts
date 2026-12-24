@@ -21,6 +21,7 @@ namespace FreeWarlockPacts.Tests
             public Task<string> NarratePrayerAsync(Dictionary<string, object> p) { Calls++; return Task.FromResult("MODELLO: preghiera"); }
             public Task<string> NarrateSignAsync(Dictionary<string, object> p) => Task.FromResult("MODELLO: segno");
             public Task<string> DescribeAsync(Dictionary<string, object> p) { Calls++; return Task.FromResult("MODELLO: " + p["nome"]); }
+            public Task<string> ChatAsync(Dictionary<string, object> p) => Task.FromResult<string>(null);
         }
 
         private static string Fingerprint(Simulation sim) =>

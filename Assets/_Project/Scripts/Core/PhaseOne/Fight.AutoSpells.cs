@@ -158,7 +158,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 var (at, falls) = PullEnd(a, b);
                 return Blow(b, Act.FiloCheTira, 3.5) + Odds(b, Act.FiloCheTira) * (falls ? b.hp : !b.stuck && InWeb(at) ? 5 : 0);
             });
-            Each(Act.FiloVivo, b => Blow(b, Act.FiloVivo, 9) + (b.hp > 9 && !(busy && Spared(b)) ? 4 : 0));
+            // La Vedova le cariche le spende meglio mordendo.
+            Each(Act.FiloVivo, b => Blow(b, Act.FiloVivo, 9) + (b.hp > 9 && !(busy && Spared(b)) ? a.branch == Spells.Widow ? -1 : 4 : 0));
             Each(Act.OttoZampe, _ => TargetsOf(Act.OttoZampe).Sum(b => Math.Min(b.hp, 5.5) + 1));
             Each(Act.TreNodi, _ => TargetsOf(Act.TreNodi).Count(b => b.knots <= 0 && !b.Absent) * 2.3);
             var between = foes.SelectMany(one => foes.Select(two => one.At.Toward(two.At, 0.5f))).ToList();
@@ -186,7 +187,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 Each(Act.InPosa, b => Odds(b, Act.InPosa) * (Stop(b) + (allies.Any(f => f.At.To(b.At) < f.speed + Reach) ? 9 : 0)));
                 Each(Act.MorsoVedova, b => Blow(b, Act.MorsoVedova, 9) + Odds(b, Act.MorsoVedova) * Math.Min(Math.Max(0, b.hp - 9), 9 - b.poison * 3));
                 if (S.round <= 4) Consider(a.Knows(Act.Nidiata) && WhyNot(Act.Nidiata) == null && Allowed(a, Act.Nidiata) ? 10 - ChargeWorth : 0, () => Cast(a, a, Act.Nidiata));
-                Each(Act.SanguePesante, b => b.weak > 0 || b.hp < b.maxHp / 2 ? 0 : Odds(b, Act.SanguePesante) * Stop(b) * (b.poison > 0 ? 1.6 : 1.3));
+                Each(Act.SanguePesante, b => b.weak > 0 || b.hp < b.maxHp / 2 ? 0 : Odds(b, Act.SanguePesante) * Stop(b) * (b.poison > 0 ? 1.4 : 0.9));
                 Each(Act.NinnaNanna, b => Odds(b, Act.NinnaNanna) * Stop(b) * (foes.Count(f => !Spared(f)) > 1 ? 3.6 : 2.7));
                 Each(Act.CosaStriscia, b => Odds(b, Act.CosaStriscia) * (Math.Min(b.hp, 16) + Stop(b) * 2.2));
                 Each(Act.FacciaAmica, b => Odds(b, Act.FacciaAmica) * (b.charmed ? 0 : b.hp * 0.9));
