@@ -20,8 +20,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private Act? _select;
         private MoveField _field;
         private List<Spot> _hover;
-        /// <summary>Dove cadrebbe la ragnatela.</summary>
+        /// <summary>Il punto a terra sotto il mouse, per le magie che ne vogliono uno.</summary>
         private Spot? _aim;
+        /// <summary>Chi è già preso dallo Strattone, mentre si sceglie dove mandarlo.</summary>
+        private string _tugged;
 
         /// <summary>I consigli del primo scontro, uno per giro.</summary>
         private static readonly string[] Lessons =
@@ -47,12 +49,28 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 State.doubleSpeed = !State.doubleSpeed;
                 _view.SetSpeed(State.doubleSpeed);
             };
+            _view.HabitsClicked += ShowHabits;
             _view.ViewClicked += () =>
             {
                 var above = _rig.View == Scene3D.Shot.Low;
                 _rig.View = above ? Scene3D.Shot.High : Scene3D.Shot.Low;
                 _view.SetView(above);
             };
+        }
+
+        private static readonly Dictionary<Habit, string> HabitNames = new Dictionary<Habit, string>
+        {
+            [Habit.Always] = "Sempre, quando conviene", [Habit.StrongOnly] = "Solo contro nemici forti", [Habit.Never] = "Mai"
+        };
+
+        private void ShowHabits()
+        {
+            var spells = State.spells.Select(Spells.Find).Where(s => s != null && !s.Cantrip);
+            _view.ShowHabits(spells.Select(s => (s.Name, HabitNames[Spells.HabitOf(State, s.Act)], (Action)(() =>
+            {
+                Spells.SetHabit(State, s.Act, (Habit)(((int)Spells.HabitOf(State, s.Act) + 1) % HabitNames.Count));
+                ShowHabits();
+            }))), _view.HidePowers);
         }
 
         private void ForgetTurn()
@@ -63,6 +81,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _select = null;
             _field = null;
             _hover = null;
+            _tugged = null;
         }
 
         private void Deselect()
@@ -90,7 +109,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Look(Scene3D.Shot.Low, cut: _view.Curtain >= 1);
             _view.SetView(false);
             _view.SetThread(State.taut);
-            _view.ShowFight(true);
+            _view.ShowFight(true, State.spells.Count > 0);
             yield return Curtain(false);
             _fight = fight;
             if (_fight.Current == null)
@@ -147,6 +166,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
             else if (State.step == Steps.ScontroProva && _fight.S.round == 1)
                 _view.Advice($"I poteri nuovi sono in basso. Le magie costano una carica: ne hai {_fight.Current.charges} per tutto lo scontro. Prova la Ragnatela sui lupi, prima che si muovano.");
+            else if (State.step == Steps.ScontroRamo && _fight.S.round == 1)
+                _view.Advice($"Prova {Spells.BranchOf(_fight.Current.branch)?.First.Name}. Con «Automatico», in alto, decidi quando Fosco usa le magie da solo.");
             while (!_endTurn && State.taut && !_fight.S.over && _fight.Current.Alive)
             {
                 _command = null;
@@ -175,11 +196,16 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _select = act;
             _hover = null;
             _aim = null;
+            _tugged = null;
             RefreshBar();
             RefreshOdds();
             DrawFloor();
             _view.Voice(act == Act.Deflagrazione && _fight.S.lampUp ? $"Scegli un nemico, oppure {_fight.Arena.LampName}."
-                : act == Act.Ragnatela ? "Tocca a terra dove vuoi la ragnatela."
+                : act == Act.PassoSogno ? "Tocca a terra dove vuoi ricomparire."
+                : act == Act.NodoDoppio ? "Scegli il primo: il filo prende anche il nemico più vicino a lui."
+                : act == Act.Strattone ? "Scegli chi vuoi spostare."
+                : act == Act.CambioPosto ? "Scegli con chi scambiarlo: un compagno o un nemico."
+                : act != null && Fight.OnGround(act.Value) ? "Tocca a terra dove la vuoi."
                 : act != null && Fight.TakesAll(act.Value) ? "Prende tutti quelli segnati. Tocca uno di loro per lanciarla."
                 : act != null ? "Scegli il bersaglio."
                 : _fight.S.moveLeft > 0.3f ? "Tocca a terra per muoverti, o scegli un'azione." : "Scegli un'azione o finisci il turno.");
@@ -233,7 +259,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void Hover(Vector2 at)
         {
             if (!_waiting || _field == null) return;
-            if (_select == Act.Ragnatela)
+            if (_select.HasValue && (Fight.OnGround(_select.Value) || _tugged != null))
             {
                 _aim = _rig.Floor(at);
                 DrawFloor();
@@ -262,10 +288,16 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
 
             var act = _select.Value;
-            if (act == Act.Ragnatela)
+            if (Fight.OnGround(act))
             {
-                if (spot.HasValue && _fight.CanWeaveAt(spot.Value)) Do(() => _fight.Weave(spot.Value));
-                else _view.Voice("Troppo lontano. Tocca un punto più vicino.");
+                if (spot.HasValue && _fight.CanUseAt(act, spot.Value)) Do(() => _fight.UseAt(act, spot.Value));
+                else _view.Voice(act == Act.PassoSogno ? "Lì non può ricomparire. Tocca un punto libero, entro 9 metri." : "Troppo lontano. Tocca un punto più vicino.");
+                return;
+            }
+            if (_tugged != null)
+            {
+                var pulled = _tugged;
+                if (spot.HasValue) Do(() => _fight.Tug(pulled, spot.Value));
                 return;
             }
             var aspect = Screen.width / (float)Mathf.Max(1, Screen.height);
@@ -279,6 +311,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (target != null && Far(_shown[target.id].Figure.Feet + Vector3.up * 0.7f) < radius)
             {
                 var id = target.id;
+                if (act == Act.Strattone)
+                {
+                    _tugged = id;
+                    _view.Voice($"Dove mandi {target.name}? Tocca un punto a terra.");
+                    DrawFloor();
+                    return;
+                }
                 Do(() => _fight.Use(act, id));
                 return;
             }
@@ -323,10 +362,20 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
             foreach (var b in _fight.FoesOf(a)) m.Ring(b.x, b.d, Fight.Reach, new Color32(255, 125, 105, 150));
             var gold = new Color32(255, 216, 144, 255);
-            if (_select == Act.Ragnatela && _aim.HasValue) DrawWeb(_aim.Value, _fight.CanWeaveAt(_aim.Value) ? gold : new Color32(255, 125, 105, 200));
+            if (_select.HasValue && Fight.OnGround(_select.Value) && _aim.HasValue) DrawArea(_select.Value, _aim.Value, _fight.CanUseAt(_select.Value, _aim.Value) ? gold : new Color32(255, 125, 105, 200));
+            if (_select == Act.PassoSogno || _select == Act.CambioPosto) m.Ring(a.x, a.d, Fight.LeapRange, gold);
+            if (_tugged != null && _fight.Find(_tugged) is Fighter pulled)
+            {
+                m.Ring(pulled.x, pulled.d, Fight.TugLength, gold);
+                if (!_aim.HasValue) return;
+                var (end, _) = _fight.TugEnd(pulled, _aim.Value);
+                m.Line(pulled.x, pulled.d, end.X, end.D, gold, 0.12f);
+                m.Ring(end.X, end.D, 0.33f, gold);
+                return;
+            }
             if (_select.HasValue && Fight.TakesAll(_select.Value))
                 foreach (var b in _fight.TargetsOf(_select.Value)) m.Ring(b.x, b.d, 0.5f, gold);
-            if (_select == Act.Lama || _select == Act.Spinta || _select == Act.MorsoAffamato || _select == Act.OttoZampe) m.Ring(a.x, a.d, Fight.Reach, gold);
+            if (_select == Act.Lama || _select == Act.Spinta || _select == Act.MorsoAffamato || _select == Act.OttoZampe || _select == Act.MorsoVedova) m.Ring(a.x, a.d, Fight.Reach, gold);
             if (_select == Act.Deflagrazione && _fight.S.lampUp)
             {
                 var lamp = _rig.Arena.Lamp;
@@ -341,12 +390,42 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
         }
 
-        /// <summary>Pulisce i segni e ridisegna le ragnatele tessute nello scontro, che restano a terra.</summary>
+        /// <summary>Pulisce i segni e ridisegna quello che resta a terra: ragnatele, buio, lame.</summary>
         private void ClearFloor()
         {
             _rig.Marks.Clear();
             if (_fight == null) return;
             foreach (var w in _fight.S.webs) DrawWeb(new Spot(w.x, w.d), new Color32(226, 214, 255, 190));
+            foreach (var z in _fight.S.zones)
+                if (Enum.TryParse(z.act, out Act act)) DrawArea(act, z.At, act == Act.TelaOmbra ? new Color32(120, 80, 190, 230) : new Color32(255, 235, 245, 220));
+        }
+
+        private void DrawArea(Act act, Spot at, Color32 color)
+        {
+            var m = _rig.Marks;
+            switch (act)
+            {
+                case Act.Ragnatela:
+                    DrawWeb(at, color);
+                    break;
+                case Act.PassoSogno:
+                    m.Ring(at.X, at.D, 0.35f, color);
+                    break;
+                case Act.TelaOmbra:
+                    m.Disc(at.X, at.D, Fight.ShadowRadius, new Color32(8, 2, 20, 205));
+                    m.Ring(at.X, at.D, Fight.ShadowRadius, color);
+                    break;
+                case Act.LameSeta:
+                    // Fili tesi da bordo a bordo, tutti storti.
+                    m.Ring(at.X, at.D, Fight.BladesRadius, color);
+                    for (var i = 0; i < 9; i++)
+                    {
+                        float from = i * 0.7f, to = from + 2.2f + i % 3 * 0.45f;
+                        const float r = Fight.BladesRadius;
+                        m.Line(at.X + Mathf.Cos(from) * r, at.D + Mathf.Sin(from) * r, at.X + Mathf.Cos(to) * r, at.D + Mathf.Sin(to) * r, color, 0.03f);
+                    }
+                    break;
+            }
         }
 
         private void DrawWeb(Spot at, Color32 color)
@@ -379,6 +458,20 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var a = _fight.Current;
             _view.Order(_fight.S.fighters.Where(f => f.Alive).Select(f => (f.kind, f.mine, f == a)));
             if (a != null && _shown.TryGetValue(a.id, out var s)) _rig.Focus = s.Figure;
+            ShowStates();
+        }
+
+        /// <summary>Gli stati sotto il nome, chi sta appeso in alto, chi quasi non si vede.</summary>
+        private void ShowStates()
+        {
+            foreach (var f in _fight.S.fighters)
+            {
+                if (!_shown.TryGetValue(f.id, out var s) || !f.Alive) continue;
+                PhaseOneView.SetStates(s.Sign, string.Join(" · ", _fight.StatesOf(f)));
+                s.Figure.Sunk = f.climbing > 0 ? -1.1f : 0;
+                var (tint, _) = Portraits.Look(f.kind);
+                s.Figure.Tint = f.hidden ? new Color(0.35f, 0.3f, 0.5f) : f.poison > 0 ? tint * new Color(0.7f, 1f, 0.6f) : f.asleep > 0 ? tint * new Color(0.55f, 0.6f, 0.95f) : tint;
+            }
         }
 
         private IEnumerator Play(List<FightEvent> events)
@@ -393,6 +486,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 switch (e.Kind)
                 {
                     case FightEventKind.Turno:
+                        ClearFloor();
                         ShowTurn();
                         break;
                     case FightEventKind.Cammina:
@@ -439,6 +533,26 @@ namespace FreeWarlockPacts.Game.PhaseOne
                         _rig.Sparks(web, Pale, 24);
                         _view.Voice(e.Text);
                         yield return Wait(0.5f);
+                        break;
+                    case FightEventKind.Balza:
+                        if (e.Text != null) _view.Voice(e.Text);
+                        _rig.Sparks(who.Figure.Feet + Vector3.up * 0.8f, Violet, 20);
+                        yield return Wait(0.15f);
+                        _rig.Put(who.Figure, e.Path[0]);
+                        _rig.Sparks(who.Figure.Feet + Vector3.up * 0.8f, Violet, 20);
+                        yield return Wait(0.35f);
+                        break;
+                    case FightEventKind.Arriva:
+                        var newcomer = _fight.Find(e.Who);
+                        if (who != null)
+                        {
+                            _rig.Remove(who.Figure);
+                            who.Sign.Root.RemoveFromHierarchy();
+                        }
+                        who = Add(newcomer.id, newcomer.kind, e.Path[0], newcomer.name, newcomer.mine, newcomer.hp, newcomer.maxHp);
+                        _rig.Sparks(who.Figure.Feet + Vector3.up * 0.5f, Violet, 30);
+                        ShowTurn();
+                        yield return Wait(0.7f);
                         break;
                     case FightEventKind.Trascina:
                         _view.Voice(e.Text);
@@ -521,16 +635,18 @@ namespace FreeWarlockPacts.Game.PhaseOne
                     case FightEventKind.Libero:
                         _view.Voice(e.Text);
                         yield return Wait(1.1f);
-                        _rig.Put(who.Figure, e.Path[0]);
+                        if (e.Path != null) _rig.Put(who.Figure, e.Path[0]);
                         break;
                 }
             }
+            ClearFloor();
+            ShowStates();
         }
 
         /// <summary>Il gesto di una magia: da vicino morde, da lontano parte un filo, su se stesso si illumina.</summary>
         private IEnumerator ShowSpell(FightEvent e, Shown who, Shown target)
         {
-            var near = e.Act == Act.MorsoAffamato;
+            var near = e.Act == Act.MorsoAffamato || e.Act == Act.MorsoVedova;
             var alone = target == who || e.Act == Act.OttoZampe;
             if (!alone) who.Figure.Face(target.Figure.At);
             who.Figure.Once(near ? "attack" : "cast", 12);
@@ -539,7 +655,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (alone) _rig.Sparks(who.Figure.Feet + chest, Violet, e.Act == Act.OttoZampe ? 36 : 18);
             else if (!near) yield return Bolt(who, target.Figure.Feet + (e.Hit ? new Vector3(0, 0.9f, -0.1f) : new Vector3(0.5f, 0.9f, 0.5f)));
             _view.Voice(e.Text);
-            if (!e.Hit) Rise(target, "Mancato", CalmColor);
+            if (!e.Hit) Rise(target, near ? "Mancato" : "Resiste", CalmColor);
             yield return Wait(e.Hit ? 0.25f : 0.6f);
         }
 

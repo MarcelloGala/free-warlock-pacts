@@ -404,17 +404,18 @@ namespace FreeWarlockPacts.Game.PhaseOne
             public Action Go;
         }
 
-        /// <summary>I poteri da insegnare, in due colonne: se ne tiene uno per colonna, poi si conferma.</summary>
-        public void ShowPowers(string title, string always, (string name, IEnumerable<PowerCard> cards) left, (string name, IEnumerable<PowerCard> cards) right, string confirm, bool ready, Action go)
+        /// <summary>I poteri da insegnare, in due o tre colonne; quando la scelta è completa si conferma.</summary>
+        public void ShowPowers(string title, string always, string confirm, bool ready, Action go, params (string name, IEnumerable<PowerCard> cards)[] columnsOf)
         {
             _powers.Clear();
-            var box = Ui.El("f1-panel f1-panel--wide", _powers);
+            var three = columnsOf.Length > 2;
+            var box = Ui.El("f1-panel f1-panel--wide" + (three ? " f1-panel--three" : ""), _powers);
             Ui.Text(title, "f1-title", box);
             Ui.Text(always, "f1-always", box);
             var scroll = new ScrollView();
             box.Add(scroll);
             var columns = Ui.El("f1-columns", scroll);
-            foreach (var (name, cards) in new[] { left, right })
+            foreach (var (name, cards) in columnsOf)
             {
                 var column = Ui.El("f1-column", columns);
                 Ui.Text(name, "f1-subtitle", column);
@@ -431,6 +432,18 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var last = Ui.Btn(confirm, go, "f1-btn f1-strong", box);
             last.focusable = false;
             last.SetEnabled(ready);
+            Ui.SetVisible(_powers, true);
+        }
+
+        /// <summary>Quando usare ogni magia in automatico: ogni bottone passa alla scelta dopo.</summary>
+        public void ShowHabits(IEnumerable<(string name, string habit, Action next)> rows, Action close)
+        {
+            _powers.Clear();
+            var box = Ui.El("f1-panel", _powers);
+            Ui.Text("Magie in automatico", "f1-title", box);
+            Ui.Text("Quando il filo è molle, Fosco le usa così. I trucchetti sono gratis e li usa sempre.", "f1-always", box);
+            foreach (var (name, habit, next) in rows) TwoLines(box, name, habit, next, "").focusable = false;
+            Ui.Btn("Fatto", close, "f1-btn f1-strong", box).focusable = false;
             Ui.SetVisible(_powers, true);
         }
 

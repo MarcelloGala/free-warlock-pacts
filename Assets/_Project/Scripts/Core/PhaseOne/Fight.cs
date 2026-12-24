@@ -20,6 +20,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool lessons;
         /// <summary>Le ragnatele tessute qui, oltre a quella che c'era già.</summary>
         public List<WebPatch> webs = new List<WebPatch>();
+        /// <summary>Le zone che dopo un po' svaniscono.</summary>
+        public List<Zone> zones = new List<Zone>();
+        /// <summary>I due legati dal Nodo doppio, e per quanti turni di Fosco.</summary>
+        public string knotOne = "", knotTwo = "";
+        public int knotTurns;
     }
 
     public enum Act
@@ -41,7 +46,28 @@ namespace FreeWarlockPacts.Core.PhaseOne
         TreNodi,
         FiloVivo,
         /// <summary>Il seguito del Filo vivo, dal turno dopo.</summary>
-        Strappo
+        Strappo,
+        // I poteri del livello 3.
+        PassoSogno,
+        ZampeRagno,
+        TelaOmbra,
+        Strattone,
+        ColpisciLui,
+        CambioPosto,
+        NodoDoppio,
+        InPosa,
+        MorsoVedova,
+        VelenoRitorno,
+        LameSeta,
+        UltimaGoccia,
+        Nidiata,
+        SanguePesante,
+        NinnaNanna,
+        GuardaDietro,
+        Doppi,
+        CosaStriscia,
+        FacciaAmica,
+        NessunoRicorda
     }
 
     public enum FightEventKind
@@ -71,6 +97,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         Trascina,
         /// <summary>Uno stato che comincia o finisce: <see cref="FightEvent.Text"/> sale sopra la testa.</summary>
         Stato,
+        /// <summary>Sparisce e ricompare nel punto di <see cref="FightEvent.Path"/>.</summary>
+        Balza,
+        /// <summary>Qualcuno di nuovo entra nello scontro, nel punto di <see cref="FightEvent.Path"/>.</summary>
+        Arriva,
         Fine
     }
 
@@ -144,7 +174,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public Fighter Find(string id) => S.fighters.Find(f => f.id == id);
         public IEnumerable<Fighter> Living => S.fighters.Where(f => f.Alive);
         public IEnumerable<Fighter> FoesOf(Fighter a) => S.fighters.Where(f => f.Alive && f.mine != a.mine);
-        private bool Crowded(Fighter a) => FoesOf(a).Any(f => f.At.To(a.At) < Reach + 0.1f);
+        private bool Crowded(Fighter a) => FoesOf(a).Any(f => !f.Absent && f.At.To(a.At) < Reach + 0.1f);
 
         // ---------------------------------------------------------------- turni
 
@@ -154,7 +184,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             for (var guard = 0; guard < S.fighters.Count * 3 && !S.over; guard++)
             {
                 if (S.turn < 0) S.round = 1;
-                else if (Current.knots > 0) Current.knots--;
+                else Tire(Current);
                 S.turn++;
                 if (S.turn >= S.fighters.Count)
                 {
@@ -164,10 +194,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 var a = Current;
                 if (S.over || !a.Alive) continue;
                 a.reaction = true;
-                a.silk = a.tiedNow = false;
+                a.silk = a.tiedNow = a.fed = false;
+                if (a.pacted) Fade(a);
                 S.moveLeft = a.speed;
                 S.action = S.bonus = true;
                 Tell(FightEventKind.Turno, a);
+                Suffer(a);
+                if (S.over || !a.Alive || Loses(a)) continue;
                 if (!a.stuck) return;
                 a.stuck = false;
                 // Uscendo dalla ragnatela si ritrova sul bordo più vicino.
@@ -181,7 +214,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <param name="wary">Gira attorno alle ragnatele tessute nello scontro: chi le ha viste nascere non ci entra da solo.</param>
         private MoveField Field(Fighter a, float reach, bool wary = false) =>
-            new MoveField(Arena, a.At, Living.Where(f => f != a).Select(f => f.At), reach, wary && S.webs.Count > 0 ? InWoven : (Func<Spot, bool>)null);
+            new MoveField(Arena, a.At, Living.Where(f => f != a).Select(f => f.At), reach, wary ? Shunned(a) : null);
 
         /// <summary>Dove può arrivare chi è di turno.</summary>
         public MoveField Field() => Field(Current, S.moveLeft);
@@ -191,16 +224,25 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public Odds OddsFor(Fighter a, Fighter b, Act act)
         {
             if (act == Act.Spinta) return new Odds(Math.Max(0.1, Math.Min(0.9, 0.6 - b.weight * 0.1)), PushEnd(a, b).falls ? "finisce di sotto" : "indietro");
-            if (Resisted(act)) return ResistOdds(b);
+            if (act == Act.CambioPosto && b.mine == a.mine) return new Odds(1, "");
+            if (Resisted(act)) return ResistOdds(b, act);
             if (act == Act.Marchio || act == Act.Strappo) return new Odds(1, "");
+            if (act == Act.NodoDoppio || act == Act.UltimaGoccia || act == Act.CambioPosto) return new Odds(1, "");
             var magic = act != Act.Lama;
             var far = magic && !NearOnly(act);
             var edge = 0;
             var why = new List<string>();
-            if (Arena.Height(a.At) >= Arena.Height(b.At) + 0.4f) { edge++; why.Add("dall'alto"); }
+            if (a.climbing > 0 || Arena.Height(a.At) >= Arena.Height(b.At) + 0.4f) { edge++; why.Add("dall'alto"); }
             if (b.stuck) { edge++; why.Add("nella tela"); }
+            if (b.asleep > 0) { edge++; why.Add("dorme"); }
+            if (b.posed) { edge++; why.Add("in posa"); }
+            if (a.hidden) { edge++; why.Add("non se l'aspetta"); }
+            if (a.scared > 0) { edge--; why.Add("spaventato"); }
+            if (!far && b.climbing > 0) { edge--; why.Add("appeso in alto"); }
+            if (a.mine && InShadow(a.At) && !InShadow(b.At)) { edge++; why.Add("dal buio"); }
+            if (!a.pacted && InShadow(b.At)) { edge--; why.Add("al buio"); }
             if (far && Crowded(a)) { edge--; why.Add("nemico addosso"); }
-            if (far && Arena.Covered(a.At, b.At)) { edge--; why.Add("al riparo"); }
+            if (far && a.climbing <= 0 && Arena.Covered(a.At, b.At)) { edge--; why.Add("al riparo"); }
             var hinder = 0f;
             if (a.knots > 0) { hinder += Hindrance; why.Add("annodato"); }
             if (b.silk) { hinder += Hindrance; why.Add("seta"); }
@@ -214,10 +256,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public IEnumerable<Fighter> TargetsOf(Act act)
         {
             var a = Current;
-            if (a == null || OnSelf(act) || act == Act.Ragnatela) return Enumerable.Empty<Fighter>();
+            if (a == null || OnSelf(act) || OnGround(act)) return Enumerable.Empty<Fighter>();
             if (act == Act.TreNodi) return Knotted(a);
             if (act == Act.Strappo) return FoesOf(a).Where(b => b.id == a.tied);
-            return FoesOf(a).Where(b => a.At.To(b.At) <= (NearOnly(act) ? Reach : BoltRange));
+            if (act == Act.CambioPosto) return Living.Where(b => b != a && a.At.To(b.At) <= LeapRange);
+            if (act == Act.NodoDoppio && FoesOf(a).Count(b => a.At.To(b.At) <= BoltRange) < 2) return Enumerable.Empty<Fighter>();
+            return FoesOf(a).Where(b => (act != Act.UltimaGoccia || b.poison > 0) && (act != Act.InPosa && act != Act.FacciaAmica || !b.beast) && a.At.To(b.At) <= (NearOnly(act) ? Reach : BoltRange));
         }
 
         public bool CanTargetLamp => S.lampUp && S.action && Current != null && Current.pacted;
@@ -241,8 +285,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (spell != null)
             {
                 if (!a.Knows(act)) return "non la conosce";
+                if (spell.Reaction) return a.charges > 0 ? "scatta da solo" : "cariche finite";
                 if (!spell.Cantrip && a.charges <= 0) return "cariche finite";
-                if (act == Act.Seta || act == Act.Ragnatela) return null;
+                if (act == Act.Seta || OnGround(act)) return null;
+                if (act == Act.ZampeRagno) return a.climbing > 0 ? "già appeso" : null;
+                if (act == Act.Doppi) return a.copies > 0 ? "ci sono già" : null;
+                if (act == Act.NessunoRicorda) return a.hidden ? "già dimenticato" : null;
+                if (act == Act.Nidiata) return Living.Any(f => f.id == Brood) ? "c'è già" : null;
                 if (act == Act.Bozzolo) return a.shell > 0 ? "già chiuso" : null;
             }
             return TargetsOf(act).Any() ? null : "nessuno vicino";
@@ -254,18 +303,29 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <param name="way">1 = verso <paramref name="from"/>, -1 = via da lì.</param>
         private (Spot at, bool falls) SlideEnd(Fighter b, Spot from, int way, float length)
         {
+            var (at, falls, _, _) = Slide(b, from, way, length);
+            return (at, falls);
+        }
+
+        /// <summary>Come sopra, ma dice anche se ha sbattuto, e contro chi (null = un muro).</summary>
+        private (Spot at, bool falls, bool bumps, Fighter into) Slide(Fighter b, Spot from, int way, float length)
+        {
+            var bumps = false;
+            Fighter into = null;
             var l = Math.Max(0.01f, from.To(b.At)) * way;
             float dx = (from.X - b.x) / l, dd = (from.D - b.d) / l;
             var at = b.At;
             for (var i = 1; i <= (int)(length * 10); i++)
             {
                 var q = new Spot(b.x + dx * i * 0.1f, b.d + dd * i * 0.1f);
-                if (Arena.InPit(q)) return (new Spot(q.X + dx * 0.4f, q.D + dd * 0.4f), true);
+                if (Arena.InPit(q)) return (new Spot(q.X + dx * 0.4f, q.D + dd * 0.4f), true, false, null);
                 var edge = Arena.Pit.Has(q, 0.2f);
-                if (!edge && Arena.Blocked(q) || Living.Any(o => o != b && o.At.To(q) < 0.6f && o.At.To(q) < o.At.To(b.At))) break;
+                into = Living.FirstOrDefault(o => o != b && o.At.To(q) < 0.6f && o.At.To(q) < o.At.To(b.At));
+                bumps = into != null || !edge && Arena.Blocked(q);
+                if (bumps) break;
                 at = q;
             }
-            return (Arena.Blocked(at) ? b.At : at, false);
+            return (Arena.Blocked(at) ? b.At : at, false, bumps, into);
         }
 
         // ---------------------------------------------------------------- mosse di chi è di turno
@@ -282,7 +342,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var a = Current;
             var b = targetId == null ? null : Find(targetId);
-            if (act == Act.Ragnatela || WhyNot(act) != null || !OnSelf(act) && (b == null || !TargetsOf(act).Contains(b))) return;
+            if (OnGround(act) || act == Act.Strattone || WhyNot(act) != null || !OnSelf(act) && (b == null || !TargetsOf(act).Contains(b))) return;
             if (IsBonus(act)) S.bonus = false;
             else S.action = false;
             switch (act)
@@ -327,9 +387,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 {
                     var before = a.At;
                     a.MoveTo(from.Toward(to, k / (float)n));
-                    foreach (var foe in FoesOf(a).ToList())
+                    foreach (var foe in a.hidden || a.climbing > 0 ? new List<Fighter>() : FoesOf(a).ToList())
                     {
-                        if (!foe.reaction || foe.stuck || before.To(foe.At) >= Reach || a.At.To(foe.At) < Reach) continue;
+                        if (!foe.reaction || foe.stuck || foe.Absent || before.To(foe.At) >= Reach || a.At.To(foe.At) < Reach) continue;
                         foe.reaction = false;
                         shown.Add(a.At);
                         Tell(FightEventKind.Cammina, a).Path = shown;
@@ -359,22 +419,33 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private void Strike(Fighter a, Fighter b, string before = "")
         {
             var hit = Dice.NextDouble() < OddsFor(a, b, Act.Lama).Chance;
+            var critical = hit && (b.asleep > 0 || b.posed);
             var damage = Dice.Die(a.damageDie) + a.damageBonus + Marked(a, b);
+            if (critical) damage += Dice.Die(a.damageDie);
+            if (a.weak > 0) damage = (damage + 1) / 2;
+            if (hit) damage += Bitter(a, b);
+            Reveal(a);
+            if (hit && Decoy(a, b, before)) return;
             var e = Tell(FightEventKind.Colpo, a, b);
             e.Hit = hit;
-            e.Text = before + (hit ? $"{a.name} colpisce {b.name} con {a.weapon}: {damage} danni." : $"{a.name} manca {b.name}.");
+            e.Text = before + (hit ? $"{a.name} colpisce {b.name} con {a.weapon}: {damage} danni{(critical ? ", in pieno" : "")}." : $"{a.name} manca {b.name}.");
             if (!hit) return;
             var spines = b.shell > 0;
             Hurt(b, damage);
-            if (!spines || S.over) return;
-            Mark(b, "Spine");
-            Hurt(a, Thorns);
+            if (a.venom && b.Alive && !S.over) Poison(b);
+            if (spines && !S.over)
+            {
+                Mark(b, "Spine");
+                Hurt(a, Thorns);
+            }
+            Retort(b, a, damage);
         }
 
         private void Bolt(Fighter a, Fighter b)
         {
             var hit = Dice.NextDouble() < OddsFor(a, b, Act.Deflagrazione).Chance;
-            var damage = Dice.Die(10) + Marked(a, b);
+            var damage = Dice.Die(10) + Marked(a, b) + (hit ? Bitter(a, b) : 0);
+            Reveal(a);
             var e = Tell(FightEventKind.Deflagrazione, a, b);
             e.Hit = hit;
             e.Text = hit ? $"La Deflagrazione prende {b.name}: {damage} danni." : "La Deflagrazione va fuori bersaglio.";
@@ -385,6 +456,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var ok = Dice.NextDouble() < OddsFor(a, b, Act.Spinta).Chance;
             var e = Tell(FightEventKind.Spinta, a, b);
+            Reveal(a);
             e.Hit = ok;
             if (!ok)
             {
@@ -412,8 +484,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
             e.Text = text(n);
         }
 
-        private void Hurt(Fighter b, int amount)
+        /// <param name="shared">Arriva già dal Nodo doppio: non torna indietro.</param>
+        private void Hurt(Fighter b, int amount, bool shared = false)
         {
+            if (!b.Alive) return;
+            var other = shared ? null : KnottedTo(b);
             var kept = Math.Min(b.shell, amount);
             b.shell -= kept;
             amount -= kept;
@@ -428,9 +503,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 Mark(b, "Si arrende");
                 End(true);
             }
-            if (b.Alive) return;
-            Tell(FightEventKind.Cade, b);
-            Fallen(b);
+            if (b.Alive) Stir(b);
+            else
+            {
+                Tell(FightEventKind.Cade, b);
+                Fallen(b);
+            }
+            if (other == null || !other.Alive || S.over || amount < 2) return;
+            Mark(other, "Nodo");
+            Hurt(other, amount / 2, true);
         }
 
         private void CheckEnd()
@@ -438,7 +519,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (S.over) return;
             // Senza Fosco non si va avanti: caduto lui, lo scontro è perso anche se i compagni sono in piedi.
             if (!S.fighters.Any(f => f.Alive && f.mine) || S.fighters.Any(f => f.pacted && !f.Alive)) End(false);
-            else if (!S.fighters.Any(f => f.Alive && !f.mine)) End(true);
+            else if (!S.fighters.Any(f => f.Alive && !f.mine && !f.charmed)) End(true);
         }
 
         private void End(bool won)

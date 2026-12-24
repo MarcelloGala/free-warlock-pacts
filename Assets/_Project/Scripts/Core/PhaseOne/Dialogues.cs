@@ -41,6 +41,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
     public static class Cast
     {
         public const string Fosco = "fosco", Ottavia = "ottavia", Tessitrice = "tessitrice", Dagna = "dagna";
+        /// <summary>Quello che Fosco si trova davanti nella terza notte. Ha la sua faccia.</summary>
+        public const string Double = "uguale";
         /// <summary>Nello da quando si è presentato: prima, in paese, è solo <c>"nello"</c>, un ragazzo che prega.</summary>
         public const string Nello = "chierico";
         public const string Shepherd = "pastore", Poacher = "bracconiere";
@@ -49,7 +51,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             [Fosco] = "Fosco", [Ottavia] = "Ottavia", [Tessitrice] = "Tessitrice", ["nello"] = "Un ragazzo", ["oste"] = "Oste", ["fabbro"] = "Fabbro",
             ["erborista"] = "Erborista", ["capo"] = "Capo del paese", ["mugnaio"] = "Mugnaio", ["mercante"] = "Mercante", ["viandante"] = "Viandante", ["ortolana"] = "Ortolana", [Dagna] = "Dagna",
-            [Nello] = "Nello", [Shepherd] = "Pastore", [Poacher] = "Bracconiere"
+            [Nello] = "Nello", [Shepherd] = "Pastore", [Poacher] = "Bracconiere", [Double] = "Uno uguale a lui"
         };
 
         public static string Name(string id) => Names.TryGetValue(id ?? "", out var n) ? n : "";

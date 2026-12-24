@@ -45,6 +45,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
             [Cast.Poacher] = new Body("avv-ranger-umani-m", 12, 11, 56, 57),
             // Finché l'orsa non ha il suo disegno: il lupo, più grosso e marrone.
             ["orsa"] = new Body("srd-wolf", 10, 14, 57, 56), ["cucciolo"] = new Body("srd-wolf", 10, 14, 57, 56),
+            // La Nidiata non ha ancora un disegno: per ora è uno sciame, più piccolo e viola.
+            ["nidiata"] = new Body("srd-swarm-of-insects", 12, 10, 52, 54),
+            [Cast.Double] = new Body("popolano-umani-m", 19, 11, 49, 57),
             ["goblin"] = new Body("srd-goblin", 11, 6, 32, 34),
             ["lupo"] = new Body("srd-wolf", 10, 14, 57, 56),
             ["bandito"] = new Body("srd-thug", 13, 11, 55, 56),
@@ -58,7 +61,14 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private static readonly Color Brown = new Color(0.62f, 0.4f, 0.26f);
 
         /// <summary>Tinta e misura di chi usa il disegno di un altro.</summary>
-        public static (Color tint, float size) Look(string who) => who == "orsa" ? (Brown, 1.6f) : who == "cucciolo" ? (Brown, 0.6f) : (Color.white, 1f);
+        public static (Color tint, float size) Look(string who) => who switch
+        {
+            "orsa" => (Brown, 1.6f),
+            "cucciolo" => (Brown, 0.6f),
+            "nidiata" => (new Color(0.72f, 0.45f, 0.95f), 0.7f),
+            Cast.Double => (new Color(0.6f, 0.68f, 0.85f), 1f),
+            _ => (Color.white, 1f)
+        };
 
         private static Texture2D _spider;
 
@@ -75,7 +85,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 return;
             }
             var b = Bodies[who];
-            Show(e, b, new Rect(b.X0 - 1, b.Y0 - 1, b.X1 - b.X0 + 2, Mathf.Round((b.Y1 - b.Y0 - 1) * 0.8f) + 1), flip, tint);
+            Show(e, b, new Rect(b.X0 - 1, b.Y0 - 1, b.X1 - b.X0 + 2, Mathf.Round((b.Y1 - b.Y0 - 1) * 0.8f) + 1), flip, tint * Look(who).tint);
         }
 
         /// <summary>Solo la faccia, per i quadratini.</summary>

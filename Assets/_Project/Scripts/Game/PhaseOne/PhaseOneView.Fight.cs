@@ -13,21 +13,22 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public sealed class HeadSign
         {
             public VisualElement Root, Fill, Bar;
-            public Label Odds, Why, Name, Bubble;
+            public Label Odds, Why, Name, Bubble, States;
 
             /// <summary>Nome e vita si vedono solo negli scontri; i fumetti sempre.</summary>
             public void ShowLife(bool on)
             {
                 Ui.SetVisible(Name, on);
+                if (!on) SetText(States, null);
                 Ui.SetVisible(Bar, on);
             }
         }
 
         private VisualElement _signs, _fight, _order, _bar, _fightCorner;
         private Label _voice, _advice, _threadName, _threadInfo;
-        private Button _thread, _speed, _view;
+        private Button _thread, _speed, _view, _habits;
 
-        public event Action ThreadClicked, SpeedClicked, ViewClicked;
+        public event Action ThreadClicked, SpeedClicked, ViewClicked, HabitsClicked;
 
         private void BuildFight()
         {
@@ -46,6 +47,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void BuildFightCorner(VisualElement corner)
         {
             _fightCorner = Ignored(Ui.El("f1-row", corner));
+            _habits = Ui.Btn("Automatico", () => HabitsClicked?.Invoke(), "f1-btn", _fightCorner);
             _speed = Ui.Btn("2x", () => SpeedClicked?.Invoke(), "f1-btn", _fightCorner);
             _view = Ui.Btn("Dall'alto", () => ViewClicked?.Invoke(), "f1-btn", _fightCorner);
         }
@@ -59,8 +61,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Bar();
         }
 
-        public void ShowFight(bool on)
+        /// <param name="habits">Fosco conosce delle magie: si può dire quando usarle da solo.</param>
+        public void ShowFight(bool on, bool habits = false)
         {
+            Ui.SetVisible(_habits, habits);
             Ui.SetVisible(_fight, on);
             Ui.SetVisible(_fightCorner, on);
             if (!on) _order.Clear();
@@ -109,11 +113,15 @@ namespace FreeWarlockPacts.Game.PhaseOne
             s.Name = Ui.Text(name, "f1-who", s.Root);
             s.Bar = Ui.Bar(1, mine ? Ui.Hex("#8fe0a8") : Ui.Hex("#e0604f"), "f1-life", s.Root);
             s.Fill = s.Bar[0];
+            s.States = Ui.Text("", "f1-states", s.Root);
             s.Root.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);
             Ui.SetVisible(s.Bubble, false);
             SetOdds(s, null, null);
+            SetStates(s, null);
             return s;
         }
+
+        public static void SetStates(HeadSign s, string states) => SetText(s.States, string.IsNullOrEmpty(states) ? null : states);
 
         public static void SetOdds(HeadSign s, string odds, string why)
         {

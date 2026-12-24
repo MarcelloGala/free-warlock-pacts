@@ -192,7 +192,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             LeaveTown();
             yield return Tell($"Fosco è al livello 3: {State.MaxHp} punti vita e {Spells.Charges(State.level)} cariche per scontro. A te tornano {Beast.Reward} di Potere.",
                 "Nello resta nel gruppo. Combatte da solo, e quando qualcuno sta male prova a pregare.");
-            State.GoTo(Steps.Fine);
+            State.GoTo(Steps.TerzaNotte);
         }
     }
 }
