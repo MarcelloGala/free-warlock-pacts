@@ -33,7 +33,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ["oste"] = new Body("popolano-orchi-m", 16, 11, 50, 57),
             ["fabbro"] = new Body("avv-barbaro-orchi-m", 13, 11, 54, 57),
             ["erborista"] = new Body("warlock-custode-orchi-m", 11, 11, 50, 56),
-            ["capo"] = new Body("avv-guerriero-orchi-m", 11, 11, 57, 57),
+            ["capo"] = new Body("f1-capo", 23, 13, 64, 68),
             ["mugnaio"] = new Body("avv-ladro-orchi-m", 14, 10, 49, 54),
             ["mercante"] = new Body("popolano-nani-m", 17, 11, 49, 57),
             ["viandante"] = new Body("popolano-tiefling-f", 18, 11, 46, 57),
@@ -42,32 +42,46 @@ namespace FreeWarlockPacts.Game.PhaseOne
             [Cast.Dagna] = new Body("avv-ranger-orchi-f", 17, 11, 57, 56),
             [Cast.Nello] = new Body("avv-chierico-umani-m", 19, 11, 55, 57),
             [Cast.Shepherd] = new Body("popolano-orchi-m", 16, 11, 50, 57),
-            [Cast.Poacher] = new Body("avv-ranger-umani-m", 12, 11, 56, 57),
+            [Cast.Poacher] = new Body("f1-bracconiere", 17, 11, 51, 57),
             [Cast.Trader] = new Body("popolano-nani-f", 17, 11, 50, 57), [Cast.Carter] = new Body("popolano-gnomi-m", 14, 9, 39, 47), [Cast.Boy] = new Body("popolano-halfling-m", 19, 11, 49, 56),
-            [Cast.Deserter] = new Body("avv-paladino-orchi-m", 12, 12, 55, 57), [Cast.Collector] = new Body("avv-barbaro-umani-m", 12, 11, 55, 57), ["arciere"] = new Body("avv-ranger-umani-f", 11, 11, 49, 57),
-            // Finché l'orsa non ha il suo disegno: il lupo, più grosso e marrone.
-            ["orsa"] = new Body("srd-wolf", 10, 14, 57, 56), ["cucciolo"] = new Body("srd-wolf", 10, 14, 57, 56),
-            // La Nidiata non ha ancora un disegno: per ora è uno sciame, più piccolo e viola.
-            ["nidiata"] = new Body("srd-swarm-of-insects", 12, 10, 52, 54),
+            [Cast.Deserter] = new Body("f1-disertore", 17, 11, 55, 57), [Cast.Collector] = new Body("f1-esattore", 21, 12, 59, 65),
             [Cast.Double] = new Body("popolano-umani-m", 19, 11, 49, 57),
             ["goblin"] = new Body("srd-goblin", 11, 6, 32, 34),
             ["lupo"] = new Body("srd-wolf", 10, 14, 57, 56),
-            ["bandito"] = new Body("srd-thug", 13, 11, 55, 56),
+            // I nemici con un disegno tutto loro (tools/srd/sprite/prompt_fase1.csv).
+            ["orsa"] = new Body("f1-orsa", 17, 19, 96, 92),
+            ["cucciolo"] = new Body("f1-cucciolo", 8, 9, 38, 39),
+            ["nidiata"] = new Body("f1-nidiata", 8, 11, 40, 38),
+            ["lupa"] = new Body("f1-lupa", 11, 13, 58, 56),
+            ["goblin-elmo"] = new Body("f1-goblin-elmo", 11, 6, 28, 33),
+            ["goblin-storto"] = new Body("f1-goblin-storto", 11, 7, 34, 37),
+            ["bandito"] = new Body("f1-bandito", 17, 10, 45, 54),
+            ["bandita"] = new Body("f1-bandita", 18, 11, 49, 57),
+            ["compare"] = new Body("f1-compare", 16, 10, 41, 51),
+            ["compare-zitto"] = new Body("f1-compare-zitto", 20, 11, 45, 57),
+            ["compratore"] = new Body("f1-compratore", 21, 11, 51, 57),
+            ["compratore-zitto"] = new Body("f1-compratore-zitto", 24, 11, 57, 57),
+            ["sgherro"] = new Body("f1-sgherro", 13, 11, 52, 57),
+            ["sgherro-2"] = new Body("f1-sgherro-2", 19, 12, 53, 57),
+            ["guardaspalle"] = new Body("f1-guardaspalle", 20, 11, 48, 57),
+            ["balestriere"] = new Body("f1-balestriere", 16, 11, 52, 54),
+            ["balestriera"] = new Body("f1-balestriera", 15, 11, 52, 57),
+            ["scheletro"] = new Body("f1-scheletro", 11, 12, 51, 57),
+            ["scheletro-arciere"] = new Body("f1-scheletro-arciere", 20, 10, 52, 58),
+            ["guardia-2"] = new Body("f1-guardia-2", 9, 10, 49, 51),
+            ["guardia-balestriera"] = new Body("f1-guardia-balestriera", 16, 12, 57, 57),
+            // Così si chiamavano i balestrieri nei salvataggi di prima.
+            ["arciere"] = new Body("f1-balestriere", 16, 11, 52, 54),
             // Questi si vedono in paese ma non parlano.
-            ["guardia"] = new Body("avv-guerriero-orchi-f"), ["musica"] = new Body("avv-bardo-orchi-f"), ["cacciatore"] = new Body("avv-ranger-orchi-m"),
+            ["guardia"] = new Body("f1-guardia", 18, 12, 53, 57), ["musica"] = new Body("avv-bardo-orchi-f"), ["cacciatore"] = new Body("avv-ranger-orchi-m"),
             ["p1"] = new Body("popolano-orchi-m"), ["p2"] = new Body("popolano-orchi-f"), ["p3"] = new Body("popolano-orchi-f")
         };
 
         public static string Sprite(string who) => Bodies[who].Sprite;
 
-        private static readonly Color Brown = new Color(0.62f, 0.4f, 0.26f);
-
         /// <summary>Tinta e misura di chi usa il disegno di un altro.</summary>
         public static (Color tint, float size) Look(string who) => who switch
         {
-            "orsa" => (Brown, 1.6f),
-            "cucciolo" => (Brown, 0.6f),
-            "nidiata" => (new Color(0.72f, 0.45f, 0.95f), 0.7f),
             Cast.Double => (new Color(0.6f, 0.68f, 0.85f), 1f),
             _ => (Color.white, 1f)
         };

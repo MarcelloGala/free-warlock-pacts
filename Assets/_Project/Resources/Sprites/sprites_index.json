@@ -15718,5 +15718,1325 @@
   "fps": 8,
   "loop": false,
   "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/balestriera/f1-balestriera_attack-lato_68x68.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/balestriera/f1-balestriera_death-lato_68x68.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/balestriera/f1-balestriera_hit-lato_68x68.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/balestriera/f1-balestriera_idle-lato_68x68.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/balestriera/f1-balestriera_walk_68x68.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 9,
+  "loop": true,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/balestriere/f1-balestriere_attack-lato_64x64.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 64,
+  "h": 64,
+  "fps": 10,
+  "loop": false,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/balestriere/f1-balestriere_death-lato_64x64.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 64,
+  "h": 64,
+  "fps": 8,
+  "loop": false,
+  "foot": 9
+ },
+ {
+  "file": "Nemici/Fase1/balestriere/f1-balestriere_hit-lato_64x64.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 64,
+  "h": 64,
+  "fps": 10,
+  "loop": false,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/balestriere/f1-balestriere_idle-lato_64x64.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 64,
+  "h": 64,
+  "fps": 5,
+  "loop": true,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/balestriere/f1-balestriere_walk_64x64.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 64,
+  "h": 64,
+  "fps": 9,
+  "loop": true,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/bandita/f1-bandita_attack-lato_68x68.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/bandita/f1-bandita_death-lato_68x68.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false,
+  "foot": 4
+ },
+ {
+  "file": "Nemici/Fase1/bandita/f1-bandita_hit-lato_68x68.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/bandita/f1-bandita_idle-lato_68x68.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/bandita/f1-bandita_walk_68x68.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 9,
+  "loop": true,
+  "foot": 9
+ },
+ {
+  "file": "Nemici/Fase1/bandito/f1-bandito_attack-lato_64x64.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 64,
+  "h": 64,
+  "fps": 10,
+  "loop": false,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/bandito/f1-bandito_death-lato_64x64.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 64,
+  "h": 64,
+  "fps": 8,
+  "loop": false,
+  "foot": 8
+ },
+ {
+  "file": "Nemici/Fase1/bandito/f1-bandito_hit-lato_64x64.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 64,
+  "h": 64,
+  "fps": 10,
+  "loop": false,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/bandito/f1-bandito_idle-lato_64x64.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 64,
+  "h": 64,
+  "fps": 5,
+  "loop": true,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/bandito/f1-bandito_walk_64x64.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 64,
+  "h": 64,
+  "fps": 9,
+  "loop": true,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/bracconiere/f1-bracconiere_attack-lato_68x68.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/bracconiere/f1-bracconiere_death-lato_68x68.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false,
+  "foot": 9
+ },
+ {
+  "file": "Nemici/Fase1/bracconiere/f1-bracconiere_hit-lato_68x68.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/bracconiere/f1-bracconiere_idle-lato_68x68.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/bracconiere/f1-bracconiere_walk_68x68.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 9,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/capo/f1-capo_attack-lato_80x80.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 80,
+  "h": 80,
+  "fps": 10,
+  "loop": false,
+  "foot": 9
+ },
+ {
+  "file": "Nemici/Fase1/capo/f1-capo_death-lato_80x80.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 80,
+  "h": 80,
+  "fps": 8,
+  "loop": false,
+  "foot": 12
+ },
+ {
+  "file": "Nemici/Fase1/capo/f1-capo_hit-lato_80x80.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 80,
+  "h": 80,
+  "fps": 10,
+  "loop": false,
+  "foot": 12
+ },
+ {
+  "file": "Nemici/Fase1/capo/f1-capo_idle-lato_80x80.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 80,
+  "h": 80,
+  "fps": 5,
+  "loop": true,
+  "foot": 12
+ },
+ {
+  "file": "Nemici/Fase1/capo/f1-capo_walk_80x80.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 80,
+  "h": 80,
+  "fps": 9,
+  "loop": true,
+  "foot": 12
+ },
+ {
+  "file": "Nemici/Fase1/compare-zitto/f1-compare-zitto_attack-lato_68x68.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/compare-zitto/f1-compare-zitto_death-lato_68x68.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false,
+  "foot": 8
+ },
+ {
+  "file": "Nemici/Fase1/compare-zitto/f1-compare-zitto_hit-lato_68x68.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/compare-zitto/f1-compare-zitto_idle-lato_68x68.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/compare-zitto/f1-compare-zitto_walk_68x68.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 9,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/compare/f1-compare_attack-lato_60x60.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 60,
+  "h": 60,
+  "fps": 10,
+  "loop": false,
+  "foot": 9
+ },
+ {
+  "file": "Nemici/Fase1/compare/f1-compare_death-lato_60x60.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 60,
+  "h": 60,
+  "fps": 8,
+  "loop": false,
+  "foot": 6
+ },
+ {
+  "file": "Nemici/Fase1/compare/f1-compare_hit-lato_60x60.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 60,
+  "h": 60,
+  "fps": 10,
+  "loop": false,
+  "foot": 9
+ },
+ {
+  "file": "Nemici/Fase1/compare/f1-compare_idle-lato_60x60.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 60,
+  "h": 60,
+  "fps": 5,
+  "loop": true,
+  "foot": 9
+ },
+ {
+  "file": "Nemici/Fase1/compare/f1-compare_walk_60x60.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 60,
+  "h": 60,
+  "fps": 9,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/compratore-zitto/f1-compratore-zitto_attack-lato_68x68.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/compratore-zitto/f1-compratore-zitto_death-lato_68x68.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false,
+  "foot": 8
+ },
+ {
+  "file": "Nemici/Fase1/compratore-zitto/f1-compratore-zitto_hit-lato_68x68.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/compratore-zitto/f1-compratore-zitto_idle-lato_68x68.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/compratore-zitto/f1-compratore-zitto_walk_68x68.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 9,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/compratore/f1-compratore_attack-lato_68x68.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/compratore/f1-compratore_death-lato_68x68.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false,
+  "foot": 9
+ },
+ {
+  "file": "Nemici/Fase1/compratore/f1-compratore_hit-lato_68x68.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/compratore/f1-compratore_idle-lato_68x68.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/compratore/f1-compratore_walk_68x68.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 9,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/cucciolo/f1-cucciolo_attack-lato_48x48.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 48,
+  "h": 48,
+  "fps": 10,
+  "loop": false,
+  "foot": 9
+ },
+ {
+  "file": "Nemici/Fase1/cucciolo/f1-cucciolo_death-lato_48x48.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 48,
+  "h": 48,
+  "fps": 8,
+  "loop": false,
+  "foot": 4
+ },
+ {
+  "file": "Nemici/Fase1/cucciolo/f1-cucciolo_hit-lato_48x48.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 48,
+  "h": 48,
+  "fps": 10,
+  "loop": false,
+  "foot": 9
+ },
+ {
+  "file": "Nemici/Fase1/cucciolo/f1-cucciolo_idle-lato_48x48.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 48,
+  "h": 48,
+  "fps": 5,
+  "loop": true,
+  "foot": 9
+ },
+ {
+  "file": "Nemici/Fase1/cucciolo/f1-cucciolo_walk-lato_48x48.png",
+  "anim": "walk-lato",
+  "frames": 8,
+  "w": 48,
+  "h": 48,
+  "fps": 9,
+  "loop": true,
+  "foot": 9
+ },
+ {
+  "file": "Nemici/Fase1/disertore/f1-disertore_attack-lato_68x68.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/disertore/f1-disertore_death-lato_68x68.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/disertore/f1-disertore_hit-lato_68x68.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/disertore/f1-disertore_idle-lato_68x68.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/disertore/f1-disertore_walk_68x68.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 9,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/esattore/f1-esattore_attack-lato_76x76.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 76,
+  "h": 76,
+  "fps": 10,
+  "loop": false,
+  "foot": 3
+ },
+ {
+  "file": "Nemici/Fase1/esattore/f1-esattore_death-lato_76x76.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 76,
+  "h": 76,
+  "fps": 8,
+  "loop": false,
+  "foot": 9
+ },
+ {
+  "file": "Nemici/Fase1/esattore/f1-esattore_hit-lato_76x76.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 76,
+  "h": 76,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/esattore/f1-esattore_idle-lato_76x76.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 76,
+  "h": 76,
+  "fps": 5,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/esattore/f1-esattore_walk_76x76.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 76,
+  "h": 76,
+  "fps": 9,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/goblin-elmo/f1-goblin-elmo_attack-lato_40x40.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 40,
+  "h": 40,
+  "fps": 10,
+  "loop": false,
+  "foot": 7
+ },
+ {
+  "file": "Nemici/Fase1/goblin-elmo/f1-goblin-elmo_death-lato_40x40.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 40,
+  "h": 40,
+  "fps": 8,
+  "loop": false,
+  "foot": 5
+ },
+ {
+  "file": "Nemici/Fase1/goblin-elmo/f1-goblin-elmo_hit-lato_40x40.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 40,
+  "h": 40,
+  "fps": 10,
+  "loop": false,
+  "foot": 7
+ },
+ {
+  "file": "Nemici/Fase1/goblin-elmo/f1-goblin-elmo_idle-lato_40x40.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 40,
+  "h": 40,
+  "fps": 5,
+  "loop": true,
+  "foot": 7
+ },
+ {
+  "file": "Nemici/Fase1/goblin-elmo/f1-goblin-elmo_walk_40x40.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 40,
+  "h": 40,
+  "fps": 9,
+  "loop": true,
+  "foot": 7
+ },
+ {
+  "file": "Nemici/Fase1/goblin-storto/f1-goblin-storto_attack-lato_44x44.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 44,
+  "h": 44,
+  "fps": 10,
+  "loop": false,
+  "foot": 7
+ },
+ {
+  "file": "Nemici/Fase1/goblin-storto/f1-goblin-storto_death-lato_44x44.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 44,
+  "h": 44,
+  "fps": 8,
+  "loop": false,
+  "foot": 5
+ },
+ {
+  "file": "Nemici/Fase1/goblin-storto/f1-goblin-storto_hit-lato_44x44.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 44,
+  "h": 44,
+  "fps": 10,
+  "loop": false,
+  "foot": 7
+ },
+ {
+  "file": "Nemici/Fase1/goblin-storto/f1-goblin-storto_idle-lato_44x44.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 44,
+  "h": 44,
+  "fps": 5,
+  "loop": true,
+  "foot": 7
+ },
+ {
+  "file": "Nemici/Fase1/goblin-storto/f1-goblin-storto_walk-lato_44x44.png",
+  "anim": "walk-lato",
+  "frames": 8,
+  "w": 44,
+  "h": 44,
+  "fps": 9,
+  "loop": true,
+  "foot": 7
+ },
+ {
+  "file": "Nemici/Fase1/guardaspalle/f1-guardaspalle_attack-lato_68x68.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/guardaspalle/f1-guardaspalle_death-lato_68x68.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false,
+  "foot": 7
+ },
+ {
+  "file": "Nemici/Fase1/guardaspalle/f1-guardaspalle_hit-lato_68x68.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/guardaspalle/f1-guardaspalle_idle-lato_68x68.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/guardaspalle/f1-guardaspalle_walk_68x68.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 9,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/guardia-2/f1-guardia-2_attack-lato_60x60.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 60,
+  "h": 60,
+  "fps": 10,
+  "loop": false,
+  "foot": 9
+ },
+ {
+  "file": "Nemici/Fase1/guardia-2/f1-guardia-2_death-lato_60x60.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 60,
+  "h": 60,
+  "fps": 8,
+  "loop": false,
+  "foot": 9
+ },
+ {
+  "file": "Nemici/Fase1/guardia-2/f1-guardia-2_hit-lato_60x60.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 60,
+  "h": 60,
+  "fps": 10,
+  "loop": false,
+  "foot": 9
+ },
+ {
+  "file": "Nemici/Fase1/guardia-2/f1-guardia-2_idle-lato_60x60.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 60,
+  "h": 60,
+  "fps": 5,
+  "loop": true,
+  "foot": 9
+ },
+ {
+  "file": "Nemici/Fase1/guardia-2/f1-guardia-2_walk_60x60.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 60,
+  "h": 60,
+  "fps": 9,
+  "loop": true,
+  "foot": 9
+ },
+ {
+  "file": "Nemici/Fase1/guardia-balestriera/f1-guardia-balestriera_attack-lato_68x68.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/guardia-balestriera/f1-guardia-balestriera_death-lato_68x68.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/guardia-balestriera/f1-guardia-balestriera_hit-lato_68x68.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/guardia-balestriera/f1-guardia-balestriera_idle-lato_68x68.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/guardia-balestriera/f1-guardia-balestriera_walk_68x68.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 9,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/guardia/f1-guardia_attack-lato_68x68.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/guardia/f1-guardia_death-lato_68x68.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/guardia/f1-guardia_hit-lato_68x68.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/guardia/f1-guardia_idle-lato_68x68.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/guardia/f1-guardia_walk_68x68.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 9,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/lupa/f1-lupa_attack-lato_68x68.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 12
+ },
+ {
+  "file": "Nemici/Fase1/lupa/f1-lupa_death-lato_68x68.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/lupa/f1-lupa_hit-lato_68x68.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 12
+ },
+ {
+  "file": "Nemici/Fase1/lupa/f1-lupa_idle-lato_68x68.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true,
+  "foot": 12
+ },
+ {
+  "file": "Nemici/Fase1/lupa/f1-lupa_walk_68x68.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 9,
+  "loop": true,
+  "foot": 12
+ },
+ {
+  "file": "Nemici/Fase1/nidiata/f1-nidiata_attack-lato_48x48.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 48,
+  "h": 48,
+  "fps": 10,
+  "loop": false,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/nidiata/f1-nidiata_death-lato_48x48.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 48,
+  "h": 48,
+  "fps": 8,
+  "loop": false,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/nidiata/f1-nidiata_hit-lato_48x48.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 48,
+  "h": 48,
+  "fps": 10,
+  "loop": false,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/nidiata/f1-nidiata_idle-lato_48x48.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 48,
+  "h": 48,
+  "fps": 5,
+  "loop": true,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/nidiata/f1-nidiata_walk_44x44.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 44,
+  "h": 44,
+  "fps": 9,
+  "loop": true,
+  "foot": 9
+ },
+ {
+  "file": "Nemici/Fase1/orsa/f1-orsa_attack-lato_112x112.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 112,
+  "h": 112,
+  "fps": 10,
+  "loop": false,
+  "foot": 19
+ },
+ {
+  "file": "Nemici/Fase1/orsa/f1-orsa_death-lato_112x112.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 112,
+  "h": 112,
+  "fps": 8,
+  "loop": false,
+  "foot": 17
+ },
+ {
+  "file": "Nemici/Fase1/orsa/f1-orsa_hit-lato_112x112.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 112,
+  "h": 112,
+  "fps": 10,
+  "loop": false,
+  "foot": 20
+ },
+ {
+  "file": "Nemici/Fase1/orsa/f1-orsa_idle-lato_112x112.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 112,
+  "h": 112,
+  "fps": 5,
+  "loop": true,
+  "foot": 20
+ },
+ {
+  "file": "Nemici/Fase1/orsa/f1-orsa_walk-lato_112x112.png",
+  "anim": "walk-lato",
+  "frames": 8,
+  "w": 112,
+  "h": 112,
+  "fps": 9,
+  "loop": true,
+  "foot": 20
+ },
+ {
+  "file": "Nemici/Fase1/scheletro-arciere/f1-scheletro-arciere_attack-lato_68x68.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/scheletro-arciere/f1-scheletro-arciere_death-lato_68x68.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false,
+  "foot": 9
+ },
+ {
+  "file": "Nemici/Fase1/scheletro-arciere/f1-scheletro-arciere_hit-lato_68x68.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/scheletro-arciere/f1-scheletro-arciere_idle-lato_68x68.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/scheletro-arciere/f1-scheletro-arciere_walk_68x68.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 9,
+  "loop": true,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/scheletro/f1-scheletro_attack-lato_68x68.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/scheletro/f1-scheletro_death-lato_68x68.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false,
+  "foot": 7
+ },
+ {
+  "file": "Nemici/Fase1/scheletro/f1-scheletro_hit-lato_68x68.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/scheletro/f1-scheletro_idle-lato_68x68.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/scheletro/f1-scheletro_walk_68x68.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 9,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/sgherro-2/f1-sgherro-2_attack-lato_68x68.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/sgherro-2/f1-sgherro-2_death-lato_68x68.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/sgherro-2/f1-sgherro-2_hit-lato_68x68.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/sgherro-2/f1-sgherro-2_idle-lato_68x68.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/sgherro-2/f1-sgherro-2_walk_68x68.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 9,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/sgherro/f1-sgherro_attack-lato_68x68.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/sgherro/f1-sgherro_death-lato_68x68.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 8,
+  "loop": false,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/sgherro/f1-sgherro_hit-lato_68x68.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/sgherro/f1-sgherro_idle-lato_68x68.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 68,
+  "h": 68,
+  "fps": 5,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/sgherro/f1-sgherro_walk_68x68.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 9,
+  "loop": true,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Srd/goblin/srd-goblin_walk-lato_40x40.png",
+  "anim": "walk-lato",
+  "frames": 8,
+  "w": 40,
+  "h": 40,
+  "fps": 9,
+  "loop": true,
+  "foot": 6
+ },
+ {
+  "file": "Nemici/Srd/wolf/srd-wolf_walk-lato_68x68.png",
+  "anim": "walk-lato",
+  "frames": 8,
+  "w": 68,
+  "h": 68,
+  "fps": 9,
+  "loop": true,
+  "foot": 12
  }
 ]

@@ -40,7 +40,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
             var ottavia = Add(Cast.Ottavia, Cast.Ottavia, RoadFight.OttaviaAt);
             ottavia.Figure.Left = true;
-            foreach (var (id, kind, at) in new[] { ("goblin1", "goblin", RoadFight.GoblinAt), ("goblin2", "goblin", RoadFight.OtherGoblinAt), ("lupo", "lupo", RoadFight.WolfAt) })
+            foreach (var (id, kind, at) in new[] { ("goblin1", "goblin", RoadFight.GoblinAt), ("goblin2", "goblin-storto", RoadFight.OtherGoblinAt), ("lupo", "lupo", RoadFight.WolfAt) })
                 Add(id, kind, at).Figure.Left = true;
             Look(Shot.Scene, -4, 0.8f, 0, _view.Curtain >= 1);
             yield return Curtain(false);

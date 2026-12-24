@@ -79,7 +79,7 @@ namespace FreeWarlockPacts.Game.UI
         /// <summary>Il Lupo guarda a destra, gli altri a sinistra o di fronte. I mostri SRD generati sono frontali: non vanno specchiati.</summary>
         public static bool FacesRight(string spriteKey) => spriteKey == "lupo";
 
-        private static readonly string[] FrontalPrefixes = { "srd-", "avv-", "warlock-", "popolano-", "mercante-", "prete-", "signore-", "sovrano-", "lord-" };
+        private static readonly string[] FrontalPrefixes = { "srd-", "f1-", "avv-", "warlock-", "popolano-", "mercante-", "prete-", "signore-", "sovrano-", "lord-" };
 
         /// <summary>Sprite frontali (quelli generati con PixelLab): restano come sono da qualunque lato.</summary>
         public static bool IsFrontal(string spriteKey)

@@ -9,7 +9,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
     {
         public const string Name = "luci";
         private const int Cure = 0, HandOver = 1, Chase = 2;
-        private const string D = Cast.Deserter, H = "erborista", B = "bandito";
+        private const string D = Cast.Deserter, H = "erborista", B = "sgherro";
         private const string Offering = "luci-offerta", Dark = "luci-al-buio", Pray = "luci-preghiera", Miracle = "luci-miracolo";
 
         public override string Id => Name;
@@ -115,11 +115,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var hp = Tougher(s, (helps ? 33 : 38) - (s.Has(Dark) ? 3 : 0));
             var all = new List<Fighter>
             {
-                Foe(Bestiary.Thug("sgherro1", "Uomo senza insegne", hp), -0.2f, 3.4f), Foe(Bestiary.Thug("sgherro2", "Un altro senza insegne", hp), 2.6f, 3.6f), Foe(Bestiary.Archer("arciere1", "Balestriere", hp - 8), 6.8f, 3.4f)
+                Foe(Bestiary.Thug("sgherro1", "Uomo senza insegne", hp, "sgherro"), -0.2f, 3.4f), Foe(Bestiary.Thug("sgherro2", "Un altro senza insegne", hp, "sgherro-2"), 2.6f, 3.6f), Foe(Bestiary.Archer("arciere1", "Balestriere", hp - 8), 6.8f, 3.4f)
             };
             if (helps)
             {
-                all.Add(Foe(Bestiary.Archer("arciere2", "Balestriera", hp - 8), 4.6f, 4.2f));
+                all.Add(Foe(Bestiary.Archer("arciere2", "Balestriera", hp - 8, "balestriera"), 4.6f, 4.2f));
                 all.Add(PhaseOneState.Put(Bestiary.Deserter(), FoundAt));
             }
             return all;

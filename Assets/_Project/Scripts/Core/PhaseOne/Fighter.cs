@@ -117,7 +117,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
     }
 
-    /// <summary>Le schede dei primi personaggi (numeri della prova approvata, da ritoccare giocando).</summary>
+    /// <summary>
+    /// Le schede dei primi personaggi (numeri della prova approvata, da ritoccare giocando). <c>kind</c> dice che aspetto hanno:
+    /// ogni nemico con un nome suo ha anche un disegno suo.
+    /// </summary>
     public static class Bestiary
     {
         public static Fighter Fosco(int hp, int maxHp, int potions) => new Fighter
@@ -150,28 +153,28 @@ namespace FreeWarlockPacts.Core.PhaseOne
             toHit = 6, damageDie = 8, damageBonus = 3, weapon = "il coltellaccio", initiative = 2, will = 1, extraBlows = 1
         };
 
-        public static Fighter Thug(string id, string name, int hp) => new Fighter
+        public static Fighter Thug(string id, string name, int hp, string kind) => new Fighter
         {
-            id = id, kind = "bandito", name = name, hp = hp, maxHp = hp, armor = 12, speed = 6,
+            id = id, kind = kind, name = name, hp = hp, maxHp = hp, armor = 12, speed = 6,
             toHit = 5, damageDie = 8, damageBonus = 3, weapon = "la mazza", initiative = 1, weight = 1
         };
 
-        public static Fighter Goblin(string id = "goblin", string name = "Goblin", int hp = 12) => new Fighter
+        public static Fighter Goblin(string id = "goblin", string name = "Goblin", int hp = 12, string kind = "goblin") => new Fighter
         {
-            id = id, kind = "goblin", name = name, hp = hp, maxHp = hp, armor = 13, speed = 6,
+            id = id, kind = kind, name = name, hp = hp, maxHp = hp, armor = 13, speed = 6,
             toHit = 5, damageDie = 6, damageBonus = 2, weapon = "la scimitarra", initiative = 2
         };
 
-        public static Fighter Bandit(string id, string name, int hp) => new Fighter
+        public static Fighter Bandit(string id, string name, int hp, string kind = "bandito") => new Fighter
         {
-            id = id, kind = "bandito", name = name, hp = hp, maxHp = hp, armor = 12, speed = 6,
+            id = id, kind = kind, name = name, hp = hp, maxHp = hp, armor = 12, speed = 6,
             toHit = 4, damageDie = 6, damageBonus = 2, weapon = "la mazza", initiative = 1, weight = 1
         };
 
         /// <summary>Tira da lontano e si ripara: da vicino è poca cosa.</summary>
-        public static Fighter Archer(string id, string name, int hp) => new Fighter
+        public static Fighter Archer(string id, string name, int hp, string kind = "balestriere") => new Fighter
         {
-            id = id, kind = "arciere", name = name, hp = hp, maxHp = hp, armor = 12, speed = 6,
+            id = id, kind = kind, name = name, hp = hp, maxHp = hp, armor = 12, speed = 6,
             toHit = 5, damageDie = 6, damageBonus = 2, weapon = "il coltello", initiative = 3, archer = true
         };
 
@@ -189,9 +192,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             toHit = 5, damageDie = 6, damageBonus = 2, weapon = "il pugnale", initiative = 1, archer = true
         };
 
-        public static Fighter Wolf(string id = "lupo", string name = "Lupo", int hp = 15) => new Fighter
+        public static Fighter Wolf(string id = "lupo", string name = "Lupo", int hp = 15, string kind = "lupo") => new Fighter
         {
-            id = id, kind = "lupo", name = name, hp = hp, maxHp = hp, armor = 13, speed = 8,
+            id = id, kind = kind, name = name, hp = hp, maxHp = hp, armor = 13, speed = 8,
             toHit = 5, damageDie = 8, damageBonus = 2, weapon = "i denti", initiative = 2, weight = 1, will = 1, beast = true
         };
 

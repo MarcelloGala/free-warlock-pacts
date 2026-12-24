@@ -122,7 +122,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var hp = Tougher(s, s.Has(Rocks) ? 38 : 40);
             var boss = Foe(Bestiary.Collector(hp), 5.2f, 0.6f);
             boss.yields = 5;
-            var all = new List<Fighter> { boss, Foe(Bestiary.Thug("sgherro1", "Uno che lo accompagna", hp / 2), 6.6f, 2.6f), Foe(Bestiary.Archer("arciere1", "Balestriere", hp / 2 - 3), 8, -1.6f) };
+            var all = new List<Fighter> { boss, Foe(Bestiary.Thug("sgherro1", "Uno che lo accompagna", hp / 2, "guardaspalle"), 6.6f, 2.6f), Foe(Bestiary.Archer("arciere1", "Balestriere", hp / 2 - 3), 8, -1.6f) };
             return all;
         }
 

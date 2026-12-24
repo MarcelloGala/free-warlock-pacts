@@ -379,9 +379,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             int bandits = 21 + 2 * s.level + 3 * more, wolves = s.level + 1 + 2 * more, band = 2 * s.level + 2 * more;
             var foes = (s.world.ambushes % 3) switch
             {
-                0 => new[] { Bestiary.Bandit("bandito1", "Bandito", bandits), Bestiary.Bandit("bandito2", "Bandita", bandits) },
-                1 => new[] { Bestiary.Wolf("lupo1", "Lupo", 7 + wolves), Bestiary.Wolf("lupo2", "Lupa", 7 + wolves), Bestiary.Goblin("goblin1", "Goblin a cavallo di niente", 5 + wolves) },
-                _ => new[] { Bestiary.Goblin("goblin1", "Goblin", 7 + band), Bestiary.Goblin("goblin2", "Goblin con l’elmo", 7 + band), Bestiary.Bandit("bandito1", "Bandito", 7 + band) }
+                0 => new[] { Bestiary.Bandit("bandito1", "Bandito", bandits), Bestiary.Bandit("bandito2", "Bandita", bandits, "bandita") },
+                1 => new[] { Bestiary.Wolf("lupo1", "Lupo", 7 + wolves), Bestiary.Wolf("lupo2", "Lupa", 7 + wolves, "lupa"), Bestiary.Goblin("goblin1", "Goblin a cavallo di niente", 5 + wolves) },
+                _ => new[] { Bestiary.Goblin("goblin1", "Goblin", 7 + band), Bestiary.Goblin("goblin2", "Goblin con l’elmo", 7 + band, "goblin-elmo"), Bestiary.Bandit("bandito1", "Bandito", 7 + band) }
             };
             var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), RoadFight.FoscoAt), PhaseOneState.Put(s.Ottavia(), RoadFight.OttaviaAt) };
             if (s.WithNello)
