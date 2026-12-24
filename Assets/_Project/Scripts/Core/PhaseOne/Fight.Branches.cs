@@ -46,8 +46,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private Func<Spot, bool> Shunned(Fighter a)
         {
             var blades = S.zones.Any(z => z.act == Act.LameSeta.ToString()) && !InBlades(a.At);
-            if (S.webs.Count == 0 && !blades) return null;
-            return p => InWoven(p) || blades && InBlades(p);
+            if (S.webs.Count == 0 && !blades && !a.wary) return null;
+            return p => InWoven(p) || a.wary && Arena.InWeb(p) || blades && InBlades(p);
         }
 
         /// <summary>Ci si può comparire: niente muri e nessuno addosso.</summary>
@@ -59,6 +59,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             string Turns(string name, int n) => n > 1 ? $"{name} {n}" : name;
             if (CanRise(f)) yield return "a terra";
             if (!f.Alive) yield break;
+            if (f.bones) yield return "ossa: niente veleno";
+            if (f.hollow) yield return Turns("appeso ai fili", f.strings);
+            if (f.fleeing > 0) yield return "in fuga";
             if (f.stuck) yield return "bloccato";
             if (f.poison > 0) yield return Turns("avvelenato", f.poison);
             if (f.asleep > 0) yield return Turns("dorme", f.asleep);
@@ -179,6 +182,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         private void Poison(Fighter b)
         {
+            if (b.bones)
+            {
+                Mark(b, "Non ha sangue");
+                return;
+            }
             b.poison = PoisonTurns;
             Mark(b, "Avvelenato");
         }
@@ -205,7 +213,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             b.reaction = false;
             b.charges--;
             var pain = Dice.Die(10) + Dice.Die(10);
-            if (Resists(a, Act.VelenoRitorno)) pain /= 2;
+            if (a.bones || Resists(a, Act.VelenoRitorno)) pain /= 2;
             Announce(b, a, Act.VelenoRitorno, true, $"Il sangue di {b.name} non è solo sangue. {a.name} se ne accorge tardi.");
             Hurt(a, Math.Max(1, pain));
         }
@@ -261,11 +269,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Announce(a, b, Act.Strattone, moved, moved ? $"I fili prendono {b.name}." : $"{b.name} strappa i fili prima che si tendano.");
             Reveal(a);
             if (!moved) return;
-            var (at, falls, bumps, into) = Slide(b, to, 1, Math.Min(TugLength, b.At.To(to)));
+            Send(a, b, to, TugLength, Act.Strattone);
+        }
+
+        /// <summary>I fili lo portano verso un punto: può sbattere, finire in una tela o di sotto.</summary>
+        private void Send(Fighter a, Fighter b, Spot to, float length, Act act)
+        {
+            var (at, falls, bumps, into) = Slide(b, to, 1, Math.Min(length, b.At.To(to)));
             // Chi era impigliato viene strappato via con la tela.
             if (!falls && !InWeb(at)) b.stuck = false;
             // Buttarlo di sotto è un'altra cosa: sul bordo può ancora aggrapparsi.
-            var clings = falls && Resists(b, Act.Strattone);
+            var clings = falls && Resists(b, act);
             if (clings) (at, falls) = (Brink(b, at), false);
             var e = Tell(FightEventKind.Trascina, a, b);
             e.Text = falls ? $"{b.name} precipita giù!" : clings ? $"{b.name} si aggrappa al bordo." : $"{b.name} vola dove dici tu.";
@@ -395,6 +409,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     b.charmed = true;
                     Mark(b, "Vi vuole bene");
                     CheckEnd();
+                    break;
+                case Act.BurattinoVuoto:
+                    Hang(a, b);
+                    break;
+                case Act.BacioAmaro:
+                    Kiss(a, b);
+                    break;
+                case Act.StessoIncubo:
+                    Dread(a);
                     break;
                 case Act.NessunoRicorda:
                     a.hidden = true;

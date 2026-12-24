@@ -161,6 +161,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case "sogno":
                     (spot.Where, spot.Place) = (ChatSpot.Dream, "Dentro il sogno di Fosco: una grande ragnatela nel buio. È solo, e parla tra sé");
                     break;
+                case "cripta" when s.level >= 4:
+                    (spot.Where, spot.Free) = ("ritorno", false);
+                    break;
                 case "cripta":
                     (spot.Where, spot.Free) = ("cripta", false);
                     break;

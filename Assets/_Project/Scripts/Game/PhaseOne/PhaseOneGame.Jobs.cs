@@ -92,6 +92,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return Curtain(true);
             _day.S.talk = "";
             LeaveTown();
+            if (State.errand == Relic.Name)
+            {
+                State.GoTo(Steps.DalCapo);
+                yield break;
+            }
             var errand = Errands.Of(State);
             if (errand.ByNight)
             {
@@ -271,7 +276,14 @@ namespace FreeWarlockPacts.Game.PhaseOne
             LeaveTown();
             var grows = State.gift.Length == 0;
             yield return Tell(grows ? $"Fosco è al livello 4: {State.MaxHp} punti vita. Anche Ottavia e Nello sono diventati più forti. A te tornano {Errand.Reward} di Potere." : $"A te tornano {Errand.Reward} di Potere.");
-            State.GoTo(grows ? Steps.QuartaNotte : Steps.Fine);
+            if (!grows && Errands.Left(State).Count == 0)
+            {
+                // Resta solo la chiamata del capo: non c'è niente da scegliere, e la notte passa senza sogni.
+                Errands.Clear(State);
+                Clock.Sleep(State);
+                State.GoTo(Steps.Bacheca);
+            }
+            else State.GoTo(grows ? Steps.QuartaNotte : Steps.SognoFogli);
         }
     }
 }

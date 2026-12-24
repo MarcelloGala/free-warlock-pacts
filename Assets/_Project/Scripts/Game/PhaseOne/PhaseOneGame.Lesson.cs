@@ -300,9 +300,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 State.GoTo(Steps.Crescita);
                 yield break;
             }
-            yield return Curtain(true);
-            Clock.Sleep(State);
-            State.GoTo(Steps.Fine);
+            // La notte non è finita: prima di svegliarsi vede i fogli che restano.
+            State.GoTo(Steps.SognoFogli);
         }
     }
 }

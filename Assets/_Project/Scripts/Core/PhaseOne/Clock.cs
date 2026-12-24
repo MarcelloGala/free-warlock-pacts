@@ -15,7 +15,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static readonly string[] Dreaming =
         {
             Steps.Sogno, Steps.Notte, Steps.Poteri, Steps.Prova, Steps.ScontroProva, Steps.DopoProva, Steps.TerzaNotte, Steps.Ramo, Steps.ProvaRamo, Steps.ScontroRamo, Steps.DopoRamo,
-            Steps.SognoFogli, Steps.QuartaNotte, Steps.Crescita, Steps.DopoCrescita, Steps.SognoMondo
+            Steps.SognoFogli, Steps.QuartaNotte, Steps.Crescita, Steps.DopoCrescita, Steps.QuintaNotte, Steps.UltimaCrescita, Steps.DopoUltima, Steps.ProvaUltima, Steps.ScontroUltima, Steps.SognoMondo
         };
 
         /// <summary>Passano delle ore.</summary>
