@@ -1,0 +1,119 @@
+using System.Collections.Generic;
+using System.Linq;
+
+namespace FreeWarlockPacts.Core.PhaseOne
+{
+    /// <summary>Una voce dei menu: un titolo, le righe sotto, e se è fatta, in corso o ancora da scoprire.</summary>
+    public sealed class JournalEntry
+    {
+        public enum Mark
+        {
+            Plain,
+            Open,
+            Done
+        }
+
+        public string Title;
+        /// <summary>Di chi è il ritratto, o null.</summary>
+        public string Who;
+        public Mark State;
+        public readonly List<string> Lines = new List<string>();
+
+        public JournalEntry(string title, params string[] lines)
+        {
+            Title = title;
+            Lines.AddRange(lines.Where(l => !string.IsNullOrEmpty(l)).Select(l => char.ToUpper(l[0]) + l.Substring(1)));
+        }
+    }
+
+    /// <summary>Quello che si legge nei menu della partita: compagnia, patti, missioni e cronaca. Guarda lo stato e non lo cambia.</summary>
+    public static class Journal
+    {
+        private static readonly string[] Alone =
+        {
+            Steps.Buio, Steps.Risveglio, Steps.Patto, Steps.Soglia, Steps.Scontro, Steps.Rinascita, Steps.Vittoria, Steps.Partenza, Steps.Strada
+        };
+        private static readonly string[] ToGormash = { Steps.ScontroStrada, Steps.Fuoco, Steps.VersoGormash, Steps.Arrivo };
+        private static readonly string[] DagnaTalk = { Steps.Sera, Steps.Sogno, Steps.Colazione, Steps.Pentole };
+        private static readonly string[] DagnaHunt = { Steps.VersoBosco, Steps.Bosco, Steps.ScontroBosco, Steps.Capanna, Steps.Ritorno };
+        private static readonly string[] BeastHunt =
+        {
+            Steps.VersoPascoli, Steps.Pascoli, Steps.Tana, Steps.Attesa, Steps.ScontroPascoli, Steps.Cuccioli, Steps.RitornoPascoli
+        };
+
+        /// <summary>Chi viaggia adesso, Fosco per primo.</summary>
+        public static List<string> Party(PhaseOneState s)
+        {
+            var all = new List<string> { Cast.Fosco };
+            if (!Alone.Contains(s.step)) all.Add(Cast.Ottavia);
+            if (s.WithNello || BeastHunt.Contains(s.step)) all.Add(Cast.Nello);
+            return all;
+        }
+
+        /// <summary>Quello che sa di sé la Tessitrice.</summary>
+        public static string Lord(PhaseOneState s) =>
+            $"Un warlock: Fosco, livello {s.level}.\nVerso di te: {s.DevotionText}.\nFili di Gormash: {s.threads.Count} su 5." + (s.deaths > 0 ? $"\nVolte che lo hai rifatto: {s.deaths}." : "");
+
+        public static List<JournalEntry> Company(PhaseOneState s)
+        {
+            var all = new List<JournalEntry>();
+            foreach (var who in Party(s))
+            {
+                var f = who == Cast.Fosco ? s.Fosco() : who == Cast.Ottavia ? Bestiary.Ottavia() : Bestiary.Nello();
+                var e = new JournalEntry(Cast.Name(who))
+                {
+                    Who = who
+                };
+                e.Lines.Add(who == Cast.Fosco ? $"Viandante, il tuo warlock. Livello {s.level}." : who == Cast.Ottavia ? "Guerriera, senza patto: in battaglia decide lei." : "Chierico, senza patto: in battaglia decide lui.");
+                e.Lines.Add($"{f.maxHp} punti vita, armatura {f.armor}.");
+                e.Lines.Add($"Con {f.weapon}: +{f.toHit} a colpire, 1d{f.damageDie}+{f.damageBonus} danni.");
+                if (who == Cast.Fosco) e.Lines.Add("Verso di te: " + s.DevotionText + ".");
+                else e.Lines.Add("Con Fosco: " + (who == Cast.Ottavia ? s.BondText : s.NelloText) + ".");
+                all.Add(e);
+            }
+            return all;
+        }
+
+        public static List<JournalEntry> Pacts(PhaseOneState s)
+        {
+            var pact = new JournalEntry("Il patto di Fosco", s.DevotionText + $" ({(s.devotion > 0 ? "+" : "")}{s.devotion}, da -10 a +10).",
+                s.deaths == 0 ? "Non si è mai disfatto." : s.deaths == 1 ? "Si è disfatto una volta. Lo hai rifatto nella rovina." : $"Si è disfatto {s.deaths} volte. Lo hai sempre rifatto nella rovina.",
+                "Nel sogno parlargli è gratis. Spaventarlo costa 1 Potere, mentirgli 2.") { Who = Cast.Fosco };
+            var all = new List<JournalEntry> { pact, new JournalEntry("Deflagrazione", "Il colpo che gli hai dato con il patto. Si usa quanto si vuole.") };
+            if (s.spells.Count > 0) pact.Lines.Add($"Cariche per le magie: {Spells.Charges(s.level)} a scontro.");
+            foreach (var p in s.spells.Select(Spells.Find).Where(p => p != null)) all.Add(new JournalEntry(p.Name, p.Cost + ".", p.Text));
+            return all;
+        }
+
+        public static List<JournalEntry> Quests(PhaseOneState s)
+        {
+            var all = new List<JournalEntry>();
+            void Add(string title, JournalEntry.Mark mark, params string[] lines) => all.Add(new JournalEntry(title, lines) { State = mark });
+            const JournalEntry.Mark open = JournalEntry.Mark.Open, done = JournalEntry.Mark.Done;
+
+            var before = Alone.Contains(s.step) || ToGormash.Contains(s.step);
+            Add("Arrivare a Gormash", before ? open : done, before ? "Il primo posto con un tetto è a sud, in fondo alla strada." : "Fosco è entrato in paese. Qualcuno l’ha perfino salutato.");
+            if (s.threads.Contains(Beast.PoacherThread)) Add("La bestia dei pascoli", done, Beast.Outcome(s));
+            else if (s.step == Steps.Mattina || BeastHunt.Contains(s.step)) Add("La bestia dei pascoli", open, "Qualcosa scende di notte tra le pecore del pastore.");
+            if (s.threads.Contains(Dagna.MillThread)) Add("La ricerca di Dagna", done, Dagna.Outcome(s));
+            else if (DagnaTalk.Contains(s.step) || DagnaHunt.Contains(s.step))
+                Add("La ricerca di Dagna", open, "La figlia del mugnaio non è tornata a casa.", DagnaHunt.Contains(s.step) ? "La cercano nel bosco di Gormash." : "Se andarci, lo decidono loro la mattina.");
+            if (!before) Add("I fili di Gormash", s.threads.Count >= 5 ? done : open, $"{s.threads.Count} su 5 in mano tua.", "Ogni missione fatta in paese ne porta uno. Con 3 si può pensare a prenderlo.");
+            // Prima quello che c'è da fare.
+            return all.OrderBy(e => e.State == done).ToList();
+        }
+
+        public static List<JournalEntry> Chronicle(PhaseOneState s)
+        {
+            var all = s.notes.AsEnumerable().Reverse().Select(n => new JournalEntry(null, n)).ToList();
+            foreach (var scene in TownStories.Scenes)
+            {
+                var status = s.town.Status(scene.Id);
+                if (status == SceneStatus.Seen) all.Add(new JournalEntry(null, $"A Gormash hai visto: {scene.Title}."));
+                else if (status == SceneStatus.Missed) all.Add(new JournalEntry(null, $"A Gormash ti sei perso: {scene.Title}."));
+            }
+            if (all.Count == 0) all.Add(new JournalEntry(null, "Ancora niente da raccontare."));
+            return all;
+        }
+    }
+}

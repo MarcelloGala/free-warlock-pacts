@@ -250,5 +250,92 @@ namespace FreeWarlockPacts.Tests
             Dream(t, 0);
             Assert.That(t.CanStroll, Is.True);
         }
+
+        // ---------------------------------------------------------------- i viaggi del racconto
+
+        private static WorldTrip Story(string step)
+        {
+            var s = PhaseOneState.New(3);
+            s.GoTo(step);
+            return new WorldTrip(s, Map());
+        }
+
+        [Test]
+        public void OutOfTheRuin_OnlyItsSurroundingsAreKnown()
+        {
+            var t = Story(Steps.Partenza);
+            Assert.That(t.Walk(0), Is.Null);
+            Assert.That(t.W.visited, Is.EqualTo(new[] { WorldTrip.Ruin }));
+            Assert.That(t.Known(), Does.Not.Contain(WorldTrip.Home));
+            var ruin = Map().Get(WorldTrip.Ruin);
+            Assert.That(t.Position().x, Is.EqualTo(ruin.X).Within(0.1f));
+        }
+
+        [Test]
+        public void StoryLegs_ReachTheNextChapter_AndSkippingEndsInTheSamePlace([Values(Steps.Partenza, Steps.VersoGormash, Steps.VersoBosco, Steps.VersoPascoli)] string step)
+        {
+            WorldTrip walked = Story(step), skipped = Story(step);
+            string next = null;
+            var seconds = 0;
+            while (next == null && seconds++ < 1000) next = walked.Walk(1);
+            Assert.That(next, Is.EqualTo(StoryRoad.For(step).Next));
+            Assert.That(seconds, Is.GreaterThan(20), "a 1x si deve camminare piano");
+            Assert.That(skipped.Skip(), Is.EqualTo(next));
+            Assert.That(skipped.W.visited, Is.EqualTo(walked.W.visited));
+            Assert.That(walked.W.walked, Is.Zero);
+            Assert.That(walked.S.day, Is.EqualTo(PhaseOneState.New(3).day));
+        }
+
+        [Test]
+        public void SecondLeg_StartsWhereTheFirstEnded()
+        {
+            var a = Story(Steps.Partenza).Stretch();
+            var b = Story(Steps.VersoGormash).Stretch();
+            Assert.That(b[0].x, Is.EqualTo(a[a.Count - 1].x).Within(0.01f));
+            Assert.That(b[0].y, Is.EqualTo(a[a.Count - 1].y).Within(0.01f));
+        }
+
+        [Test]
+        public void AfterTheStory_TheSameTripOpensTheWorldInGormash()
+        {
+            var t = Story(Steps.VersoPascoli);
+            t.Skip();
+            t.S.GoTo(Steps.Mondo);
+            t.Open();
+            Assert.That(t.W.at, Is.EqualTo(WorldTrip.Home));
+            Assert.That(t.Walking, Is.False);
+            Assert.That(t.W.ideas, Is.Not.Empty);
+        }
+
+        // ---------------------------------------------------------------- il diario
+
+        [Test]
+        public void Journal_PartyFollowsTheStory()
+        {
+            PhaseOneState At(string step)
+            {
+                var s = PhaseOneState.New(1);
+                s.GoTo(step);
+                return s;
+            }
+            Assert.That(Journal.Party(At(Steps.Partenza)), Is.EqualTo(new[] { Cast.Fosco }));
+            Assert.That(Journal.Party(At(Steps.VersoGormash)), Is.EqualTo(new[] { Cast.Fosco, Cast.Ottavia }));
+            Assert.That(Journal.Party(At(Steps.VersoPascoli)), Is.EqualTo(new[] { Cast.Fosco, Cast.Ottavia, Cast.Nello }));
+        }
+
+        [Test]
+        public void Journal_HasSomethingToReadInEveryStep()
+        {
+            foreach (var f in typeof(Steps).GetFields().Where(f => f.IsLiteral))
+            {
+                var s = PhaseOneState.New(1);
+                s.GoTo((string)f.GetValue(null));
+                foreach (var page in new[] { Journal.Company(s), Journal.Pacts(s), Journal.Quests(s), Journal.Chronicle(s) })
+                {
+                    Assert.That(page, Is.Not.Empty, f.Name);
+                    foreach (var line in page.SelectMany(e => e.Lines)) Assert.That(line, Is.Not.Empty, f.Name);
+                }
+            }
+        }
     }
 }

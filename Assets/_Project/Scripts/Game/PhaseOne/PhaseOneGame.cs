@@ -28,13 +28,30 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _view.SaveClicked += () => ShowSlots(true, -1);
             _view.ReloadClicked += () => ShowSlots(false, -1);
             _view.QuitClicked += () => _game.QuitToTitle();
+            _view.QualityClicked += () =>
+            {
+                _game.OptScenes = _game.OptScenes == SceneQuality.Bassa ? SceneQuality.Alta : SceneQuality.Bassa;
+                TellQuality();
+            };
+            TellQuality();
+            _view.BookAsked += Book;
             _view.MenuToggled += open =>
             {
                 if (Playing) Time.timeScale = open ? 0 : 1;
             };
 #if FWP_URP
             Listen();
+            ListenWorld();
 #endif
+        }
+
+        private void TellQuality() => _view.Quality(_game.OptScenes == SceneQuality.Bassa ? "bassa" : "alta");
+
+        private static readonly (string id, string label)[] BookTabs = { ("compagnia", "Compagnia"), ("patti", "Patti"), ("missioni", "Missioni"), ("cronaca", "Cronaca") };
+
+        private void Book(string tab)
+        {
+            if (Playing) _view.ShowBook(tab, BookTabs, tab == "patti" ? Journal.Pacts(State) : tab == "missioni" ? Journal.Quests(State) : tab == "cronaca" ? Journal.Chronicle(State) : Journal.Company(State));
         }
 
         /// <summary>I 3 slot, per salvare o caricare. Per sovrascrivere serve un secondo clic (<paramref name="sure"/>).</summary>
@@ -167,18 +184,18 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.Scontro: return CryptFight();
                 case Steps.Rinascita: return Rebirth();
                 case Steps.Vittoria: return Victory();
-                case Steps.Partenza: return Journey(0, 2, "Resti di Gorrok", "Fosco esce dalla rovina. Il resto del mondo è ancora nebbia.", Steps.Strada);
+                case Steps.Partenza: return StoryWalk();
                 case Steps.Strada: return Road();
                 case Steps.ScontroStrada: return RoadBattle();
                 case Steps.Fuoco: return Campfire();
-                case Steps.VersoGormash: return Journey(2, 8, "Verso Gormash", "Un giorno di cammino, il primo in due.", Steps.Arrivo);
+                case Steps.VersoGormash: return StoryWalk();
                 case Steps.Arrivo: return Arrival();
                 case Steps.Gormash: return Town();
                 case Steps.Sera: return Evening();
                 case Steps.Sogno: return Dream();
                 case Steps.Colazione: return Breakfast();
                 case Steps.Pentole: return PotsDay();
-                case Steps.VersoBosco: return Journey(8, 10, "Il bosco di Gormash", "Il mugnaio li guarda partire dalla porta. Conta i loro passi finché li vede.", Steps.Bosco);
+                case Steps.VersoBosco: return StoryWalk();
                 case Steps.Bosco: return Woods();
                 case Steps.ScontroBosco: return WoodsBattle();
                 case Steps.Capanna: return Hut();
@@ -189,7 +206,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.ScontroProva: return TrialBattle();
                 case Steps.DopoProva: return AfterTrial();
                 case Steps.Mattina: return ShepherdAsks();
-                case Steps.VersoPascoli: return Journey(12, 14, "I pascoli alti", "Salgono in tre. Nello saluta tutte le pecore. Nessuna risponde, e lui dice che è abituato.", Steps.Pascoli);
+                case Steps.VersoPascoli: return StoryWalk();
                 case Steps.Pascoli: return Pastures();
                 case Steps.Tana: return Den();
                 case Steps.Attesa: return BeforeTheDen();
@@ -204,15 +221,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.Giro: return Town();
                 default: throw new InvalidOperationException("Tappa sconosciuta: " + step);
             }
-        }
-
-        private IEnumerator Journey(int from, int to, string title, string text, string next)
-        {
-            var go = false;
-            _view.ShowMap(from, to, title, text, () => go = true);
-            while (!go) yield return null;
-            _view.HideMap();
-            State.GoTo(next);
         }
 
         // ---------------------------------------------------------------- scena, sipario, telecamera
@@ -369,6 +377,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (_view == null || !Playing) return;
             _view.Tick();
             _view.Power(State.power, (State.power > 0 || Started) && State.step != Steps.Fine);
+            _view.Diary(Started);
             if (WorldFrame()) return;
             if (_rig == null || _rig.Place == null) return;
             var size = _view.Stage.contentRect.size;
