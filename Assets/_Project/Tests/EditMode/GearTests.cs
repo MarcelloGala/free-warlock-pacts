@@ -290,8 +290,8 @@ namespace FreeWarlockPacts.Tests
             s.bolas.met = 1;
             s.bolas.things.Add(Bolas.Flask);
             s.bolas.things.Add(Bolas.Lamp);
-            Bolas.Pack(s);
-            Bolas.Pack(s);
+            s.PackStory();
+            s.PackStory();
             Assert.AreEqual(1, s.Count("lampada"));
             s.Drop(s.Bag.FindIndex(c => c.item == "lampada"));
             Assert.AreEqual(1, s.Count("lampada"));
@@ -300,6 +300,35 @@ namespace FreeWarlockPacts.Tests
             Assert.AreEqual(0, s.Count("lampada"));
             Assert.AreEqual(1, s.Count("spazzolino"));
             Assert.AreEqual(1, s.Count("fiaschetta"));
+        }
+
+        [Test]
+        public void LaPietraDelCapoStaNellInventarioFinoAllaConsegna()
+        {
+            var s = PhaseOneState.New(1);
+            s.PackStory();
+            Assert.AreEqual(0, s.Count("pietra-tiepida"));
+            Relic.Settle(s);
+            s.PackStory();
+            Assert.AreEqual(1, s.Count("pietra-tiepida"));
+            s.Remember(Relic.Finished);
+            s.PackStory();
+            Assert.AreEqual(0, s.Count("pietra-tiepida"));
+        }
+
+        [Test]
+        public void LoScontroSognatoNonLasciaNiente()
+        {
+            var s = PhaseOneState.New(1);
+            s.level = 5;
+            s.GoTo(Steps.ProvaUltima);
+            s.OpenFight();
+            var (xp, bag) = (s.Experience, s.Bag.Count(c => !c.Empty));
+            foreach (var f in s.fight.fighters.Where(f => !f.mine)) f.hp = 0;
+            s.fight.over = s.fight.won = true;
+            Assert.IsNull(s.CloseFight());
+            Assert.AreEqual(xp, s.Experience);
+            Assert.AreEqual(bag, s.Bag.Count(c => !c.Empty));
         }
     }
 }

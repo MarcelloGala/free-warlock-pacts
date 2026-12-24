@@ -154,9 +154,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static Errand Of(PhaseOneState s) => Find(s.errand);
         public static List<Errand> Left(PhaseOneState s) => All.Where(e => !s.threads.Contains(e.Id)).ToList();
 
-        // Ottavia vuole chi paga, Nello chi ha bisogno, Fosco il meno pericoloso.
-        private static readonly string[] Hers = { StolenCart.Name, MissingBoy.Name, ShrineLights.Name }, His = { ShrineLights.Name, MissingBoy.Name, StolenCart.Name }, Mine = { MissingBoy.Name, StolenCart.Name, ShrineLights.Name };
-        private static string Best(List<Errand> left, string[] order) => order.First(id => left.Any(e => e.Id == id));
+        // Ottavia vuole chi paga, Nello chi ha bisogno, Fosco il meno pericoloso. Dal capo ci va volentieri solo lei.
+        private static readonly string[] Hers = { Relic.Name, StolenCart.Name, MissingBoy.Name, ShrineLights.Name }, His = { ShrineLights.Name, MissingBoy.Name, StolenCart.Name, Relic.Name }, Mine = { MissingBoy.Name, StolenCart.Name, ShrineLights.Name, Relic.Name };
+        private static string Best(List<string> open, string[] order) => order.First(open.Contains);
+
+        /// <summary>Quello che si può scegliere: i fogli rimasti e, con tre fili, la chiamata del capo.</summary>
+        public static List<string> Open(PhaseOneState s)
+        {
+            var all = Left(s).Select(e => e.Id).ToList();
+            if (s.threads.Count >= Relic.Threads) all.Add(Relic.Name);
+            return all;
+        }
 
         private const string Said = "bacheca-detto-", Own = "bacheca-suo";
 
@@ -167,11 +175,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
             s.errand = "";
         }
 
-        /// <summary>Per cosa vota Fosco: per quello che gli è rimasto in testa dal sogno, o per il contrario se non ti dà più retta.</summary>
-        private static string Wish(PhaseOneState s, List<Errand> left)
+        private static string Told(PhaseOneState s, List<string> open) => open.FirstOrDefault(id => s.Has(Said + id));
+
+        /// <summary>Per cosa vota Fosco: per quello che gli è rimasto in testa dal sogno, o per altro se non ti dà più retta.</summary>
+        private static string Wish(PhaseOneState s, List<string> open)
         {
-            var said = left.FirstOrDefault(e => s.Has(Said + e.Id));
-            return said == null ? Best(left, Mine) : s.devotion >= -1 ? said.Id : Best(left, Hers);
+            var said = Told(s, open);
+            if (said == null) return Best(open, Mine);
+            if (s.devotion >= -1 || open.Count == 1) return said;
+            return Best(open.Where(id => id != said).ToList(), Hers);
         }
 
         /// <summary>
@@ -181,8 +193,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static void Settle(PhaseOneState s)
         {
             if (s.errand.Length > 0) return;
-            var left = Left(s);
-            string hers = Best(left, Hers), his = Best(left, His), wish = Wish(s, left);
+            var open = Open(s);
+            string hers = Best(open, Hers), his = Best(open, His), wish = Wish(s, open);
             s.errand = wish == hers || wish == his || s.bond + s.nello >= 0 ? wish : hers;
         }
 
@@ -191,6 +203,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             const string f = Cast.Fosco, m = Cast.Tessitrice;
             var left = Left(s);
+            var chief = s.threads.Count >= Relic.Threads;
             var dreams = new List<Choice>
             {
                 new Choice
@@ -199,13 +212,20 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     Then = new[] { new Line(f, "Davvero? E se scegliamo male?"), new Line(m, "Allora sarà un errore vostro. Di solito sono i più belli.") }
                 }
             };
+            var answer = s.devotion >= -1 ? "Lo dirò agli altri come se l’avessi pensato io." : "Lo sento. Non vuol dire che lo ascolto.";
             foreach (var e in left)
-                dreams.Add(new Choice { Text = Nudge(e.Id), Kind = "Sussurro", Fact = Said + e.Id, Note = $"In sogno gli hai suggerito il foglio «{e.Title}»", Then = new[] { new Line(f, s.devotion >= -1 ? "Lo dirò agli altri come se l’avessi pensato io." : "Lo sento. Non vuol dire che lo ascolto.") } });
-            return Dialogues.Chain(s, new[]
+                dreams.Add(new Choice { Text = Nudge(e.Id), Kind = "Sussurro", Fact = Said + e.Id, Note = $"In sogno gli hai suggerito il foglio «{e.Title}»", Then = new[] { new Line(f, answer) } });
+            if (chief) dreams.Add(new Choice { Text = "«Va’ dal capo, caro. Uno così non chiama due volte.»", Kind = "Sussurro", Fact = Said + Relic.Name, Note = "In sogno gli hai suggerito di andare dal capo", Then = new[] { new Line(f, answer) } });
+            var l = new List<Line>
             {
-                new Line("", left.Count == All.Length ? "Nel sogno i fogli sono già appesi, ma alla tela. Sono tre, e si muovono piano." : "Nel sogno i fogli rimasti sono appesi alla tela. Sono due, e si muovono piano."),
-                new Line(f, "È la bacheca. Perché la bacheca è qui?"), new Line(m, "Perché di giorno votate voi, caro. Io posso solo parlarti adesso.", dreams.ToArray())
-            });
+                new Line("", left.Count == All.Length ? "Nel sogno i fogli sono già appesi, ma alla tela. Sono tre, e si muovono piano."
+                    : left.Count == 1 ? "Nel sogno è rimasto un foglio solo, appeso alla tela." : "Nel sogno i fogli rimasti sono appesi alla tela. Sono due, e si muovono piano.")
+            };
+            if (chief) l.Add(new Line("", "Sopra ce n’è uno più piccolo, con una testa di toro. Quello sta fermo. È inchiodato."));
+            l.Add(new Line(f, "È la bacheca. Perché la bacheca è qui?"));
+            if (chief) l.Add(new Line(m, "Il capo vuole vederti, piccolo mio. Dopo di lui gli altri fogli non li prende più nessuno: scegli bene quando."));
+            l.Add(new Line(m, "Di giorno votate voi, caro. Io posso solo parlarti adesso.", dreams.ToArray()));
+            return Dialogues.Chain(s, l.ToArray());
         }
 
         /// <summary>La mattina: ognuno dice la sua e si vota. Il giocatore guarda.</summary>
@@ -213,26 +233,30 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             const string f = Cast.Fosco, o = Cast.Ottavia, n = Cast.Nello;
             Settle(s);
-            var left = All.Where(e => !s.threads.Contains(e.Id)).ToList();
+            var left = Left(s);
+            var open = Open(s);
+            var chief = open.Contains(Relic.Name);
             var l = new List<Line>
             {
-                new Line("", left.Count == All.Length ? "La mattina dopo in bacheca ci sono tre fogli nuovi. Grandi, e scritti in fretta." : left.Count == 2 ? "In bacheca restano due fogli grandi. Uno ha già un angolo strappato." : "In bacheca resta un foglio grande solo. Gli altri li avete staccati voi.")
+                new Line("", left.Count == All.Length ? "La mattina dopo in bacheca ci sono tre fogli nuovi. Grandi, e scritti in fretta." : left.Count == 2 ? "In bacheca restano due fogli grandi. Uno ha già un angolo strappato."
+                    : left.Count == 1 ? "In bacheca resta un foglio grande solo. Gli altri li avete staccati voi." : "In bacheca non c’è più niente da prendere. Avete staccato tutto voi.")
             };
             foreach (var e in left) l.Add(new Line("", $"«{e.Title}». {e.Sheet}"));
-            if (left.Count == 1)
+            if (chief) l.Add(new Line("", "Più in alto c’è un foglio piccolo, inchiodato, con una testa di toro. «Il capo vuole vedere i tre stranieri. Presto»."));
+            if (open.Count == 1)
             {
-                l.Add(new Line(o, "Questo è facile. Ce n’è uno."));
-                l.Add(new Line(f, "Potremmo votare lo stesso. Per abitudine."));
+                l.Add(new Line(o, chief ? "Il capo. Era ora. Quello paga in monete, non in cavoli." : "Questo è facile. Ce n’è uno."));
+                l.Add(new Line(f, chief ? "«Presto» è scritto più grande del resto. Non mi piace quando è scritto più grande." : "Potremmo votare lo stesso. Per abitudine."));
                 return l;
             }
-            string hers = Best(left, Hers), his = Best(left, His), wish = Wish(s, left);
-            l.Add(new Line(o, hers == StolenCart.Name ? "Il carro. I mercanti pagano, e pagano subito." : "Il garzone. Il fabbro è orgoglioso: se chiede aiuto, paga bene."));
-            l.Add(new Line(n, his == ShrineLights.Name ? "Le luci. Se in quel santuario c’è qualcuno, è solo da molto tempo." : "Il garzone. Avrà quindici anni. Le monete non si perdono nei boschi."));
+            string hers = Best(open, Hers), his = Best(open, His), wish = Wish(s, open);
+            l.Add(new Line(o, hers == Relic.Name ? "Dal capo. Chi comanda paga meglio di chi obbedisce." : hers == StolenCart.Name ? "Il carro. I mercanti pagano, e pagano subito." : "Il garzone. Il fabbro è orgoglioso: se chiede aiuto, paga bene."));
+            l.Add(new Line(n, his == ShrineLights.Name ? "Le luci. Se in quel santuario c’è qualcuno, è solo da molto tempo." : his == MissingBoy.Name ? "Il garzone. Avrà quindici anni. Le monete non si perdono nei boschi." : "Il carro. Il capo può aspettare: è seduto."));
             l.Add(new Line(f, "Uno a uno. Mi guardate tutti e due. Perché mi guardate tutti e due?"));
-            var said = left.FirstOrDefault(e => s.Has(Said + e.Id));
-            if (said != null && said.Id != wish) l.Add(new Line(f, "Stanotte mi è venuta in mente una cosa. Quindi facciamo il contrario."));
-            l.Add(new Line(f, wish == StolenCart.Name ? "Il carro. I goblin almeno so che faccia hanno." : wish == ShrineLights.Name ? "Le luci. Di notte. Al santuario. L’ho detto io? L’ho detto io." : "Il garzone. Nessuno è mai stato ucciso da un garzone."));
-            l.Add(s.errand == hers ? new Line(o, wish == hers ? "Due su tre. Mangiate, che si parte." : "Uno a uno a uno. Allora decido io, che sono quella che vi porta a casa. Il carro.")
+            var said = Told(s, open);
+            if (said != null && said != wish) l.Add(new Line(f, "Stanotte mi è venuta in mente una cosa. Quindi facciamo il contrario."));
+            l.Add(new Line(f, wish == Relic.Name ? "Dal capo. Prima ci andiamo, prima smetto di pensarci." : wish == StolenCart.Name ? "Il carro. I goblin almeno so che faccia hanno." : wish == ShrineLights.Name ? "Le luci. Di notte. Al santuario. L’ho detto io? L’ho detto io." : "Il garzone. Nessuno è mai stato ucciso da un garzone."));
+            l.Add(s.errand == hers ? new Line(o, wish == hers ? "Due su tre. Mangiate, che si parte." : "Uno a uno a uno. Allora decido io, che sono quella che vi porta a casa. " + (hers == Relic.Name ? "Si va dal capo." : hers == StolenCart.Name ? "Il carro." : "Il garzone."))
                 : s.errand == his ? new Line(n, "Due su tre. Grazie. Porto le bende. Le porto sempre.") : new Line(o, "Uno a uno a uno. Va bene, ci fidiamo di Fosco. Ma le monete le conto io."));
             return l;
         }

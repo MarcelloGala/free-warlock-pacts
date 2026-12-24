@@ -100,7 +100,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void ShowBag()
         {
             var s = State;
-            Bolas.Pack(s);
+            s.PackStory();
             var party = Journal.Party(s);
             var page = new PhaseOneView.BagPage { Coins = null };
             foreach (var w in party) page.Tabs.Add(("tab:" + w, Cast.Name(w), _bagTab == "tab:" + w));
@@ -326,7 +326,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
             [nameof(Act.CambioPosto)] = "cambio-di-posto", [nameof(Act.NodoDoppio)] = "nodo-doppio", [nameof(Act.InPosa)] = "in-posa", [nameof(Act.MorsoVedova)] = "morso-della-vedova",
             [nameof(Act.VelenoRitorno)] = "veleno-di-ritorno", [nameof(Act.LameSeta)] = "lame-di-seta", [nameof(Act.UltimaGoccia)] = "ultima-goccia", [nameof(Act.Nidiata)] = "nidiata",
             [nameof(Act.SanguePesante)] = "sangue-pesante", [nameof(Act.NinnaNanna)] = "ninna-nanna", [nameof(Act.GuardaDietro)] = "guarda-dietro", [nameof(Act.Doppi)] = "doppi-nel-buio",
-            [nameof(Act.CosaStriscia)] = "cosa-che-striscia", [nameof(Act.FacciaAmica)] = "faccia-amica", [nameof(Act.NessunoRicorda)] = "nessuno-si-ricorda"
+            [nameof(Act.CosaStriscia)] = "cosa-che-striscia", [nameof(Act.FacciaAmica)] = "faccia-amica", [nameof(Act.NessunoRicorda)] = "nessuno-si-ricorda",
+            [nameof(Act.TagliaFilo)] = "taglia-il-filo", [nameof(Act.Teatrino)] = "teatrino", [nameof(Act.BurattinoVuoto)] = "burattino-vuoto", [nameof(Act.BacioAmaro)] = "bacio-amaro",
+            [nameof(Act.StessoIncubo)] = "stesso-incubo"
         };
 
         public const string EndTurn = "fine-turno";

@@ -141,6 +141,7 @@
    "fibbia": "tarnished brass belt buckle",
    "dado-osso": "pair of carved bone dice",
    "campanella": "small dented silver bell"}},
-  {"id": "cose-4", "stile": "cose", "voci": {"fiaschetta": "small engraved silver hip flask with a screw cap"}}
+  {"id": "cose-4", "stile": "cose", "voci": {"fiaschetta": "small engraved silver hip flask with a screw cap"}},
+  {"id": "cose-5", "stile": "cose", "voci": {"pietra-tiepida": "smooth egg-shaped dark stone, faintly glowing warm from inside with thin violet veins"}}
  ]
 }

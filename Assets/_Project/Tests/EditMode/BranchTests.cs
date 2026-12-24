@@ -522,7 +522,7 @@ namespace FreeWarlockPacts.Tests
         public void LeftAlone_HeCanUseEverySpell()
         {
             foreach (var b in Spells.Branches)
-            foreach (var spell in b.Spells.Concat(Spells.Common).Concat(Spells.Deeper))
+            foreach (var spell in Spells.Choices(b).Prepend(b.First))
             {
                 var used = new HashSet<Act>();
                 foreach (var step in new[] { Steps.ProvaRamo, Steps.Cammino })
@@ -534,6 +534,27 @@ namespace FreeWarlockPacts.Tests
                         s.world.ambushes = seed;
                         // Le altre gliele vietiamo: deve cavarsela con questa. Ultima goccia da sola non fa niente.
                         s.never = s.spells.Where(i => i != spell.Act.ToString() && !Spells.Find(i).Cantrip && !(spell.Act == Act.UltimaGoccia && i == Act.MorsoVedova.ToString())).ToList();
+                        return s;
+                    });
+                Assert.That(used, Does.Contain(spell.Act), $"{b.Name}, {spell.Name}");
+            }
+        }
+
+        [Test]
+        public void LeftAlone_HeCanUseTheStrongestSpells()
+        {
+            foreach (var b in Spells.Branches)
+            foreach (var spell in b.Strongest.Concat(Spells.Fifth))
+            {
+                var used = new HashSet<Act>();
+                foreach (var step in new[] { Steps.ProvaUltima, Steps.Scorta })
+                    Rate(step, 100, used, seed =>
+                    {
+                        var s = AtLevel3(seed, b.Id, Act.Marchio, Act.Bozzolo);
+                        s.level = 5;
+                        s.threads.Add(Beast.PoacherThread);
+                        Spells.Crown(s, Spells.LastChoices(b).Where(o => o != spell).Take(Spells.ChosenLast - 1).Prepend(spell).Select(o => o.Act).ToArray());
+                        s.never = s.spells.Where(i => i != spell.Act.ToString() && !Spells.Find(i).Cantrip).ToList();
                         return s;
                     });
                 Assert.That(used, Does.Contain(spell.Act), $"{b.Name}, {spell.Name}");

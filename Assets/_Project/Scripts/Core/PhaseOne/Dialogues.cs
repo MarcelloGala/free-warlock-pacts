@@ -50,13 +50,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string Bolas = "bolas";
         /// <summary>Chi si incontra nei lavori della bacheca.</summary>
         public const string Trader = "carovaniera", Carter = "carrettiere", Deserter = "disertore", Boy = "garzone", Collector = "esattore";
+        /// <summary>Quello che comanda le guardie morte della rovina.</summary>
+        public const string Gorrok = "gorrok";
 
         private static readonly Dictionary<string, string> Names = new Dictionary<string, string>
         {
             [Fosco] = "Fosco", [Ottavia] = "Ottavia", [Tessitrice] = "Tessitrice", ["nello"] = "Un ragazzo", ["oste"] = "Oste", ["fabbro"] = "Fabbro",
             ["erborista"] = "Erborista", ["capo"] = "Capo del paese", ["mugnaio"] = "Mugnaio", ["mercante"] = "Mercante", ["viandante"] = "Viandante", ["ortolana"] = "Ortolana", [Dagna] = "Dagna",
             [Nello] = "Nello", [Shepherd] = "Pastore", [Poacher] = "Bracconiere", [Double] = "Uno uguale a lui",
-            [Trader] = "Carovaniera", [Carter] = "Carrettiere", [Deserter] = "Disertore", [Boy] = "Garzone", [Collector] = "Esattore", ["bandito"] = "Uomo armato", [Bolas] = "Bolas"
+            [Trader] = "Carovaniera", [Carter] = "Carrettiere", [Deserter] = "Disertore", [Boy] = "Garzone", [Collector] = "Esattore", ["bandito"] = "Uomo armato", ["guardia"] = "Guardia", [Gorrok] = "Gorrok", [Bolas] = "Bolas"
         };
 
         public static string Name(string id) => Names.TryGetValue(id ?? "", out var n) ? n : "";

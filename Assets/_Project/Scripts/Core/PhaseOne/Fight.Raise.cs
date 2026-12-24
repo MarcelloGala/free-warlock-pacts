@@ -11,7 +11,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private const float RaisedWith = 0.25f;
 
         /// <summary>È a terra ma si può ancora rialzare. Fosco no: lui si disfa, e lo scontro finisce lì.</summary>
-        public static bool CanRise(Fighter f) => !f.Alive && f.mine && !f.pacted && !f.lost && f.id != Brood;
+        public static bool CanRise(Fighter f) => !f.Alive && f.mine && !f.pacted && !f.lost && !f.hollow && f.id != Brood;
 
         /// <summary>I compagni a terra che <paramref name="a"/> può rialzare, vicini o lontani.</summary>
         public IEnumerable<Fighter> Downed(Fighter a) => S.fighters.Where(f => a.mine && f != a && CanRise(f));
@@ -19,8 +19,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private void Raise(Fighter a, Fighter b)
         {
             // Si rialza con la testa libera: quello che aveva addosso è rimasto a terra.
-            b.stuck = b.posed = b.charmed = b.dazed = b.marked = false;
-            b.poison = b.asleep = b.scared = b.weak = b.haunted = b.turned = b.knots = 0;
+            Clean(b);
             // Se nel frattempo qualcuno si è messo proprio lì, si rialza nel posto libero più vicino.
             if (Living.Any(f => f.At.To(b.At) < 0.6f)) b.MoveTo(NextTo(b.At));
             b.hp = Math.Max(1, (int)Math.Ceiling(b.maxHp * RaisedWith));

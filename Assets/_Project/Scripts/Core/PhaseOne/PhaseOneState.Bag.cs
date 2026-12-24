@@ -85,6 +85,18 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (at >= 0 && at < Bag.Count && Items.Find(bag[at].item)?.Story != true) bag[at] = new Stack();
         }
 
+        /// <summary>
+        /// Mette nell'inventario gli oggetti delle storie che Fosco ha in questo momento, e toglie quelli che ha dato via. Chi li ha lo decide la storia,
+        /// non le caselle: così vale anche per le partite salvate prima, e se l'inventario era pieno la cosa compare appena c'è posto.
+        /// </summary>
+        public void PackStory()
+        {
+            var mine = Bolas.Carried(this).Concat(Relic.Carried(this)).ToList();
+            foreach (var i in Items.All.Where(i => i.Story))
+                if (!mine.Contains(i.Id)) Take(i.Id);
+                else if (Count(i.Id) == 0) Give(i.Id);
+        }
+
         // ---------------------------------------------------------------- vestirsi
 
         /// <summary>Quello che ha addosso qualcuno del gruppo. Le partite di prima dell'equipaggiamento partono dalla roba di sempre.</summary>

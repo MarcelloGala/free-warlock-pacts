@@ -27,6 +27,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public float x, d;
         /// <summary>Stato "Bloccato": perde il prossimo turno per liberarsi.</summary>
         public bool stuck;
+        /// <summary>Ci è già cascato una volta: da lì in poi gira attorno a tutte le ragnatele.</summary>
+        public bool wary;
         public bool reaction;
         public int potions;
         /// <summary>È finito in fondo a una fossa: da lì non lo rialza nessuno.</summary>
@@ -98,6 +100,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool archer;
         /// <summary>Quanto è cresciuta la sua mano con le magie: più precise, più difficili da resistere, e la Deflagrazione fa più male.</summary>
         public int art;
+        /// <summary>Quante Deflagrazioni lancia con una sola azione.</summary>
+        public int blasts = 1;
+        /// <summary>È fatto di ossa: niente veleno, niente sangue, e le mazze gli fanno più male.</summary>
+        public bool bones;
+        /// <summary>Quanti dei suoi può ancora richiamare in piedi.</summary>
+        public int calls;
+        /// <summary>Scappa invece di agire: turni che restano.</summary>
+        public int fleeing;
+        /// <summary>Un nemico caduto che combatte appeso ai fili, e per quanti dei suoi turni. Finiti quelli non lo rialza più nessuno.</summary>
+        public bool hollow;
+        public int strings;
 
         // L'equipaggiamento (vedi Wardrobe). Chi non ne ha, come i mostri, lascia tutto com'è.
         /// <summary>Quanti dadi tira l'arma.</summary>
@@ -210,6 +223,26 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             id = Cast.Deserter, kind = Cast.Deserter, name = "Disertore", mine = true, hp = 14, maxHp = 14, armor = 13, speed = 5,
             toHit = 5, damageDie = 6, damageBonus = 2, weapon = "il pugnale", initiative = 1, archer = true
+        };
+
+        /// <summary>Le guardie morte della rovina: con il veleno non ci fai niente.</summary>
+        public static Fighter Skeleton(string id, string name, int hp, string kind = "scheletro") => new Fighter
+        {
+            id = id, kind = kind, name = name, hp = hp, maxHp = hp, armor = 13, speed = 6,
+            toHit = 5, damageDie = 6, damageBonus = 3, weapon = "la spada arrugginita", initiative = 2, bones = true
+        };
+
+        /// <summary>Il padrone della rovina. Finché sta in piedi rimette in piedi gli altri.</summary>
+        public static Fighter Gorrok(int hp) => new Fighter
+        {
+            id = Cast.Gorrok, kind = Cast.Gorrok, name = "Gorrok", hp = hp, maxHp = hp, armor = 14, speed = 5,
+            toHit = 6, damageDie = 10, damageBonus = 3, weapon = "l’ascia", initiative = 0, weight = 2, will = 2, extraBlows = 1, bones = true, calls = 2
+        };
+
+        public static Fighter Guard(string id, string name, int hp, string kind = "guardia") => new Fighter
+        {
+            id = id, kind = kind, name = name, hp = hp, maxHp = hp, armor = 14, speed = 6,
+            toHit = 6, damageDie = 8, damageBonus = 3, weapon = "la lancia", initiative = 1, weight = 1, extraBlows = 1
         };
 
         public static Fighter Wolf(string id = "lupo", string name = "Lupo", int hp = 15) => new Fighter

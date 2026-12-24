@@ -22,7 +22,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var a = Current;
             if (a == null || !a.Alive) return;
             a.loose = true;
-            if (a.pacted && !a.clumsy) Coward(a);
+            if (a.fleeing > 0) Flee(a);
+            else if (a.pacted && !a.clumsy) Coward(a);
+            else if (a.calls > 0 && Call(a)) return;
             else if (a.archer && !Crowded(a) && Archer(a)) return;
             else Brawler(a);
         });
@@ -44,6 +46,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 S.action = false;
                 Cast(a, null, Act.OttoZampe);
+            }
+            // Con mezza vita e un nemico avvelenato davanti, si beve lui.
+            if (!S.over && S.action && a.Knows(Act.BacioAmaro) && a.hp < a.maxHp * 0.5f && WhyNot(Act.BacioAmaro) == null
+                && TargetsOf(Act.BacioAmaro).Where(b => b.poison > 0 && Allowed(a, Act.BacioAmaro, b)).OrderByDescending(b => b.hp).FirstOrDefault() is Fighter sweet)
+            {
+                S.action = false;
+                Cast(a, sweet, Act.BacioAmaro);
             }
             if (S.over) return;
             // Appena dimenticato: si allontana e sta zitto per un turno, così il colpo dopo arriva a sorpresa.

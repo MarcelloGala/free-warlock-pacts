@@ -196,6 +196,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Tale("moneta-falsa", "Moneta che non vale niente", "È tornata indietro."),
             Tale("lampada", "Lampada", "Fa luce, quando ne ha voglia."),
             Tale("pietra-segno", "Pietra con un segno", "Non serve a niente."),
+            Tale("pietra-tiepida", "Pietra tiepida", "La reliquia della cripta. Batte."),
             Tale("borsa-conservante", "Borsa Conservante", "Dentro ci sta tutto: l’inventario non finisce più.")
         };
 

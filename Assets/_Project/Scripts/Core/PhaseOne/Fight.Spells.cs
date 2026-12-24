@@ -25,19 +25,20 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool InWeb(Spot p) => Arena.InWeb(p) || InWoven(p);
         private bool InWoven(Spot p) => S.webs.Any(w => p.To(new Spot(w.x, w.d)) < WebRadius);
 
-        private static bool NearOnly(Act act) => act == Act.Lama || act == Act.Rapida || act == Act.Rialza || act == Act.Spinta || act == Act.MorsoAffamato || act == Act.OttoZampe || act == Act.MorsoVedova;
+        private static bool NearOnly(Act act) => act == Act.Lama || act == Act.Rapida || act == Act.Rialza || act == Act.Spinta || act == Act.MorsoAffamato || act == Act.OttoZampe || act == Act.MorsoVedova || act == Act.BacioAmaro;
         /// <summary>Non è un colpo: è il bersaglio a tirare per evitarla.</summary>
         private static bool Resisted(Act act) => act == Act.Ronzio || act == Act.Voce || act == Act.OttoZampe || act == Act.TreNodi
-            || act == Act.Strattone || act == Act.ColpisciLui || act == Act.CambioPosto || act == Act.InPosa || act == Act.SanguePesante || act == Act.NinnaNanna || act == Act.GuardaDietro || act == Act.CosaStriscia || act == Act.FacciaAmica;
+            || act == Act.Strattone || act == Act.ColpisciLui || act == Act.CambioPosto || act == Act.InPosa || act == Act.SanguePesante || act == Act.NinnaNanna || act == Act.GuardaDietro || act == Act.CosaStriscia || act == Act.FacciaAmica || act == Act.Teatrino || act == Act.StessoIncubo;
         /// <summary>Si usa su se stessi, senza scegliere niente.</summary>
         public static bool OnSelf(Act act) => act == Act.Pozione || act == Act.Seta || act == Act.Bozzolo || act == Act.ZampeRagno || act == Act.Nidiata || act == Act.Doppi || act == Act.NessunoRicorda;
         /// <summary>Si sceglie un punto a terra, non un bersaglio.</summary>
-        public static bool OnGround(Act act) => act == Act.Ragnatela || act == Act.PassoSogno || act == Act.TelaOmbra || act == Act.LameSeta;
+        public static bool OnGround(Act act) => act == Act.Ragnatela || act == Act.PassoSogno || act == Act.TelaOmbra || act == Act.LameSeta || act == Act.Teatrino;
         /// <summary>Prende tutti i bersagli mostrati, non uno solo.</summary>
-        public static bool TakesAll(Act act) => act == Act.OttoZampe || act == Act.TreNodi;
+        public static bool TakesAll(Act act) => act == Act.OttoZampe || act == Act.TreNodi || act == Act.StessoIncubo;
 
         private Odds ResistOdds(Fighter b, Act act)
         {
+            if (act == Act.SanguePesante && b.bones) return new Odds(0, "non ha sangue");
             if (act == Act.SanguePesante && b.poison > 0) return new Odds(1, "avvelenato");
             var why = new List<string>();
             // Con un ramo Fosco è più bravo, e resistergli è più difficile.
@@ -45,7 +46,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var p = need / 20.0;
             if (b.knots > 0) { p += Hindrance / 20; why.Add("annodato"); }
             if (b.dazed) { p = 1 - (1 - p) * (1 - p); why.Add("confuso"); }
-            if (act == Act.Strattone && b.weight > 0) { p -= b.weight * 0.05; why.Add("pesante"); }
+            if ((act == Act.Strattone || act == Act.Teatrino) && b.weight > 0) { p -= b.weight * 0.05; why.Add("pesante"); }
             if (act == Act.NinnaNanna && b.hp >= b.maxHp) { p = 1 - (1 - p) * (1 - p); why.Add("ancora intero"); }
             if (act == Act.FacciaAmica && b.hp > b.maxHp / 2) { p *= p; why.Add("ancora in forze"); }
             return new Odds(Math.Max(0.05, Math.Min(0.95, p)), string.Join(", ", why));
@@ -76,6 +77,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             a.charges--;
             if (act == Act.Ragnatela) Spin(a, at);
             else if (act == Act.PassoSogno) Leap(a, at);
+            else if (act == Act.Teatrino) Stage(a, at);
             else Spread(a, act, at);
             Reveal(a);
         }

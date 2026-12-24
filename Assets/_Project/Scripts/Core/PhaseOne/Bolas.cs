@@ -76,26 +76,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         private static readonly string[] TrinketItems = { "stuzzicadenti", "spazzolino", "moneta-falsa" };
 
-        /// <summary>
-        /// Mette nell'inventario le cose di Bolas che Fosco ha, e toglie quelle che ha dato via. La storia si regge su <see cref="BolasState.things"/>:
-        /// così vale anche per le partite salvate prima, e se l'inventario era pieno la cosa compare appena c'è posto.
-        /// </summary>
-        public static void Pack(PhaseOneState s)
+        /// <summary>Gli oggetti dell'inventario che corrispondono alle cose di Bolas che Fosco ha adesso.</summary>
+        public static IEnumerable<string> Carried(PhaseOneState s)
         {
-            string Item(string thing) => thing == Trinket ? TrinketItems[s.bolas.trinket] : thing == Stone ? "pietra-segno" : thing;
-            var mine = s.bolas.things.ConvertAll(Item);
-            foreach (var i in Items.All)
-            {
-                if (!i.Story) continue;
-                if (!mine.Contains(i.Id)) s.Take(i.Id);
-                else if (s.Count(i.Id) == 0) s.Give(i.Id);
-            }
+            foreach (var thing in s.bolas.things) yield return thing == Trinket ? TrinketItems[s.bolas.trinket] : thing == Stone ? "pietra-segno" : thing;
         }
 
         private static void Find(PhaseOneState s, string thing, string note)
         {
             s.bolas.things.Add(thing);
-            Pack(s);
+            s.PackStory();
             s.notes.Add(note);
         }
 
@@ -129,7 +119,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     s.notes.Add("Bolas ha perso la pietra. Al suo posto ha dato una Borsa Conservante");
                     break;
             }
-            Pack(s);
+            s.PackStory();
         }
 
         /// <summary>

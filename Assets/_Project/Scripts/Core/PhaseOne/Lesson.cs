@@ -182,9 +182,33 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 : s.gift == Gifts.Constitution ? "Respiro meglio. Non sapevo di respirare male." : s.gift == Gifts.Shields ? "Uno scudo. Quindi posso nascondermi anche in mezzo alla strada."
                 : "Una spada lunga. È più lunga di quanto sono coraggioso."),
             new Line(M, "Ti vedo comodo, piccolo mio. Lo tieni addosso così, o disfo l’orlo?",
-                new Choice { Text = "Tieni tutto così e sveglialo.", Then = new[] { new Line(M, "Allora in piedi. Il capo del paese sta sognando te, stanotte. Non è un bel sogno.") } },
+                new Choice { Text = "Tieni tutto così e sveglialo.", Then = new[] { new Line(M, "Allora resta così. Il capo del paese sta sognando te, stanotte. Prima però guarda una cosa.") } },
                 new Choice { Text = "Scegli di nuovo.", Then = new[] { new Line(F, "Piano, che mi ero appena abituato.") } })
         });
+
+        // ---------------------------------------------------------------- la quinta notte
+
+        /// <summary>Dopo l'ordine: cosa riceve al livello 5.</summary>
+        public static readonly Line[] Fifth =
+        {
+            new Line(Tale, "Al livello 5 la Deflagrazione diventa doppia: due colpi con una sola azione, anche su due nemici diversi."),
+            new Line(Tale, "In più Fosco conosce una quarta magia, e si aprono le più forti. Le altre, se vuoi, le cambi. Le cariche adesso sono 4."),
+            new Line(M, "Ti serviranno tutti e due i polsi, tesoro. Dammeli.")
+        };
+
+        public static List<Line> AfterFifth(PhaseOneState s) => Dialogues.Chain(s, new[]
+        {
+            s.Has(Tried) ? s.Has(Won) ? new Line(Tale, "Gorrok, nel sogno, saluta con l’ascia e torna al suo turno.") : new Line(Tale, "Gorrok, nel sogno, gli chiede la parola d’ordine. Fosco non la sa nemmeno qui.")
+                : new Line(Tale, "Due luci viola gli girano intorno ai polsi, una per mano. Non vanno mai a tempo."),
+            new Line(F, s.Has(Tried) ? s.Has(Won) ? "Due alla volta. Non so più da che parte guardare quando vinco." : "Ho due colpi, e li ho sbagliati tutti e due. È un progresso." : "Sono in due. Le mani, intendo. Adesso me ne accorgo."),
+            new Line(M, "Allora, piccolo mio? Pronto per Gormash?",
+                new Choice { Text = "Tieni questi poteri e sveglialo.", Then = new[] { new Line(M, "In piedi. Abbiamo una casa da arredare.") } },
+                new Choice { Text = "Scegli di nuovo.", Then = new[] { new Line(F, "Di nuovo? Mi sento una bozza.") } },
+                new Choice { Text = "Provali contro Gorrok, in sogno.", Then = new[] { new Line(F, "Ma l’abbiamo già... va bene. Buonasera, di nuovo.") } })
+        });
+
+        /// <summary>Ha già provato in sogno i poteri del livello 5.</summary>
+        public const string Tried = "prova-gorrok";
 
         /// <summary>Dove finisce la sua strada finora, per il riassunto.</summary>
         public static string Path(PhaseOneState s) => Spells.BranchOf(s.branch)?.Name ?? "Nessuna, ancora";

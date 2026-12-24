@@ -9,6 +9,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
     {
         /// <summary>Quanto vale una carica: una magia si lancia solo se rende almeno questo più di un trucchetto.</summary>
         private const double ChargeWorth = 2.5;
+        /// <summary>Quanto vale in più l'ultima, se conviene tenerla da parte.</summary>
+        private const double LastWorth = 14;
+
+        /// <summary>L'ultima carica resta in tasca se c'è una magia da spezzare in arrivo, o se tra poco ci sarà un caduto da appendere ai fili.</summary>
+        private bool Saves(Fighter a) => a.charges == 1
+            && (a.Knows(Act.TagliaFilo) && !a.never.Contains(Act.TagliaFilo.ToString()) && FoesOf(a).Any(f => f.calls > 0)
+                || a.Knows(Act.BurattinoVuoto) && Allowed(a, Act.BurattinoVuoto) && FoesOf(a).Count() > 2 && !S.fighters.Any(f => f.hollow));
+
         /// <summary>Dalla parte della Vedova: fino a dove si spinge un fifone per mordere chi non può rispondere.</summary>
         private const float Bravery = 0.45f;
 
@@ -36,7 +44,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Quello che si può lanciare e basta, senza pensare a dove mettersi.</summary>
         private void AutoBonus(Fighter a, bool fleeing)
         {
-            bool Can(Act act) => S.bonus && (a.Knows(act) || act == Act.Strappo) && WhyNot(act) == null && Allowed(a, act);
+            var saves = Saves(a) && a.hp > a.maxHp * 0.4f;
+            bool Can(Act act) => S.bonus && (!saves || act == Act.Strappo || Spells.Find(act).Cantrip) && (a.Knows(act) || act == Act.Strappo) && WhyNot(act) == null && Allowed(a, act);
             void Do(Act act, Fighter b)
             {
                 S.bonus = false;
@@ -113,6 +122,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// </summary>
         private void AutoAction(Fighter a)
         {
+            var worth = ChargeWorth + (Saves(a) ? LastWorth : 0);
             double best = 0;
             Action go = null;
             var foes = FoesOf(a).ToList();
@@ -136,9 +146,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 if (act != Act.Deflagrazione && !a.Knows(act) || WhyNot(act) != null) return;
                 foreach (var b in TargetsOf(act))
                     if (Allowed(a, act, TakesAll(act) ? null : b))
-                        Consider(vote(b) - (Spells.Find(act)?.Cantrip == false ? ChargeWorth : 0), () =>
+                        Consider(vote(b) - (Spells.Find(act)?.Cantrip == false ? act == Act.BurattinoVuoto || act == Act.StessoIncubo ? ChargeWorth : worth : 0), () =>
                         {
-                            if (act == Act.Deflagrazione) Bolt(a, b);
+                            if (act == Act.Deflagrazione) Blasts(b);
                             else Cast(a, b, act);
                         });
             }
@@ -146,11 +156,20 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 if (!a.Knows(act) || WhyNot(act) != null || !Allowed(a, act)) return;
                 foreach (var at in spots)
-                    if (CanUseAt(act, at)) Consider(vote(at) - ChargeWorth, () => CastAt(a, act, at));
+                    if (CanUseAt(act, at)) Consider(vote(at) - worth, () => CastAt(a, act, at));
             }
             double Odds(Fighter b, Act act) => OddsFor(a, b, act).Chance;
+            // Il primo colpo a chi conviene di più; caduto lui, gli altri vanno a chi resta.
+            void Blasts(Fighter b)
+            {
+                for (var i = 0; i < a.blasts && b != null && !S.over; i++)
+                {
+                    Bolt(a, b);
+                    b = TargetsOf(Act.Deflagrazione).OrderByDescending(f => Blow(f, Act.Deflagrazione, 5.5 + a.art)).ThenBy(f => f.hp).FirstOrDefault();
+                }
+            }
 
-            Each(Act.Deflagrazione, b => Blow(b, Act.Deflagrazione, 5.5) + 0.01 * (100 - b.hp) / 100);
+            Each(Act.Deflagrazione, b => Blow(b, Act.Deflagrazione, 5.5) * a.blasts + 0.01 * (100 - b.hp) / 100);
             Each(Act.MorsoAffamato, b => Blow(b, Act.MorsoAffamato, b.hp < b.maxHp ? 6.5 : 4.5));
             Each(Act.Ronzio, b => Blow(b, Act.Ronzio, 3.5));
             Each(Act.FiloCheTira, b =>
@@ -177,7 +196,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 if (a.Knows(Act.Strattone) && WhyNot(Act.Strattone) == null)
                     foreach (var b in TargetsOf(Act.Strattone).Where(b => Allowed(a, Act.Strattone, b)))
                     foreach (var to in TugSpots(b))
-                        Consider(Odds(b, Act.Strattone) * TugWorth(a, b, to) * 1.3 - ChargeWorth, () => CastTug(a, b, to));
+                        Consider(Odds(b, Act.Strattone) * TugWorth(a, b, to) * 1.3 - worth, () => CastTug(a, b, to));
                 Each(Act.ColpisciLui, b =>
                 {
                     var near = Living.Where(f => f != b).OrderBy(f => f.At.To(b.At)).First();
@@ -185,11 +204,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 });
                 Each(Act.NodoDoppio, b => S.knotTurns > 0 || Spared(b) ? 0 : 9 - b.hp * 0.03);
                 Each(Act.InPosa, b => Odds(b, Act.InPosa) * (Stop(b) + (allies.Any(f => f.At.To(b.At) < f.speed + Reach) ? 9 : 0)));
-                Each(Act.MorsoVedova, b => Blow(b, Act.MorsoVedova, 9) + Odds(b, Act.MorsoVedova) * Math.Min(Math.Max(0, b.hp - 9), 9 - b.poison * 3));
-                if (S.round <= 4) Consider(a.Knows(Act.Nidiata) && WhyNot(Act.Nidiata) == null && Allowed(a, Act.Nidiata) ? 10 - ChargeWorth : 0, () => Cast(a, a, Act.Nidiata));
+                Each(Act.MorsoVedova, b => Blow(b, Act.MorsoVedova, 9) + (b.bones ? 0 : 1) * Odds(b, Act.MorsoVedova) * Math.Min(Math.Max(0, b.hp - 9), 9 - b.poison * 3));
+                if (S.round <= 4) Consider(a.Knows(Act.Nidiata) && WhyNot(Act.Nidiata) == null && Allowed(a, Act.Nidiata) ? 10 - worth : 0, () => Cast(a, a, Act.Nidiata));
                 Each(Act.SanguePesante, b => b.weak > 0 || b.hp < b.maxHp / 2 ? 0 : Odds(b, Act.SanguePesante) * Stop(b) * (b.poison > 0 ? 1.4 : 0.9));
                 Each(Act.NinnaNanna, b => Odds(b, Act.NinnaNanna) * Stop(b) * (foes.Count(f => !Spared(f)) > 1 ? 3.6 : 2.7));
                 Each(Act.CosaStriscia, b => Odds(b, Act.CosaStriscia) * (Math.Min(b.hp, 16) + Stop(b) * 2.2));
+                Each(Act.BacioAmaro, b => Blow(b, Act.BacioAmaro, 10.5) + Odds(b, Act.BacioAmaro) * Math.Min(a.maxHp - a.hp, b.poison > 0 ? 10.5 : 5) * (a.hp < a.maxHp / 2 ? 1.2 : 0.6));
+                EachSpot(Act.Teatrino, foes.Select(f => f.At).Concat(between).Concat(Traps()), at => Staged(a, at).Sum(b => Odds(b, Act.Teatrino) * TugWorth(a, b, at, Act.Teatrino)) * 1.2);
+                if (foes.Count > 1) Each(Act.BurattinoVuoto, b => (((b.damageDie + 1) / 2.0 + b.damageBonus) * (1 + b.extraBlows) * 0.6 + 3) * 2.2);
+                if (foes.Count(f => !Spared(f)) >= 2) Each(Act.StessoIncubo, _ => TargetsOf(Act.StessoIncubo).Where(b => !b.stuck && !b.Absent && b.scared <= 0).Sum(b => Odds(b, Act.StessoIncubo) * Threat(b) * 2.6));
                 Each(Act.FacciaAmica, b => Odds(b, Act.FacciaAmica) * (b.charmed ? 0 : b.hp * 0.9));
             }
             if (go == null) return;
@@ -203,15 +226,21 @@ namespace FreeWarlockPacts.Core.PhaseOne
             for (var i = 0; i < 16; i++) yield return new Spot(b.x + (float)Math.Cos(i * Math.PI / 8) * TugLength, b.d + (float)Math.Sin(i * Math.PI / 8) * TugLength);
             foreach (var f in Living)
                 if (f != b && f.mine == b.mine && f.At.To(b.At) <= TugLength) yield return f.At;
+            foreach (var p in Traps()) yield return p;
+        }
+
+        /// <summary>Dove è bello mandare un nemico: ragnatele e fossa.</summary>
+        private IEnumerable<Spot> Traps()
+        {
             foreach (var w in S.webs) yield return new Spot(w.x, w.d);
             yield return Arena.Web.At;
             yield return new Spot((Arena.Pit.X0 + Arena.Pit.X1) / 2, (Arena.Pit.D0 + Arena.Pit.D1) / 2);
         }
 
-        private double TugWorth(Fighter a, Fighter b, Spot to)
+        private double TugWorth(Fighter a, Fighter b, Spot to, Act act = Act.Strattone)
         {
-            var (at, falls, bumps, into) = Slide(b, to, 1, Math.Min(TugLength, b.At.To(to)));
-            if (falls) return (b.hp + 4) * OddsFor(a, b, Act.Strattone).Chance;
+            var (at, falls, bumps, into) = Slide(b, to, 1, Math.Min(act == Act.Teatrino ? StageLength : TugLength, b.At.To(to)));
+            if (falls) return (b.hp + 4) * OddsFor(a, b, act).Chance;
             var vote = 0.0;
             if (bumps && a.branch == Spells.Puppeteer) vote += Math.Min(b.hp, 3.5) + (into != null && into.mine == b.mine ? Math.Min(into.hp, 3.5) : 0);
             if (!b.stuck && InWeb(at)) vote += Math.Max(5.5, Threat(b));
