@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace FreeWarlockPacts.Game.PhaseOne
 {
-    /// <summary>La seconda notte: il sogno, la scelta dei poteri, la prova contro i lupi sognati.</summary>
+    /// <summary>Le notti in cui Fosco impara: il sogno, la scelta dei poteri o del ramo, la prova.</summary>
     public sealed partial class PhaseOneGame
     {
         private IEnumerator SecondNight()
@@ -54,13 +54,20 @@ namespace FreeWarlockPacts.Game.PhaseOne
                     }
                 });
                 _view.ShowPowers($"Livello {State.level}: cosa gli insegni?", $"{Spells.Web.Name}, che impara sempre. {Spells.Web.Text}",
-                    ("Un trucchetto", Cards(Spells.Cantrips, cantrip, s => cantrip = s)), ("Una magia", Cards(Spells.Common, spell, s => spell = s)),
-                    cantrip != null && spell != null ? "Insegnaglieli" : "Scegli un trucchetto e una magia", cantrip != null && spell != null, () => done = true);
+                    cantrip != null && spell != null ? "Insegnaglieli" : "Scegli un trucchetto e una magia", cantrip != null && spell != null, () => done = true,
+                    ("Un trucchetto", Cards(Spells.Cantrips, cantrip, s => cantrip = s)), ("Una magia", Cards(Spells.Common, spell, s => spell = s)));
             }
             Show();
             while (!done) yield return null;
             _view.HidePowers();
             Spells.Learn(State, cantrip.Act, spell.Act);
+            yield return Receives();
+            State.GoTo(Steps.Prova);
+        }
+
+        /// <summary>I poteri nuovi gli entrano addosso.</summary>
+        private IEnumerator Receives()
+        {
             var fosco = Find(Cast.Fosco);
             fosco.Figure.Once("cast", 10);
             for (var i = 0; i < 3; i++)
@@ -70,7 +77,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
             fosco.Figure.Flash = 1;
             yield return new WaitForSeconds(0.6f);
-            State.GoTo(Steps.Prova);
         }
 
         private IEnumerator Trial()
@@ -116,6 +122,109 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
             State.day++;
             State.GoTo(Steps.Mattina);
+        }
+
+        // ---------------------------------------------------------------- la terza notte
+
+        private IEnumerator ThirdNight()
+        {
+            yield return Curtain(true);
+            if (State.line == 0) yield return Tell("Quella notte Nello prega sottovoce nel letto accanto. Fosco si addormenta prima dell’amen.");
+            yield return DreamPlace();
+            yield return Talk(() => Lesson.ThirdNight(State));
+            State.GoTo(Steps.Ramo);
+        }
+
+        private IEnumerator ChooseBranch()
+        {
+            if (_rig.Place?.Id != "sogno" || Find(Cast.Fosco) == null)
+            {
+                yield return Curtain(true);
+                yield return DreamPlace();
+            }
+            var branch = Spells.BranchOf(State.branch);
+            // La magia che sa già parte scelta: per cambiarla basta toglierla.
+            var chosen = Spells.Common.Concat(Spells.Deeper).Concat(branch?.Others ?? new Spell[0]).Where(s => State.spells.Contains(s.Act.ToString())).ToList();
+            var known = chosen.ToList();
+            var done = false;
+            void Take(Spell s)
+            {
+                if (!chosen.Remove(s))
+                {
+                    if (chosen.Count == Spells.Chosen) chosen.RemoveAt(chosen.Count - 1);
+                    chosen.Add(s);
+                }
+                Show();
+            }
+            PhaseOneView.PowerCard Card(Spell s) => new PhaseOneView.PowerCard { Name = s.Name, Cost = known.Contains(s) ? "La sa già" : s.Cost, Text = s.Text, On = chosen.Contains(s), Go = () => Take(s) };
+            void Show()
+            {
+                var ready = branch != null && chosen.Count == Spells.Chosen;
+                _view.ShowPowers($"Livello {State.level}: che strada prende?", $"Resta tutto quello che sa: Ragnatela e {(Spells.CantripOf(State) ?? Spells.Cantrips[0]).Name}. Poi un ramo, e due magie in tutto tra quelle qui sotto.",
+                    ready ? "Annodaglielo" : branch == null ? "Scegli un ramo" : $"Scegli due magie: {chosen.Count} su {Spells.Chosen}", ready, () => done = true,
+                    ("Il ramo", Spells.Branches.Select(b => new PhaseOneView.PowerCard
+                    {
+                        Name = b.Name, Cost = "Prima magia: " + b.First.Name, Text = $"{b.Motto} {b.Passive}\n{b.First.Name}: {b.First.Text}", On = b == branch, Go = () =>
+                        {
+                            if (b != branch) chosen.RemoveAll(s => branch != null && branch.Others.Contains(s));
+                            branch = b;
+                            Show();
+                        }
+                    })),
+                    ("Magie per tutti", Spells.Common.Concat(Spells.Deeper).Select(Card)),
+                    (branch == null ? "Magie del ramo" : "Magie: " + branch.Name, branch == null ? new PhaseOneView.PowerCard[0] : branch.Others.Select(Card)));
+            }
+            Show();
+            while (!done) yield return null;
+            _view.HidePowers();
+            Spells.Specialize(State, branch.Id, chosen.Select(s => s.Act).ToArray());
+            yield return Receives();
+            State.GoTo(Steps.ProvaRamo);
+        }
+
+        private IEnumerator DoubleTrial()
+        {
+            yield return Curtain(true);
+            Enter("cripta");
+            _rig.SetCocoon(false);
+            ClearFigures();
+            AddFosco(DoubleFight.FoscoAt, 1);
+            Add(Cast.Ottavia, Cast.Ottavia, DoubleFight.OttaviaAt);
+            Add(Cast.Nello, Cast.Nello, DoubleFight.NelloAt);
+            foreach (var f in DoubleFight.Foes()) Add(f.id, f.kind, f.At).Figure.Left = true;
+            Look(Shot.Above, 0, 0.5f, 0, true);
+            yield return Curtain(false);
+            yield return Talk(() => Lesson.BeforeDouble(State));
+            State.OpenFight();
+        }
+
+        private IEnumerator DoubleBattle()
+        {
+            Enter("cripta");
+            _rig.SetCocoon(false);
+            yield return Battle("Se colpisco lui, a chi fa male?", "Ho vinto io. Credo. Quale dei due sono?");
+            yield return Curtain(true);
+        }
+
+        private IEnumerator AfterDouble()
+        {
+            yield return Curtain(true);
+            yield return DreamPlace();
+            yield return Talk(() => Lesson.AfterDouble(State));
+            var pick = State.picks[State.picks.Count - 1];
+            if (pick == Lesson.Change)
+            {
+                State.GoTo(Steps.Ramo);
+                yield break;
+            }
+            yield return Curtain(true);
+            if (pick == Lesson.Again)
+            {
+                State.GoTo(Steps.ProvaRamo);
+                yield break;
+            }
+            State.day++;
+            State.GoTo(Steps.Fine);
         }
     }
 }

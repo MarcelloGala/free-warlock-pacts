@@ -80,6 +80,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 s.deaths == 0 ? "Non si è mai disfatto." : s.deaths == 1 ? "Si è disfatto una volta. Lo hai rifatto nella rovina." : $"Si è disfatto {s.deaths} volte. Lo hai sempre rifatto nella rovina.",
                 "Nel sogno parlargli è gratis. Spaventarlo costa 1 Potere, mentirgli 2.") { Who = Cast.Fosco };
             var all = new List<JournalEntry> { pact, new JournalEntry("Deflagrazione", "Il colpo che gli hai dato con il patto. Si usa quanto si vuole.") };
+            var branch = Spells.BranchOf(s.branch);
+            if (branch != null) all.Add(new JournalEntry(branch.Name, "La strada che ha preso al livello 3.", branch.Passive));
             if (s.spells.Count > 0) pact.Lines.Add($"Cariche per le magie: {Spells.Charges(s.level)} a scontro.");
             foreach (var p in s.spells.Select(Spells.Find).Where(p => p != null)) all.Add(new JournalEntry(p.Name, p.Cost + ".", p.Text));
             return all;

@@ -49,12 +49,55 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public string tied = "";
         public bool tiedNow;
 
+        /// <summary>Una bestia: certe magie funzionano solo sulle persone.</summary>
+        public bool beast;
+        /// <summary>Il ramo di chi ha un patto (<see cref="Branch.Id"/>), e se il passivo della Vedova è già scattato in questo turno.</summary>
+        public string branch = "";
+        public bool fed;
+        /// <summary>Le magie che in automatico non usa mai, e quelle che tiene per i nemici forti.</summary>
+        public List<string> never = new List<string>(), strongOnly = new List<string>();
+
+        // Gli stati dei rami. Dove c'è un numero, sono i turni che restano.
+        /// <summary>Subisce 1d6 all'inizio del turno.</summary>
+        public int poison;
+        /// <summary>Non agisce finché non passa o finché non lo feriscono.</summary>
+        public int asleep;
+        /// <summary>Non si avvicina a chi ha un patto, e colpisce peggio.</summary>
+        public int scared;
+        /// <summary>Fa metà dei danni.</summary>
+        public int weak;
+        /// <summary>Vede un mostro: lo ferisce, e combatte contro quello.</summary>
+        public int haunted;
+        /// <summary>Immobile fino alla fine del prossimo turno.</summary>
+        public bool posed;
+        /// <summary>Attacca chi ha più vicino, anche un amico.</summary>
+        public int turned;
+        /// <summary>Non attacca finché nessuno lo ferisce.</summary>
+        public bool charmed;
+        /// <summary>Le copie di se stesso rimaste.</summary>
+        public int copies;
+        /// <summary>I nemici si sono dimenticati di lui, finché non colpisce o lancia una magia.</summary>
+        public bool hidden;
+        /// <summary>Sta appeso in alto.</summary>
+        public int climbing;
+        /// <summary>Chi morde resta avvelenato.</summary>
+        public bool venom;
+
+        /// <summary>Non reagisce a niente, anche se è lì accanto.</summary>
+        public bool Absent => asleep > 0 || haunted > 0 || posed || charmed;
+
         /// <summary>Colpi in più, dopo il primo, nella stessa azione.</summary>
         public int extraBlows;
         /// <summary>A questi punti vita si arrende invece di morire, e lo scontro è vinto. 0 = combatte fino in fondo.</summary>
         public int yields;
         /// <summary>Quante preghiere può ancora dire per curare gli amici.</summary>
         public int prayers;
+
+        public void TakeHabits(PhaseOneState s)
+        {
+            never = new List<string>(s.never);
+            strongOnly = new List<string>(s.strongOnly);
+        }
 
         public bool Knows(Act act) => spells.Contains(act.ToString());
 
@@ -92,7 +135,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static Fighter Bear(int hp) => new Fighter
         {
             id = "orsa", kind = "orsa", name = "Orsa", hp = hp, maxHp = hp, armor = 12, speed = 8,
-            toHit = 7, damageDie = 10, damageBonus = 4, weapon = "gli artigli", initiative = 2, weight = 4, will = 2, extraBlows = 1
+            toHit = 7, damageDie = 10, damageBonus = 4, weapon = "gli artigli", initiative = 2, weight = 4, will = 2, extraBlows = 1, beast = true
         };
 
         public static Fighter Poacher(int hp) => new Fighter
@@ -122,7 +165,21 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static Fighter Wolf(string id = "lupo", string name = "Lupo", int hp = 15) => new Fighter
         {
             id = id, kind = "lupo", name = name, hp = hp, maxHp = hp, armor = 13, speed = 8,
-            toHit = 5, damageDie = 8, damageBonus = 2, weapon = "i denti", initiative = 2, weight = 1, will = 1
+            toHit = 5, damageDie = 8, damageBonus = 2, weapon = "i denti", initiative = 2, weight = 1, will = 1, beast = true
+        };
+
+        /// <summary>L'avversario della terza notte: Fosco come non è mai stato.</summary>
+        public static Fighter Double(int hp) => new Fighter
+        {
+            id = Cast.Double, kind = Cast.Double, name = "Uno uguale a lui", hp = hp, maxHp = hp, armor = 13, speed = 6,
+            toHit = 6, damageDie = 8, damageBonus = 3, weapon = "la lama giusta", initiative = 2, will = 1, extraBlows = 1
+        };
+
+        /// <summary>Quello che esce dalla Nidiata.</summary>
+        public static Fighter Spider() => new Fighter
+        {
+            id = "nidiata", kind = "nidiata", name = "Nidiata", mine = true, hp = 12, maxHp = 12, armor = 11, speed = 7,
+            toHit = 4, damageDie = 4, damageBonus = 1, weapon = "un morso", venom = true, beast = true, reaction = true
         };
     }
 

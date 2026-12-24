@@ -72,15 +72,15 @@ namespace FreeWarlockPacts.Tests
             Assert.That(f.Use(Act.FiloVivo, "goblin"), Is.Empty);
             f.Current.charges = 0;
             Assert.That(f.WhyNot(Act.Ragnatela), Is.EqualTo("cariche finite"));
-            Assert.That(f.Weave(new Spot(3, 1.2f)), Is.Empty);
+            Assert.That(f.UseAt(Act.Ragnatela, new Spot(3, 1.2f)), Is.Empty);
         }
 
         [Test]
         public void Weaving_HoldsWhoIsInside_AndOthersWalkAround()
         {
             var f = NewFight(1, Mage(-3, 1.2f, Act.Ragnatela), Goblin(2, 1.2f), Goblin(3, 1.4f, "altro"), Goblin(8, 4, "lontano"));
-            Assert.That(f.Weave(new Spot(-20, 0)), Is.Empty);
-            f.Weave(new Spot(2.5f, 1.2f));
+            Assert.That(f.UseAt(Act.Ragnatela, new Spot(-20, 0)), Is.Empty);
+            f.UseAt(Act.Ragnatela, new Spot(2.5f, 1.2f));
             Assert.That(f.S.fighters.Where(x => x.stuck).Select(x => x.id), Is.EquivalentTo(new[] { "goblin", "altro" }));
             Assert.That((f.Current.charges, f.S.action, f.S.bonus), Is.EqualTo((1, false, true)));
             for (var i = 0; i < 12; i++)
@@ -224,7 +224,7 @@ namespace FreeWarlockPacts.Tests
                 TestContext.WriteLine($"{spell.Name}: " + string.Join(", ", rates.Select(r => $"{r.c.Name} {r.rate}%")));
                 foreach (var (c, rate) in rates) Assert.That(rate, Is.InRange(bare + 5, 92), $"{c.Name} e {spell.Name}");
             }
-            Assert.That(used, Is.SupersetOf(Spells.All.Select(p => p.Act).Append(Act.Strappo)), "in automatico li usa tutti");
+            Assert.That(used, Is.SupersetOf(Spells.Cantrips.Concat(Spells.Common).Append(Spells.Web).Select(p => p.Act).Append(Act.Strappo)), "in automatico li usa tutti");
         }
 
         [Test]

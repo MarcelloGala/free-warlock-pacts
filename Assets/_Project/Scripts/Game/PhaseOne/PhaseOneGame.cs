@@ -221,6 +221,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.ScontroPascoli: return PastureBattle();
                 case Steps.Cuccioli: return AfterTheDen();
                 case Steps.RitornoPascoli: return ChiefsDoor();
+                case Steps.TerzaNotte: return ThirdNight();
+                case Steps.Ramo: return ChooseBranch();
+                case Steps.ProvaRamo: return DoubleTrial();
+                case Steps.ScontroRamo: return DoubleBattle();
+                case Steps.DopoRamo: return AfterDouble();
                 case Steps.Mondo: return World();
                 case Steps.SognoMondo: return WorldDream();
                 case Steps.VotoMondo: return WorldVote();
@@ -493,7 +498,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 Beast.Outcome(State),
                 new[]
                 {
-                    ("Livello di Fosco", State.level.ToString()), ("Poteri di Fosco", Lesson.Known(State)), ("Fili di Gormash", $"{State.threads.Count} su 5"), ("Fosco verso di te", State.DevotionText), ("Fosco e Ottavia", State.BondText), ("Fosco e Nello", State.NelloText), ("Potere rimasto", State.power.ToString()), ("Volte che Fosco è morto", State.deaths.ToString()),
+                    ("Livello di Fosco", State.level.ToString()), ("Ramo di Fosco", Lesson.Path(State)), ("Poteri di Fosco", Lesson.Known(State)), ("Fili di Gormash", $"{State.threads.Count} su 5"), ("Fosco verso di te", State.DevotionText), ("Fosco e Ottavia", State.BondText), ("Fosco e Nello", State.NelloText), ("Potere rimasto", State.power.ToString()), ("Volte che Fosco è morto", State.deaths.ToString()),
                     ("Scene viste a Gormash", $"{Titles(SceneStatus.Seen).Count} su {TownStories.Scenes.Length}")
                 },
                 State.notes, Titles(SceneStatus.Missed, SceneStatus.Never),

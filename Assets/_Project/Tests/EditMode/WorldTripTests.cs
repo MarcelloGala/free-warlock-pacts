@@ -324,6 +324,20 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
+        public void Journal_ShowsTheBranchAndItsSpells()
+        {
+            var s = PhaseOneState.New(1);
+            s.level = 3;
+            Spells.Learn(s, Spells.Cantrips[0].Act, Spells.Common[0].Act);
+            var branch = Spells.BranchOf(Spells.Widow);
+            Spells.Specialize(s, branch.Id, Spells.Common[0].Act, branch.Others[0].Act);
+            var titles = Journal.Pacts(s).Select(e => e.Title).ToList();
+            Assert.That(titles, Does.Contain(branch.Name));
+            Assert.That(titles, Does.Contain(branch.First.Name));
+            Assert.That(titles, Does.Contain(branch.Others[0].Name));
+        }
+
+        [Test]
         public void Journal_HasSomethingToReadInEveryStep()
         {
             foreach (var f in typeof(Steps).GetFields().Where(f => f.IsLiteral))

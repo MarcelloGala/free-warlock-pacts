@@ -304,11 +304,15 @@
 .f1-panel > .f1-btn { margin-top: 9px; }
 .f1-panel > .f1-strong { margin-top: 14px; }
 .f1-panel--wide { width: 960px; }
+.f1-panel--three { width: 1500px; max-height: 96%; padding: 18px 26px; }
+.f1-panel--three .f1-column { width: 32.4%; }
+.f1-panel--three .f1-card { margin-top: 5px; padding: 4px 11px; }
 
 /* segni sulle teste e scontro */
 .f1-sign { position: absolute; translate: -50% -100%; align-items: center; }
 .f1-who { font-size: 17px; text-shadow: 0 1px 3px #000000; }
 .f1-life { width: 68px; height: 8px; border-radius: 0; background-color: #2a1520; margin-top: 2px; }
+.f1-states { font-size: 14px; color: #d8c4ff; text-shadow: 0 1px 3px #000000; max-width: 190px; white-space: normal; -unity-text-align: upper-center; }
 .f1-odds { font-size: 24px; color: #ffd890; text-shadow: 0 1px 4px #000000; -unity-font-definition: resource("Fonts/Cinzel-Bold"); }
 .f1-why { font-size: 16px; text-shadow: 0 1px 3px #000000; }
 .f1 .f1-bubble { background-color: rgba(243, 236, 220, 0.96); color: #241a33; border-radius: 6px; padding: 5px 12px; margin-bottom: 6px; max-width: 260px; white-space: normal; }

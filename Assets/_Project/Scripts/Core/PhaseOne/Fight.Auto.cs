@@ -29,7 +29,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private void Coward(Fighter a)
         {
             var scared = Crowded(a);
-            if (S.bonus && a.potions > 0 && a.hp < a.maxHp * 0.45f)
+            if (S.bonus && a.potions > 0 && !Vanishes(a) && a.hp < a.maxHp * 0.45f)
             {
                 S.bonus = false;
                 Drink(a);
@@ -44,6 +44,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 Cast(a, null, Act.OttoZampe);
             }
             if (S.over) return;
+            // Appena dimenticato: si allontana e sta zitto per un turno, così il colpo dopo arriva a sorpresa.
+            var waits = a.hidden && !S.bonus;
+            if (waits) scared = true;
+            if (!scared && S.moveLeft > 0 && PathToBite(a) is List<Spot> bite)
+            {
+                S.moveLeft = 0;
+                Walk(a, bite);
+                if (S.over || !a.Alive) return;
+            }
             if (scared && S.moveLeft > 0)
             {
                 var foes = FoesOf(a).Select(b => b.At).ToList();
@@ -63,7 +72,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 if (path != null) Walk(a, path);
                 if (S.over || !a.Alive) return;
             }
-            if (!S.action) return;
+            if (!S.action || waits) return;
             if (a.spells.Count > 0)
             {
                 AutoAction(a);
@@ -79,25 +88,36 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private void Brawler(Fighter a)
         {
             if (a.prayers > 0) Pray(a);
-            var b = FoesOf(a).OrderBy(f => a.At.To(f.At) - (!a.mine && f.pacted ? 1 : 0)).FirstOrDefault();
+            // Chi è manovrato se la prende con il più vicino, chiunque sia. Gli altri lasciano stare chi dorme, se c'è altro da fare.
+            var turned = a.turned > 0;
+            if (turned) a.turned--;
+            var all = (turned ? Living.Where(f => f != a) : FoesOf(a)).Where(f => !f.hidden && !(a.scared > 0 && f.pacted && a.At.To(f.At) > Reach)).ToList();
+            if (a.mine && all.Any(f => !Spared(f))) all.RemoveAll(Spared);
+            var b = all.OrderBy(f => a.At.To(f.At) - (!a.mine && f.pacted && !turned ? 1 : 0)).FirstOrDefault();
             if (b == null) return;
-            if (a.mine && Dice.NextDouble() < 0.5) Say(a, Pick(a.id == PhaseOne.Cast.Nello ? Kind : Brave));
-            if (a.At.To(b.At) > Reach && S.moveLeft > 0)
+            if (a.mine && a.id != Brood && Dice.NextDouble() < 0.5) Say(a, Pick(a.id == PhaseOne.Cast.Nello ? Kind : Brave));
+            // Al buio si colpisce solo da dentro.
+            bool Sees(Spot p) => !InShadow(b.At) || InShadow(p);
+            if ((a.At.To(b.At) > Reach || !Sees(a.At) || InBlades(a.At)) && S.moveLeft > 0)
             {
                 var field = Field(a, S.moveLeft, true);
                 var to = field.Best((p, cost) =>
                 {
                     var l = p.To(b.At);
-                    return -(l < Reach - 0.1f ? 0 : l * 10) - cost * 0.1f;
+                    var fear = a.scared > 0 ? PactedAt(a, p) : 0;
+                    return -(l < Reach - 0.1f ? 0 : l * 10) - cost * 0.1f - (Sees(p) ? 0 : 5) - (InBlades(p) ? 6 : 0) - fear;
                 });
                 var path = field.PathTo(to);
                 S.moveLeft = 0;
                 if (path != null) Walk(a, path);
             }
-            if (S.over || !a.Alive || !b.Alive || a.stuck || !S.action || a.At.To(b.At) > Reach + 0.05f) return;
+            if (S.over || !a.Alive || !b.Alive || a.stuck || !S.action || a.At.To(b.At) > Reach + 0.05f || !Sees(a.At)) return;
             S.action = false;
             for (var i = 0; i <= a.extraBlows && a.Alive && b.Alive && !S.over; i++) Strike(a, b);
         }
+
+        /// <summary>Per chi ha paura: quanto quel punto lo porterebbe più vicino a chi ha un patto.</summary>
+        private float PactedAt(Fighter a, Spot p) => FoesOf(a).Where(f => f.pacted).Select(f => Math.Max(0, a.At.To(f.At) - p.To(f.At)) * 30).DefaultIfEmpty(0).Max();
 
         /// <summary>Con l'azione bonus cura l'amico messo peggio, se sta male davvero. Non sempre qualcuno risponde.</summary>
         private void Pray(Fighter a)

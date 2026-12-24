@@ -17,9 +17,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string Pentole = "pentole", VersoBosco = "verso-bosco", Bosco = "bosco", ScontroBosco = "scontro-bosco", Capanna = "capanna", Ritorno = "ritorno";
         public const string Notte = "seconda-notte", Poteri = "poteri", Prova = "prova", ScontroProva = "scontro-prova", DopoProva = "dopo-prova";
         public const string Mattina = "mattina-pastore", VersoPascoli = "verso-pascoli", Pascoli = "pascoli", Tana = "tana", Attesa = "attesa", ScontroPascoli = "scontro-pascoli", Cuccioli = "cuccioli", RitornoPascoli = "ritorno-pascoli";
-        public const string Fine = "fine-bestia";
-        /// <summary>Dove finivano le partite salvate prima che ci fosse la ricerca di Dagna, della seconda notte e della bestia dei pascoli.</summary>
-        public const string OldEnd = "fine", DagnaEnd = "fine-dagna", PowersEnd = "fine-poteri";
+        public const string TerzaNotte = "terza-notte", Ramo = "ramo", ProvaRamo = "prova-ramo", ScontroRamo = "scontro-ramo", DopoRamo = "dopo-ramo";
+        public const string Fine = "fine-rami";
+        /// <summary>Dove finivano le partite salvate prima che ci fosse la ricerca di Dagna, della seconda notte, della bestia dei pascoli e dei rami.</summary>
+        public const string OldEnd = "fine", DagnaEnd = "fine-dagna", PowersEnd = "fine-poteri", BeastEnd = "fine-bestia";
         /// <summary>Il mondo aperto, dopo la fine del racconto (vedi <see cref="WorldTrip"/>): fermi sulla mappa, il sogno, il voto, la strada, l'agguato, un giro a Gormash.</summary>
         public const string Mondo = "mondo", SognoMondo = "sogno-mondo", VotoMondo = "voto-mondo", Cammino = "cammino", Agguato = "agguato", Giro = "giro";
     }
@@ -69,6 +70,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public List<string> facts = new List<string>();
         /// <summary>I poteri imparati nel sogno, per nome (vedi <see cref="Spells"/>). La Deflagrazione è sottintesa.</summary>
         public List<string> spells = new List<string>();
+        /// <summary>La strada presa al livello 3 (<see cref="Branch.Id"/>), vuota finché non sceglie.</summary>
+        public string branch = "";
+        /// <summary>Le magie che in automatico non usa mai, e quelle che tiene per i nemici forti (vedi <see cref="Spells.SetHabit"/>).</summary>
+        public List<string> never = new List<string>(), strongOnly = new List<string>();
         /// <summary>I fili di Gormash già in mano alla patrona: ne servono 3 su 5 per la missione del capo.</summary>
         public List<string> threads = new List<string>();
         /// <summary>Il gruppo sulla mappa del mondo.</summary>
@@ -106,6 +111,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (step == Steps.OldEnd) GoTo(Dreams.VotesForest(this) ? Steps.VersoBosco : Steps.Colazione);
             else if (step == Steps.DagnaEnd) GoTo(Steps.Notte);
             else if (step == Steps.PowersEnd) GoTo(Steps.Mattina);
+            else if (step == Steps.BeastEnd) GoTo(Steps.TerzaNotte);
         }
 
         /// <summary>Passa alla tappa dopo, con il dialogo da capo.</summary>
@@ -147,26 +153,27 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var road = step == Steps.Strada || step == Steps.ScontroStrada;
             var trial = step == Steps.Prova || step == Steps.ScontroProva;
+            var mirror = step == Steps.ProvaRamo || step == Steps.ScontroRamo;
             var woods = trial || step == Steps.Bosco || step == Steps.ScontroBosco;
             var pastures = step == Steps.Attesa || step == Steps.ScontroPascoli;
             var ambush = step == Steps.Cammino || step == Steps.Agguato;
             var arena = road || ambush ? Arena.Road : woods ? Arena.Woods : pastures ? Arena.Pastures : Arena.Crypt;
             if (fighting) return new Fight(fight, arena, dice);
             // In questi scontri i nemici hanno meno vita del normale: da solo Fosco deve vincere circa sette volte su dieci.
-            var fighters = trial ? WoodsFight.Nightmare(this) : pastures ? PastureFight.Fighters(this) : woods ? WoodsFight.Fighters(this) : ambush ? Ambush.Fighters(this) : road
+            var fighters = mirror ? DoubleFight.Fighters(this) : trial ? WoodsFight.Nightmare(this) : pastures ? PastureFight.Fighters(this) : woods ? WoodsFight.Fighters(this) : ambush ? Ambush.Fighters(this) : road
                 ? new List<Fighter>
                 {
                     Put(Fosco(), RoadFight.FoscoAt), Put(Bestiary.Ottavia(), RoadFight.OttaviaAt), Put(Bestiary.Goblin("goblin1", "Goblin", 7), RoadFight.GoblinAt),
                     Put(Bestiary.Goblin("goblin2", "Goblin storto", 7), RoadFight.OtherGoblinAt), Put(Bestiary.Wolf("lupo", "Lupo", 11), RoadFight.WolfAt)
                 }
                 : new List<Fighter> { Put(Fosco(), foscoAt ?? FirstFight.FoscoAt), Put(Bestiary.Goblin("goblin", "Goblin", 7), FirstFight.GoblinAt) };
-            var crypt = !road && !woods && !pastures && !ambush;
+            var crypt = !road && !woods && !pastures && !ambush && !mirror;
             if (crypt && goblinHp > 0) fighters[1].hp = goblinHp;
             var f = Fight.Start(arena, dice, fighters, Cast.Fosco);
             f.S.lessons = crypt && deaths == 0;
             fight = f.S;
             fighting = true;
-            GoTo(road ? Steps.ScontroStrada : trial ? Steps.ScontroProva : woods ? Steps.ScontroBosco : pastures ? Steps.ScontroPascoli : ambush ? Steps.Agguato : Steps.Scontro);
+            GoTo(road ? Steps.ScontroStrada : trial ? Steps.ScontroProva : woods ? Steps.ScontroBosco : pastures ? Steps.ScontroPascoli : ambush ? Steps.Agguato : mirror ? Steps.ScontroRamo : Steps.Scontro);
             return f;
         }
 
@@ -176,6 +183,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var f = Bestiary.Fosco(MaxHp, MaxHp, 1);
             f.spells.AddRange(spells);
             f.charges = spells.Count > 0 ? Spells.Charges(level) : 0;
+            f.branch = branch;
+            f.TakeHabits(this);
             return f;
         }
 
@@ -197,14 +206,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var pastures = step == Steps.ScontroPascoli;
             var ambush = step == Steps.Agguato;
             var won = fight.won;
-            if (step == Steps.ScontroProva)
+            if (step == Steps.ScontroProva || step == Steps.ScontroRamo)
             {
                 // È un sogno: non si guadagna e non si perde niente.
                 facts.Remove(Lesson.Won);
                 if (won) Remember(Lesson.Won);
                 fighting = false;
                 fight = new FightState();
-                GoTo(Steps.DopoProva);
+                GoTo(step == Steps.ScontroRamo ? Steps.DopoRamo : Steps.DopoProva);
                 return;
             }
             var afterAmbush = ambush ? Ambush.Close(this, won) : null;
@@ -297,6 +306,25 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), FoscoAt), PhaseOneState.Put(Bestiary.Ottavia(), OttaviaAt) };
             all.AddRange(Wolves(s));
+            return all;
+        }
+    }
+
+    /// <summary>La cripta sognata nella terza notte: tutto il gruppo contro uno uguale a Fosco e i lupi che si porta dietro.</summary>
+    public static class DoubleFight
+    {
+        public static readonly Spot FoscoAt = new Spot(-5.4f, 0.9f), OttaviaAt = new Spot(-2.6f, 1.6f), NelloAt = new Spot(-4, 2.9f), DoubleAt = new Spot(5.6f, 0.9f);
+        private static readonly Spot[] WolvesAt = { new Spot(6.6f, 3.2f), new Spot(7.6f, 1.6f) };
+
+        public static List<Fighter> Foes() => new List<Fighter>
+        {
+            PhaseOneState.Put(Bestiary.Double(34), DoubleAt), PhaseOneState.Put(Bestiary.Wolf("lupo1", "Lupo sognato", 20), WolvesAt[0]), PhaseOneState.Put(Bestiary.Wolf("lupo2", "Lupa sognata", 20), WolvesAt[1])
+        };
+
+        public static List<Fighter> Fighters(PhaseOneState s)
+        {
+            var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), FoscoAt), PhaseOneState.Put(Bestiary.Ottavia(), OttaviaAt), PhaseOneState.Put(Bestiary.Nello(), NelloAt) };
+            all.AddRange(Foes());
             return all;
         }
     }
