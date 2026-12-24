@@ -71,7 +71,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _board.PlaceTapped += id =>
                 {
                     if (!_onMap || !Trip.Known().Contains(id)) _view.PlaceCard(null, null);
-                    else _view.PlaceCard(Trip.NameOf(id), !Trip.Walking && id == Trip.W.at ? "Sono qui." : Trip.W.ideas.Contains(id) ? $"{Trip.About(id)}.\n{Trip.WhoWants(id)}" : Trip.About(id) + ".");
+                    else _view.PlaceCard(Trip.NameOf(id), !Trip.Walking && id == Trip.Stop?.Id ? "Sono qui." : Trip.W.ideas.Contains(id) ? $"{Trip.About(id)}.\n{Trip.WhoWants(id)}" : Trip.About(id) + ".");
                 };
                 _board.PartyTapped += () =>
                 {
@@ -116,7 +116,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>Si vedono loro e tutte le mete: quelle di cui si parla, o la strada da fare.</summary>
         private void FrameTrip()
         {
-            var seen = Trip.Walking ? Trip.Stretch() : Trip.W.ideas.Append(Trip.W.at).Select(id => (x: Trip.Map.Get(id).X, y: Trip.Map.Get(id).Y)).ToList();
+            var seen = Trip.Walking ? Trip.Stretch() : Trip.W.ideas.Select(id => (x: Trip.Map.Get(id).X, y: Trip.Map.Get(id).Y)).Append((x: Board.X, y: Board.Y)).ToList();
             float x0 = seen.Min(p => p.x), x1 = seen.Max(p => p.x), y0 = seen.Min(p => p.y), y1 = seen.Max(p => p.y);
             _view.WorldMap.Frame(new Rect(x0, y0, x1 - x0, y1 - y0));
         }
@@ -127,7 +127,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             var briefing = new List<JournalEntry>();
             if (Trip.Walking) briefing.Add(new JournalEntry(Trip.Title, StoryRoad.For(State.step)?.Text ?? Trip.About(Trip.W.target) + "."));
-            else briefing.AddRange(Trip.W.ideas.Select(id => new JournalEntry("Si parla di " + Trip.NameOf(id), Trip.About(id) + ".", Trip.WhoWants(id))));
+            else briefing.AddRange(Trip.W.ideas.Select(id => new JournalEntry((Trip.Deciding ? "Per " : "Si parla di ") + Trip.NameOf(id), Trip.About(id) + ".", Trip.WhoWants(id))));
             briefing.AddRange(Journal.Quests(State).Where(e => e.State == JournalEntry.Mark.Open));
             _view.WorldNews(briefing, Journal.Chronicle(State), Journal.Lord(State), State.power);
         }
@@ -149,7 +149,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _mapRefresh = 0.2f;
                 Board.Sync();
                 _view.WorldMap.Refresh();
-                _view.WorldTitle(Trip.Walking ? Trip.Title : Trip.Here.Name, $"Giorno {State.day} · {Clock.Text(State.Hour)}");
+                _view.WorldTitle(Trip.Walking ? Trip.Title : Trip.Stop?.Name ?? Trip.Title, $"Giorno {State.day} · {Clock.Text(State.Hour)}");
             }
             _view.WorldMap.Animate();
             _view.WorldDark(Clock.Dark(State.Hour));
@@ -210,10 +210,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var sleep = (State.Hour < 19 ? "Aspetta la notte ed entra nel sogno" : "Entra nel sogno di Fosco", true, (Action)(() => next = Steps.SognoMondo));
             if (Trip.CanStroll) _view.WorldButtons(("Scendi a Gormash", false, () => next = Steps.Giro), sleep);
             else _view.WorldButtons(sleep);
-            _view.WorldVoice(Trip.W.fell ? "Fosco si è rifatto nella rovina e ha raggiunto Ottavia. Lei non ha fatto domande."
+            _view.WorldVoice(Trip.Deciding ? Trip.Stop != null ? "Qui la strada si divide. Si fermano a dormire, e domattina scelgono." : "Domani la strada si divide. Si accampano e ne parlano attorno al fuoco."
+                : Trip.W.fell ? "Fosco si è rifatto nella rovina e ha raggiunto Ottavia. Lei non ha fatto domande."
                 : Trip.W.stayedOn == State.day ? "Per oggi restano a Gormash."
                 : Trip.W.trips > 0 && Trip.StayChance > 0.4f ? "Sono arrivati tardi: in paese resta poco da sentire, e domani è facile che vogliano fermarsi."
-                : Trip.W.trips == 0 ? "Fuori da Gormash è quasi tutto nebbia. Dove andare lo votano loro: tu puoi parlargli stanotte." : null);
+                : Trip.W.trips == 0 ? "Fuori da Gormash è quasi tutto nebbia. La prossima città la votano loro: tu puoi parlargli stanotte." : null);
             yield return Curtain(false);
             while (next.Length == 0) yield return null;
             yield return Curtain(true);

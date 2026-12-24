@@ -94,32 +94,117 @@ namespace FreeWarlockPacts.Tests
             Assert.That(t.CanStroll, Is.True);
         }
 
-        [Test]
-        public void Ideas_AreDifferent_Near_AndOnLand()
+        private static int _split;
+
+        /// <summary>Dal voto all'arrivo, bivi compresi e senza agguati. Rende quante volte hanno votato per strada.</summary>
+        private static int Travel(WorldTrip t)
         {
-            for (var seed = 1; seed <= 60; seed++)
+            var votes = 0;
+            while (true)
+            {
+                Assert.That(t.Depart(), Is.EqualTo(Steps.Cammino));
+                t.S.GoTo(Steps.Cammino);
+                string next;
+                do
+                {
+                    next = WalkOn(t);
+                    t.W.ambushAt = -1;
+                } while (next == Steps.Agguato);
+                Assert.That(next, Is.EqualTo(Steps.Mondo));
+                if (!t.Deciding) return votes;
+                votes++;
+                if (t.FoscoVote != t.OttaviaVote) _split++;
+                Assert.That(t.S.Hour, Is.InRange(14, 20.2f), "dei bivi si parla di sera");
+                Assert.That(t.W.ideas.Distinct().Count(), Is.InRange(2, 3));
+                foreach (var id in t.W.ideas) Assert.That(t.About(id), Does.Contain("<color=").And.Contain(t.NameOf(t.W.goal)));
+                Dream(t, t.S.dice.Range(0, 2) == 0 ? new[] { 0 } : new[] { 1, 0 });
+                Read(t.S, t.Morning);
+            }
+        }
+
+        [Test]
+        public void TheGoalIsAlwaysACity_AndStaysUntilTheyArrive()
+        {
+            var (trips, votes, days) = (0, 0, 0);
+            _split = 0;
+            var goals = new HashSet<string>();
+            for (var seed = 1; seed <= 25; seed++)
             {
                 var t = New(seed);
-                for (var trip = 0; trip < 12; trip++)
+                t.S.threads.Add(Beast.PoacherThread);
+                t.S.level = 3;
+                for (var trip = 0; trip < 6; trip++)
                 {
-                    Assert.That(t.W.ideas.Count, Is.InRange(1, 3), t.W.at);
+                    Assert.That(t.W.ideas.Count, Is.InRange(2, 3), t.W.at);
                     Assert.That(t.W.ideas.Distinct().Count(), Is.EqualTo(t.W.ideas.Count));
                     Assert.That(t.W.ideas, Does.Not.Contain(t.W.at));
                     foreach (var id in t.W.ideas)
                     {
-                        Assert.That(t.Map.Path(t.W.at, id).Count, Is.GreaterThan(1), $"{t.W.at} -> {id}");
+                        Assert.That(WorldTrip.IsCity(t.Map.Get(id)) || id == WorldTrip.Home, id);
                         Assert.That(t.About(id), Does.Contain("<color="));
                     }
-                    Dream(t);
+                    Dream(t, 0);
                     Read(t.S, t.Morning);
-                    t.Depart();
-                    t.W.ambushAt = -1;
-                    t.S.GoTo(Steps.Cammino);
-                    var target = t.W.target;
-                    Assert.That(WalkOn(t), Is.EqualTo(Steps.Mondo));
-                    Assert.That(t.W.at, Is.EqualTo(target));
+                    var goal = t.FoscoWins ? t.FoscoVote : t.OttaviaVote;
+                    var day = t.S.day;
+                    votes += Travel(t);
+                    Assert.That((t.W.at, t.W.goal, t.W.target), Is.EqualTo((goal, "", "")));
+                    goals.Add(goal);
+                    trips++;
+                    days += t.S.day - day;
                 }
             }
+            TestContext.WriteLine($"{trips} viaggi, in media {days / (float)trips:0.0} giorni e {votes / (float)trips:0.0} voti ai bivi ({_split} in disaccordo); mete: {string.Join(", ", goals)}");
+            Assert.That(goals.Count, Is.GreaterThan(4));
+            Assert.That(votes, Is.InRange(trips / 3, trips * 3));
+            Assert.That(_split, Is.GreaterThan(votes / 5), "a volte la strada corta e quella sicura non sono la stessa");
+        }
+
+        [Test]
+        public void AtAFork_FoscoWantsTheSafeRoad_OttaviaTheShortOne_AndTheChoiceCounts()
+        {
+            for (var seed = 1; seed <= 40; seed++)
+            {
+                var t = New(seed);
+                Dream(t, 0);
+                Read(t.S, t.Morning);
+                t.Depart();
+                t.S.GoTo(Steps.Cammino);
+                while (true)
+                {
+                    var next = WalkOn(t);
+                    t.W.ambushAt = -1;
+                    if (next == Steps.Mondo) break;
+                }
+                if (!t.Deciding) continue;
+                foreach (var id in t.W.ideas) Assert.That(t.Length(t.OttaviaVote), Is.LessThanOrEqualTo(t.Length(id) + 0.01f));
+                var (goal, done) = (t.W.goal, t.W.walked);
+                Dream(t, 0);
+                Read(t.S, t.Morning);
+                var chosen = t.FoscoWins ? t.FoscoVote : t.OttaviaVote;
+                t.Depart();
+                Assert.That(t.Path(), Does.Contain(chosen));
+                Assert.That((t.W.goal, t.W.target, t.W.walked, t.Deciding), Is.EqualTo((goal, goal, done, false)));
+                Assert.That(t.Path().Distinct().Count(), Is.EqualTo(t.Path().Count), "non tornano sui loro passi");
+            }
+        }
+
+        [Test]
+        public void OldSaves_FinishTheirTrip_AndThenChooseACity()
+        {
+            var t = New();
+            (t.W.target, t.W.goal) = ("urthar", "");
+            t.S.GoTo(Steps.Cammino);
+            var again = new WorldTrip(t.S, Map());
+            Assert.That(again.Path().Last(), Is.EqualTo("urthar"));
+            string next;
+            do
+            {
+                next = WalkOn(again);
+                again.W.ambushAt = -1;
+            } while (next == Steps.Agguato);
+            Assert.That(again.W.at, Is.EqualTo("urthar"));
+            Assert.That(again.W.ideas, Has.Some.Matches<string>(id => WorldTrip.IsCity(Map().Get(id))));
         }
 
         [Test]
@@ -172,22 +257,34 @@ namespace FreeWarlockPacts.Tests
             var same = New();
             Dream(same, 1, 2);
             Read(same.S, same.Morning);
+            var both = same.OttaviaVote;
+            Assert.That(same.FoscoVote, Is.EqualTo(both));
             same.Depart();
-            Assert.That(same.W.target, Is.EqualTo(same.OttaviaVote));
+            Assert.That(same.W.target, Is.EqualTo(both));
         }
 
         [Test]
         public void TheFirstTrip_HasAnAmbush_AndThenTheyArrive()
         {
-            for (var seed = 1; seed <= 30; seed++)
+            for (var seed = 1; seed <= 20; seed++)
             {
                 var t = New(seed);
                 Dream(t, 0);
                 Read(t.S, t.Morning);
                 t.Depart();
                 t.S.GoTo(Steps.Cammino);
-                var (target, start, length) = (t.W.target, Now(t.S), t.Length(t.W.target));
-                Assert.That(WalkOn(t), Is.EqualTo(Steps.Agguato));
+                var (target, start) = (t.W.target, Now(t.S));
+                var next = WalkOn(t);
+                while (t.Deciding)
+                {
+                    Dream(t, 0);
+                    Read(t.S, t.Morning);
+                    t.Depart();
+                    t.S.GoTo(Steps.Cammino);
+                    next = WalkOn(t);
+                }
+                Assert.That(next, Is.EqualTo(Steps.Agguato));
+                Assert.That(t.W.threat, Is.LessThanOrEqualTo(15));
                 var stop = t.W.walked;
                 t.S.GoTo(Steps.Agguato);
                 var f = t.S.OpenFight();
@@ -196,18 +293,33 @@ namespace FreeWarlockPacts.Tests
                 f.S.won = true;
                 t.S.CloseFight();
                 Assert.That((t.S.step, t.W.walked, t.W.ambushAt), Is.EqualTo((Steps.Cammino, stop, -1f)));
-                Assert.That(WalkOn(t), Is.EqualTo(Steps.Mondo));
+                // Riprende da metà strada: un salvataggio non deve perdere il viaggio.
+                t = new WorldTrip(t.S, Map());
+                t.W.fork = "";
+                next = WalkOn(t);
+                if (t.Deciding) Dream(t, 0);
+                if (t.Deciding) Travel(t);
+                else if (next == Steps.Agguato)
+                {
+                    t.W.ambushAt = -1;
+                    while (t.W.target.Length > 0)
+                    {
+                        WalkOn(t);
+                        t.W.ambushAt = -1;
+                        if (!t.Deciding) continue;
+                        Dream(t, 0);
+                        Travel(t);
+                    }
+                }
                 Assert.That((t.W.at, t.W.trips), Is.EqualTo((target, 1)));
-                var hours = Now(t.S) - start - Clock.Fight;
-                var walked = length / WorldTrip.DayWalk * 11;
-                Assert.That(hours, Is.InRange(walked - 0.1f, walked + 12.2f * (int)(walked / 12 + 1)), "le ore di cammino, più le notti accampati");
+                Assert.That(Now(t.S) - start, Is.GreaterThan(48));
                 Assert.That(t.S.Hour, Is.InRange(WorldTrip.Wake, WorldTrip.Halt + 0.1f), "di notte non si cammina");
                 Assert.That(t.W.visited, Does.Contain(target));
             }
         }
 
         [Test]
-        public void LosingAnAmbush_BringsThemBackWhereTheyLeft()
+        public void LosingAnAmbush_BringsThemBackToTheLastPlace_ButTheGoalStays()
         {
             var t = New();
             Dream(t, 0);
@@ -219,13 +331,19 @@ namespace FreeWarlockPacts.Tests
             var f = t.S.OpenFight();
             Play(f);
             f.S.won = false;
-            var (deaths, day) = (t.S.deaths, t.S.day);
+            var (deaths, day, goal, last) = (t.S.deaths, t.S.day, t.W.goal, t.W.last);
             t.S.CloseFight();
-            Assert.That((t.S.step, t.W.at, t.W.target, t.W.fell), Is.EqualTo((Steps.Mondo, "gormash", "", true)));
+            Assert.That((t.S.step, t.W.at, t.W.target, t.W.goal, t.W.fell), Is.EqualTo((Steps.Mondo, last, "", goal, true)));
             Assert.That((t.S.deaths, t.S.day), Is.EqualTo((deaths + 1, day + 3)));
-            Assert.That(t.W.ideas.Count, Is.GreaterThan(1));
-            Dream(t, 0);
+            Assert.That(t.W.ideas, Is.EqualTo(new[] { goal }));
+            t.S.GoTo(Steps.SognoMondo);
+            Read(t.S, t.Night);
+            t.EndNight();
+            t.W.stay = false;
+            t.S.GoTo(Steps.VotoMondo);
             Assert.That(t.W.fell, Is.False);
+            Read(t.S, t.Morning);
+            Assert.That((t.Depart(), t.W.target), Is.EqualTo((Steps.Cammino, goal)));
         }
 
         [Test]

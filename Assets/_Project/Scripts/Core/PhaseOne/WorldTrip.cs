@@ -18,7 +18,19 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>A che punto della strada c'è l'agguato; meno di zero = nessuno.</summary>
         public float ambushAt = -1;
         public List<string> visited = new List<string>();
-        /// <summary>Le mete di cui si parla: la prima la vuole Fosco, la seconda Ottavia, la terza è una voce di strada.</summary>
+        /// <summary>La città scelta: non cambia finché non ci arrivano, nemmeno se perdono un agguato.</summary>
+        public string goal = "";
+        /// <summary>La strada di questo viaggio, luogo per luogo, da <see cref="at"/> alla meta; e l'ultimo luogo passato.</summary>
+        public List<string> route = new List<string>();
+        public string last = "";
+        /// <summary>Il bivio di cui decidono stasera (vuoto = nessuno), e l'ultimo già deciso.</summary>
+        public string fork = "", decided = "";
+        /// <summary>Fin dove vale l'ultimo tiro degli agguati, in strada fatta.</summary>
+        public float rollAt;
+        /// <summary>
+        /// Di cosa si vota: le città tra cui scegliere, o a un bivio il primo luogo di ogni strada.
+        /// La prima la vuole Fosco, la seconda Ottavia, la terza è una voce di strada.
+        /// </summary>
         public List<string> ideas = new List<string>();
         /// <summary>La meta suggerita nel sogno (vuota = lo hai lasciato scegliere) e in che modo.</summary>
         public string push = "", how = "";
@@ -41,7 +53,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
     }
 
     /// <summary>
-    /// La vita sulla mappa del mondo: di notte il sogno, la mattina il voto, poi la strada. Dove andare lo decidono loro;
+    /// La vita sulla mappa del mondo: di notte il sogno, la mattina il voto, poi la strada. La meta è sempre una città, e resta quella finché non
+    /// arrivano; per strada votano solo la sera prima di un bivio, pesando quanto è lunga e quanto è pericolosa ogni strada. Decidono loro,
     /// la patrona può solo suggerire. Qui stanno regole e battute, la schermata mostra soltanto.
     /// </summary>
     public sealed class WorldTrip
@@ -56,7 +69,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const float Halt = 20, Wake = 8;
         /// <summary>Ore al secondo mentre dormono accampati.</summary>
         private const float NightPace = 3;
-        private const float LongestTrip = 4 * DayWalk;
+        /// <summary>Di quante città vicine si parla quando c'è da scegliere la meta.</summary>
+        private const int Heard = 6;
+        /// <summary>Una strada è un'alternativa se non è più lunga della più corta di così.</summary>
+        private const float Detour = 1.6f;
+        /// <summary>A un bivio dopo quest'ora si fermano a dormirci; a uno più vicino di così, domani, ci pensano già stasera.</summary>
+        private const float ForkHour = 14;
+        /// <summary>Ogni quanta strada si tira per un agguato.</summary>
+        private const float Stretched = 3 * DayWalk;
         private const string M = Cast.Tessitrice, F = Cast.Fosco, O = Cast.Ottavia, Tale = "";
 
         public PhaseOneState S { get; }
@@ -76,7 +96,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Il mondo si apre: da qui in poi la strada la votano loro. Finché dura il racconto non serve.</summary>
         public void Open()
         {
-            if (Leg == null && (W.at.Length == 0 || Map.Get(W.at) == null)) Begin();
+            if (Leg != null) return;
+            if (W.at.Length == 0 || Map.Get(W.at) == null) Begin();
+            // Partite salvate quando si andava ovunque: chi è fermo sceglie una città, chi cammina finisce il viaggio.
+            else if (S.step == Steps.Mondo && W.target.Length == 0 && W.goal.Length == 0 && !W.ideas.All(IsGoal)) Plan();
+            if (W.target.Length > 0 && W.route.Count == 0) (W.goal, W.route) = (W.target, Map.Path(W.at, W.target));
         }
 
         /// <summary>La strada del racconto che si fa in questa tappa, o null se il mondo è già aperto.</summary>
@@ -106,47 +130,153 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public Region Here => Map.Get(W.at);
         public string NameOf(string id) => Map.Get(id)?.Name ?? "";
 
-        /// <summary>I luoghi conosciuti: dove sono stati, e quelli in fondo alle strade che partono da lì.</summary>
-        public HashSet<string> Known() => new HashSet<string>(W.visited.Concat(W.visited.SelectMany(Map.Neighbors)));
+        /// <summary>I luoghi di cui hanno sentito parlare: la meta, e quelli tra cui scegliere.</summary>
+        public IEnumerable<string> Told => Leg != null ? Enumerable.Empty<string>() : W.goal.Length > 0 ? W.ideas.Append(W.goal) : W.ideas;
 
-        public float Length(string to) => Map.PathLength(Map.Path(From, to));
+        /// <summary>I luoghi conosciuti: dove sono stati, quelli in fondo alle strade che partono da lì, e quelli di cui si parla.</summary>
+        public HashSet<string> Known() => new HashSet<string>(W.visited.Concat(W.visited.SelectMany(Map.Neighbors)).Concat(Told));
+
+        public float Length(string to) => Map.PathLength(Way(to));
         public int Days(string to) => DaysFor(Length(to));
         private static int DaysFor(float length) => Math.Max(1, (int)Math.Round(length / DayWalk));
 
-        private bool BySea(string to)
+        /// <summary>Una città maggiore: solo queste si scelgono come meta.</summary>
+        public static bool IsCity(Region r) => r != null && (r.SiteType == "capitale" || r.SiteType == "citta" || r.SiteType == "porto");
+        /// <summary>A Gormash, che è un villaggio, si torna solo finché restano fili da prendere.</summary>
+        private bool IsGoal(string id) => IsCity(Map.Get(id)) || id == Home && W.at != Home && S.threads.Count < 5;
+
+        /// <summary>
+        /// La strada più conveniente via terra, senza passare da <paramref name="avoid"/>: conta la lunghezza, e un luogo pericoloso la fa sembrare
+        /// più lunga. Vuota se non c'è.
+        /// </summary>
+        private List<string> Route(string from, string to, ICollection<string> avoid = null)
         {
-            var path = Map.Path(W.at, to);
-            for (var i = 1; i < path.Count; i++)
-                if (Map.IsSeaRoad(path[i - 1], path[i])) return true;
-            return false;
+            var cost = new Dictionary<string, float> { [from] = 0 };
+            var previous = new Dictionary<string, string> { [from] = null };
+            var open = new HashSet<string> { from };
+            while (open.Count > 0)
+            {
+                var here = open.OrderBy(id => cost[id]).ThenBy(id => id, StringComparer.Ordinal).First();
+                if (here == to) break;
+                open.Remove(here);
+                foreach (var next in Map.Neighbors(here))
+                {
+                    if (avoid != null && avoid.Contains(next) || Map.IsSeaRoad(here, next)) continue;
+                    var c = cost[here] + WorldMap.Distance(Map.Get(here), Map.Get(next)) * (next == to ? 1 : Weight(DangerOf(Map.Get(next))));
+                    if (cost.TryGetValue(next, out var old) && old <= c) continue;
+                    (cost[next], previous[next]) = (c, here);
+                    open.Add(next);
+                }
+            }
+            var path = new List<string>();
+            if (!cost.ContainsKey(to)) return path;
+            for (var id = to; id != null; id = previous[id]) path.Insert(0, id);
+            return path;
         }
 
-        /// <summary>Di cosa si parla stasera. Fosco vuole stare tranquillo, Ottavia vuole vedere posti nuovi, meglio se pericolosi: ma non da morirci.</summary>
+        private static float Weight(Danger.Grade g) => g == Danger.Grade.Easy ? 1 : g == Danger.Grade.Medium ? 1.1f : g == Danger.Grade.Hard ? 1.4f : 2.2f;
+
+        /// <summary>Le strade che da un bivio portano alla meta senza tornare indietro, dalla più conveniente. Una sola, o due uguali, non sono un bivio.</summary>
+        private List<List<string>> Ways(string fork)
+        {
+            var done = new HashSet<string>(W.route.Take(W.route.IndexOf(fork) + 1));
+            var ways = new List<List<string>>();
+            foreach (var next in Map.Neighbors(fork).OrderBy(id => id, StringComparer.Ordinal))
+            {
+                if (done.Contains(next) || Map.IsSeaRoad(fork, next)) continue;
+                var rest = Route(next, W.goal, done);
+                if (rest.Count > 0) ways.Add(rest.Prepend(fork).ToList());
+            }
+            if (ways.Count < 2) return ways;
+            var shortest = ways.Min(Map.PathLength);
+            ways = ways.Where(way => Map.PathLength(way) <= shortest * Detour)
+                .OrderBy(way => Map.PathLength(way) * Weight(Grade(Threat(way, ways)))).ThenBy(way => way[1], StringComparer.Ordinal).Take(3).ToList();
+            var same = ways.All(way => DaysFor(Map.PathLength(way)) == DaysFor(Map.PathLength(ways[0])) && Grade(Threat(way, ways)) == Grade(Threat(ways[0], ways)));
+            return same ? ways.Take(1).ToList() : ways;
+        }
+
+        /// <summary>Il pericolo di una strada è quello del suo luogo peggiore; tra più strade contano solo i luoghi che non hanno in comune.</summary>
+        private int Threat(List<string> way, List<List<string>> others = null)
+        {
+            var own = way.Skip(1).Where(id => others == null || !others.All(o => o.Contains(id))).ToList();
+            return (own.Count > 0 ? own : way.Skip(1)).Select(id => Map.Get(id).Threat).DefaultIfEmpty(0).Max();
+        }
+
+        /// <summary>La strada per una meta di cui si parla: a un bivio, quella che comincia da lì.</summary>
+        private List<string> Way(string id)
+        {
+            if (Deciding && W.ideas.Contains(id)) return Ways(W.fork).FirstOrDefault(way => way[1] == id) ?? new List<string> { W.fork };
+            if (Walking && id == W.target) return W.route;
+            var land = Route(From, id);
+            return land.Count > 0 ? land : Map.Path(From, id);
+        }
+
+        private int WayThreat(string id) => Threat(Way(id), Deciding ? Ways(W.fork) : null);
+
+        /// <summary>
+        /// Di che città si parla. Fosco vuole quella più comoda, Ottavia una nuova dove serva una spada: ma non da morirci.
+        /// Se la meta c'è già (hanno perso un agguato) non se ne parla nemmeno.
+        /// </summary>
         private void Plan()
         {
-            var all = Known().Where(id => id != W.at && Map.Neighbors(id).Count > 0).Where(id => Map.Path(W.at, id).Count > 1 && Length(id) <= LongestTrip && !BySea(id))
-                .Select(Map.Get).OrderBy(r => r.Id, StringComparer.Ordinal).ToList();
-            // Un luogo sperduto: si torna almeno a quello più vicino.
-            if (all.Count < 2)
-                all = Known().Where(id => id != W.at && Map.Path(W.at, id).Count > 1).Select(Map.Get).OrderBy(r => Length(r.Id)).ThenBy(r => r.Id, StringComparer.Ordinal).Take(3).ToList();
             W.ideas.Clear();
-            void Add(Region r)
+            if (W.goal.Length > 0)
             {
-                if (r != null && !W.ideas.Contains(r.Id)) W.ideas.Add(r.Id);
+                W.ideas.Add(W.goal);
+                return;
             }
-            bool New(Region r) => !W.visited.Contains(r.Id);
-            Add(all.OrderByDescending(r => r.Inhabited || r.IsRestStop).ThenBy(r => r.Threat + (New(r) ? 0 : 6)).FirstOrDefault());
-            Add(all.Where(r => !W.ideas.Contains(r.Id)).OrderBy(r => DangerOf(r) == Danger.Grade.Impossible).ThenByDescending(r => r.Threat + (New(r) ? 40 : 0)).FirstOrDefault());
-            var rest = all.Where(r => !W.ideas.Contains(r.Id)).ToList();
-            var fresh = rest.Where(New).ToList();
-            if (rest.Count > 0) Add((fresh.Count > 0 ? fresh : rest)[S.dice.Range(0, fresh.Count > 0 ? fresh.Count : rest.Count)]);
+            var all = Map.Regions.Where(r => IsCity(r) && r.Id != W.at).Select(r => (r, way: Route(W.at, r.Id))).Where(x => x.way.Count > 1)
+                .Select(x => (x.r.Id, length: Map.PathLength(x.way), threat: Threat(x.way), old: W.visited.Contains(x.r.Id)))
+                .OrderBy(x => x.length).ThenBy(x => x.Id, StringComparer.Ordinal).ToList();
+            // Le più vicine; di quelle già viste si parla solo se non basta.
+            all = all.Where(x => !x.old).Take(Heard).Concat(all.Where(x => x.old)).Take(Heard).ToList();
+            if (all.Count == 0) return;
+            W.ideas.Add(all.OrderBy(x => x.length * Weight(Grade(x.threat)) * (x.old ? 2.5f : 1)).First().Id);
+            var rest = all.Where(x => !W.ideas.Contains(x.Id)).ToList();
+            if (rest.Count == 0) return;
+            W.ideas.Add(rest.OrderBy(x => x.old).ThenBy(x => Grade(x.threat) == Danger.Grade.Impossible).ThenByDescending(x => x.threat).ThenBy(x => x.length).First().Id);
+            rest.RemoveAll(x => W.ideas.Contains(x.Id));
+            if (IsGoal(Home)) W.ideas.Add(Home);
+            else if (rest.Count > 0) W.ideas.Add(rest[S.dice.Range(0, rest.Count)].Id);
         }
+
+        /// <summary>Stasera si decide che strada prendere. Fosco vuole la più sicura, Ottavia la più corta.</summary>
+        private void PlanFork(string fork)
+        {
+            W.fork = fork;
+            var ways = Ways(fork);
+            var ideas = ways.Select(way => (id: way[1], length: Map.PathLength(way), grade: Grade(Threat(way, ways)))).ToList();
+            W.ideas.Clear();
+            W.ideas.Add(ideas.OrderBy(x => x.grade).ThenBy(x => x.length).First().id);
+            var hers = ideas.OrderBy(x => x.grade == Danger.Grade.Impossible).ThenBy(x => x.length).First().id;
+            // Se sono d'accordo la seconda resta la loro: le altre strade le può suggerire solo il sogno.
+            W.ideas.Add(hers);
+            W.ideas.AddRange(ideas.Select(x => x.id).Where(id => !W.ideas.Contains(id)).ToList());
+        }
+
+        /// <summary>Il prossimo bivio vero sulla strada, se è entro <paramref name="reach"/>; vuoto se non c'è.</summary>
+        private string NextFork(float reach)
+        {
+            float at = 0;
+            for (var i = 1; i < W.route.Count - 1 && at <= W.walked + reach; i++)
+            {
+                at += WorldMap.Distance(Map.Get(W.route[i - 1]), Map.Get(W.route[i]));
+                if (at <= W.walked || at > W.walked + reach || W.route[i] == W.decided) continue;
+                if (Ways(W.route[i]).Count > 1) return W.route[i];
+            }
+            return "";
+        }
+
+        /// <summary>Sono fermi in viaggio, e stasera si parla di che strada prendere.</summary>
+        public bool Deciding => Leg == null && W.fork.Length > 0;
+        /// <summary>Il luogo in cui si trovano, o null se dormono lungo la strada.</summary>
+        public Region Stop => !Deciding ? Here : W.last == W.fork ? Map.Get(W.fork) : null;
 
         private string Mine => W.ideas[0];
         private string Hers => W.ideas[W.ideas.Count > 1 ? 1 : 0];
 
         /// <summary>Chi vuole andarci, per la lista delle mete.</summary>
-        public string WhoWants(string id) => id == Mine ? "la vuole Fosco" : id == Hers ? "la vuole Ottavia" : "se ne parla in giro";
+        public string WhoWants(string id) => id == Mine && id == Hers ? "la vogliono tutti e due" : id == Mine ? "la vuole Fosco" : id == Hers ? "la vuole Ottavia" : "se ne parla in giro";
 
         public static string KindName(Region r) => r.SiteType switch
         {
@@ -154,19 +284,34 @@ namespace FreeWarlockPacts.Core.PhaseOne
             "villaggio" => "villaggio", "accampamento" => "accampamento", "capanna" => "capanna", "locanda" => "locanda di strada", _ => "luogo"
         };
 
-        public Danger.Grade DangerOf(Region r) => Danger.Of(S, r.Threat);
+        public Danger.Grade DangerOf(Region r) => Grade(r.Threat);
+
+        /// <summary>Il grado per il gruppo di adesso. Per scegliere una strada serve centinaia di volte: si ricalcola solo se il gruppo cambia.</summary>
+        private Danger.Grade Grade(int threat)
+        {
+            var party = (S.level, S.spells.Count, S.WithNello);
+            if (party != _gradedFor) _grades.Clear();
+            _gradedFor = party;
+            if (!_grades.TryGetValue(threat, out var grade)) _grades[threat] = grade = Danger.Of(S, threat);
+            return grade;
+        }
+
+        private readonly Dictionary<int, Danger.Grade> _grades = new Dictionary<int, Danger.Grade>();
+        private (int, int, bool) _gradedFor;
 
         public string About(string id)
         {
             var r = Map.Get(id);
             var days = Days(id);
-            return $"{KindName(r)} · {Danger.Text(DangerOf(r))} · {(days == 1 ? "un giorno" : days + " giorni")}";
+            // Di una meta conta tutta la strada, di un luogo qualsiasi solo lui.
+            var grade = Told.Contains(id) ? Grade(WayThreat(id)) : DangerOf(r);
+            return $"{KindName(r)} · {Danger.Text(grade)} · {(days == 1 ? "un giorno" : days + " giorni")}{(Deciding && W.ideas.Contains(id) ? " fino a " + NameOf(W.goal) : "")}";
         }
 
         // ---------------------------------------------------------------- la notte
 
         /// <summary>Dormono al chiuso, oppure attorno a un fuoco.</summary>
-        public bool Indoors => Here.Inhabited || Here.SiteType == "locanda";
+        public bool Indoors => Stop != null && (Stop.Inhabited || Stop.SiteType == "locanda");
 
         private Line[] Vision()
         {
@@ -175,7 +320,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 {
                     new Line(Tale, "Fosco sogna la strada che ha già fatto due volte. La seconda aveva le gambe nuove."), new Line(F, "Quanti ne hai, di me? Vorrei solo sapere se ce n’è uno di scorta.")
                 };
-            switch (W.trips % 4)
+            switch ((W.trips + S.day) % 4)
             {
                 case 0:
                     return new[]
@@ -203,22 +348,32 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Il sogno: se vuoi gli indichi una meta, e poi scegli come convincerlo.</summary>
         public List<Line> Night()
         {
+            var end = new[] { new Line(M, "Adesso svegliati, tesoro. La strada non si cammina da sola. Non sempre.") };
+            if (W.ideas.Count == 1)
+                return Dialogues.Chain(S, Vision(), new[]
+                {
+                    new Line(M, "Eccoti, piccolo mio. Sei tornato in un pezzo solo. Più o meno."), new Line(F, $"Domani si riparte. {NameOf(Mine)}, come prima. Ottavia dice che la meta non si cambia per così poco."),
+                    new Line(F, "Così poco ero io.")
+                }, end);
             var goals = new List<Choice>
             {
                 new Choice
                 {
                     Text = "«Vai dove ti portano i piedi, caro.»", Kind = "Lascialo scegliere", Devotion = 1,
-                    Then = new[] { new Line(F, $"Allora {NameOf(Mine)}. Sembra un posto in cui non succede niente."), new Line(M, "Che bel programma. Mi annoierò con te.") }
+                    Then = new[] { new Line(F, Deciding ? $"Allora per {NameOf(Mine)}. I miei piedi hanno paura quanto me, vanno d’accordo." : $"Allora {NameOf(Mine)}. Sembra un posto in cui non succede niente."), new Line(M, "Che bel programma. Mi annoierò con te.") }
                 }
             };
-            foreach (var id in W.ideas.Skip(1))
-                goals.Add(new Choice { Text = $"«{NameOf(id)}. Domani voglio vederti lì.»", Kind = "Suggerisci", Then = new[] { new Line(F, $"{NameOf(id)}? E perché proprio lì?") } });
+            foreach (var id in Others)
+                goals.Add(new Choice
+                {
+                    Text = Deciding ? $"«Passa per {NameOf(id)}, caro.»" : $"«{NameOf(id)}. Domani voglio vederti in cammino.»", Kind = "Suggerisci",
+                    Then = new[] { new Line(F, $"{NameOf(id)}? E perché proprio lì?") }
+                });
             var asked = new[]
             {
                 new Line(M, "Eccoti, piccolo mio. Hai fatto tanta strada, e nemmeno un passo lontano da me."),
-                new Line(F, Hers == Mine ? $"Domani si riparte. Diciamo tutti e due {NameOf(Mine)}. Mi insospettisce." : $"Domani si vota. Io dico {NameOf(Mine)}. Ottavia dice {NameOf(Hers)}.", goals.ToArray())
+                new Line(F, Question, goals.ToArray())
             };
-            var end = new[] { new Line(M, "Adesso svegliati, tesoro. La strada non si cammina da sola. Non sempre.") };
             if (S.picks.Count == 0 || S.picks[0] == 0) return Dialogues.Chain(S, Vision(), asked, end);
             var way = new[]
             {
@@ -242,19 +397,28 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return Dialogues.Chain(S, Vision(), asked, way, end);
         }
 
+        /// <summary>Le mete che gli si possono suggerire: tutte tranne la sua.</summary>
+        private List<string> Others => W.ideas.Skip(1).Where(id => id != Mine).ToList();
+
+        private string Question =>
+            Deciding
+                ? Hers == Mine ? $"Domani la strada si divide. Diciamo tutti e due di passare per {NameOf(Mine)}. Mi insospettisce."
+                : $"Domani la strada si divide. Io passerei per {NameOf(Mine)}, che si muore meno. Ottavia per {NameOf(Hers)}, che si arriva prima."
+                : Hers == Mine ? $"Domani si parte. Diciamo tutti e due {NameOf(Mine)}. Mi insospettisce." : $"Domani si vota. Io dico {NameOf(Mine)}. Ottavia dice {NameOf(Hers)}.";
+
         /// <summary>Finisce la notte: da chiamare prima di cambiare tappa, finché le scelte del sogno ci sono ancora.</summary>
         public void EndNight()
         {
             var goal = S.picks.Count > 0 ? S.picks[0] : 0;
-            W.push = goal > 0 && goal < W.ideas.Count ? W.ideas[goal] : "";
+            W.push = goal > 0 && goal <= Others.Count ? Others[goal - 1] : "";
             W.how = W.push.Length == 0 || S.picks.Count < 2 ? "" : new[] { Dreams.Gentle, Dreams.Fear, Dreams.Lie }[S.picks[1]];
             W.fell = false;
             Clock.Sleep(S);
-            W.stay = W.at == Home && S.dice.NextDouble() < StayChance;
+            W.stay = !Deciding && W.at == Home && S.dice.NextDouble() < StayChance;
         }
 
         /// <summary>Quanto è facile che domani restino a Gormash: poco se hanno avuto la giornata, molto se sono arrivati di sera.</summary>
-        public float StayChance => W.at != Home ? 0 : 0.1f + 0.65f * Math.Max(0, Math.Min(1, (W.arrived - 10) / 9));
+        public float StayChance => W.at != Home || Deciding ? 0 : 0.1f + 0.65f * Math.Max(0, Math.Min(1, (W.arrived - 10) / 9));
 
         // ---------------------------------------------------------------- il voto
 
@@ -272,6 +436,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             string his = NameOf(FoscoVote), hers = NameOf(OttaviaVote);
             if (W.stay) return StayTalk(his);
+            if (W.ideas.Count == 1)
+                return new List<Line>
+                {
+                    new Line(Tale, "La mattina Ottavia ha già lo zaino in spalla."), new Line(O, $"{hers}. La meta è la stessa, sono le tue gambe che sono nuove."),
+                    new Line(F, "Quelle di prima mi stavano meglio.")
+                };
+            if (Deciding) return ForkTalk(his, hers);
             var talk = new List<Line>
             {
                 new Line(Tale, Indoors ? "La mattina la zuppa è la stessa della sera, con meno speranze." : "La mattina il fuoco è spento e Ottavia ha già lo zaino in spalla."),
@@ -287,6 +458,24 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (FoscoVote == OttaviaVote) return Dialogues.Chain(S, talk.ToArray(), new[] { new Line(Tale, S.WithNello ? $"Sono tutti d’accordo: {his}." : $"Due voti su due: {his}.") });
             return Dialogues.Chain(S, talk.ToArray(), Votes.Settle(S, his, hers, Pushed, W.yielded));
         }
+
+        private List<Line> ForkTalk(string his, string hers)
+        {
+            var talk = new List<Line>
+            {
+                new Line(Tale, $"La strada per {NameOf(W.goal)} si divide. Ottavia disegna {(W.ideas.Count > 2 ? "le strade" : "le due strade")} nella polvere con la punta della spada."),
+                new Line(O, OttaviaVote == Mine ? $"Per {hers}. È la più corta e anche la meno brutta. Non capita mai." : $"Per {hers}. {Trip(OttaviaVote)}. Il resto è paura.")
+            };
+            if (W.how == Dreams.Fear) talk.Add(new Line(F, $"Per {his}. Subito, se non vi dispiace. Finché ho tutte le dita."));
+            else if (W.how == Dreams.Lie) talk.Add(new Line(F, $"Per {his}. Devo chiedere una cosa a qualcuno. Non so a chi, e nemmeno cosa."));
+            else if (W.push.Length > 0 && !Convinced) talk.Add(new Line(F, $"Stanotte qualcuno mi ha chiesto per favore di passare da un’altra parte. Quindi per {his}."));
+            else if (W.push.Length > 0) talk.Add(new Line(F, $"Per {his}. Me l’hanno chiesto per favore."));
+            else talk.Add(new Line(F, $"Per {his}. {(FoscoVote == OttaviaVote ? "Se lo dice anche lei, comincio ad avere paura." : Trip(FoscoVote) + ", ma ci si arriva vivi.")}"));
+            if (FoscoVote == OttaviaVote) return Dialogues.Chain(S, talk.ToArray(), new[] { new Line(Tale, $"Sono d’accordo: si passa per {his}.") });
+            return Dialogues.Chain(S, talk.ToArray(), Votes.Settle(S, "si passa per " + his, "si passa per " + hers, Pushed, W.yielded));
+        }
+
+        private string Trip(string id) => Days(id) == 1 ? "Un giorno di strada" : $"{Days(id)} giorni di strada";
 
         /// <summary>Ottavia vuole un altro giorno in paese. Fosco anche, a meno che tu non l'abbia convinto a partire: allora la decidono tra loro.</summary>
         private List<Line> StayTalk(string his)
@@ -323,25 +512,57 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             var (wins, stayed) = (FoscoWins, W.stay);
             W.stay = false;
-            W.target = wins || FoscoVote == OttaviaVote ? FoscoVote : OttaviaVote;
+            var chosen = wins || FoscoVote == OttaviaVote ? FoscoVote : OttaviaVote;
             // Chi l'ha avuta vinta, la prossima volta cede un po' prima.
             if (stayed || FoscoVote != OttaviaVote) W.yielded = wins ? Math.Min(-1, W.yielded - 1) : Math.Max(1, W.yielded + 1);
+            if (Deciding)
+            {
+                // Fino al bivio la strada è quella; da lì si cambia.
+                var way = Way(chosen);
+                W.route = W.route.Take(W.route.IndexOf(W.fork)).Concat(way).ToList();
+                (W.decided, W.fork) = (W.fork, "");
+            }
+            else
+            {
+                W.route = Way(chosen);
+                W.goal = W.target = chosen;
+                W.last = W.at;
+                W.decided = "";
+                W.walked = 0;
+            }
+            W.ideas.Clear();
             W.push = W.how = "";
-            W.walked = 0;
-            // Il primo viaggio ha sempre un agguato; dopo dipende da quanto è pericolosa la meta.
-            var chance = W.trips == 0 ? 1 : Math.Min(0.75, 0.2 + Map.Get(W.target).Threat / 100.0);
-            // Al primo si va piano: devono ancora imparare la strada.
-            W.threat = W.trips == 0 ? Math.Min(15, Map.Get(W.target).Threat) : Map.Get(W.target).Threat;
-            W.ambushAt = S.dice.NextDouble() < chance ? Length(W.target) * (0.35f + 0.3f * (float)S.dice.NextDouble()) : -1;
+            Lurk();
             return Steps.Cammino;
+        }
+
+        /// <summary>
+        /// Chi li aspetta nel prossimo pezzo di strada, se c'è qualcuno: dipende dai luoghi che attraversano. Il primo agguato c'è sempre, e si va piano:
+        /// devono ancora imparare la strada.
+        /// </summary>
+        private void Lurk()
+        {
+            float at = 0, length = Map.PathLength(W.route);
+            W.rollAt = Math.Min(length, W.walked + Stretched);
+            W.threat = 0;
+            for (var i = 1; i < W.route.Count; i++)
+            {
+                var from = at;
+                at += WorldMap.Distance(Map.Get(W.route[i - 1]), Map.Get(W.route[i]));
+                if (at >= W.walked && from < W.rollAt) W.threat = Math.Max(W.threat, Map.Get(W.route[i]).Threat);
+            }
+            var first = W.ambushes == 0;
+            if (first) W.threat = Math.Min(15, W.threat);
+            var chance = first ? 1 : Math.Min(0.75, 0.2 + W.threat / 100.0);
+            W.ambushAt = S.dice.NextDouble() < chance ? W.walked + (W.rollAt - W.walked) * (0.35f + 0.3f * (float)S.dice.NextDouble()) : -1;
         }
 
         // ---------------------------------------------------------------- la strada
 
-        public bool Walking => Leg != null || W.target.Length > 0;
+        public bool Walking => Leg != null || W.target.Length > 0 && !Deciding;
         /// <summary>Dove vanno, per le scritte.</summary>
         public string Title => Leg != null ? Leg.Title : "Verso " + NameOf(W.target);
-        public List<string> Path() => Leg != null ? Map.Path(Leg.A, Leg.B) : Walking ? Map.Path(W.at, W.target) : new List<string> { W.at };
+        public List<string> Path() => Leg != null ? Map.Path(Leg.A, Leg.B) : W.target.Length > 0 ? W.route : new List<string> { W.at };
 
         /// <summary>Dove sono adesso: posizione sulla mappa e ultima tappa superata della strada.</summary>
         public (float x, float y, int stop) Position()
@@ -372,33 +593,73 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return (end.X, end.Y, path.Count - 1);
         }
 
+        /// <summary>L'ultima sera in cui hanno guardato se domani c'è un bivio.</summary>
+        private int _looked = -1;
+
         /// <summary>Camminano per un po'. Rende la tappa che comincia (<see cref="Steps.Agguato"/> o <see cref="Steps.Mondo"/>), o null se sono ancora in strada.</summary>
         public string Walk(float seconds)
         {
             if (!Walking) return Steps.Mondo;
             if (Camping)
             {
+                // Domani c'è un bivio: se ne parla stasera, attorno al fuoco.
+                if (Leg == null && S.Hour >= Halt && _looked != S.day)
+                {
+                    _looked = S.day;
+                    var ahead = NextFork((ForkHour - Wake) * UnitsPerHour);
+                    if (ahead.Length > 0)
+                    {
+                        PlanFork(ahead);
+                        return Steps.Mondo;
+                    }
+                }
                 Camp(seconds);
                 return null;
             }
             if (Leg != null) return WalkStory(seconds);
             var before = W.walked;
-            W.walked += seconds * Speed;
+            var length = Map.PathLength(W.route);
+            W.walked = Math.Min(length, W.walked + seconds * Speed);
             var stopped = W.ambushAt >= 0 && W.walked >= W.ambushAt;
             if (stopped) W.walked = W.ambushAt;
-            var length = Length(W.target);
-            W.walked = Math.Min(W.walked, length);
+            var fork = Pass(ref stopped);
             Clock.Pass(S, (W.walked - before) / UnitsPerHour);
+            if (fork) return Steps.Mondo;
             if (stopped) return Steps.Agguato;
-            if (W.walked < length) return null;
-            foreach (var id in Path()) Visit(id);
+            if (W.walked < length)
+            {
+                if (W.walked >= W.rollAt) Lurk();
+                return null;
+            }
             W.at = W.target;
-            W.target = "";
+            W.target = W.goal = W.decided = "";
+            W.route.Clear();
             W.walked = 0;
             W.trips++;
             W.arrived = S.Hour;
             Plan();
             return Steps.Mondo;
+        }
+
+        /// <summary>Segna i luoghi passati. Se uno è un bivio, e ormai è sera, si fermano lì a parlarne: allora rende vero.</summary>
+        private bool Pass(ref bool stopped)
+        {
+            float at = 0;
+            var from = W.route.IndexOf(W.last);
+            for (var i = 1; i < W.route.Count; i++)
+            {
+                at += WorldMap.Distance(Map.Get(W.route[i - 1]), Map.Get(W.route[i]));
+                if (at > W.walked + 0.001f) break;
+                if (i <= from) continue;
+                W.last = W.route[i];
+                Visit(W.last);
+                if (S.Hour < ForkHour || i == W.route.Count - 1 || W.last == W.decided || Ways(W.last).Count < 2) continue;
+                W.walked = at;
+                stopped = false;
+                PlanFork(W.last);
+                return true;
+            }
+            return false;
         }
 
         private string WalkStory(float seconds)
@@ -442,7 +703,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         // ---------------------------------------------------------------- Gormash
 
         /// <summary>Una volta al giorno si può scendere in paese.</summary>
-        public bool CanStroll => !Walking && W.at == Home && W.strolledOn != S.day && S.Hour < LastStroll;
+        public bool CanStroll => !Walking && !Deciding && W.at == Home && W.strolledOn != S.day && S.Hour < LastStroll;
         /// <summary>Dopo quest'ora in paese dormono tutti.</summary>
         private const float LastStroll = 21.5f;
 
@@ -502,8 +763,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
 
         /// <summary>
-        /// Com'è andata. Se vincono riprendono la strada da lì; se perdono Fosco si rifà nella rovina e raggiunge Ottavia dove erano partiti,
-        /// con i giorni che ci vogliono.
+        /// Com'è andata. Se vincono riprendono la strada da lì; se perdono Fosco si rifà nella rovina e raggiunge Ottavia nell'ultimo luogo passato,
+        /// con i giorni che ci vogliono. La meta resta quella.
         /// </summary>
         internal static string Close(PhaseOneState s, bool won)
         {
@@ -511,8 +772,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             w.ambushes++;
             w.ambushAt = -1;
             if (won) return Steps.Cammino;
-            w.target = "";
+            if (w.last.Length > 0) w.at = w.last;
+            w.target = w.decided = w.fork = "";
+            w.route.Clear();
             w.walked = 0;
+            w.ideas.Clear();
+            if (w.goal.Length > 0) w.ideas.Add(w.goal);
             w.fell = true;
             s.day += 3;
             w.arrived = s.Hour;

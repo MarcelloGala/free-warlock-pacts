@@ -52,11 +52,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 S.Discovered.Add(id);
                 foreach (var n in S.Map.Neighbors(id)) S.Discovered.Add(n);
             }
+            foreach (var id in Trip.Told) S.Discovered.Add(id);
             _party.MemberIds.Clear();
             _party.MemberIds.AddRange(Journal.Party(Trip.S));
-            _party.Path = Trip.Path();
+            _party.Path = Trip.Path().ToList();
             _party.TargetRegionId = _party.Path[_party.Path.Count - 1];
-            _party.State = Trip.Walking ? PartyState.Viaggio : PartyState.Presidio;
+            _party.State = Trip.Walking || Trip.Deciding ? PartyState.Viaggio : PartyState.Presidio;
             Move();
         }
 
