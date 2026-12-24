@@ -220,6 +220,9 @@ namespace FreeWarlockPacts.Game.UI
 
         private Vector2 ToScreen(float x, float y) => new Vector2(x * _zoom + _offset.x, y * _zoom + _offset.y);
 
+        /// <summary>Il punto dello schermo appena sopra chi si trova qui, nome compreso.</summary>
+        public Vector2 Above(float x, float y) => ToScreen(x, y) - new Vector2(0, ShowCharacters ? CharacterPx * 0.5f + 26 : 24);
+
         public void Refresh()
         {
             if (_game == null) return;

@@ -15,7 +15,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
     {
         private VisualElement _world, _worldNear, _worldNight, _worldButtons, _placeCard;
         private Label _worldTitle, _worldInfo, _worldStill, _worldVoice, _worldPower, _lordStats;
-        private Button _pause, _roadSpeed;
+        private Label _roadBubble;
+        private Button _pause, _roadSpeed, _worldNarrator;
         private readonly List<Button> _newsTabs = new List<Button>();
         private ScrollView _news;
         private bool _chronicle;
@@ -43,7 +44,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Ui.Btn("Mappa", () => MapClicked?.Invoke(), null, top);
             _pause = Ui.Btn("Pausa", () => PauseClicked?.Invoke(), null, top);
             _roadSpeed = Ui.Btn("1x", () => RoadSpeedClicked?.Invoke(), null, top);
-            Locked("Narratore", null, top);
+            _worldNarrator = Ui.Btn("", () => NarratorClicked?.Invoke(), null, top);
             Ui.Btn("Salva ed esci", () => QuitClicked?.Invoke(), "btn--bad", top);
 
             var main = Ui.El("panel main", left);
@@ -52,6 +53,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             main.Add(WorldMap.Root);
             _worldNear = Ignored(Ui.El("f1-fill", main));
             _worldNight = Ignored(Ui.El("f1-fill", main));
+            _roadBubble = Ignored(Ui.Text("", "f1-bubble f1-road-bubble", main));
             _placeCard = Ui.El("f1-place-card", main);
             var bottom = Ignored(Ui.El("f1-bottom", main));
             _worldVoice = Ignored(Ui.Text("", "f1-voice", bottom));
@@ -125,6 +127,16 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _pause.SetEnabled(walking);
             _pause.text = paused ? "Riparti" : "Pausa";
             _roadSpeed.text = speed + "x";
+        }
+
+        /// <summary>Il fumetto di chi parla in cammino: <paramref name="at"/> è la punta, in pixel della mappa. Null lo toglie.</summary>
+        public void RoadBubble(string text, Vector2 at)
+        {
+            SetText(_roadBubble, text);
+            if (string.IsNullOrEmpty(text)) return;
+            var half = float.IsNaN(_roadBubble.layout.width) ? 90 : _roadBubble.layout.width / 2 + 6;
+            _roadBubble.style.left = Mathf.Clamp(at.x, half, Mathf.Max(half, NearSize.x - half));
+            _roadBubble.style.top = Mathf.Max(at.y, 80);
         }
 
         /// <summary>La notte scende sulla mappa: 0 giorno, 1 notte.</summary>

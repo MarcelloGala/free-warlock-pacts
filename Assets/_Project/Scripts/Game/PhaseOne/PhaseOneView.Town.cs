@@ -26,6 +26,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void BuildTown()
         {
             _labels = Ignored(Ui.El("f1-fill f1-clip", Root));
+            // I fumetti stanno sopra i nomi dei luoghi.
+            _labels.PlaceBehind(_signs);
             foreach (var (id, name) in TownMap.Places.Select(p => (p.Id, p.Name)).Concat(TownRooms.All.SelectMany(r => r.Spots).Select(p => (p.Id, p.Name)).Distinct()))
             {
                 var b = Ui.Btn("", () => PlaceClicked?.Invoke(id), "f1-btn f1-place", _labels);

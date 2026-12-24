@@ -200,7 +200,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             foreach (var f in errand.Others(State).Where(f => !f.mine)) Add(f.id, f.kind, f.At).Figure.Left = true;
             Look(Shot.Above, 1.9f, -0.5f, 0, true);
             yield return Curtain(false);
-            yield return Talk(() => errand.Before(State));
+            yield return Talk(() => errand.Before(State), atOnce: true);
             State.OpenFight();
         }
 

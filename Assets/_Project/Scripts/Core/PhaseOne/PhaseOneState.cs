@@ -86,6 +86,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public List<string> never = new List<string>(), strongOnly = new List<string>();
         /// <summary>I fili di Gormash già in mano alla patrona: ne servono 3 su 5 per la missione del capo.</summary>
         public List<string> threads = new List<string>();
+        /// <summary>Le chiacchiere dei fumetti già sentite (vedi <see cref="Chatter"/>), per non ripeterle.</summary>
+        public List<string> said = new List<string>();
         /// <summary>Il lavoro della bacheca in corso, o l'ultimo fatto (<see cref="Errand.Id"/>).</summary>
         public string errand = "";
         /// <summary>Quante pozioni porta Fosco in uno scontro.</summary>

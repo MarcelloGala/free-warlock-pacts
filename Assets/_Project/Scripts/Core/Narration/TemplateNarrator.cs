@@ -147,6 +147,9 @@ namespace FreeWarlockPacts.Core.Narration
         /// <summary>I template non aggiungono righe di colore: i testi del gioco bastano.</summary>
         public Task<string> DescribeAsync(Dictionary<string, object> packet) => Task.FromResult<string>(null);
 
+        /// <summary>Le chiacchiere già scritte le sceglie il gioco (vedi <see cref="PhaseOne.Chatter"/>).</summary>
+        public Task<string> ChatAsync(Dictionary<string, object> packet) => Task.FromResult<string>(null);
+
         public string NarrateEvent(GameEvent e)
         {
             var text = Templates.TryGetValue(e.Type, out var list) ? Fill(_random.Pick(list), e) : $"{e.Type}.";

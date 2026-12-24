@@ -172,7 +172,7 @@ namespace FreeWarlockPacts.Game
             if (!_phaseOne.Open(state)) return false;
             Session = null;
             Slot = -1;
-            Narrator.Local.Stop();
+            WakeNarrator();
             _layout.SetVisible(false);
             _screens.Hide();
             Phase = Phase.Fase1;
