@@ -10,6 +10,8 @@ namespace FreeWarlockPacts.Game.UI
     /// <summary>Chi mostra la mappa: il mondo da disegnare e cosa fare quando si tocca un luogo o una compagnia.</summary>
     public interface IMapHost
     {
+        /// <summary>Quanto è pericoloso un luogo, da scrivere sotto il nome.</summary>
+        string DangerText(Region r);
         GameState S { get; }
         Simulation Sim { get; }
         void ShowInn(string regionId);
@@ -290,7 +292,7 @@ namespace FreeWarlockPacts.Game.UI
                 dot.EnableInClassList("region--owned", owner != null);
                 var idle = s.Alive.Count(h => h.RegionId == r.Id && h.PartyId == null && !h.IsHunter);
                 var relic = s.RelicQuests.FirstOrDefault(q => !q.Completed && q.RegionId == r.Id);
-                parts[1].text = (owner != null ? $"di {owner.Name} · " : "") + $"pericolo {r.Threat}{(r.Fallen ? " · caduta" : "")}{(idle > 0 ? $" · {idle} in locanda" : "")}{(relic != null ? $"\n✦ {relic.Name} (liv. {Simulation.RecommendedLevel(relic.Difficulty)})" : "")}";
+                parts[1].text = (owner != null ? $"di {owner.Name} · " : "") + $"{_game.DangerText(r)}{(r.Fallen ? " · caduta" : "")}{(idle > 0 ? $" · {idle} in locanda" : "")}{(relic != null ? $"\n✦ {relic.Name} (liv. {Simulation.RecommendedLevel(relic.Difficulty)})" : "")}";
                 Ui.SetVisible(parts[2], player.Seals.Any(seal => !seal.Completed && seal.RegionId == r.Id));
             }
 
