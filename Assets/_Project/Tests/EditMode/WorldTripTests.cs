@@ -67,7 +67,8 @@ namespace FreeWarlockPacts.Tests
             for (var i = 0; i < 100000; i++)
             {
                 var next = t.Walk(0.05f);
-                if (next != null) return next;
+                // Il gufo si ferma al campo e poi riprendono: ha le sue prove in BolasTests.
+                if (next != null && next != Steps.Gufo) return next;
             }
             Assert.Fail("Non arrivano mai");
             return null;

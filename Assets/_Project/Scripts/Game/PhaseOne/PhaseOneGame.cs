@@ -256,6 +256,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.VotoMondo: return WorldVote();
                 case Steps.Cammino: return WorldWalk();
                 case Steps.Agguato: return WorldFight();
+                case Steps.Gufo: return OwlAtDawn();
                 case Steps.Giro: return Town();
                 default: throw new InvalidOperationException("Tappa sconosciuta: " + step);
             }
