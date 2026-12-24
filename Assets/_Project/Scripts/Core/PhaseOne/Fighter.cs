@@ -203,9 +203,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
 
         /// <summary>Le guardie morte della rovina: con il veleno non ci fai niente.</summary>
-        public static Fighter Skeleton(string id, string name, int hp) => new Fighter
+        public static Fighter Skeleton(string id, string name, int hp, string kind = "scheletro") => new Fighter
         {
-            id = id, kind = "scheletro", name = name, hp = hp, maxHp = hp, armor = 13, speed = 6,
+            id = id, kind = kind, name = name, hp = hp, maxHp = hp, armor = 13, speed = 6,
             toHit = 5, damageDie = 6, damageBonus = 3, weapon = "la spada arrugginita", initiative = 2, bones = true
         };
 
@@ -216,9 +216,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             toHit = 6, damageDie = 10, damageBonus = 3, weapon = "l’ascia", initiative = 0, weight = 2, will = 2, extraBlows = 1, bones = true, calls = 2
         };
 
-        public static Fighter Guard(string id, string name, int hp) => new Fighter
+        public static Fighter Guard(string id, string name, int hp, string kind = "guardia") => new Fighter
         {
-            id = id, kind = "guardia", name = name, hp = hp, maxHp = hp, armor = 14, speed = 6,
+            id = id, kind = kind, name = name, hp = hp, maxHp = hp, armor = 14, speed = 6,
             toHit = 6, damageDie = 8, damageBonus = 3, weapon = "la lancia", initiative = 1, weight = 1, extraBlows = 1
         };
 

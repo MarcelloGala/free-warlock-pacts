@@ -130,7 +130,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return Curtain(true);
             if (State.line == 0) Clock.Until(State, TownDay.HomeHour);
             ShowChief(true);
-            Add("guardia2", "guardia", new Spot(3.8f, 1)).Figure.Left = true;
+            Add("guardia2", "guardia-2", new Spot(3.8f, 1)).Figure.Left = true;
             yield return Curtain(false);
             if (State.line == 0) yield return new WaitForSeconds(1.2f);
             yield return Talk(() => Relic.Betrayal(State), picked: c =>

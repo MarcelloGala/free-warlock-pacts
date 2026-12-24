@@ -397,7 +397,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             // Da sveglio ne richiama uno solo: è pur sempre il primo che incontrano.
             var gorrok = PhaseOneState.Put(Bestiary.Gorrok(dreamed ? 66 : 38), GorrokAt);
             if (!dreamed) gorrok.calls = 1;
-            var archer = PhaseOneState.Put(Bestiary.Skeleton("ossa3", dreamed ? "Arciere sognato" : "Arciere d’ossa", hp - 4), BonesAt[2]);
+            var archer = PhaseOneState.Put(Bestiary.Skeleton("ossa3", dreamed ? "Arciere sognato" : "Arciere d’ossa", hp - 4, "scheletro-arciere"), BonesAt[2]);
             archer.archer = true;
             archer.weapon = "il coltello";
             return new List<Fighter>
@@ -412,10 +412,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var hp = s.Has(Relic.Calm) || s.Has(Relic.Signal) ? 34 : 39;
             if (s.Has(Relic.Suspect)) hp -= 3;
-            var all = new List<Fighter> { PhaseOneState.Put(Bestiary.Guard("guardia1", "Guardia", hp), RoadFight.GoblinAt), PhaseOneState.Put(Bestiary.Guard("guardia2", "Guardia anziana", hp), RoadFight.OtherGoblinAt) };
+            var all = new List<Fighter> { PhaseOneState.Put(Bestiary.Guard("guardia1", "Guardia", hp), RoadFight.GoblinAt), PhaseOneState.Put(Bestiary.Guard("guardia2", "Guardia anziana", hp, "guardia-2"), RoadFight.OtherGoblinAt) };
             if (s.Has(Relic.ScaredChief))
                 foreach (var f in all) f.hp = f.maxHp += 8;
-            else all.Add(PhaseOneState.Put(Bestiary.Archer("guardia3", "Balestriere del capo", hp - 8), new Spot(8, 0.4f)));
+            else
+            {
+                var archer = PhaseOneState.Put(Bestiary.Archer("guardia3", "Balestriera del capo", hp - 8), new Spot(8, 0.4f));
+                archer.kind = "guardia-balestriera";
+                all.Add(archer);
+            }
             return all;
         }
 

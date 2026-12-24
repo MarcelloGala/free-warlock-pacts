@@ -51,12 +51,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ["nidiata"] = new Body("srd-swarm-of-insects", 12, 10, 52, 54),
             [Cast.Double] = new Body("popolano-umani-m", 19, 11, 49, 57),
             // Le guardie morte della rovina non hanno ancora un disegno: per ora sono un ghoul color osso, più grosso.
-            ["scheletro"] = new Body("ghoul", 9, 4, 23, 31), [Cast.Gorrok] = new Body("ghoul", 9, 4, 23, 31),
+            ["scheletro"] = new Body("ghoul", 9, 4, 23, 31), ["scheletro-arciere"] = new Body("ghoul", 9, 4, 23, 31), [Cast.Gorrok] = new Body("ghoul", 9, 4, 23, 31),
             // Il disegno è già suo: grande nei dialoghi, a terra è alto come un gufo vero.
             [Cast.Bolas] = new Body("bolas", 10, 11, 66, 68), ["albero-morto"] = new Body("albero-morto"),
             ["goblin"] = new Body("srd-goblin", 11, 6, 32, 34),
             ["lupo"] = new Body("srd-wolf", 10, 14, 57, 56),
             ["bandito"] = new Body("srd-thug", 13, 11, 55, 56),
+            ["guardia-2"] = new Body("avv-guerriero-orchi-m", 11, 11, 57, 57), ["guardia-balestriera"] = new Body("avv-ranger-orchi-f", 17, 11, 57, 56),
             // Questi si vedono in paese ma non parlano.
             ["guardia"] = new Body("avv-guerriero-orchi-f", 13, 10, 49, 54), ["musica"] = new Body("avv-bardo-orchi-f"), ["cacciatore"] = new Body("avv-ranger-orchi-m"),
             ["p1"] = new Body("popolano-orchi-m"), ["p2"] = new Body("popolano-orchi-f"), ["p3"] = new Body("popolano-orchi-f")
@@ -72,7 +73,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             "orsa" => (Brown, 1.6f),
             "cucciolo" => (Brown, 0.6f),
             "nidiata" => (new Color(0.72f, 0.45f, 0.95f), 0.7f),
-            "scheletro" => (Bone, 1.5f),
+            "scheletro" or "scheletro-arciere" => (Bone, 1.5f),
             Cast.Gorrok => (new Color(0.75f, 0.85f, 1f), 2.1f),
             Cast.Double => (new Color(0.6f, 0.68f, 0.85f), 1f),
             Cast.Bolas => (Color.white, 0.34f),

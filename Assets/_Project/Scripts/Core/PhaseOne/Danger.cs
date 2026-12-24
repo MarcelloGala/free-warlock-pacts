@@ -19,7 +19,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>Quanto devono essere più forti dei nemici perché sia facile, medio o difficile. Tarato giocando gli agguati (vedi WorldTripTests).</summary>
-        private const float Easy = 1.4f, Medium = 1, Hard = 0.65f;
+        private const float Easy = 1.48f, Medium = 1, Hard = 0.65f;
         /// <summary>In tre c'è sempre qualcuno che rialza chi cade: vale più di una spada.</summary>
         private const float Helped = 1.3f;
 
