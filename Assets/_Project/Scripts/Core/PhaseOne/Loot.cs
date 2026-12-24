@@ -39,7 +39,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Punti esperienza di ogni avversario (SRD 5.2, per grado di sfida). Chi non c'è vale secondo la sua vita.</summary>
         private static readonly Dictionary<string, int> Worth = new Dictionary<string, int>
         {
-            ["goblin"] = 50, ["lupo"] = 50, ["arciere"] = 50, [Cast.Poacher] = 200, ["orsa"] = 200, [Cast.Collector] = 200, ["scheletro"] = 50, [Cast.Gorrok] = 450
+            ["goblin"] = 50, ["lupo"] = 50, ["arciere"] = 50, [Cast.Poacher] = 200, ["orsa"] = 200, [Cast.Collector] = 200, ["scheletro"] = 50, [Cast.Gorrok] = 450, ["capo"] = 450
         };
 
         public static int XpOf(Fighter f) => Worth.TryGetValue(f.kind, out var v) ? v : f.kind == "bandito" ? f.damageDie >= 8 ? 100 : 25 : Math.Max(10, f.maxHp * 3 / 5 * 5);

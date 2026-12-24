@@ -21,6 +21,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Quanta esperienza serve per ogni livello. I primi passi sono quelli di D&amp;D, poi la salita è più dolce: qui gli scontri sono pochi.</summary>
         private static readonly int[] Thresholds = { 0, 300, 900, 1800, 3000 };
 
+        /// <summary>L'esperienza di un giorno passato ad allenarsi.</summary>
+        public const int Practice = 100;
+
         private static int Threshold(int level) => Thresholds[Math.Max(1, Math.Min(MaxLevel, level)) - 1];
 
         /// <summary>L'esperienza che si vede: un livello già preso vale almeno la sua soglia.</summary>
@@ -61,7 +64,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public void AfterLevel()
         {
             // Le partite salvate prima non sanno dove andare: seguono il vecchio ordine.
-            var next = afterLevel.Length > 0 ? afterLevel : step == Steps.DopoProva ? Steps.Mattina : step == Steps.DopoRamo ? Steps.MattinaLavori : step == Steps.DopoCrescita ? Steps.SognoFogli : Steps.Fine;
+            var next = afterLevel.Length > 0 ? afterLevel : step == Steps.DopoProva ? Steps.Mattina : step == Steps.DopoRamo ? Steps.MattinaLavori : step == Steps.DopoCrescita ? Steps.SognoFogli : Steps.Consiglio;
             afterLevel = "";
             EndNight(next);
         }
@@ -70,7 +73,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             // Se dopo c'è un altro sogno la notte non è finita.
             if (!Clock.Dreams(next)) Clock.Sleep(this);
-            GoTo(next);
+            if (next != Steps.Consiglio) GoTo(next);
+            else if (Taught == MaxLevel) Conquest.Begin(this);
+            else
+            {
+                // Gormash si prende al livello 5: se manca esperienza si allenano lontano dal paese, finché basta per il prossimo sogno.
+                var days = Math.Max(0, (Threshold(Taught + 1) - Experience + Practice - 1) / Practice);
+                day += days;
+                Learn(days * Practice);
+                if (days > 0) notes.Add(days == 1 ? "Un giorno ad allenarsi, prima di Gormash" : $"{days} giorni ad allenarsi, prima di Gormash");
+                Sleep(next);
+            }
         }
 
         /// <summary>L'esperienza in una riga, per l'inventario e per il bottino.</summary>

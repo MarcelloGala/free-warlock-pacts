@@ -241,6 +241,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case "cripta": return (Vector2.zero, new Vector2(6.5f, 2.5f));
                 case "sogno": return (Vector2.zero, new Vector2(2, 1.5f));
                 case "gormash": return (Vector2.zero, new Vector2(14, 8));
+                case "piazza": return (new Vector2(0, 3), new Vector2(8, 3));
+                case "salone": return (Vector2.zero, new Vector2(2, 1.6f));
+                case "porta": return (Vector2.zero, new Vector2(8, 2.5f));
                 default: return (Vector2.zero, new Vector2(20, 3));
             }
         }

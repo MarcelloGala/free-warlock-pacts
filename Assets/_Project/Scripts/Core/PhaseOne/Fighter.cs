@@ -106,6 +106,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool bones;
         /// <summary>Quanti dei suoi può ancora richiamare in piedi.</summary>
         public int calls;
+        /// <summary>L'arma è limata: al primo colpo che va a segno si spezza, e da lì in poi picchia con quello che resta.</summary>
+        public bool brittle;
+        /// <summary>Sotto questi punti vita cambia modo di combattere, e chiama chi sta fuori (<see cref="FightState.reserves"/>). 0 = non succede, o è già successo.</summary>
+        public int rage;
+        /// <summary>Quante volte può ancora alzare la pietra, e che pietra è (<see cref="Relic.Ending"/>).</summary>
+        public int stone, stoneKind;
         /// <summary>Scappa invece di agire: turni che restano.</summary>
         public int fleeing;
         /// <summary>Un nemico caduto che combatte appeso ai fili, e per quanti dei suoi turni. Finiti quelli non lo rialza più nessuno.</summary>
@@ -243,6 +249,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             id = id, kind = kind, name = name, hp = hp, maxHp = hp, armor = 14, speed = 6,
             toHit = 6, damageDie = 8, damageBonus = 3, weapon = "la lancia", initiative = 1, weight = 1, extraBlows = 1
+        };
+
+        /// <summary>Il capo di Gormash. Quando perde troppo si arrende: a nessuno serve morto.</summary>
+        public static Fighter Chief(int hp) => new Fighter
+        {
+            id = "capo", kind = "capo", name = "Capo", hp = hp, maxHp = hp, armor = 16, speed = 5,
+            toHit = 7, damageDie = 10, damageBonus = 4, weapon = "la mazza ferrata", initiative = 0, weight = 3, will = 2, extraBlows = 1, yields = 8, rage = hp / 2, stone = 2
         };
 
         public static Fighter Wolf(string id = "lupo", string name = "Lupo", int hp = 15) => new Fighter

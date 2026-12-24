@@ -1,245 +1,325 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
-using FreeWarlockPacts.Core.Heroes;
-using FreeWarlockPacts.Core.Simulation;
-using FreeWarlockPacts.Core.World;
+using FreeWarlockPacts.Core.PhaseOne;
 using NUnit.Framework;
 
 namespace FreeWarlockPacts.Tests
 {
     public class ConquestTests
     {
-        private static (Session s, Hero hero) Setup(int seed = 5)
+        private static readonly string[] Jobs = { StolenCart.Name, ShrineLights.Name, MissingBoy.Name };
+
+        /// <summary>Fosco al livello 5, con l'ordine in tasca, la mattina del consiglio.</summary>
+        private static PhaseOneState Ready(int seed, params string[] jobs)
         {
-            var s = Session.Create(new SessionSetup { seed = seed });
-            s.ChooseCandidate(0);
-            TestUtil.ChooseAllLevelCards(s);
-            var hero = s.Sim.PlayerWarlock;
-            var party = s.Sim.State.Party(hero.PartyId);
-            if (party != null) s.Sim.Disband(party, "test");
-            s.Sim.State.Player.Power = 2000;
-            // Grado massimo di Rinomanza: qui si provano le regole della conquista, non il ritmo.
-            s.Sim.State.Player.Renown = Balance.Current.renownTiers[Balance.Current.renownTiers.Length - 1];
-            return (s, hero);
+            var s = PhaseOneState.New(seed);
+            s.power = 9;
+            s.potions = OddJobs.Potions;
+            s.threads.AddRange(new[] { Dagna.MillThread, Beast.PoacherThread });
+            s.threads.AddRange(jobs);
+            var b = Spells.Branches[seed % Spells.Branches.Length];
+            Spells.Learn(s, Spells.Cantrips[0].Act, Spells.Common[0].Act);
+            Spells.Specialize(s, b.Id, Spells.Common[0].Act, b.Others[0].Act);
+            Spells.Grow(s, Gifts.All[seed % Gifts.All.Length].Id, Spells.Cantrips[1 + seed % 4].Act, Spells.Common[0].Act, Spells.Common[4].Act, b.Others[0].Act);
+            s.level = 5;
+            Spells.Crown(s, Spells.LastChoices(b).Take(Spells.ChosenLast).Select(x => x.Act).ToArray());
+            Conquest.Begin(s);
+            return s;
         }
 
-        private static int Index(string name) => SummonKind.All.First(k => k.Name == name).Index;
-
-        [Test]
-        public void ZonesHaveRisingCosts()
+        private static void Read(PhaseOneState s, Func<IReadOnlyList<Line>> script, int pick = 0)
         {
-            var ruin = new Region("r", "R", RegionKind.Rovine, 0, 0) { SiteType = "rovine", Threat = 20 };
-            var village = new Region("v", "V", RegionKind.Valle, 0, 0) { SiteType = "villaggio" };
-            var city = new Region("c", "C", RegionKind.Citta, 0, 0) { SiteType = "citta" };
-            var capital = new Region("k", "K", RegionKind.Citta, 0, 0) { SiteType = "capitale" };
-            Assert.Less(Simulation.Garrison(ruin), Simulation.Garrison(village));
-            Assert.Less(Simulation.Garrison(village), Simulation.Garrison(city));
-            Assert.Less(Simulation.Garrison(city), Simulation.Garrison(capital));
-            Assert.AreEqual(3, Simulation.Walls(capital));
-            Assert.Greater(Simulation.WinChance(100, 50), 0.75);
-            Assert.Less(Simulation.WinChance(50, 100), 0.25);
-        }
-
-        [Test]
-        public void RuinIsClaimedOnlyWithEnoughStrength()
-        {
-            var (s, _) = Setup();
-            var ruin = s.Sim.State.Region("rovine");
-            ruin.Threat = 60;
-            Assert.IsFalse(ruin.Inhabited);
-            Assert.IsNotNull(s.Do(Command.Claim(ruin.Id, Index("Sciame di goblin"))), "8 di Forza non bastano");
-            Assert.IsNull(ruin.OwnerLordId);
-            Assert.IsNull(s.Do(Command.Claim(ruin.Id, Index("Lich"))));
-            Assert.AreEqual(s.Sim.State.Player.Id, ruin.OwnerLordId);
-            Assert.IsTrue(s.Sim.GuardsAt(ruin.Id).Any(m => m.LordId == s.Sim.State.Player.Id), "il mostro resta di guardia");
-
-            var power = s.Sim.State.Player.Power;
-            TestUtil.RunDays(s.Sim, 1);
-            Assert.Greater(s.Sim.State.Player.Power, power, "la zona rende Potere");
-        }
-
-        [Test]
-        public void InhabitedPlacesNeedASiege()
-        {
-            var (s, _) = Setup();
-            Assert.IsNotNull(s.Do(Command.Claim("altamura", Index("Lich"))));
-        }
-
-        [Test]
-        public void SiegeBuildsEquipmentThenAssaultTakesTheCity()
-        {
-            var (s, hero) = Setup(2);
-            var city = s.Sim.State.Region("altamura");
-            Assert.AreEqual(1, Simulation.Walls(city));
-            Assert.IsNull(s.Do(Command.Siege(hero.Id, city.Id)));
-            var siege = s.Sim.SiegeAt(city.Id);
-            Assert.IsNotNull(siege);
-            Assert.IsNotNull(s.Do(Command.Assault(siege.Id)), "non è ancora arrivato");
-
-            // Qui si provano le regole dell'assedio, non il viaggio: lo si porta all'ultima tappa prima della città.
-            var march = s.Sim.State.Party(hero.PartyId);
-            if (march.Path.Count >= 2)
+            var said = new List<string>();
+            for (var l = script(); s.line < l.Count; l = script())
             {
-                march.Segment = march.Path.Count - 2;
-                var last = s.Sim.State.Region(march.Path[march.Segment]);
-                march.X = last.X;
-                march.Y = last.Y;
+                Assert.That(l.Take(said.Count).Select(x => x.Text), Is.EqualTo(said));
+                var line = l[s.line];
+                Assert.That(line.Who.Length == 0 || Cast.Name(line.Who).Length > 0, Is.True, line.Who);
+                said.Add(line.Text);
+                if (line.Choices.Length > 0) Assert.That(s.Pick(line, pick % line.Choices.Length), Is.True);
+                else s.line++;
             }
-            for (var t = 0; t < 4000 && !siege.Arrived; t++) s.Sim.Tick();
-            Assert.IsTrue(siege.Arrived);
-            // Le evocazioni arrivano subito, così i difensori non osano la sortita mentre si costruiscono le macchine.
-            for (var i = 0; i < 5; i++) Assert.IsNull(s.Do(Command.Summon(Index("Lich"), SummonTask.Assedio, siege.Id)));
-            for (var t = 0; t < 4000 && siege.Equipment < 1 && s.Sim.SiegeAt(city.Id) != null; t++) s.Sim.Tick();
-            Assert.IsNotNull(s.Sim.SiegeAt(city.Id));
-            Assert.Greater(s.Sim.AttackForce(siege), s.Sim.Defense(city, s.Sim.State.Player.Id) * 3);
+            Assert.That(said, Is.Not.Empty);
+        }
 
-            Assert.IsNull(s.Do(Command.Assault(siege.Id)));
-            Assert.IsTrue(s.LastSiege.Won);
-            Assert.AreEqual(s.Sim.State.Player.Id, city.OwnerLordId);
-            Assert.IsNull(s.Sim.SiegeAt(city.Id));
-            Assert.IsTrue(hero.Alive);
-            Assert.IsNull(hero.PartyId, "a conquista finita il warlock è libero");
+        private static Fight Finish(PhaseOneState s, Action<List<FightEvent>> seen = null)
+        {
+            var f = s.OpenFight();
+            foreach (var a in f.S.fighters.Concat(f.S.reserves)) Assert.That(f.Arena.Blocked(a.At), Is.False, a.name);
+            seen?.Invoke(f.NextTurn());
+            for (var i = 0; i < 500 && !f.S.over; i++)
+            {
+                var turn = f.AutoTurn();
+                var next = f.NextTurn();
+                seen?.Invoke(turn);
+                seen?.Invoke(next);
+            }
+            Assert.That(f.S.over, Is.True);
+            return f;
+        }
+
+        /// <summary>Chiude lo scontro di questa tappa con l'esito che serve alla prova.</summary>
+        private static void Decide(PhaseOneState s, bool won)
+        {
+            var f = s.OpenFight();
+            f.S.over = true;
+            f.S.won = won;
+            s.CloseFight();
+        }
+
+        private static int Choice(IReadOnlyList<Line> l, string fact) => Array.FindIndex(l[l.Count - 1].Choices, c => c.Fact == fact);
+
+        [Test]
+        public void TheWholeAssault_ReachesTheEnd_WhateverYouChoose()
+        {
+            int fallen = 0, taken = 0;
+            for (var seed = 1; seed <= 24; seed++)
+            {
+                var s = Ready(seed, Jobs.Where((_, i) => ((seed % 7 + 1) >> i & 1) == 1).ToArray());
+                s.Remember(seed % 3 == 0 ? "reliquia-tenuta" : seed % 3 == 1 ? "reliquia-annodata" : "reliquia-data");
+                for (var guard = 0; s.step != Steps.Fine && guard < 80; guard++)
+                    switch (s.step)
+                    {
+                        case Steps.Consiglio:
+                            Read(s, () => Conquest.Council(s), seed);
+                            s.GoTo(Conquest.Next(s));
+                            break;
+                        case Steps.Ingresso:
+                            Read(s, () => Conquest.Gate(s));
+                            Finish(s);
+                            s.CloseFight();
+                            break;
+                        case Steps.Piazza:
+                            Read(s, () => Conquest.Square(s));
+                            Finish(s);
+                            s.CloseFight();
+                            break;
+                        case Steps.Salone:
+                            Read(s, () => Conquest.Hall(s), seed);
+                            Finish(s);
+                            s.CloseFight();
+                            break;
+                        case Steps.Ritirata:
+                            fallen++;
+                            s.power = Math.Max(s.power, 2);
+                            Read(s, () => Conquest.Retreat(s), guard);
+                            Conquest.Regroup(s);
+                            break;
+                        case Steps.DiNascosto:
+                            Read(s, () => Conquest.InSecret(s), seed);
+                            s.GoTo(Steps.Culla);
+                            break;
+                        case Steps.Culla:
+                            s.power = Math.Max(s.power, 2);
+                            Read(s, () => Conquest.Cradle(s), seed);
+                            Conquest.Plant(s);
+                            Clock.Sleep(s);
+                            s.GoTo(Steps.Saluto);
+                            break;
+                        case Steps.Saluto:
+                            Read(s, () => Conquest.Greeting(s), seed);
+                            Conquest.Finish(s);
+                            s.GoTo(Steps.Fine);
+                            taken++;
+                            break;
+                        default:
+                            Assert.Fail(s.step);
+                            break;
+                    }
+                Assert.That((s.step, s.Has(Conquest.HallWon) || s.Has(Conquest.Secret), s.Has(Conquest.Finished)), Is.EqualTo((Steps.Fine, true, true)));
+                Assert.That(s.broken, Has.No.Member(Beast.PoacherThread));
+            }
+            Assert.That(taken, Is.EqualTo(24));
+            Assert.That(fallen, Is.GreaterThan(0));
         }
 
         [Test]
-        public void SuppliesRunOutAndGarrisonStarves()
+        public void WithFiveThreads_NobodyFights()
         {
-            var (s, hero) = Setup();
-            var city = s.Sim.State.Region("altamura");
-            s.Do(Command.Siege(hero.Id, city.Id));
-            var siege = s.Sim.SiegeAt(city.Id);
-            for (var t = 0; t < 4000 && !siege.Arrived; t++) s.Sim.Tick();
-            // Niente sortite in questo test: tanti mostri.
-            for (var i = 0; i < 2; i++) s.Do(Command.Summon(Index("Viverna"), SummonTask.Assedio, siege.Id));
-            var before = Simulation.Garrison(city);
-            TestUtil.RunDays(s.Sim, siege.Supplies + 3);
-            if (s.Sim.SiegeAt(city.Id) != null) Assert.Less(Simulation.Garrison(city), before);
+            var s = Ready(3, Jobs);
+            Assert.That(Conquest.Council(s).Last().Choices.Length, Is.EqualTo(4));
+            Read(s, () => Conquest.Council(s), Choice(Conquest.Council(s), Conquest.Secret));
+            Assert.That(Conquest.Next(s), Is.EqualTo(Steps.DiNascosto));
+            s.GoTo(Steps.DiNascosto);
+            Read(s, () => Conquest.InSecret(s));
+            s.GoTo(Steps.Culla);
+            Read(s, () => Conquest.Cradle(s), 1);
+            Conquest.Plant(s);
+            Assert.That(s.Has(Conquest.HallWon), Is.False);
+            Assert.That(Choice(Conquest.Council(Ready(3, Jobs[0], Jobs[1])), Conquest.Secret), Is.LessThan(0));
         }
 
         [Test]
-        public void GuardsStopRivalPartiesFirst()
+        public void EachThread_ChangesTheAssault()
         {
-            var (s, hero) = Setup();
-            var rival = s.Sim.Rival;
-            rival.Power = 500;
-            Assert.IsNull(s.Sim.SummonMonster(rival.Id, Index("Sciame di goblin"), SummonTask.Guardia, "bosco"));
-            var p = s.Sim.Order(hero, "bosco", MissionType.Avventura, "test", null);
-            for (var t = 0; t < 4000 && p.Special != SpecialFight.Guardia && s.Sim.State.Party(p.Id) != null; t++) s.Sim.Tick();
-            Assert.AreEqual(SpecialFight.Guardia, p.Special);
+            var none = Ready(1);
+            Assert.That(Conquest.Next(none), Is.EqualTo(Steps.Ingresso));
+            Assert.That(Conquest.Next(Ready(1, ShrineLights.Name)), Is.EqualTo(Steps.Piazza));
+            Assert.That(ConquestFight.Reserves(none).Count, Is.EqualTo(2));
+            Assert.That(ConquestFight.Reserves(Ready(1, StolenCart.Name)), Is.Empty);
+            Assert.That(ConquestFight.InTheSquare(none).Any(f => f.brittle), Is.False);
+            Assert.That(ConquestFight.InTheSquare(Ready(1, MissingBoy.Name)).Any(f => f.brittle), Is.True);
+            var fed = Ready(1);
+            fed.broken.Add(Dagna.MillThread);
+            Assert.That(ConquestFight.AtTheGate(fed)[0].maxHp, Is.GreaterThan(ConquestFight.AtTheGate(none)[0].maxHp));
+            none.Remember(Conquest.Blackmail);
+            Assert.That(ConquestFight.InTheHall(none).Select(f => f.id), Is.EqualTo(new[] { "capo" }));
         }
 
         [Test]
-        public void AmbushHitsATravellingParty()
+        public void ALostAssault_TearsAThread_AndStartsAgainFromTheSameFight()
         {
-            var (s, hero) = Setup();
-            var p = s.Sim.Order(hero, "picchi", MissionType.Avventura, "test", null);
-            s.Sim.Tick();
-            var rival = s.Sim.Rival;
-            rival.Power = 500;
-            Assert.IsNull(s.Sim.SummonMonster(rival.Id, Index("Branco di lupi"), SummonTask.Agguato, p.Id));
-            Assert.AreEqual(PartyState.Battaglia, p.State);
-            Assert.AreEqual(SpecialFight.Agguato, p.Special);
-            Assert.IsNotNull(s.Sim.SummonMonster(s.Sim.State.Player.Id, 0, SummonTask.Agguato, p.Id), "non si tende un agguato ai propri");
+            var s = Ready(2, StolenCart.Name);
+            s.GoTo(Steps.Ingresso);
+            Decide(s, true);
+            Assert.That(s.step, Is.EqualTo(Steps.Piazza));
+            var (day, deaths) = (s.day, s.deaths);
+            Decide(s, false);
+            Assert.That((s.step, s.day, s.deaths), Is.EqualTo((Steps.Ritirata, day + 2, deaths + 1)));
+            Assert.That(s.broken, Is.EqualTo(new[] { StolenCart.Name }));
+            Assert.That((Conquest.Held(s), s.WithNello), Is.EqualTo((2, true)));
+            s.power = 2;
+            Read(s, () => Conquest.Retreat(s));
+            Assert.That(Conquest.Regroup(s), Is.True);
+            Assert.That((s.step, s.power, s.broken.Count, s.day), Is.EqualTo((Steps.Piazza, 0, 0, day + 4)));
+            Decide(s, false);
+            Read(s, () => Conquest.Retreat(s), 1);
+            Assert.That(Conquest.Regroup(s), Is.False);
+            Decide(s, false);
+            Read(s, () => Conquest.Retreat(s), 1);
+            Conquest.Regroup(s);
+            Assert.That(s.broken, Is.EqualTo(new[] { StolenCart.Name, Dagna.MillThread }));
+            // Il bracconiere resta: sul suo filo c'è Nello.
+            Decide(s, false);
+            Assert.That(s.broken.Count, Is.EqualTo(2));
         }
 
         [Test]
-        public void FullInfluenceMakesThePlaceRevolt()
+        public void TheChief_DropsHisShield_CallsForHelp_AndGivesUpAlive()
         {
-            var (s, _) = Setup();
-            var village = s.Sim.State.Region("salici");
-            Assert.IsTrue(village.Inhabited);
-            village.Influence[s.Sim.State.Player.Id] = 99;
-            Assert.IsNull(s.Do(Command.Summon(0, SummonTask.Influenza, village.Id)));
-            Assert.Less(s.Sim.Defense(village, s.Sim.State.Player.Id), Simulation.Garrison(village) * (1 + 0.25 * Simulation.Walls(village)));
-            TestUtil.RunDays(s.Sim, 1);
-            Assert.AreEqual(s.Sim.State.Player.Id, village.OwnerLordId);
+            int won = 0, helped = 0;
+            for (var seed = 1; seed <= 20; seed++)
+            {
+                var s = Ready(seed, ShrineLights.Name);
+                s.Remember(Conquest.Blackmail);
+                s.GoTo(Steps.Salone);
+                var events = new List<FightEvent>();
+                var f = Finish(s, events.AddRange);
+                var chief = f.Find("capo");
+                Assert.That(chief.Alive, Is.True);
+                if (chief.rage == 0) Assert.That((chief.armor, f.S.reserves.Count), Is.EqualTo((13, 0)));
+                if (events.Any(e => e.Kind == FightEventKind.Arriva && e.Who == "rinforzo2")) helped++;
+                if (f.S.won) won++;
+            }
+            Assert.That(won, Is.GreaterThan(8));
+            Assert.That(helped, Is.GreaterThan(12));
+        }
+
+        /// <summary>Il capo con la pietra in mano, e Fosco a tiro, nel giro in cui la alza.</summary>
+        private static Fight Stone(Relic.Ending kind, bool cuts, out Fighter chief, out Fighter fosco)
+        {
+            var s = Ready(1);
+            s.spells.Remove(Act.TagliaFilo.ToString());
+            if (cuts) s.spells.Add(Act.TagliaFilo.ToString());
+            fosco = s.Fosco();
+            fosco.MoveTo(new Spot(-1.8f, 2.9f));
+            chief = Bestiary.Chief(80);
+            chief.MoveTo(new Spot(2, -1));
+            chief.stoneKind = (int)kind;
+            var f = Fight.Start(Arena.Hall, new SavedDice(4), new[] { chief, fosco }, chief.id);
+            f.NextTurn();
+            f.S.round = 2;
+            return f;
         }
 
         [Test]
-        public void DeliveredRelicUnlocksItsPower()
+        public void TheStone_ObeysHimOnlyIfItIsHis()
         {
-            var (s, hero) = Setup();
-            var item = s.Sim.Items.First(i => i.Kind == RelicItemKind.DaRiportare);
-            s.Sim.GrantItem(item.Id, hero.Id);
-            Assert.AreEqual(RelicItemState.Portata, item.State);
-            var ruin = s.Sim.State.Region("rovine");
-            Assert.IsNotNull(s.Do(Command.SendItem(item.Id, "altamura")), "niente influenza ad Altamura");
-            s.Do(Command.Claim(ruin.Id, Index("Lich")));
-            var level = s.Sim.State.Relics[item.Unlock];
-            hero.RegionId = ruin.Id; // già sul posto: il viaggio non è quello che si prova qui
-            Assert.IsNull(s.Do(Command.SendItem(item.Id, ruin.Id)));
-            for (var t = 0; t < 6000 && item.State == RelicItemState.Portata; t++) s.Sim.Tick();
-            Assert.AreEqual(RelicItemState.Consegnata, item.State, string.Join("\n", s.Sim.State.Events.Select(e => e.Type + " " + e.Text)) + " alive=" + hero.Alive);
-            Assert.AreEqual(level + 1, s.Sim.State.Relics[item.Unlock]);
+            Stone(Relic.Ending.Give, false, out var chief, out var fosco).AutoTurn();
+            Assert.That((fosco.hp < fosco.maxHp, chief.hp), Is.EqualTo((true, 80)));
+            Stone(Relic.Ending.Thread, false, out chief, out fosco).AutoTurn();
+            Assert.That((fosco.hp, chief.hp < 80, chief.stone), Is.EqualTo((fosco.maxHp, true, 0)));
+            Stone(Relic.Ending.Swap, false, out chief, out fosco).AutoTurn();
+            Assert.That((fosco.hp, chief.hp, chief.stone), Is.EqualTo((fosco.maxHp, 80, 0)));
         }
 
         [Test]
-        public void WornRelicMakesTheWarlockStronger()
+        public void TheStone_CanBeCut()
         {
-            var (s, hero) = Setup();
-            var item = s.Sim.Items.First(i => i.Kind == RelicItemKind.DaIndossare);
-            var attack = hero.AttackBonus;
-            s.Sim.GrantItem(item.Id, hero.Id);
-            Assert.AreEqual(attack + item.Attack, hero.AttackBonus);
-            Assert.Greater(s.Sim.ItemTribute(hero), 1f);
+            var charges = Stone(Relic.Ending.Give, true, out _, out var fosco);
+            var before = fosco.charges;
+            Assert.That(charges.AutoTurn().Any(e => e.Act == Act.TagliaFilo), Is.True);
+            Assert.That((fosco.hp, fosco.charges), Is.EqualTo((fosco.maxHp, before - 1)));
         }
 
         [Test]
-        public void GuardedRelicIsStolenWithTheRuin()
+        public void FiledWeapons_BreakAtTheFirstHit()
         {
-            var (s, hero) = Setup();
-            var ruin = s.Sim.State.Region("rovine");
-            s.Do(Command.Claim(ruin.Id, Index("Lich")));
-            Assert.AreEqual(s.Sim.State.Player.Id, ruin.OwnerLordId);
-            var item = s.Sim.Items.First(i => i.Kind == RelicItemKind.DaCustodire);
-            s.Sim.GrantItem(item.Id, hero.Id);
-            hero.RegionId = ruin.Id;
-            Assert.IsNull(s.Do(Command.SendItem(item.Id, ruin.Id)));
-            for (var t = 0; t < 6000 && item.State == RelicItemState.Portata; t++) s.Sim.Tick();
-            Assert.AreEqual(RelicItemState.Custodita, item.State);
-
-            var rival = s.Sim.Rival;
-            rival.Power = 1000;
-            rival.Renown = Balance.Current.renownTiers[Balance.Current.renownTiers.Length - 1];
-            foreach (var g in s.Sim.GuardsAt(ruin.Id).ToList()) s.Sim.State.Summons.Remove(g);
-            Assert.IsNull(s.Sim.Claim(rival.Id, ruin.Id, Index("Lich")));
-            Assert.AreEqual(rival.Id, item.LordId);
-        }
-
-    
-        [Test]
-        public void ConquestOffersThreeBoonsToChooseFrom()
-        {
-            var (s, _) = Setup();
-            var player = s.Sim.State.Player;
-            Assert.IsNull(s.Do(Command.Claim("rovine", Index("Lich"))));
-            var offer = s.Sim.State.BoonOffers.Single();
-            Assert.AreEqual(3, offer.Options.Distinct().Count());
-            var chosen = offer.Options[1];
-            Assert.IsNull(s.Do(Command.ChooseBoon(offer.Id, 1)));
-            Assert.Contains(chosen, player.Boons.ToList());
-            Assert.IsEmpty(s.Sim.State.BoonOffers);
-            Assert.IsNotNull(s.Do(Command.ChooseBoon(offer.Id, 0)), "si sceglie una volta sola");
+            var s = Ready(5, MissingBoy.Name);
+            s.GoTo(Steps.Ingresso);
+            var snaps = 0;
+            var f = Finish(s, e => snaps += e.Count(x => x.Text == "L’arma si spezza"));
+            Assert.That(snaps, Is.GreaterThan(0));
+            Assert.That(f.S.fighters.Count(x => !x.mine && x.weapon == "il manico"), Is.EqualTo(snaps));
         }
 
         [Test]
-        public void BoonsChangeTheRules()
+        public void Ottavia_StaysOutside_IfTheyCannotStandEachOther()
         {
-            var (s, hero) = Setup();
-            var player = s.Sim.State.Player;
-            var lich = SummonKind.All[Index("Lich")];
-            Assert.AreEqual(lich.Cost, s.Sim.SummonCost(player.Id, lich));
-            player.Boons.Add(Boon.Richiamo);
-            Assert.Less(s.Sim.SummonCost(player.Id, lich), lich.Cost);
+            var s = Ready(1);
+            s.facts.Clear();
+            s.bond = -3;
+            Conquest.Begin(s);
+            Assert.That(s.Has(Conquest.Alone), Is.True);
+            Read(s, () => Conquest.Council(s));
+            Assert.That(ConquestFight.Party(s, Steps.Ingresso).Select(f => f.id), Is.EqualTo(new[] { Cast.Fosco, Cast.Nello }));
+            var loyal = Ready(1);
+            loyal.facts.Clear();
+            loyal.bond = -3;
+            loyal.Remember(Relic.OneOfHers);
+            Conquest.Begin(loyal);
+            Assert.That(loyal.Has(Conquest.Alone), Is.False);
+        }
 
-            s.Do(Command.Claim("rovine", Index("Lich")));
-            var ruin = s.Sim.State.Region("rovine");
-            var before = s.Sim.Defense(ruin, s.Sim.Rival.Id);
-            player.Boons.Add(Boon.Mura);
-            Assert.Greater(s.Sim.Defense(ruin, s.Sim.Rival.Id), before);
+        [Test]
+        public void TheTrueStone_LeavesTheBag_WhenTheCradleIsPlanted()
+        {
+            var s = PhaseOneState.New(3);
+            s.Remember("reliquia-tenuta");
+            s.Remember(Relic.Finished);
+            s.PackStory();
+            Assert.AreEqual(1, s.Count("pietra-tiepida"));
+            s.Remember(Conquest.Planted);
+            s.PackStory();
+            Assert.AreEqual(0, s.Count("pietra-tiepida"));
+        }
 
-            player.Boons.Add(Boon.Pietra);
-            TestUtil.RunDays(s.Sim, 1);
-            Assert.AreEqual(1, hero.ItemAttack, "Pelle di pietra: +1 per colpire");
+        [Test]
+        public void TheNest_PaysEveryDay_AndDaylightPaysOnce()
+        {
+            var s = Ready(1);
+            s.Remember(Conquest.ByDay);
+            s.power = 0;
+            Conquest.Plant(s);
+            s.GoTo(Steps.Saluto);
+            Assert.That(s.power, Is.EqualTo(0));
+            Conquest.Finish(s);
+            Conquest.Finish(s);
+            Assert.That(s.power, Is.EqualTo(Conquest.Reward + Conquest.Feared));
+            s.day += 3;
+            s.GoTo(Steps.Mondo);
+            s.GoTo(Steps.Mondo);
+            Assert.That(s.power, Is.EqualTo(Conquest.Reward + Conquest.Feared + 3 * Nest.PerDay));
+        }
+
+        [Test]
+        public void OldGames_GoOnFromTheCouncil()
+        {
+            var s = Ready(1);
+            s.GoTo(Steps.RelicEnd);
+            s.CatchUp();
+            Assert.That(s.step, Is.EqualTo(Steps.Consiglio));
         }
     }
 }

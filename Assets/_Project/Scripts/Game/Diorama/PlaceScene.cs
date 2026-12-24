@@ -37,13 +37,17 @@ namespace FreeWarlockPacts.Game.Scene3D
         private readonly List<Object> _owned = new List<Object>();
         private readonly int _layer;
 
+        /// <summary>La piazza e la sala dello scontro finale sono il paese e la casa del capo: stesso file, ma ci si combatte.</summary>
+        private static string FileOf(string id) => id == "piazza" ? "gormash" : id == "salone" ? "capo" : id;
+
         /// <summary>Costruisce il luogo, o rende null se il file non c'è.</summary>
         public static PlaceScene Load(string id, Transform parent, int layer, Shaders shaders)
         {
-            var file = Resources.Load<TextAsset>("Luoghi/" + id);
+            var name = FileOf(id);
+            var file = Resources.Load<TextAsset>("Luoghi/" + name);
             if (file == null)
             {
-                Debug.LogWarning($"[FWP] Manca Resources/Luoghi/{id}.bytes: si rifà con tools/luoghi/esporta.js.");
+                Debug.LogWarning($"[FWP] Manca Resources/Luoghi/{name}.bytes: si rifà con tools/luoghi/esporta.js.");
                 return null;
             }
             var model = PlaceModel.Load(file.bytes);
@@ -56,7 +60,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             Id = id;
             Model = model;
             _layer = layer;
-            Arena = id == "cripta" ? Arena.Crypt : id == "strada" ? Arena.Road : id == "bosco" ? Arena.Woods : id == "pascoli" ? Arena.Pastures : id == "santuario" ? Arena.Shrine : id == "sogno" ? Arena.Dream : null;
+            Arena = Arena.Of(id);
             Root = Child(id, parent);
 
             var standing = new HashSet<int>();
@@ -93,7 +97,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             foreach (var p in model.Pieces)
                 DioramaRig.Show(Child("pezzo", At(p.Node)), Own(DioramaMeshes.From(p, id)), materials[p.Material], p.Casts, p.Receives);
 
-            BuildPlants(textures, shaders.Standing, id == "gormash" ? TownLean : 0);
+            BuildPlants(textures, shaders.Standing, FileOf(id) == "gormash" ? TownLean : 0);
             if (Arena == null || id == "sogno") return;
             Marks = new GroundMarks(Arena.Room.X0, Arena.Room.X1, Arena.Room.D0, Arena.Room.D1);
             Own(Marks.Texture);

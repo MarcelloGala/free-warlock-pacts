@@ -63,6 +63,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public Disc Web;
         public Disc Lamp;
         public Disc Cocoon;
+        /// <summary>Il punto che le inquadrature dello scontro tengono al centro.</summary>
+        public Spot Middle;
         public IReadOnlyList<Disc> Columns = Array.Empty<Disc>();
         /// <summary>La cosa appesa che si può far cadere, per le scritte.</summary>
         public string LampName = "il lampadario", LampFalls = "Il lampadario crolla", LampMisses = "sul pavimento vuoto";
@@ -154,6 +156,65 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Cocoon = new Disc(-99, -99, 0),
             Columns = new[] { new Disc(-3.6f, -1.1f, 0.45f, 4.4f), new Disc(1.4f, -1.5f, 0.45f, 1.2f), new Disc(5, 1.7f, 0.45f, 0.9f), new Disc(7.7f, 0.9f, 0.42f, 4.4f), new Disc(-2.4f, 3.9f, 0.42f, 0.8f), new Disc(7.1f, -4.3f, 0.6f, 0.9f) },
             LampName = "la campana", LampFalls = "La campana crolla", LampMisses = "sulla pietra vuota"
+        };
+
+        /// <summary>
+        /// Davanti alla porta di Gormash: il fosso con i pali, il terrapieno da cui tirano le guardie, i carri da usare come riparo, e una gabbia
+        /// appesa a un palo.
+        /// </summary>
+        public static readonly Arena Gate = new Arena
+        {
+            Room = new Area(-9, 9, -5, 5),
+            Pit = new Area(-5.6f, -2.6f, -4, -2.1f),
+            Dais = new Area(4.6f, 9, -5.6f, -1.8f),
+            DaisHeight = 0.6f,
+            Steps = new Area(3.85f, 4.6f, -3.8f, -2.2f),
+            StepsHeight = 0.3f,
+            Web = new Disc(-6.6f, 2.7f, 1.25f),
+            Lamp = new Disc(2.2f, 0.6f, 1.5f, 2.4f),
+            Cocoon = new Disc(-99, -99, 0),
+            Columns = new[] { new Disc(-2.1f, 0.5f, 0.5f, 0.9f), new Disc(3.6f, 3.1f, 0.45f, 0.85f), new Disc(6.3f, 1.2f, 0.42f, 0.9f), new Disc(-4.6f, 3.9f, 0.42f, 0.8f) },
+            LampName = "la gabbia", LampFalls = "La gabbia crolla", LampMisses = "sulla terra battuta"
+        };
+
+        /// <summary>
+        /// La piazza di Gormash, quella vera (vedi <see cref="TownMap"/>): il pozzo è una fossa stretta, il braciere e le barricate fanno da riparo, e la
+        /// campana d'allarme si può tirare giù.
+        /// </summary>
+        public static readonly Arena Square = new Arena
+        {
+            Room = new Area(-9, 9, -0.6f, 7.2f),
+            Pit = new Area(0.6f, 1.9f, 1.1f, 2.4f),
+            Web = new Disc(98, 98, 1),
+            Lamp = new Disc(4.6f, 3.6f, 1.5f, 2.6f),
+            Cocoon = new Disc(-99, -99, 0),
+            Columns = new[] { new Disc(-3.2f, 3.6f, 0.6f, 0.9f), new Disc(-0.6f, 5.6f, 0.55f, 0.8f), new Disc(6, 2.4f, 0.5f, 0.9f), new Disc(5.6f, 6, 0.45f, 0.8f) },
+            LampName = "la campana d’allarme", LampFalls = "La campana crolla", LampMisses = "sulle pietre della piazza",
+            Middle = new Spot(0, 3.3f)
+        };
+
+        /// <summary>La casa del capo: il trono sulla pedana, il tavolo, i sacchi di radici, e un lampadario di ossa.</summary>
+        public static readonly Arena Hall = new Arena
+        {
+            Room = new Area(-6.4f, 6.4f, -4.4f, 4.3f),
+            Pit = new Area(98, 98, 98, 98),
+            Dais = new Area(-2.3f, 2.3f, -4.4f, -2.1f),
+            DaisHeight = 0.24f,
+            Web = new Disc(98, 98, 1),
+            Lamp = new Disc(-1.6f, 0.6f, 1.4f, 2.7f),
+            Cocoon = new Disc(0, -3.5f, 1),
+            Columns = new[]
+            {
+                new Disc(-3.2f, -2.6f, 0.35f, 1.1f), new Disc(3.2f, -2.6f, 0.35f, 1.1f), new Disc(-5.1f, 0.5f, 0.65f, 0.9f), new Disc(-4, 0.5f, 0.65f, 0.9f),
+                new Disc(4.5f, -0.9f, 0.7f, 1.2f), new Disc(5.5f, -0.5f, 0.8f, 1.2f), new Disc(4.9f, 0.8f, 0.6f, 0.9f)
+            },
+            LampName = "il lampadario di ossa", LampFalls = "Il lampadario di ossa crolla", LampMisses = "sulle assi del pavimento"
+        };
+
+        /// <summary>Le regole del pavimento di un luogo, per nome; null dove non si combatte.</summary>
+        public static Arena Of(string place) => place switch
+        {
+            "cripta" => Crypt, "strada" => Road, "bosco" => Woods, "pascoli" => Pastures, "santuario" => Shrine, "porta" => Gate, "piazza" => Square, "salone" => Hall, "sogno" => Dream, _ => null
         };
 
         /// <summary>Il sogno: un piano vuoto.</summary>

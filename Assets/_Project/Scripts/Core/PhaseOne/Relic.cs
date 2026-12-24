@@ -161,10 +161,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static bool Settled(PhaseOneState s) => s.Has(EndedGive) || s.Has(EndedThread) || s.Has(EndedSwap);
         public static Ending Result(PhaseOneState s) => s.Has(EndedSwap) ? Ending.Swap : s.Has(EndedThread) ? Ending.Thread : Ending.Give;
 
-        /// <summary>La pietra è nell'inventario di Fosco dalla cripta fino a casa del capo; se al capo ha dato un sasso qualunque, gli resta.</summary>
+        /// <summary>La pietra è nell'inventario di Fosco dalla cripta fino a casa del capo; se al capo ha dato un sasso qualunque, gli resta finché non la posa nella culla.</summary>
         public static IEnumerable<string> Carried(PhaseOneState s)
         {
-            if (Settled(s) && (!s.Has(Finished) || Result(s) == Ending.Swap)) yield return "pietra-tiepida";
+            if (Settled(s) && !s.Has(Conquest.Planted) && (!s.Has(Finished) || Result(s) == Ending.Swap)) yield return "pietra-tiepida";
         }
 
         /// <summary>Il giocatore ha parlato: qui si decide una volta sola. Ottavia vuole consegnarla, Nello no: passa quello che dice Fosco.</summary>

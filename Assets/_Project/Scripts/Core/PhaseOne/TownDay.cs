@@ -705,6 +705,23 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (evening) Put("guardia", 2.9f, 0.1f, "capo").left = true;
         }
 
+        /// <summary>La mattina dopo la conquista: in piazza, davanti al capo che dà il buongiorno.</summary>
+        public void Greets()
+        {
+            Around(MorningHour);
+            S.mine = S.stopped = false;
+            S.talk = "";
+            foreach (var h in Homes) Home(h.id);
+            Put("capo", 1, 3.6f, false, true);
+            Put("mugnaio", 2.3f, 4.1f, false, true);
+            Put("ortolana", 3.4f, 4.7f, false, true);
+            Put("guardia", 0, 0.4f, false, true);
+            Put("cacciatore", 5.6f, 2.4f, false, true);
+            Put("fosco", -0.8f, 4.3f, false, false);
+            Put("ottavia", -1.9f, 3.9f, false, false);
+            Put("nello", -2.4f, 5, false, false);
+        }
+
         /// <summary>Il tavolo della locanda con tutti e tre, la mattina o la sera.</summary>
         public void AllAtTheTable(bool evening)
         {

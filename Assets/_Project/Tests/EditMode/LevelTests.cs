@@ -81,6 +81,18 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
+        public void TheAssault_WaitsForLevelFive()
+        {
+            var s = PhaseOneState.New(1);
+            s.Learn(1000);
+            var nights = 0;
+            for (s.Sleep(Steps.Consiglio); s.step != Steps.Consiglio && nights < 9; nights++) Choose(s);
+            Assert.That((s.step, s.level, nights, s.Experience), Is.EqualTo((Steps.Consiglio, 5, 4, 3000)));
+            Assert.That(s.day, Is.EqualTo(1 + 4 + 20), "quattro notti e venti giorni di pratica");
+            Assert.That(s.Has("conquista-pronta"), Is.True);
+        }
+
+        [Test]
         public void OldSaves_KeepTheirLevelAndTheirPlace()
         {
             // Livello preso con una missione, senza esperienza: resta, e la barra parte dalla sua soglia.
@@ -94,7 +106,7 @@ namespace FreeWarlockPacts.Tests
             s.level = 5;
             s.branch = Spells.Branches[0].Id;
             s.gift = Gifts.All[0].Id;
-            s.Sleep(Steps.Fine);
+            s.Sleep(Steps.Consiglio);
             Assert.That((s.step, s.level), Is.EqualTo((Steps.SognoQuinto, 5)));
         }
 

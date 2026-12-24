@@ -221,12 +221,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 Clock.Sleep(State);
                 Clock.Until(State, TownDay.EveningHour);
                 State.power += Relic.Patience;
-                yield return Tell($"Passa un giorno. Restano lontani dal paese, e Fosco fa pratica con i suoi poteri. A te torna {Relic.Patience} di Potere.");
+                State.Learn(PhaseOneState.Practice);
+                yield return Tell($"Passa un giorno. Restano lontani dal paese, e Fosco fa pratica con i suoi poteri. +{PhaseOneState.Practice} esperienza, e a te torna {Relic.Patience} di Potere.");
                 State.GoTo(Steps.QuintaNotte);
                 yield break;
             }
             yield return Curtain(true);
-            State.Sleep(Steps.Fine);
+            State.Sleep(Steps.Consiglio);
         }
 
         /// <summary>Il sogno del livello 5.</summary>
