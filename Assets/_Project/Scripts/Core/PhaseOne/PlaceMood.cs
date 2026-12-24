@@ -5,7 +5,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 {
     /// <summary>
     /// Luce e aria di un luogo: sole, cielo, foschia e colori finali. I numeri sono quelli della demo HTML, già in colori lineari
-    /// moltiplicati per la forza; a Gormash e in locanda cambiano con l'ora.
+    /// moltiplicati per la forza; a Gormash e nelle case cambiano con l'ora.
     /// </summary>
     public sealed class PlaceMood
     {
@@ -26,7 +26,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Colori che cambiano con l'ora: vetri di fuori, finestra della locanda, acqua, pulviscolo.</summary>
         public float[] Glass, Window, Water, Dust;
 
-        /// <summary>L'aria di un luogo. <paramref name="hour"/> vale per Gormash e la locanda, <paramref name="evening"/> per la strada.</summary>
+        /// <summary>L'aria di un luogo. <paramref name="hour"/> vale per Gormash e i suoi interni, <paramref name="evening"/> per la strada.</summary>
         public static PlaceMood For(string place, float hour, bool evening)
         {
             switch (place)
@@ -82,8 +82,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                         Background = Rgb(0x0a0616), Fog = Rgb(0x130a28), FogDensity = 0.035f, Shadows = false
                     };
                 case "gormash": return Outside(hour);
-                case "locanda": return Inside(Outside(hour));
-                default: throw new ArgumentException("Luogo sconosciuto: " + place);
+                default:
+                    if (TownRooms.Find(place) != null) return Inside(Outside(hour));
+                    throw new ArgumentException("Luogo sconosciuto: " + place);
             }
         }
 

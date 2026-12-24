@@ -48,7 +48,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static readonly Dictionary<string, string> Names = new Dictionary<string, string>
         {
             [Fosco] = "Fosco", [Ottavia] = "Ottavia", [Tessitrice] = "Tessitrice", ["nello"] = "Un ragazzo", ["oste"] = "Oste", ["fabbro"] = "Fabbro",
-            ["erborista"] = "Erborista", ["capo"] = "Capo del paese", ["mugnaio"] = "Mugnaio", ["mercante"] = "Mercante", ["viandante"] = "Viandante", [Dagna] = "Dagna",
+            ["erborista"] = "Erborista", ["capo"] = "Capo del paese", ["mugnaio"] = "Mugnaio", ["mercante"] = "Mercante", ["viandante"] = "Viandante", ["ortolana"] = "Ortolana", [Dagna] = "Dagna",
             [Nello] = "Nello", [Shepherd] = "Pastore", [Poacher] = "Bracconiere"
         };
 

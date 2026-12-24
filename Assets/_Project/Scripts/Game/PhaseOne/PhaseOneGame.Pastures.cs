@@ -170,7 +170,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return Curtain(true);
             OpenDay();
             var (shepherd, bound) = _day.AtTheChief();
-            ShowTown(false);
+            ShowTown();
             void Beside(string who, Spot at)
             {
                 var f = Add(who, who, at).Figure;

@@ -24,7 +24,8 @@ namespace FreeWarlockPacts.Tests
         public void EveryPlace_CanBeReached_FromTheSquare()
         {
             foreach (var p in TownMap.Places) Assert.That(End(TownMap.Town, new Spot(1, 5.4f), p.Door), Is.LessThan(0.6f), p.Name);
-            foreach (var p in TownMap.Inn) Assert.That(End(TownMap.Room, new Spot(0, 2), p.Door), Is.LessThan(0.6f), p.Name);
+            foreach (var r in TownRooms.All)
+            foreach (var s in r.Spots) Assert.That(End(r.Map, r.Enter, s.Door), Is.LessThan(0.6f), $"{r.Id}: {s.Name}");
         }
 
         private static float End(TownMap map, Spot from, Spot to)
@@ -103,18 +104,80 @@ namespace FreeWarlockPacts.Tests
             day.Take(true);
             Pass(day, 10, 0, 1);
             Assert.That(day.Fosco.d, Is.LessThan(9.3f));
-            day.EnterInn();
+            day.Enter("locanda");
             Pass(day, 10, 1);
             Assert.That(day.Fosco.x, Is.LessThan(6.2f));
             Assert.That(day.Fosco.inside, Is.True);
-            foreach (var spot in TownMap.Inn.Where(s => s.Id != "esci"))
-            {
-                day.Visit(spot.Id);
-                Assert.That(day.TalkLines(), Is.Not.Empty, spot.Id);
-                day.EndTalk();
-            }
             day.Take(false);
             Assert.That(day.Fosco.inside, Is.False);
+        }
+
+        [Test]
+        public void EveryHouse_IsEntered_HasItsHostInside_AndSomethingToSay()
+        {
+            var day = NewDay();
+            day.Take(true);
+            foreach (var room in TownRooms.All)
+            {
+                Assert.That(TownMap.Places.Any(p => p.Id == room.Id), Is.True, room.Id);
+                day.Enter(room.Id);
+                Assert.That(day.S.Find(room.Host).room, Is.EqualTo(room.Id));
+                foreach (var spot in room.Spots.Where(s => s.Id != TownRooms.Exit))
+                {
+                    Assert.That(day.SendToPlace(spot.Id) || Pass(day, 20) == spot.Id, Is.True, $"{room.Id}: {spot.Name}");
+                    day.Visit(spot.Id);
+                    Assert.That(day.TalkPlace, Is.Null);
+                    Assert.That(day.TalkInside, Is.SameAs(spot));
+                    Assert.That(day.TalkLines(), Is.Not.Empty, spot.Id);
+                    day.EndTalk();
+                    Assert.That(day.Fosco.room, Is.EqualTo(room.Id));
+                }
+                Assert.That(day.Near, Is.Not.Null);
+                day.Leave();
+                Assert.That(day.Fosco.At.To(TownMap.Find(room.Id).Door), Is.LessThan(1), room.Id);
+                Assert.That(day.S.Find(room.Host).inside, Is.EqualTo(room.Host == "oste" || room.Host == "ortolana"), room.Host);
+            }
+        }
+
+        [Test]
+        public void RoomSpots_HaveTheirOwnNames()
+        {
+            var ids = TownRooms.All.SelectMany(r => r.Spots).Select(s => s.Id).Where(id => id != TownRooms.Exit).Concat(TownMap.Places.Select(p => p.Id)).ToList();
+            Assert.That(ids.Distinct().Count(), Is.EqualTo(ids.Count));
+            foreach (var r in TownRooms.All) Assert.That(r.Spots.Last().Id, Is.EqualTo(TownRooms.Exit), r.Id);
+        }
+
+        [Test]
+        public void ASceneAtTheDoor_IsOverheardFromInside()
+        {
+            var day = NewDay();
+            var s = TownStories.Scenes.First(x => x.Id == "spada");
+            day.Take(true);
+            day.Enter("fabbro");
+            day.S.hour = s.From + 0.1f;
+            Pass(day, 0.1f);
+            day.Watch(day.ActiveAt("fabbro"));
+            Assert.That(day.S.overheard, Is.True);
+            Assert.That(day.S.Find("fabbro").inside, Is.False);
+            day.EndTalk();
+            Assert.That(day.Fosco.room, Is.EqualTo("fabbro"));
+            Assert.That(day.S.Find("fabbro").room, Is.EqualTo("fabbro"));
+        }
+
+        [Test]
+        public void OldSaves_WithOnlyTheInn_StillOpen()
+        {
+            var old = NewDay().S;
+            old.people.RemoveAll(p => p.id == "ortolana");
+            foreach (var p in old.people) p.room = "";
+            old.mine = true;
+            old.Find("fosco").inside = true;
+            old.talk = "visita:fabbro";
+            var day = new TownDay(old, new SavedDice(1));
+            Assert.That(day.Room.Id, Is.EqualTo("locanda"));
+            Assert.That(day.S.Find("oste").room, Is.EqualTo("locanda"));
+            Assert.That(day.S.Find("ortolana").room, Is.EqualTo("ortolana"));
+            Assert.That(day.S.talk, Is.Empty);
         }
 
         [Test]
@@ -126,7 +189,7 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void EveryPlace_HasItsMood([Values("cripta", "strada", "bosco", "pascoli", "sogno", "gormash", "locanda")] string place, [Values(8.4f, 12f, 18f, 20.2f)] float hour)
+        public void EveryPlace_HasItsMood([Values("cripta", "strada", "bosco", "pascoli", "sogno", "gormash", "locanda", "fabbro", "erborista", "capo", "mulino", "ortolana")] string place, [Values(8.4f, 12f, 18f, 20.2f)] float hour)
         {
             var m = PlaceMood.For(place, hour, hour > 18);
             Assert.That(m.Night, Is.InRange(0, 1));
@@ -136,7 +199,7 @@ namespace FreeWarlockPacts.Tests
         [Test]
         public void EveryVisit_HasLines()
         {
-            foreach (var p in TownMap.Places.Where(p => p.Id != "locanda")) Assert.That(TownStories.Visits[p.Id].lines, Is.Not.Empty, p.Id);
+            foreach (var p in TownMap.Places.Where(p => TownRooms.Find(p.Id) == null)) Assert.That(TownStories.Visits[p.Id], Is.Not.Empty, p.Id);
         }
 
         /// <summary>I luoghi preparati da tools/luoghi si leggono fino in fondo e hanno le parti che la scena cerca per nome.</summary>
@@ -147,10 +210,15 @@ namespace FreeWarlockPacts.Tests
         [TestCase("sogno", "tela,ragno,zampa0,zampa7,cosa1")]
         [TestCase("gormash", "pale,stendardo0,stendardo2")]
         [TestCase("locanda", "stendardo0")]
+        [TestCase("fabbro", "")]
+        [TestCase("erborista", "")]
+        [TestCase("capo", "stendardo0,stendardo1")]
+        [TestCase("mulino", "macina")]
+        [TestCase("ortolana", "")]
         public void BakedPlaces_AreComplete(string place, string nodes)
         {
             var m = PlaceModel.Load(File.ReadAllBytes(Path.Combine(Places(), place + ".bytes")));
-            foreach (var n in nodes.Split(',')) Assert.That(m.Nodes.Any(x => x.Name == n), Is.True, n);
+            foreach (var n in nodes.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)) Assert.That(m.Nodes.Any(x => x.Name == n), Is.True, n);
             foreach (var p in m.Pieces)
             {
                 Assert.That(p.Node, Is.InRange(-1, m.Nodes.Count - 1));

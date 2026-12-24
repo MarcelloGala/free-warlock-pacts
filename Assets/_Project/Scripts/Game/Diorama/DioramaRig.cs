@@ -219,6 +219,8 @@ namespace FreeWarlockPacts.Game.Scene3D
         /// </summary>
         public void Tick(string key, System.Func<Diorama> make, float x, int width, int height, bool high, IReadOnlyList<Figure> figures)
         {
+            // Tornando dopo una pausa: un'altra scena può aver cambiato luce e foschia, che sono di tutti.
+            if (Time.frameCount - _lastUsed > 1 && _shown != null && _old == null) Apply(_shown.Mood, _shown.Mood, 1f);
             _lastUsed = Time.frameCount;
             SetQuality(high);
             Resize(width, height);

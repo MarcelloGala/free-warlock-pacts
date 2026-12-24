@@ -46,7 +46,7 @@ namespace FreeWarlockPacts.Game
     /// Il ponte tra Unity e la simulazione: schermata titolo e salvataggi, poi fa avanzare il mondo
     /// a ritmo lento (1 tick al secondo a 1x), mette in pausa quando serve e aggiorna la UI.
     /// </summary>
-    public sealed class GameController : MonoBehaviour
+    public sealed class GameController : MonoBehaviour, IMapHost
     {
         [Tooltip("Seed del mondo per le nuove partite. 0 = casuale.")]
         [SerializeField] private int seed;

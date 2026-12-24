@@ -37,16 +37,17 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ["mugnaio"] = new Body("avv-ladro-orchi-m", 14, 10, 49, 54),
             ["mercante"] = new Body("popolano-nani-m", 17, 11, 49, 57),
             ["viandante"] = new Body("popolano-tiefling-f", 18, 11, 46, 57),
+            ["ortolana"] = new Body("popolano-orchi-f", 16, 11, 52, 57),
             // Come gli altri di Gormash, un disegno preso in prestito finché non ha il suo.
             [Cast.Dagna] = new Body("avv-ranger-orchi-f", 17, 11, 57, 56),
             [Cast.Nello] = new Body("avv-chierico-umani-m", 19, 11, 55, 57),
             [Cast.Shepherd] = new Body("popolano-orchi-m", 16, 11, 50, 57),
             [Cast.Poacher] = new Body("avv-ranger-umani-m", 12, 11, 56, 57),
-            ["bandito"] = new Body("srd-thug", 17, 10, 53, 54),
             // Finché l'orsa non ha il suo disegno: il lupo, più grosso e marrone.
             ["orsa"] = new Body("srd-wolf", 10, 14, 57, 56), ["cucciolo"] = new Body("srd-wolf", 10, 14, 57, 56),
             ["goblin"] = new Body("srd-goblin", 11, 6, 32, 34),
             ["lupo"] = new Body("srd-wolf", 10, 14, 57, 56),
+            ["bandito"] = new Body("srd-thug", 13, 11, 55, 56),
             // Questi si vedono in paese ma non parlano.
             ["guardia"] = new Body("avv-guerriero-orchi-f"), ["musica"] = new Body("avv-bardo-orchi-f"), ["cacciatore"] = new Body("avv-ranger-orchi-m"),
             ["p1"] = new Body("popolano-orchi-m"), ["p2"] = new Body("popolano-orchi-f"), ["p3"] = new Body("popolano-orchi-f")

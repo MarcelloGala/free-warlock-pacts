@@ -18,8 +18,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string Notte = "seconda-notte", Poteri = "poteri", Prova = "prova", ScontroProva = "scontro-prova", DopoProva = "dopo-prova";
         public const string Mattina = "mattina-pastore", VersoPascoli = "verso-pascoli", Pascoli = "pascoli", Tana = "tana", Attesa = "attesa", ScontroPascoli = "scontro-pascoli", Cuccioli = "cuccioli", RitornoPascoli = "ritorno-pascoli";
         public const string Fine = "fine-bestia";
-        /// <summary>Dove finivano le partite salvate prima che ci fosse la ricerca di Dagna, e prima della seconda notte, e prima della bestia dei pascoli.</summary>
+        /// <summary>Dove finivano le partite salvate prima che ci fosse la ricerca di Dagna, della seconda notte e della bestia dei pascoli.</summary>
         public const string OldEnd = "fine", DagnaEnd = "fine-dagna", PowersEnd = "fine-poteri";
+        /// <summary>Il mondo aperto, dopo la fine del racconto (vedi <see cref="WorldTrip"/>): fermi sulla mappa, il sogno, il voto, la strada, l'agguato, un giro a Gormash.</summary>
+        public const string Mondo = "mondo", SognoMondo = "sogno-mondo", VotoMondo = "voto-mondo", Cammino = "cammino", Agguato = "agguato", Giro = "giro";
     }
 
     /// <summary>
@@ -69,6 +71,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public List<string> spells = new List<string>();
         /// <summary>I fili di Gormash già in mano alla patrona: ne servono 3 su 5 per la missione del capo.</summary>
         public List<string> threads = new List<string>();
+        /// <summary>Il gruppo sulla mappa del mondo.</summary>
+        public WorldState world = new WorldState();
 
         /// <summary>JsonUtility non sa salvare un campo nullo: questo dice se <see cref="fight"/> vale.</summary>
         public bool fighting;
@@ -81,6 +85,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static PhaseOneState New(int seed) => new PhaseOneState { dice = new SavedDice(seed) };
 
         public string DevotionText => devotion >= 4 ? "Pende verso Devoto" : devotion <= -2 ? "Pende verso Obbligato" : "A metà tra Devoto e Obbligato";
+        /// <summary>Nello viaggia con loro (dopo la bestia dei pascoli).</summary>
+        public bool WithNello => threads.Contains(Beast.PoacherThread);
+
         public string BondText => Between(bond);
         public string NelloText => Between(nello);
         private static string Between(int bond) => bond >= 3 ? "Amicizia" : bond <= -3 ? "Rancore" : "Compagni";
@@ -142,23 +149,24 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var trial = step == Steps.Prova || step == Steps.ScontroProva;
             var woods = trial || step == Steps.Bosco || step == Steps.ScontroBosco;
             var pastures = step == Steps.Attesa || step == Steps.ScontroPascoli;
-            var arena = road ? Arena.Road : woods ? Arena.Woods : pastures ? Arena.Pastures : Arena.Crypt;
+            var ambush = step == Steps.Cammino || step == Steps.Agguato;
+            var arena = road || ambush ? Arena.Road : woods ? Arena.Woods : pastures ? Arena.Pastures : Arena.Crypt;
             if (fighting) return new Fight(fight, arena, dice);
             // In questi scontri i nemici hanno meno vita del normale: da solo Fosco deve vincere circa sette volte su dieci.
-            var fighters = trial ? WoodsFight.Nightmare(this) : pastures ? PastureFight.Fighters(this) : woods ? WoodsFight.Fighters(this) : road
+            var fighters = trial ? WoodsFight.Nightmare(this) : pastures ? PastureFight.Fighters(this) : woods ? WoodsFight.Fighters(this) : ambush ? Ambush.Fighters(this) : road
                 ? new List<Fighter>
                 {
                     Put(Fosco(), RoadFight.FoscoAt), Put(Bestiary.Ottavia(), RoadFight.OttaviaAt), Put(Bestiary.Goblin("goblin1", "Goblin", 7), RoadFight.GoblinAt),
                     Put(Bestiary.Goblin("goblin2", "Goblin storto", 7), RoadFight.OtherGoblinAt), Put(Bestiary.Wolf("lupo", "Lupo", 11), RoadFight.WolfAt)
                 }
                 : new List<Fighter> { Put(Fosco(), foscoAt ?? FirstFight.FoscoAt), Put(Bestiary.Goblin("goblin", "Goblin", 7), FirstFight.GoblinAt) };
-            var crypt = !road && !woods && !pastures;
+            var crypt = !road && !woods && !pastures && !ambush;
             if (crypt && goblinHp > 0) fighters[1].hp = goblinHp;
             var f = Fight.Start(arena, dice, fighters, Cast.Fosco);
             f.S.lessons = crypt && deaths == 0;
             fight = f.S;
             fighting = true;
-            GoTo(road ? Steps.ScontroStrada : trial ? Steps.ScontroProva : woods ? Steps.ScontroBosco : pastures ? Steps.ScontroPascoli : Steps.Scontro);
+            GoTo(road ? Steps.ScontroStrada : trial ? Steps.ScontroProva : woods ? Steps.ScontroBosco : pastures ? Steps.ScontroPascoli : ambush ? Steps.Agguato : Steps.Scontro);
             return f;
         }
 
@@ -187,6 +195,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var road = step == Steps.ScontroStrada;
             var woods = step == Steps.ScontroBosco;
             var pastures = step == Steps.ScontroPascoli;
+            var ambush = step == Steps.Agguato;
             var won = fight.won;
             if (step == Steps.ScontroProva)
             {
@@ -198,6 +207,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 GoTo(Steps.DopoProva);
                 return;
             }
+            var afterAmbush = ambush ? Ambush.Close(this, won) : null;
             if (woods)
             {
                 if (won) bond++;
@@ -226,12 +236,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 if (won) bond++;
                 else notes.Add("Fosco è morto davanti a Ottavia, ed è tornato");
             }
-            else if (!won) goblinHp = Math.Max(3, fight.fighters.First(f => !f.mine).hp);
+            else if (!ambush && !won) goblinHp = Math.Max(3, fight.fighters.First(f => !f.mine).hp);
             if (won) power++;
             else deaths++;
             fighting = false;
             fight = new FightState();
-            GoTo(woods ? Steps.Capanna : pastures ? Steps.Cuccioli : road ? Steps.Fuoco : won ? Steps.Vittoria : Steps.Rinascita);
+            GoTo(ambush ? afterAmbush : woods ? Steps.Capanna : pastures ? Steps.Cuccioli : road ? Steps.Fuoco : won ? Steps.Vittoria : Steps.Rinascita);
         }
     }
 
