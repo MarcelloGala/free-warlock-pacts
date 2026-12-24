@@ -15718,5 +15718,25 @@
   "fps": 8,
   "loop": false,
   "foot": 11
+ },
+ {
+  "file": "Personaggi/bolas/bolas_idle_64x64.png",
+  "anim": "idle",
+  "frames": 1,
+  "w": 64,
+  "h": 64,
+  "fps": 1,
+  "loop": true,
+  "foot": 4
+ },
+ {
+  "file": "Personaggi/bolas/albero-morto_idle_96x96.png",
+  "anim": "idle",
+  "frames": 1,
+  "w": 96,
+  "h": 96,
+  "fps": 1,
+  "loop": true,
+  "foot": 4
  }
 ]

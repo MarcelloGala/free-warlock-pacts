@@ -38,6 +38,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
                         Background = Rgb(0x07050d), Fog = Rgb(0x140d26), FogDensity = 0.022f
                     };
                 case "strada":
+                    // Prima dell'alba, nel fitto: si vede quello che arriva a illuminare il fuoco, e poco altro.
+                    if (evening && hour < 8)
+                        return new PlaceMood
+                        {
+                            Sun = new Spot3(-9, 15, 8), SunColor = Rgb(0x7088c8, 0.16f), Sky = Rgb(0x46588c, 0.2f), Soil = Rgb(0x1c1a28, 0.2f),
+                            Background = Rgb(0x05070d), Fog = Rgb(0x05070d), FogDensity = 0.075f
+                        };
                     return evening
                         ? new PlaceMood
                         {

@@ -48,6 +48,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             // La Nidiata non ha ancora un disegno: per ora è uno sciame, più piccolo e viola.
             ["nidiata"] = new Body("srd-swarm-of-insects", 12, 10, 52, 54),
             [Cast.Double] = new Body("popolano-umani-m", 19, 11, 49, 57),
+            // Il disegno è già suo: grande nei dialoghi, a terra è alto come un gufo vero.
+            [Cast.Bolas] = new Body("bolas", 2, 3, 58, 60), ["albero-morto"] = new Body("albero-morto"),
             ["goblin"] = new Body("srd-goblin", 11, 6, 32, 34),
             ["lupo"] = new Body("srd-wolf", 10, 14, 57, 56),
             ["bandito"] = new Body("srd-thug", 13, 11, 55, 56),
@@ -67,6 +69,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             "cucciolo" => (Brown, 0.6f),
             "nidiata" => (new Color(0.72f, 0.45f, 0.95f), 0.7f),
             Cast.Double => (new Color(0.6f, 0.68f, 0.85f), 1f),
+            Cast.Bolas => (Color.white, 0.34f),
+            "albero-morto" => (new Color(0.62f, 0.55f, 0.55f), 1.6f),
             _ => (Color.white, 1f)
         };
 
