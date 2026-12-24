@@ -51,5 +51,15 @@
   "template": "796fc7c0-fe60-485f-8c2e-73aeadd28d3e",
   "mancano": [],
   "fatto": true
+ },
+ "inventario-caselle": {
+  "template": "470a424d-1d31-42de-aa21-86c26e9d87a9",
+  "mancano": [],
+  "fatto": true
+ },
+ "inventario-cornici": {
+  "template": "a7abe12f-17a9-41b9-b3a2-e552c91e21be",
+  "mancano": [],
+  "fatto": true
  }
 }

@@ -112,6 +112,29 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool hollow;
         public int strings;
 
+        // L'equipaggiamento (vedi Wardrobe). Chi non ne ha, come i mostri, lascia tutto com'è.
+        /// <summary>Quanti dadi tira l'arma.</summary>
+        public int damageDice = 1;
+        /// <summary>La maestria dell'arma (<see cref="Mastery"/>), vuota se non la sa usare.</summary>
+        public string mastery = "";
+        public List<string> perks = new List<string>();
+        public int boltHit, setPieces;
+        /// <summary>Porta un'armatura che non sa portare: niente magie, e colpisce peggio.</summary>
+        public bool clumsy;
+        /// <summary>In questo turno si muove da solo: il filo della patrona è molle.</summary>
+        public bool loose;
+        /// <summary>Svantaggio al prossimo attacco; tre metri in meno al prossimo turno; a terra fino al prossimo turno.</summary>
+        public bool sapped, slowed, prone;
+        /// <summary>Chi ha vantaggio nel prossimo attacco contro di lui.</summary>
+        public string vexedBy = "";
+        /// <summary>Può colpire ancora con l'azione bonus; la prossima Deflagrazione è più forte.</summary>
+        public bool nimble, echo;
+        /// <summary>Già usati in questo scontro: la caduta lieve e la carica ripresa.</summary>
+        public bool floated, rewoven;
+
+        public bool Has(string perk) => perks.Contains(perk);
+        public string DamageText => $"{Math.Max(1, damageDice)}d{damageDie}+{damageBonus}";
+
         public void TakeHabits(PhaseOneState s)
         {
             never = new List<string>(s.never);

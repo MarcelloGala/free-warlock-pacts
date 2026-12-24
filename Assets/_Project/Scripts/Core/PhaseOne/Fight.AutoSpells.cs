@@ -32,7 +32,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>Quanto fa male in un turno, a occhio: è quello che si risparmia fermandolo.</summary>
-        private static double Threat(Fighter b) => b.Absent || b.stuck ? 0 : ((b.damageDie + 1) / 2.0 + b.damageBonus) * (1 + b.extraBlows) * 0.6 / (b.weak > 0 ? 2 : 1);
+        private static double Threat(Fighter b) => b.Absent || b.stuck ? 0 : (Math.Max(1, b.damageDice) * (b.damageDie + 1) / 2.0 + b.damageBonus) * (1 + b.extraBlows) * 0.6 / (b.weak > 0 ? 2 : 1);
 
         /// <summary>Chi dorme o è diventato amico si lascia stare, finché c'è altro da fare.</summary>
         private static bool Spared(Fighter b) => b.asleep > 0 || b.charmed;

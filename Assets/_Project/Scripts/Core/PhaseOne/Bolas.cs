@@ -74,9 +74,18 @@ namespace FreeWarlockPacts.Core.PhaseOne
             else if (s.bolas.met == 2 && !Has(s, Stone)) Find(s, Stone, "Fosco ha raccolto una pietra con un segno sopra. Non serve a niente");
         }
 
+        private static readonly string[] TrinketItems = { "stuzzicadenti", "spazzolino", "moneta-falsa" };
+
+        /// <summary>Gli oggetti dell'inventario che corrispondono alle cose di Bolas che Fosco ha adesso.</summary>
+        public static IEnumerable<string> Carried(PhaseOneState s)
+        {
+            foreach (var thing in s.bolas.things) yield return thing == Trinket ? TrinketItems[s.bolas.trinket] : thing == Stone ? "pietra-segno" : thing;
+        }
+
         private static void Find(PhaseOneState s, string thing, string note)
         {
             s.bolas.things.Add(thing);
+            s.PackStory();
             s.notes.Add(note);
         }
 
@@ -110,10 +119,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     s.notes.Add("Bolas ha perso la pietra. Al suo posto ha dato una Borsa Conservante");
                     break;
             }
+            s.PackStory();
         }
 
         /// <summary>
-        /// Fosco ha la Borsa Conservante: il suo inventario non ha limiti. Oggi nessun inventario ne ha uno; quando ci sarà, chi lo conta guardi qui.
+        /// Fosco ha la Borsa Conservante: il suo inventario non ha limiti (vedi <see cref="PhaseOneState.Bag"/>).
         /// </summary>
         public static bool EndlessInventory(PhaseOneState s) => Has(s, Holding);
 

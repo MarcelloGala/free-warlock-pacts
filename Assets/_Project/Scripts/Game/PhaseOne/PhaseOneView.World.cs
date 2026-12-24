@@ -41,6 +41,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _worldStill = Ui.Text("mondo fermo", "paused-tag", top);
             Ui.El("spacer", top);
             Ui.Btn("Il mio warlock", () => WarlockClicked?.Invoke(), "btn--gold", top);
+            Ui.Btn("Inventario", AskBag, null, top);
             Ui.Btn("Mappa", () => MapClicked?.Invoke(), null, top);
             _pause = Ui.Btn("Pausa", () => PauseClicked?.Invoke(), null, top);
             _roadSpeed = Ui.Btn("1x", () => RoadSpeedClicked?.Invoke(), null, top);
