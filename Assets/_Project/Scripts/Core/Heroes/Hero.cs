@@ -132,6 +132,9 @@ namespace FreeWarlockPacts.Core.Heroes
             Hp = MaxHp;
         }
 
+        /// <summary>Lo sprite fisso di un personaggio scritto a mano (Fosco, Ottavia); vuoto = lo decidono classe, razza e nome.</summary>
+        public string Look { get; set; }
+
         public string FirstName => Name.Split(' ')[0];
 
         public CombatEffect Effect => Pact?.TotalEffect() ?? default;

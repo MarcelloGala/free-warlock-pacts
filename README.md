@@ -19,11 +19,13 @@ Non serve configurare scene, prefab o asset: la UI è costruita da codice (UI To
 3. **Gormash**: il primo giorno visto dai tetti. Dove un filo vibra succede qualcosa; "Prendi Fosco" per muoverlo con clic o frecce e farlo entrare nei luoghi (E). Quello che ti perdi lo raccontano la sera in locanda.
 4. **Sogno**: tre scambi con Fosco, poi il voto della mattina. Se finisce pari, la moneta la fai cadere tu.
 5. **La ricerca di Dagna**: le tracce nel bosco, i lupi, la capanna, il ritorno al mulino. Tre finali, che dipendono da cosa sussurri a Fosco, da quanto si fida e da quanto piace a Ottavia. Dà il primo filo di Gormash, 2 Potere e il livello 2.
+6. **Il mondo**: dalla schermata finale, "Continua nel mondo" apre la mappa vera. La notte entri nel sogno di Fosco e puoi suggerirgli una meta (gratis con dolcezza, 1 Potere per spaventarlo, 2 per mentirgli), la mattina lui e Ottavia votano, poi camminano: si seguono sulla mappa o da vicino in 3D, con qualche agguato. Da Gormash si può scendere in paese una volta al giorno. Rivali, assedi, reliquie ed evocazioni restano nel gioco vecchio.
 
 - **Scontro**: movimento libero, un'azione e un'azione bonus, probabilità di colpire in vista, reazioni, fossa, ragnatela, altezza e coperture. Clic a terra per muoversi, clic destro per annullare la scelta, trascina per spostare la vista. "Filo teso" = giochi tu Fosco, "Filo molle" = fa da solo. Chi non ha un patto gioca sempre da solo.
 - **Dialoghi**: clic, Spazio o Invio per andare avanti, 1-4 per scegliere, Esc per il menu.
 - **Salvataggi**: una fotografia dello stato, non un registro da rigiocare. Negli slot salva solo il giocatore, in qualsiasi momento (anche a metà scontro o dialogo). La partita in corso si ricorda a parte (`fwp_fase1_auto.json`): "Riprendi da dove eri".
-- **Dove sta**: regole, tappe, battute e giornata in paese in `Scripts/Core/PhaseOne` (senza Unity, test in `PhaseOneTests`, `TownTests` e `DagnaTests`); regia e schermate in `Scripts/Game/PhaseOne`, un file per capitolo; scena 3D in `PlaceRig` e `PlaceScene`.
+- **Dove sta**: regole, tappe, battute e giornata in paese in `Scripts/Core/PhaseOne` (senza Unity, test in `PhaseOneTests`, `TownTests`, `DagnaTests` e `WorldTripTests`); regia e schermate in `Scripts/Game/PhaseOne`, un file per capitolo; scena 3D in `PlaceRig` e `PlaceScene`.
+- **Il mondo**: regole in `WorldTrip`; `WorldBoard` mette il gruppo sulla `MapView` del gioco vecchio, la cui simulazione qui serve solo a disegnare e non avanza mai.
 - **I luoghi** (`Resources/Luoghi/*.bytes`) nascono dal codice della demo HTML (il bosco è nuovo, scritto allo stesso modo): si cambia `tools/luoghi/sorgente` e si rifanno con `node tools/luoghi/esporta.js <cartella della demo HTML>`. L'aria e le luci stanno in `PlaceMood.cs`.
 
 ## Cosa c'è nel gioco vecchio (milestone 2)

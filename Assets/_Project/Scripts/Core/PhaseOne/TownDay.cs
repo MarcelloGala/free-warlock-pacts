@@ -518,6 +518,23 @@ namespace FreeWarlockPacts.Core.PhaseOne
             foreach (var id in new[] { "cacciatore", "p2", "p3", "nello" }) S.Find(id).path.Clear();
         }
 
+        /// <summary>Un altro giorno in paese: ognuno torna al suo posto. Le scene già passate non si ripetono.</summary>
+        public void Again()
+        {
+            S.hour = Start;
+            S.rush = 0;
+            S.mine = S.stopped = S.guided = S.overheard = false;
+            S.heading = S.talk = "";
+            foreach (var h in Homes)
+            {
+                Home(h.id);
+                S.Find(h.id).goal = "";
+                S.Find(h.id).rest = Start;
+            }
+            for (var i = 0; i < S.scenes.Count; i++)
+                if (S.scenes[i] <= (int)SceneStatus.Active) S.scenes[i] = (int)SceneStatus.Missed;
+        }
+
         public void Morning()
         {
             S.hour = MorningHour;

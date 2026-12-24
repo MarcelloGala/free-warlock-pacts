@@ -41,6 +41,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             [Cast.Dagna] = new Body("avv-ranger-orchi-f", 17, 11, 57, 56),
             ["goblin"] = new Body("srd-goblin", 11, 6, 32, 34),
             ["lupo"] = new Body("srd-wolf", 10, 14, 57, 56),
+            ["bandito"] = new Body("srd-thug", 13, 11, 55, 56),
             // Questi si vedono in paese ma non parlano.
             ["guardia"] = new Body("avv-guerriero-orchi-f"), ["musica"] = new Body("avv-bardo-orchi-f"), ["cacciatore"] = new Body("avv-ranger-orchi-m"),
             ["p1"] = new Body("popolano-orchi-m"), ["p2"] = new Body("popolano-orchi-f"), ["p3"] = new Body("popolano-orchi-f")

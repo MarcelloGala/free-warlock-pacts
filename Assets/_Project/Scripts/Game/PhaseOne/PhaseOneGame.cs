@@ -137,6 +137,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _day = null;
             _outing = null;
             _free = _arriving = false;
+            DropWorld();
             _view.SetImage(null);
             if (_rig != null) Destroy(_rig.gameObject);
             _rig = null;
@@ -182,6 +183,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.ScontroBosco: return WoodsBattle();
                 case Steps.Capanna: return Hut();
                 case Steps.Ritorno: return Homecoming();
+                case Steps.Mondo: return World();
+                case Steps.SognoMondo: return WorldDream();
+                case Steps.VotoMondo: return WorldVote();
+                case Steps.Cammino: return WorldWalk();
+                case Steps.Agguato: return WorldFight();
+                case Steps.Giro: return Town();
                 default: throw new InvalidOperationException("Tappa sconosciuta: " + step);
             }
         }
@@ -346,6 +353,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (_view == null || !Playing) return;
             _view.Tick();
             _view.Power(State.power, (State.power > 0 || Started) && State.step != Steps.Fine);
+            if (WorldFrame()) return;
             if (_rig == null || _rig.Place == null) return;
             var size = _view.Stage.contentRect.size;
             var root = _view.Stage.panel?.visualTree.layout.width ?? 0f;
@@ -456,7 +464,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                     ("Scene viste a Gormash", $"{Titles(SceneStatus.Seen).Count} su {TownStories.Scenes.Length}")
                 },
                 State.notes, Titles(SceneStatus.Missed, SceneStatus.Never),
-                ("Ricomincia dal bozzolo", () => _game.NewPhaseOne()), ("Carica una partita", () => ShowSlots(false, -1)), ("Torna al titolo", () => _game.QuitToTitle()));
+                ("Continua nel mondo", IntoTheWorld), ("Ricomincia dal bozzolo", () => _game.NewPhaseOne()), ("Carica una partita", () => ShowSlots(false, -1)), ("Torna al titolo", () => _game.QuitToTitle()));
         }
     }
 #endif

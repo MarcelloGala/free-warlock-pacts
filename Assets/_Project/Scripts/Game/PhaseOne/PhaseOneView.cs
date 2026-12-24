@@ -41,6 +41,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Stage = Ui.El("f1-fill", Root);
             BuildFight();
             BuildTown();
+            BuildWorld();
 
             _hint = Ignored(Ui.Text("", "f1-voice f1-hint", Root));
 
@@ -120,6 +121,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             ResetFight();
             ResetTown();
+            ShowWorld(false);
             HideTalk();
             HideDark();
             HideMap();
@@ -389,6 +391,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             foreach (var (label, go) in buttons) Ui.Btn(label, go, "f1-btn", last).focusable = false;
             Ui.SetVisible(_end, true);
         }
+
+        public void HideEnd() => Ui.SetVisible(_end, false);
 
         public void Toast(string text)
         {

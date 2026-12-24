@@ -394,7 +394,14 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _floorTapped = null;
             _view.TownVoice(null);
             _view.ShowTown(true, false);
-            State.GoTo(Steps.Sera);
+            if (State.step == Steps.Giro)
+            {
+                // Dal mondo si torna sulla mappa: il racconto della sera è solo del primo giorno.
+                yield return Curtain(true);
+                LeaveTown();
+                State.GoTo(Steps.Mondo);
+            }
+            else State.GoTo(Steps.Sera);
         }
 
         private IEnumerator Evening()
