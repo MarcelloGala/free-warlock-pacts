@@ -52,6 +52,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             [Cast.Double] = new Body("popolano-umani-m", 19, 11, 49, 57),
             // Le guardie morte della rovina non hanno ancora un disegno: per ora sono un ghoul color osso, più grosso.
             ["scheletro"] = new Body("ghoul", 9, 4, 23, 31), [Cast.Gorrok] = new Body("ghoul", 9, 4, 23, 31),
+            // Il disegno è già suo: grande nei dialoghi, a terra è alto come un gufo vero.
+            [Cast.Bolas] = new Body("bolas", 10, 11, 66, 68), ["albero-morto"] = new Body("albero-morto"),
             ["goblin"] = new Body("srd-goblin", 11, 6, 32, 34),
             ["lupo"] = new Body("srd-wolf", 10, 14, 57, 56),
             ["bandito"] = new Body("srd-thug", 13, 11, 55, 56),
@@ -73,6 +75,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             "scheletro" => (Bone, 1.5f),
             Cast.Gorrok => (new Color(0.75f, 0.85f, 1f), 2.1f),
             Cast.Double => (new Color(0.6f, 0.68f, 0.85f), 1f),
+            Cast.Bolas => (Color.white, 0.34f),
+            "albero-morto" => (new Color(0.62f, 0.55f, 0.55f), 1.6f),
             _ => (Color.white, 1f)
         };
 

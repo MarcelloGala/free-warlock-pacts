@@ -31,6 +31,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string OldEnd = "fine", DagnaEnd = "fine-dagna", PowersEnd = "fine-poteri", BeastEnd = "fine-bestia", BranchEnd = "fine-rami", JobsEnd = "fine-lavori";
         /// <summary>Il mondo aperto, dopo la fine del racconto (vedi <see cref="WorldTrip"/>): fermi sulla mappa, il sogno, il voto, la strada, l'agguato, un giro a Gormash.</summary>
         public const string Mondo = "mondo", SognoMondo = "sogno-mondo", VotoMondo = "voto-mondo", Cammino = "cammino", Agguato = "agguato", Giro = "giro";
+        /// <summary>Il gufo arriva all'accampamento, in viaggio (vedi <see cref="Bolas"/>).</summary>
+        public const string Gufo = "gufo";
     }
 
     /// <summary>
@@ -102,6 +104,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public int corruption;
         /// <summary>Il gruppo sulla mappa del mondo.</summary>
         public WorldState world = new WorldState();
+        /// <summary>Gli incontri e gli scambi con il gufo dell'alba.</summary>
+        public BolasState bolas = new BolasState();
 
         /// <summary>JsonUtility non sa salvare un campo nullo: questo dice se <see cref="fight"/> vale.</summary>
         public bool fighting;
@@ -220,6 +224,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (level >= 5) f.blasts = 2;
             f.TakeHabits(this);
             Gifts.Find(gift)?.Apply(f);
+            Bolas.Equip(this, f);
             return f;
         }
 
