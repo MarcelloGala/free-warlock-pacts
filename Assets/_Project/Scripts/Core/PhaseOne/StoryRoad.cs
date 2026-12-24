@@ -53,6 +53,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 Step = Steps.VersoTana, Next = Steps.Lavoro, A = WorldTrip.Home, B = "accampamento_del_crocevia_2", To = 0.5f, Title = "Di nuovo ai pascoli alti",
                 Text = "Risalgono verso la tana. Nello saluta le pecore. Questa volta una risponde."
+            },
+            new StoryLeg
+            {
+                Step = Steps.VersoRovina, Next = Steps.Cripta, A = WorldTrip.Home, B = WorldTrip.Ruin, Title = "Verso i Resti di Gorrok",
+                Text = "Fosco cammina davanti, ed è la prima volta. A ogni bivio sa già da che parte andare, e non gli piace."
+            },
+            new StoryLeg
+            {
+                Step = Steps.VersoCapo, Next = Steps.Tradimento, A = WorldTrip.Ruin, B = WorldTrip.Home, Title = "Verso la casa del capo",
+                Text = "Lo zaino batte piano contro la schiena di Fosco. Lui cerca di camminare a tempo, così non si sente."
             }
         };
 

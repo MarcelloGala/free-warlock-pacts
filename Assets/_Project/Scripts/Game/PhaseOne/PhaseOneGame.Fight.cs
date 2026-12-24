@@ -100,9 +100,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _rig.SetLamp(fight.S.lampUp);
             foreach (var f in fight.S.fighters)
             {
-                if (!f.Alive && !Fight.CanRise(f)) continue;
+                if (!f.Alive && !Fight.CanRise(f) && !Fight.Remains(f)) continue;
                 var s = Add(f.id, f.kind, f.At, f.name, f.mine, f.hp, f.maxHp);
                 if (!f.Alive) s.Figure.Once("death", 1000);
+                if (!f.Alive && !Fight.CanRise(f)) Gone(s);
                 s.Figure.Left = !f.mine;
                 s.Figure.Pull = f.pacted ? State.taut ? 1 : 0 : -1;
             }
@@ -170,6 +171,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _view.Advice($"I poteri nuovi sono in basso. Le magie costano una carica: ne hai {_fight.Current.charges} per tutto lo scontro. Prova la Ragnatela sui lupi, prima che si muovano.");
             else if (State.step == Steps.ScontroRamo && _fight.S.round == 1)
                 _view.Advice($"Prova {Spells.BranchOf(_fight.Current.branch)?.First.Name}. Con «Automatico», in alto, decidi quando Fosco usa le magie da solo.");
+            else if (State.step == Steps.ScontroCripta && _fight.S.round == 1)
+                _view.Advice("Sono ossa: il veleno non serve, le mazze sì. Finché Gorrok sta in piedi rialza gli altri.");
+            else if (State.step == Steps.ScontroUltima && _fight.S.round == 1)
+                _view.Advice("La Deflagrazione adesso è doppia: tocca due nemici, o due volte lo stesso.");
             while (!_endTurn && State.taut && !_fight.S.over && _fight.Current.Alive)
             {
                 _command = null;
@@ -202,7 +207,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
             RefreshBar();
             RefreshOdds();
             DrawFloor();
-            _view.Voice(act == Act.Deflagrazione && _fight.S.lampUp ? $"Scegli un nemico, oppure {_fight.Arena.LampName}."
+            _view.Voice(act == Act.Deflagrazione && _fight.S.bolts > 0 ? "Ne hai ancora una: scegli a chi va."
+                : act == Act.Deflagrazione && _fight.S.lampUp ? $"Scegli un nemico, oppure {_fight.Arena.LampName}."
+                : act == Act.Teatrino ? "Tocca a terra: i tre nemici più vicini a quel punto ci vanno incontro."
+                : act == Act.BurattinoVuoto ? "Scegli il nemico caduto da appendere ai fili."
                 : act == Act.PassoSogno ? "Tocca a terra dove vuoi ricomparire."
                 : act == Act.NodoDoppio ? "Scegli il primo: il filo prende anche il nemico più vicino a lui."
                 : act == Act.Strattone ? "Scegli chi vuoi spostare."
@@ -220,7 +228,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             (string, string, bool, bool, Action) Item(Act act, string name, string info)
             {
                 var no = _fight.WhyNot(act);
-                return (name, no ?? $"{(Fight.IsBonus(act) ? "bonus" : "azione")} · {info}", no == null, _select == act, () =>
+                return (name, no ?? $"{(act == Act.Deflagrazione && _fight.S.bolts > 0 ? "ancora un colpo" : Fight.IsBonus(act) ? "bonus" : "azione")} · {info}", no == null, _select == act, () =>
                 {
                     if (!_waiting) return;
                     if (Fight.OnSelf(act)) Do(() => _fight.Use(act));
@@ -232,7 +240,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             {
                 if (_fight.Unlocked(act)) items.Add(Item(act, name, info));
             }
-            Offer(Act.Deflagrazione, "Deflagrazione", (a.art > 0 ? $"1d10+{a.art}" : "1d10") + ", da lontano");
+            Offer(Act.Deflagrazione, "Deflagrazione", (a.art > 0 ? $"1d10+{a.art}" : "1d10") + (a.blasts > 1 && _fight.S.bolts == 0 ? $", {a.blasts} colpi" : ", da lontano"));
             Offer(Act.Lama, "Lama", $"1d{a.damageDie}+{a.damageBonus}, da vicino");
             foreach (var id in a.spells)
             {
@@ -255,6 +263,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (_select == null) return;
             foreach (var b in _fight.TargetsOf(_select.Value))
             {
+                if (!b.Alive) continue;
                 var odds = _fight.OddsFor(_fight.Current, b, _select.Value);
                 PhaseOneView.SetOdds(_shown[b.id].Sign, odds.Percent + "%", odds.Why);
             }
@@ -367,6 +376,16 @@ namespace FreeWarlockPacts.Game.PhaseOne
             foreach (var b in _fight.FoesOf(a)) m.Ring(b.x, b.d, Fight.Reach, new Color32(255, 125, 105, 150));
             var gold = new Color32(255, 216, 144, 255);
             if (_select.HasValue && Fight.OnGround(_select.Value) && _aim.HasValue) DrawArea(_select.Value, _aim.Value, _fight.CanUseAt(_select.Value, _aim.Value) ? gold : new Color32(255, 125, 105, 200));
+            if (_select == Act.Teatrino && _aim.HasValue)
+                foreach (var b in _fight.Staged(a, _aim.Value))
+                {
+                    var end = _fight.StageEnd(b, _aim.Value);
+                    m.Ring(b.x, b.d, 0.5f, gold);
+                    m.Line(b.x, b.d, end.X, end.D, gold, 0.12f);
+                }
+            if (_select == Act.BurattinoVuoto)
+                foreach (var b in _fight.TargetsOf(Act.BurattinoVuoto)) m.Ring(b.x, b.d, 0.6f, gold);
+            if (_select == Act.StessoIncubo) m.Ring(a.x, a.d, Fight.ThreadLength, gold);
             if (_select == Act.PassoSogno || _select == Act.CambioPosto) m.Ring(a.x, a.d, Fight.LeapRange, gold);
             if (_tugged != null && _fight.Find(_tugged) is Fighter pulled)
             {
@@ -379,7 +398,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
             if (_select.HasValue && Fight.TakesAll(_select.Value))
                 foreach (var b in _fight.TargetsOf(_select.Value)) m.Ring(b.x, b.d, 0.5f, gold);
-            if (_select == Act.Lama || _select == Act.Rialza || _select == Act.Spinta || _select == Act.MorsoAffamato || _select == Act.OttoZampe || _select == Act.MorsoVedova) m.Ring(a.x, a.d, Fight.Reach, gold);
+            if (_select == Act.Lama || _select == Act.Rialza || _select == Act.Spinta || _select == Act.MorsoAffamato || _select == Act.OttoZampe || _select == Act.MorsoVedova || _select == Act.BacioAmaro) m.Ring(a.x, a.d, Fight.Reach, gold);
             if (_select == Act.Deflagrazione && _fight.S.lampUp)
             {
                 var lamp = _rig.Arena.Lamp;
@@ -422,6 +441,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                     DrawWeb(at, color);
                     break;
                 case Act.PassoSogno:
+                case Act.Teatrino:
                     m.Ring(at.X, at.D, 0.35f, color);
                     break;
                 case Act.TelaOmbra:
@@ -662,6 +682,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                         _rig.Put(target.Figure, e.Path[0]);
                         yield return Wait(target.Figure.Once("death", 11, true) + 0.15f);
                         target.Figure.Play("idle");
+                        Ui.SetVisible(target.Sign.Root, true);
                         SetHp(target, e.Hp);
                         Rise(target, "In piedi", HealColor);
                         _rig.Sparks(target.Figure.Feet + Vector3.up, new Color(0.2f, 1f, 0.4f), 14);
@@ -687,7 +708,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>Il gesto di una magia: da vicino morde, da lontano parte un filo, su se stesso si illumina.</summary>
         private IEnumerator ShowSpell(FightEvent e, Shown who, Shown target)
         {
-            var near = e.Act == Act.MorsoAffamato || e.Act == Act.MorsoVedova;
+            var near = e.Act == Act.MorsoAffamato || e.Act == Act.MorsoVedova || e.Act == Act.BacioAmaro;
             var alone = target == who || e.Act == Act.OttoZampe;
             if (!alone) who.Figure.Face(target.Figure.At);
             who.Figure.Once(near ? "attack" : "cast", 12);

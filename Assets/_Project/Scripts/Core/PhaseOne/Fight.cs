@@ -15,6 +15,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool lampUp = true;
         public float moveLeft;
         public bool action, bonus;
+        /// <summary>Le Deflagrazioni che restano dell'azione già spesa.</summary>
+        public int bolts;
         public bool over, won;
         /// <summary>È il primo scontro: le azioni si sbloccano una alla volta, un giro dopo l'altro.</summary>
         public bool lessons;
@@ -68,6 +70,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
         CosaStriscia,
         FacciaAmica,
         NessunoRicorda,
+        // I poteri del livello 5.
+        TagliaFilo,
+        Teatrino,
+        BurattinoVuoto,
+        BacioAmaro,
+        StessoIncubo,
+        /// <summary>La magia di chi comanda i morti: ne rimette in piedi uno.</summary>
+        Richiamo,
         /// <summary>Una freccia: la tirano solo i nemici che stanno lontani.</summary>
         Tiro,
         /// <summary>Rimette in piedi un compagno a terra, da vicino.</summary>
@@ -194,7 +204,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             for (var guard = 0; guard < S.fighters.Count * 3 && !S.over; guard++)
             {
                 if (S.turn < 0) S.round = 1;
-                else Tire(Current);
+                else
+                {
+                    Tire(Current);
+                    Unhook(Current);
+                    if (S.over) return;
+                }
                 S.turn++;
                 if (S.turn >= S.fighters.Count)
                 {
@@ -208,6 +223,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 if (a.pacted) Fade(a);
                 S.moveLeft = a.speed;
                 S.action = S.bonus = true;
+                S.bolts = 0;
                 Tell(FightEventKind.Turno, a);
                 Suffer(a);
                 if (S.over || !a.Alive || Loses(a)) continue;
@@ -237,7 +253,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (act == Act.CambioPosto && b.mine == a.mine) return new Odds(1, "");
             if (Resisted(act)) return ResistOdds(b, act);
             if (act == Act.Marchio || act == Act.Strappo || act == Act.Rialza) return new Odds(1, "");
-            if (act == Act.NodoDoppio || act == Act.UltimaGoccia || act == Act.CambioPosto) return new Odds(1, "");
+            if (act == Act.NodoDoppio || act == Act.UltimaGoccia || act == Act.CambioPosto || act == Act.BurattinoVuoto) return new Odds(1, "");
             var magic = act != Act.Lama && act != Act.Tiro;
             var far = act == Act.Tiro || magic && !NearOnly(act);
             var edge = 0;
@@ -270,12 +286,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (act == Act.Rialza) return Downed(a).Where(b => a.At.To(b.At) <= Reach);
             if (act == Act.TreNodi) return Knotted(a);
             if (act == Act.Strappo) return FoesOf(a).Where(b => b.id == a.tied);
+            if (act == Act.BurattinoVuoto) return Husks(a).Where(b => a.At.To(b.At) <= BoltRange);
+            if (act == Act.StessoIncubo) return FoesOf(a).Where(b => a.At.To(b.At) <= ThreadLength);
             if (act == Act.CambioPosto) return Living.Where(b => b != a && a.At.To(b.At) <= LeapRange);
             if (act == Act.NodoDoppio && FoesOf(a).Count(b => a.At.To(b.At) <= BoltRange) < 2) return Enumerable.Empty<Fighter>();
             return FoesOf(a).Where(b => (act != Act.UltimaGoccia || b.poison > 0) && (act != Act.InPosa && act != Act.FacciaAmica || !b.beast) && a.At.To(b.At) <= (NearOnly(act) ? Reach : BoltRange));
         }
 
-        public bool CanTargetLamp => S.lampUp && S.action && Current != null && Current.pacted;
+        public bool CanTargetLamp => S.lampUp && (S.action || S.bolts > 0) && Current != null && Current.pacted;
 
         public static bool IsBonus(Act act) => act == Act.Spinta || act == Act.Pozione || act == Act.Strappo || Spells.Find(act)?.Bonus == true;
 
@@ -287,7 +305,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var a = Current;
             if (a == null || S.over) return "scontro finito";
-            if (IsBonus(act) ? !S.bonus : !S.action) return IsBonus(act) ? "bonus già usato" : "azione già usata";
+            var more = act == Act.Deflagrazione && S.bolts > 0;
+            if (IsBonus(act) ? !S.bonus : !S.action && !more) return IsBonus(act) ? "bonus già usato" : "azione già usata";
             if (act == Act.Deflagrazione && !a.pacted) return "serve un patto";
             if (act == Act.Pozione) return a.potions <= 0 ? "finita" : a.hp >= a.maxHp ? "sei sano" : null;
             if (act == Act.Deflagrazione && S.lampUp) return null;
@@ -305,7 +324,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 if (act == Act.Nidiata) return Living.Any(f => f.id == Brood) ? "c'è già" : null;
                 if (act == Act.Bozzolo) return a.shell > 0 ? "già chiuso" : null;
             }
-            return TargetsOf(act).Any() ? null : "nessuno vicino";
+            return TargetsOf(act).Any() ? null : act == Act.BurattinoVuoto ? "nessun caduto" : "nessuno vicino";
         }
 
         /// <summary>Dove finisce chi viene spinto, e se cade nella fossa.</summary>
@@ -355,6 +374,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var b = targetId == null ? null : Find(targetId);
             if (OnGround(act) || act == Act.Strattone || WhyNot(act) != null || !OnSelf(act) && (b == null || !TargetsOf(act).Contains(b))) return;
             if (IsBonus(act)) S.bonus = false;
+            else if (act == Act.Deflagrazione) SpendBolt(a);
             else S.action = false;
             switch (act)
             {
@@ -367,11 +387,23 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
         });
 
+        /// <summary>Una Deflagrazione: la prima spende l'azione, le altre vengono con quella.</summary>
+        private void SpendBolt(Fighter a)
+        {
+            if (S.bolts > 0)
+            {
+                S.bolts--;
+                return;
+            }
+            S.action = false;
+            S.bolts = a.blasts - 1;
+        }
+
         /// <summary>La Deflagrazione contro la catena: il lampadario cade su chi c'è sotto, amici compresi.</summary>
         public List<FightEvent> DropLamp() => Collect(() =>
         {
             if (!CanTargetLamp) return;
-            S.action = false;
+            SpendBolt(Current);
             LampFalls();
         });
 
@@ -425,7 +457,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         private void Catch(Fighter a)
         {
-            a.stuck = true;
+            a.stuck = a.wary = true;
             Tell(FightEventKind.Bloccato, a).Text = $"{a.name} resta impigliato nella ragnatela!";
         }
 
@@ -436,12 +468,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var damage = Dice.Die(a.damageDie) + a.damageBonus + Marked(a, b);
             if (critical) damage += Dice.Die(a.damageDie);
             if (a.weak > 0) damage = (damage + 1) / 2;
+            var cracks = hit && b.bones && a.weapon.StartsWith("la mazza", StringComparison.Ordinal);
+            if (cracks) damage += Dice.Die(6);
             if (hit) damage += Bitter(a, b);
             Reveal(a);
             if (hit && Decoy(a, b, before)) return;
             var e = Tell(FightEventKind.Colpo, a, b);
             e.Hit = hit;
-            e.Text = before + (hit ? $"{a.name} colpisce {b.name} con {a.weapon}: {damage} danni{(critical ? ", in pieno" : "")}." : $"{a.name} manca {b.name}.");
+            e.Text = before + (hit ? $"{a.name} colpisce {b.name} con {a.weapon}: {damage} danni{(critical ? ", in pieno" : "")}{(cracks ? ", e qualcosa si spezza" : "")}." : $"{a.name} manca {b.name}.");
             if (!hit) return;
             var spines = b.shell > 0;
             Hurt(b, damage);

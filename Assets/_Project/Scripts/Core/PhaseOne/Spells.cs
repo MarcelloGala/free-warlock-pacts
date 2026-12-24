@@ -29,11 +29,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public string Id, Name, Motto, Passive;
         public Spell First;
         public Spell[] Others;
-        public IEnumerable<Spell> Spells => Others.Prepend(First);
+        /// <summary>Quelle che si aprono dal livello 5.</summary>
+        public Spell[] Strongest;
+        public IEnumerable<Spell> Spells => Others.Prepend(First).Concat(Strongest);
     }
 
     /// <summary>
-    /// I poteri che Fosco può imparare fino al livello 4, dalla lista approvata ("Ricompense per livello"). La Deflagrazione ce l'ha sempre
+    /// I poteri che Fosco può imparare fino al livello 5, dalla lista approvata ("Ricompense per livello"). La Deflagrazione ce l'ha sempre
     /// e non sta qui; la Ragnatela arriva al livello 2 per tutti, il resto si sceglie di notte, nel sogno.
     /// </summary>
     public static class Spells
@@ -70,6 +72,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             new Spell { Act = Act.TelaOmbra, Name = "Tela d’ombra", Info = "buio per 3 turni", Text = "Un’area buia per 3 turni. Chi è fuori non può mirare a chi è dentro, e chi entra colpisce peggio. Fosco e i compagni, da lì, colpiscono a sorpresa." }
         };
 
+        /// <summary>Quella comune che si apre dal livello 5.</summary>
+        public static readonly Spell[] Fifth =
+        {
+            new Spell { Act = Act.TagliaFilo, Name = "Taglia il filo", Reaction = true, Info = "spezza una magia", Text = "Quando un nemico lancia una magia entro 15 metri, Fosco la spezza prima che arrivi. Scatta da solo, una volta per turno." }
+        };
+
         public const string Puppeteer = "burattinaio", Widow = "vedova", Nightmare = "incubo";
 
         public static readonly Branch[] Branches =
@@ -85,6 +93,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     new Spell { Act = Act.CambioPosto, Name = "Cambio di posto", Bonus = true, Info = "vi scambiate", Text = "Fosco si scambia di posto con un compagno, o con un nemico che non resiste, entro 9 metri." },
                     new Spell { Act = Act.NodoDoppio, Name = "Nodo doppio", Info = "ne lega due", Text = "Lega due nemici per 3 turni: metà dei danni fatti a uno arriva anche all’altro." },
                     new Spell { Act = Act.InPosa, Name = "In posa", Info = "ferma una persona", Text = "Una persona resta immobile per un turno, se non resiste, e i colpi da vicino sono critici. Le bestie non sanno posare." }
+                },
+                Strongest = new[]
+                {
+                    new Spell { Act = Act.Teatrino, Name = "Teatrino", Info = "ne sposta 3", Text = "Tocca un punto: i 3 nemici più vicini a lì ci vengono trascinati per 3 metri, se non resistono. Se si scontrano, si fanno male." },
+                    new Spell { Act = Act.BurattinoVuoto, Name = "Burattino vuoto", Info = "rialza un nemico caduto", Text = "Un nemico caduto si rialza appeso ai fili, con metà della vita, e combatte per voi per 3 turni." }
                 }
             },
             new Branch
@@ -99,6 +112,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     new Spell { Act = Act.UltimaGoccia, Name = "Ultima goccia", Bonus = true, Info = "tutto il veleno ora", Text = "Il veleno rimasto su un nemico fa tutti i danni insieme, e avvelena chi gli sta vicino." },
                     new Spell { Act = Act.Nidiata, Name = "Nidiata", Info = "chiama un ragno", Text = "Qualcosa con molte zampe combatte al suo fianco fino alla fine: 12 punti vita, e il morso avvelena." },
                     new Spell { Act = Act.SanguePesante, Name = "Sangue pesante", Info = "fa metà dei danni", Text = "Per 3 turni un nemico fa metà dei danni, se non resiste. Se è avvelenato non può resistere." }
+                },
+                Strongest = new[]
+                {
+                    new Spell { Act = Act.BacioAmaro, Name = "Bacio amaro", Info = "3d6, e si cura", Text = "3d6 da vicino, e Fosco si cura della metà. Se il nemico è avvelenato si cura di tutto." }
                 }
             },
             new Branch
@@ -113,11 +130,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     new Spell { Act = Act.CosaStriscia, Name = "La cosa che striscia", Info = "vede un mostro", Text = "Fino a 3 turni il nemico vede un mostro: subisce 2d6 a turno e combatte contro quello. A ogni turno prova a capire che non c’è." },
                     new Spell { Act = Act.FacciaAmica, Name = "Faccia amica", Info = "una persona smette", Text = "Una persona non vi attacca finché nessuno la ferisce. Se è ancora in forze resiste meglio. In automatico la usa solo se lo permetti." },
                     new Spell { Act = Act.NessunoRicorda, Name = "Nessuno si ricorda di te", Bonus = true, Info = "lo dimenticano", Text = "I nemici non attaccano Fosco finché non colpisce o lancia una magia. Quel colpo è più preciso." }
+                },
+                Strongest = new[]
+                {
+                    new Spell { Act = Act.StessoIncubo, Name = "Lo stesso incubo", Info = "scappano tutti", Text = "Tutti i nemici entro 9 metri, se non resistono, scappano per un turno e poi restano spaventati." }
                 }
             }
         };
 
-        public static IEnumerable<Spell> All => Cantrips.Concat(Common).Concat(Deeper).Concat(Branches.SelectMany(b => b.Spells)).Prepend(Web);
+        public static IEnumerable<Spell> All => Cantrips.Concat(Common).Concat(Deeper).Concat(Fifth).Concat(Branches.SelectMany(b => b.Spells)).Prepend(Web);
         public static Branch BranchOf(string id) => Array.Find(Branches, b => b.Id == id);
         public static Spell Find(Act act) => All.FirstOrDefault(s => s.Act == act);
         public static Spell Find(string id) => All.FirstOrDefault(s => s.Act.ToString() == id);
@@ -173,6 +194,24 @@ namespace FreeWarlockPacts.Core.PhaseOne
             s.gift = gift;
             s.spells.Clear();
             s.spells.AddRange(new[] { Web.Act, first.Act, cantrip, b.First.Act }.Concat(chosen).Select(a => a.ToString()));
+            if (!knewFriend && chosen.Contains(Act.FacciaAmica) && !s.strongOnly.Contains(Act.FacciaAmica.ToString())) SetHabit(s, Act.FacciaAmica, Habit.Never);
+        }
+
+        /// <summary>Al livello 5 le magie a scelta sono quattro.</summary>
+        public const int ChosenLast = 4;
+
+        /// <summary>Le magie tra cui scegliere al livello 5: prima le nuove.</summary>
+        public static IEnumerable<Spell> LastChoices(Branch branch) => branch.Strongest.Concat(Fifth).Concat(Choices(branch));
+
+        /// <summary>Il livello 5: tiene tutto quello che non si sceglie, e quattro magie a scelta.</summary>
+        public static void Crown(PhaseOneState s, params Act[] chosen)
+        {
+            var b = BranchOf(s.branch) ?? throw new InvalidOperationException("Fosco non ha ancora un ramo");
+            if (chosen.Distinct().Count() != ChosenLast || chosen.Any(a => LastChoices(b).All(c => c.Act != a))) throw new ArgumentException($"{string.Join(", ", chosen)} non si possono imparare insieme");
+            var knewFriend = s.spells.Contains(Act.FacciaAmica.ToString());
+            var cantrips = CantripsOf(s).Select(c => c.Act).ToList();
+            s.spells.Clear();
+            s.spells.AddRange(cantrips.Prepend(Web.Act).Append(b.First.Act).Concat(chosen).Select(a => a.ToString()));
             if (!knewFriend && chosen.Contains(Act.FacciaAmica) && !s.strongOnly.Contains(Act.FacciaAmica.ToString())) SetHabit(s, Act.FacciaAmica, Habit.Never);
         }
 

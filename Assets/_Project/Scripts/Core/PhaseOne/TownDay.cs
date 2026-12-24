@@ -691,6 +691,20 @@ namespace FreeWarlockPacts.Core.PhaseOne
             S.Find(who).left = false;
         }
 
+        /// <summary>Tutti e tre dal capo, davanti al trono: la mattina che li chiama, o la sera in cui gli portano la reliquia.</summary>
+        public void InChiefHouse(bool evening)
+        {
+            Around(evening ? HomeHour : MorningHour);
+            S.mine = S.stopped = false;
+            S.talk = "";
+            foreach (var h in Homes) Home(h.id);
+            Put("fosco", -0.7f, -0.6f, "capo").left = false;
+            Put("ottavia", -1.9f, -0.2f, "capo").left = false;
+            Put("nello", -2.8f, 0.4f, "capo").left = false;
+            Put("capo", 1.3f, -0.9f, "capo").left = true;
+            if (evening) Put("guardia", 2.9f, 0.1f, "capo").left = true;
+        }
+
         /// <summary>Il tavolo della locanda con tutti e tre, la mattina o la sera.</summary>
         public void AllAtTheTable(bool evening)
         {
