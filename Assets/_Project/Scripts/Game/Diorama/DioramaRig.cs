@@ -275,10 +275,10 @@ namespace FreeWarlockPacts.Game.Scene3D
             _cam.enabled = true;
         }
 
-        /// <summary>Dove cadono a schermo i piedi di un personaggio: 0..1 da sinistra e dall'alto.</summary>
-        public Vector2 Project(float x, float offset, float side)
+        /// <summary>Dove cadono a schermo i piedi di un personaggio (o un punto più in alto di <paramref name="up"/>): 0..1 da sinistra e dall'alto.</summary>
+        public Vector2 Project(float x, float offset, float side, float up = 0)
         {
-            var at = At(x + offset, side);
+            var at = At(x + offset, side) + Vector3.up * up;
             var p = _cam.WorldToViewportPoint(transform.TransformPoint(at));
             return new Vector2(p.x, 1f - p.y);
         }

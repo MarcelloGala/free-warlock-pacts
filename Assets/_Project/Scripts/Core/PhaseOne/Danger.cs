@@ -1,0 +1,57 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace FreeWarlockPacts.Core.PhaseOne
+{
+    /// <summary>
+    /// Quanto è pericolosa una strada per il gruppo com'è adesso. Si confrontano loro (vita, colpi, armatura, magie, compagni) con chi li aspetterebbe
+    /// davvero in un agguato da quelle parti: lo stesso posto diventa più facile quando crescono.
+    /// </summary>
+    public static class Danger
+    {
+        public enum Grade
+        {
+            Easy,
+            Medium,
+            Hard,
+            Impossible
+        }
+
+        /// <summary>Quanto devono essere più forti dei nemici perché sia facile, medio o difficile. Tarato giocando gli agguati (vedi WorldTripTests).</summary>
+        private const float Easy = 1.5f, Medium = 1, Hard = 0.65f;
+        /// <summary>In tre c'è sempre qualcuno che rialza chi cade: vale più di una spada.</summary>
+        private const float Helped = 1.3f;
+
+        /// <param name="threat">Il pericolo del luogo sulla mappa, da 0 a 100.</param>
+        public static Grade Of(PhaseOneState s, int threat)
+        {
+            var r = Ratio(s, threat);
+            return r >= Easy ? Grade.Easy : r >= Medium ? Grade.Medium : r >= Hard ? Grade.Hard : Grade.Impossible;
+        }
+
+        /// <summary>La forza del gruppo divisa per quella dei nemici, in media sugli incontri possibili.</summary>
+        public static float Ratio(PhaseOneState s, int threat)
+        {
+            var party = Ambush.Party(s);
+            return Enumerable.Range(0, Ambush.Kinds).Select(k => Ambush.Foes(k, threat)).Average(foes => Might(party, foes) / Might(foes, party)) * (party.Count > 2 ? Helped : 1);
+        }
+
+        /// <summary>Vita per danni a turno: conta quanto resistono e quanto fanno male a quelli che hanno davanti.</summary>
+        private static float Might(IReadOnlyList<Fighter> side, IReadOnlyList<Fighter> against)
+        {
+            var armor = (float)against.Average(f => f.armor);
+            var blows = side.Sum(f => Math.Max(0.05f, Math.Min(0.95f, (21 + f.toHit - armor) / 20)) * (Math.Max(1, f.damageDice) * (f.damageDie + 1) / 2f + f.damageBonus) * (1 + f.extraBlows) + f.charges * SpellDamage);
+            return side.Sum(f => f.hp + f.prayers * PrayerHealing) * blows;
+        }
+
+        /// <summary>Quanto vale, a turno, una carica di magia; e quanta vita rende una preghiera di Nello.</summary>
+        private const float SpellDamage = 1, PrayerHealing = 4;
+
+        public static string Name(Grade g) => g == Grade.Easy ? "facile" : g == Grade.Medium ? "medio" : g == Grade.Hard ? "difficile" : "impossibile";
+        public static string Color(Grade g) => g == Grade.Easy ? "#7ddc8a" : g == Grade.Medium ? "#ffd86b" : g == Grade.Hard ? "#ff9a4d" : "#ff5a5a";
+
+        /// <summary>Il grado con il suo colore, per le scritte.</summary>
+        public static string Text(Grade g) => $"<color={Color(g)}>{Name(g)}</color>";
+    }
+}

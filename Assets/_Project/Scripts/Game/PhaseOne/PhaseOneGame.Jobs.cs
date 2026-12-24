@@ -31,6 +31,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             yield return Curtain(true);
             var (who, room) = OddJobs.Followed(State);
+            if (State.line == 0) Clock.Until(State, TownDay.WorkHour);
             OpenDay();
             _day.AtWork(room, who == Cast.Nello ? "nello" : who);
             ShowTown(room);
@@ -48,6 +49,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator JobsEvening()
         {
             yield return Curtain(true);
+            if (State.line == 0) Clock.Until(State, TownDay.EveningHour);
             OpenDay();
             _day.AllAtTheTable(true);
             ShowTable();
@@ -69,7 +71,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return DreamPlace();
             yield return Talk(() => Errands.Night(State));
             yield return Curtain(true);
-            State.day++;
+            Clock.Sleep(State);
             State.GoTo(Steps.Bacheca);
         }
 
@@ -91,7 +93,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _day.S.talk = "";
             LeaveTown();
             var errand = Errands.Of(State);
-            if (errand.ByNight) yield return Tell("Aspettano che faccia buio. Fosco propone di aspettare anche che faccia di nuovo giorno.");
+            if (errand.ByNight)
+            {
+                Clock.Until(State, 21);
+                yield return Tell("Aspettano che faccia buio. Fosco propone di aspettare anche che faccia di nuovo giorno.");
+            }
             State.GoTo(errand.Walk ?? Steps.Lavoro);
         }
 
@@ -187,13 +193,14 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             yield return Curtain(true);
             var errand = Errands.Of(State);
+            if (errand.Dusk && State.line == 0) Clock.Until(State, 18.8f);
             EnterErrand(errand, errand.Dusk);
             ClearFigures();
             AddErrandParty(errand);
             foreach (var f in errand.Others(State).Where(f => !f.mine)) Add(f.id, f.kind, f.At).Figure.Left = true;
             Look(Shot.Above, 1.9f, -0.5f, 0, true);
             yield return Curtain(false);
-            yield return Talk(() => errand.Before(State));
+            yield return Talk(() => errand.Before(State), atOnce: true);
             State.OpenFight();
         }
 
@@ -229,7 +236,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             });
             yield return Curtain(true);
             _rig.Evening = false;
-            State.day++;
+            Clock.Sleep(State);
             State.GoTo(Steps.RitornoLavoro);
         }
 
@@ -239,6 +246,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             yield return Curtain(true);
             var errand = Errands.Of(State);
+            if (State.line == 0) Clock.Until(State, TownDay.HomeHour);
             OpenDay();
             var (giver, found) = _day.BackAt(errand.Door, errand.Giver);
             ShowTown();

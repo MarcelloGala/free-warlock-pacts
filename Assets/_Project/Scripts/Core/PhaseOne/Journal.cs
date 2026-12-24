@@ -118,6 +118,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static List<JournalEntry> Chronicle(PhaseOneState s)
         {
             var all = s.notes.AsEnumerable().Reverse().Select(n => new JournalEntry(null, n)).ToList();
+            for (var i = 0; i < s.town.laterScenes.Count; i++)
+                if (s.town.laterScenes[i] == (int)SceneStatus.Seen) all.Add(new JournalEntry(null, $"A Gormash hai visto: {TownStories.Later[i].Title}."));
             foreach (var scene in TownStories.Scenes)
             {
                 var status = s.town.Status(scene.Id);

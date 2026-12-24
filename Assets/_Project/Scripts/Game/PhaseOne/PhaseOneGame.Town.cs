@@ -111,6 +111,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var near = _day.Near;
             var home = _followed == null && _rig.Pan == Vector2.zero;
             _view.Day(_day, _followed, home, near == null ? null : _day.EnterText(near));
+            TownChatter();
             _view.Labels(outside ? OutsideLabels() : RoomLabels());
         }
 
@@ -332,7 +333,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
             if (hidden) yield return Curtain(false, 0.25f);
             yield return new WaitForSeconds(door == null && scene != null ? 0.4f : scene != null ? 1.3f : 1);
-            yield return Talk(() => _day.TalkLines(), door != null && scene != null ? scene.Cast[0] : Cast.Fosco);
+            yield return Talk(() => _day.TalkLines(), door != null && scene != null ? scene.Cast[0] : Cast.Fosco, atOnce: true);
 
             // Se la scena era in locanda e nessuno tiene il filo, Fosco esce e la telecamera con lui.
             // E se era dietro una porta ad ascoltare, si torna dentro da lui.
@@ -392,6 +393,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _free = _outing == null;
                 if (_outing != null)
                 {
+                    Hush();
                     _view.ShowTown(true, false);
                     _view.TownVoice(null);
                     yield return _outing;
@@ -401,6 +403,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 yield return null;
             }
             _free = false;
+            Hush();
             _floorTapped = null;
             _view.TownVoice(null);
             _view.ShowTown(true, false);
@@ -408,6 +411,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             {
                 // Dal mondo si torna sulla mappa: il racconto della sera è solo del primo giorno.
                 yield return Curtain(true);
+                if (_toEvening && State.Hour < TownDay.EveningHour) Clock.Until(State, TownDay.EveningHour);
                 LeaveTown();
                 State.GoTo(Steps.Mondo);
             }
@@ -418,7 +422,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             yield return Curtain(true);
             if (_day == null) OpenDay();
-            if (_day.S.hour < TownDay.EveningHour) _day.Evening();
+            if (State.line == 0 && _day.S.hour < TownDay.EveningHour) _day.Evening();
             ShowTable();
             _view.ShowTown(true, false);
             _view.Day(_day, null, true, null);

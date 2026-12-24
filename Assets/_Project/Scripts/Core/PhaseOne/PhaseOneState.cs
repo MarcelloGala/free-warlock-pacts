@@ -46,6 +46,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public List<int> picks = new List<int>();
         public SavedDice dice = new SavedDice();
         public int day = 1;
+        /// <summary>Che ora è, da 0 a 24. È anche l'ora del paese: ce n'è una sola (vedi <see cref="Clock"/>).</summary>
+        public float Hour
+        {
+            get => town.hour;
+            set => town.hour = value;
+        }
 
         public int level = 1;
         public int MaxHp => 8 + 6 * level + (gift == Gifts.Constitution ? level : 0);
@@ -80,6 +86,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public List<string> never = new List<string>(), strongOnly = new List<string>();
         /// <summary>I fili di Gormash già in mano alla patrona: ne servono 3 su 5 per la missione del capo.</summary>
         public List<string> threads = new List<string>();
+        /// <summary>Le chiacchiere dei fumetti già sentite (vedi <see cref="Chatter"/>), per non ripeterle.</summary>
+        public List<string> said = new List<string>();
         /// <summary>Il lavoro della bacheca in corso, o l'ultimo fatto (<see cref="Errand.Id"/>).</summary>
         public string errand = "";
         /// <summary>Quante pozioni porta Fosco in uno scontro.</summary>
@@ -97,7 +105,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool taut = true;
         public bool doubleSpeed;
 
-        public static PhaseOneState New(int seed) => new PhaseOneState { dice = new SavedDice(seed) };
+        public static PhaseOneState New(int seed) => new PhaseOneState { dice = new SavedDice(seed), Hour = 10 };
 
         public string DevotionText => devotion >= 4 ? "Pende verso Devoto" : devotion <= -2 ? "Pende verso Obbligato" : "A metà tra Devoto e Obbligato";
         /// <summary>Nello viaggia con loro (dopo la bestia dei pascoli).</summary>
@@ -115,7 +123,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (!string.IsNullOrEmpty(fact) && !Has(fact)) facts.Add(fact);
         }
 
-        /// <summary>Una partita finita quando il gioco era più corto riparte da lì: dal voto, se la moneta era rimasta in piedi.</summary>
+        /// <summary>Una partita finita quando il gioco era più corto riparte da lì: dal voto, se era rimasto in sospeso.</summary>
         public void CatchUp()
         {
             if (step == Steps.OldEnd) GoTo(Dreams.VotesForest(this) ? Steps.VersoBosco : Steps.Colazione);
@@ -251,6 +259,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (fosco != null)
                 // Prima si finiscono quelle di sempre, poi quelle trovate.
                 for (var left = Count(Items.Potion) - fosco.potions; left > 0; left--) Take(Items.Potion);
+            Clock.Pass(this, Clock.Fight);
             var afterAmbush = ambush ? Ambush.Close(this, won) : null;
             if (woods)
             {

@@ -155,6 +155,118 @@ namespace FreeWarlockPacts.Core.PhaseOne
             },
         };
 
+        /// <summary>Quello che succede a Gormash nei giorni dopo il primo. Le ultime sono di sera: le trova anche chi arriva tardi.</summary>
+        public static readonly TownScene[] Later =
+        {
+            new TownScene
+            {
+                Id = "incudine", Place = "fabbro", From = 9, To = 10.8f, Cast = new[] { "ottavia" }, With = "fabbro", Title = "Ottavia e l’incudine",
+                Lines = new Line[]
+                {
+                    new Line("fabbro", "Ancora tu."),
+                    new Line("ottavia", "Ancora io. La spada l’hai raddrizzata?"),
+                    new Line("fabbro", "Ho storto le altre. Adesso è dritta lei."),
+                    new Line("ottavia", "È il ragionamento peggiore che abbia sentito qui."),
+                    new Line("fabbro", "Sei arrivata da poco.")
+                }
+            },
+            new TownScene
+            {
+                Id = "candela", Place = "santuario", From = 10.1f, To = 11.7f, Cast = new[] { "nello" }, With = null, Title = "Nello e la candela",
+                Lines = new Line[]
+                {
+                    new Line("", "Nello accende una candela. Si spegne. La riaccende."),
+                    new Line("chierico", "Va bene, ho capito. Sei occupato."),
+                    new Line("", "La candela si riaccende da sola."),
+                    new Line("chierico", "No, no, fai con calma.")
+                }
+            },
+            new TownScene
+            {
+                Id = "farina", Place = "mulino", From = 11.6f, To = 13.1f, Cast = new[] { "fosco" }, With = "mugnaio", Title = "Il sacco che pesa giusto",
+                Lines = new Line[]
+                {
+                    new Line("mugnaio", "Reggimi questo sacco. Pesa quaranta chili."),
+                    new Line("fosco", "Fatto. Dove lo metto?"),
+                    new Line("mugnaio", "Non lo senti?"),
+                    new Line("fosco", "Cosa dovrei sentire?"),
+                    new Line("mugnaio", "I quaranta chili.")
+                }
+            },
+            new TownScene
+            {
+                Id = "tisana", Place = "erborista", From = 13.2f, To = 14.7f, Cast = new[] { "ottavia" }, With = "erborista", Title = "Una tisana per qualcun altro",
+                Lines = new Line[]
+                {
+                    new Line("ottavia", "Mi serve qualcosa per uno che di notte parla."),
+                    new Line("erborista", "E cosa dice?"),
+                    new Line("ottavia", "Risponde."),
+                    new Line("erborista", "A chi?"),
+                    new Line("ottavia", "È quello che vorrei bere io.")
+                }
+            },
+            new TownScene
+            {
+                Id = "tasse", Place = "capo", From = 14.8f, To = 16.2f, Cast = new[] { "fosco" }, With = "capo", Title = "Il capo e la tassa sui passi",
+                Lines = new Line[]
+                {
+                    new Line("capo", "Tu cammini molto, in questo paese."),
+                    new Line("fosco", "È pavimentato così bene."),
+                    new Line("capo", "C’è una tassa, sul camminare."),
+                    new Line("fosco", "Da quando?"),
+                    new Line("capo", "Da quando ti ho visto camminare.")
+                }
+            },
+            new TownScene
+            {
+                Id = "avviso", Place = "bacheca", From = 16.3f, To = 17.9f, Cast = new[] { "ottavia" }, With = "mercante", Title = "L’avviso senza firma",
+                Lines = new Line[]
+                {
+                    new Line("mercante", "Leggi qui. «Cercasi qualcuno che abbia sognato un ragno.»"),
+                    new Line("ottavia", "Chi l’ha appeso?"),
+                    new Line("mercante", "Nessuno. C’era. E sotto ci sono già undici nomi."),
+                    new Line("ottavia", "Il dodicesimo ha la tua calligrafia."),
+                    new Line("mercante", "Lo so. È questo che mi disturba.")
+                }
+            },
+            new TownScene
+            {
+                Id = "brindisi", Place = "locanda", From = 18.4f, To = 20, Cast = new[] { "fosco" }, With = "oste", Title = "Il brindisi ai presenti",
+                Lines = new Line[]
+                {
+                    new Line("oste", "Offre la casa. Si brinda agli assenti."),
+                    new Line("fosco", "A chi?"),
+                    new Line("oste", "Non mi ricordo. Per questo si brinda."),
+                    new Line("fosco", "Allora a lui."),
+                    new Line("", "Fosco beve. Per un attimo, il tavolo vuoto gli sembra il suo.")
+                }
+            },
+            new TownScene
+            {
+                Id = "lanterne", Place = "santuario", From = 19.2f, To = 20.7f, Cast = new[] { "ottavia", "nello" }, With = null, Title = "Le lanterne contate",
+                Lines = new Line[]
+                {
+                    new Line("ottavia", "Perché ne accendi sette?"),
+                    new Line("chierico", "Una per ogni casa in cui stanotte dormono bene."),
+                    new Line("ottavia", "Le case sono dodici."),
+                    new Line("chierico", "Lo so."),
+                    new Line("", "Restano a guardare le finestre finché si spengono.")
+                }
+            },
+            new TownScene
+            {
+                Id = "ultimo-giro", Place = "locanda", From = 20.6f, To = 22.2f, Cast = new[] { "fosco" }, With = "oste", Title = "L’ultimo giro",
+                Lines = new Line[]
+                {
+                    new Line("oste", "Si chiude. Chi resta lava i bicchieri."),
+                    new Line("fosco", "Resto. Tanto poi sogno."),
+                    new Line("oste", "E ti dispiace?"),
+                    new Line("fosco", "Dipende da chi c’è."),
+                    new Line("oste", "Parli come mia moglie. Dormiva anche lei così, prima di partire.")
+                }
+            }
+        };
+
         /// <summary>Cosa succede quando ci porti Fosco e non c'è una scena in corso, nei luoghi all'aperto (nelle case si entra: <see cref="Rooms"/>).</summary>
         public static readonly IReadOnlyDictionary<string, Line[]> Visits = new Dictionary<string, Line[]>
         {
