@@ -23,6 +23,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>La meta suggerita nel sogno (vuota = lo hai lasciato scegliere) e in che modo.</summary>
         public string push = "", how = "";
         public int trips, ambushes;
+        /// <summary>Quante volte più in fretta passa la strada: 1, 2, 4 o 8.</summary>
+        public int speed = 1;
         /// <summary>L'ultimo giorno passato in giro per Gormash.</summary>
         public int strolledOn;
         /// <summary>Fosco si è appena rifatto: è caduto nell'ultimo agguato.</summary>
@@ -38,8 +40,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string Home = "gormash", Ruin = "resti_di_gorrok";
         /// <summary>Unità di mappa in un giorno di cammino.</summary>
         public const float DayWalk = 42;
-        /// <summary>Unità di mappa al secondo: un giorno di strada dura 12 secondi.</summary>
-        public const float Speed = 3.5f;
+        /// <summary>Unità di mappa al secondo: un giorno di strada dura un minuto.</summary>
+        public const float Speed = 0.7f;
         private const float LongestTrip = 4 * DayWalk;
         private const string M = Cast.Tessitrice, F = Cast.Fosco, O = Cast.Ottavia, Tale = "";
 
@@ -51,14 +53,29 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             S = state;
             Map = map;
-            if (W.at.Length == 0 || Map.Get(W.at) == null) Begin();
+            Open();
+            // Un racconto ripreso da Gormash in poi: la strada dalla rovina è già fatta.
+            if (Leg != null && Leg.A == Home)
+                foreach (var id in Map.Path(Ruin, Home)) Visit(id);
         }
+
+        /// <summary>Il mondo si apre: da qui in poi la strada la votano loro. Finché dura il racconto non serve.</summary>
+        public void Open()
+        {
+            if (Leg == null && (W.at.Length == 0 || Map.Get(W.at) == null)) Begin();
+        }
+
+        /// <summary>La strada del racconto che si fa in questa tappa, o null se il mondo è già aperto.</summary>
+        private StoryLeg Leg => StoryRoad.For(S.step);
+        /// <summary>Da dove si misurano le distanze.</summary>
+        private string From => Leg != null ? Leg.A : W.at;
 
         /// <summary>La prima volta sono a Gormash, e conoscono solo la strada fatta dalla rovina.</summary>
         private void Begin()
         {
             W.at = Home;
             W.target = "";
+            W.walked = 0;
             foreach (var id in Map.Path(Ruin, Home)) Visit(id);
             Visit(Home);
             Plan();
@@ -77,7 +94,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>I luoghi conosciuti: dove sono stati, e quelli in fondo alle strade che partono da lì.</summary>
         public HashSet<string> Known() => new HashSet<string>(W.visited.Concat(W.visited.SelectMany(Map.Neighbors)));
 
-        public float Length(string to) => Map.PathLength(Map.Path(W.at, to));
+        public float Length(string to) => Map.PathLength(Map.Path(From, to));
         public int Days(string to) => DaysFor(Length(to));
         private static int DaysFor(float length) => Math.Max(1, (int)Math.Round(length / DayWalk));
 
@@ -262,14 +279,29 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         // ---------------------------------------------------------------- la strada
 
-        public bool Walking => W.target.Length > 0;
-        public List<string> Path() => Walking ? Map.Path(W.at, W.target) : new List<string> { W.at };
+        public bool Walking => Leg != null || W.target.Length > 0;
+        /// <summary>Dove vanno, per le scritte.</summary>
+        public string Title => Leg != null ? Leg.Title : "Verso " + NameOf(W.target);
+        public List<string> Path() => Leg != null ? Map.Path(Leg.A, Leg.B) : Walking ? Map.Path(W.at, W.target) : new List<string> { W.at };
 
         /// <summary>Dove sono adesso: posizione sulla mappa e ultima tappa superata della strada.</summary>
         public (float x, float y, int stop) Position()
         {
             var path = Path();
-            var left = W.walked;
+            return At(path, W.walked + (Leg != null ? Leg.From * Map.PathLength(path) : 0));
+        }
+
+        /// <summary>Il pezzo di strada di questo viaggio, per inquadrarlo.</summary>
+        public List<(float x, float y)> Stretch()
+        {
+            var path = Path();
+            var length = Map.PathLength(path);
+            float from = Leg?.From ?? 0, to = Leg?.To ?? 1;
+            return Enumerable.Range(0, 11).Select(i => At(path, length * (from + (to - from) * i / 10))).Select(p => (p.x, p.y)).ToList();
+        }
+
+        private (float x, float y, int stop) At(List<string> path, float left)
+        {
             for (var i = 1; i < path.Count; i++)
             {
                 Region a = Map.Get(path[i - 1]), b = Map.Get(path[i]);
@@ -285,6 +317,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public string Walk(float seconds)
         {
             if (!Walking) return Steps.Mondo;
+            if (Leg != null) return WalkStory(seconds);
             var before = W.walked;
             W.walked += seconds * Speed;
             var stopped = W.ambushAt >= 0 && W.walked >= W.ambushAt;
@@ -305,10 +338,25 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return Steps.Mondo;
         }
 
+        private string WalkStory(float seconds)
+        {
+            var leg = Leg;
+            var path = Path();
+            var length = (leg.To - leg.From) * Map.PathLength(path);
+            W.walked = Math.Min(length, W.walked + seconds * Speed);
+            for (var i = 0; i <= Position().stop; i++) Visit(path[i]);
+            if (W.walked < length) return null;
+            W.walked = 0;
+            return leg.Next;
+        }
+
+        /// <summary>Arriva subito in fondo a un viaggio del racconto.</summary>
+        public string Skip() => WalkStory(Map.PathLength(Path()) / Speed);
+
         // ---------------------------------------------------------------- Gormash
 
         /// <summary>Una volta al giorno si può scendere in paese.</summary>
-        public bool CanStroll => W.at == Home && !Walking && W.strolledOn != S.day;
+        public bool CanStroll => !Walking && W.at == Home && W.strolledOn != S.day;
 
         public void Stroll()
         {

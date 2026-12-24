@@ -1,43 +1,115 @@
 using System;
 using System.Collections.Generic;
+using FreeWarlockPacts.Core.PhaseOne;
 using FreeWarlockPacts.Game.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace FreeWarlockPacts.Game.PhaseOne
 {
-    /// <summary>La mappa del mondo a tutto schermo: dove sono, di quali mete si parla, e la strada vista da vicino.</summary>
+    /// <summary>
+    /// La schermata della mappa, disposta come nel gioco vecchio (<see cref="MainLayout"/>): barra in alto, mappa al centro, menu in basso, a destra le
+    /// notizie e, sotto, la Tessitrice. Quello che la Fase 1 non ha ancora si vede con il lucchetto.
+    /// </summary>
     public sealed partial class PhaseOneView
     {
-        private VisualElement _world, _worldNear, _ideas, _worldButtons;
-        private Label _worldTitle, _worldInfo, _worldVoice;
+        private VisualElement _world, _worldNear, _worldButtons, _placeCard;
+        private Label _worldTitle, _worldInfo, _worldStill, _worldVoice, _worldPower, _lordStats;
+        private Button _pause, _roadSpeed;
+        private readonly List<Button> _newsTabs = new List<Button>();
+        private ScrollView _news;
+        private bool _chronicle;
+        private IReadOnlyList<JournalEntry> _briefing = new JournalEntry[0], _past = new JournalEntry[0];
         private RenderTexture _nearShown;
 
         public MapView WorldMap { get; private set; }
 
+        public event Action WarlockClicked, MapClicked, PauseClicked, RoadSpeedClicked;
+        /// <summary>Aperto un menu: "compagnia", "patti", "missioni" o "cronaca".</summary>
+        public event Action<string> BookAsked;
+
         private void BuildWorld()
         {
-            _world = Ui.El("f1-fill f1-clip", Root);
-            WorldMap = new MapView("Trascina per spostarti, rotella per lo zoom.");
-            WorldMap.Root.AddToClassList("f1-fill");
-            _world.Add(WorldMap.Root);
-            _worldNear = Ignored(Ui.El("f1-fill", _world));
-            var title = Ignored(Ui.El("f1-town-title", _world));
-            _worldTitle = Ignored(Ui.Text("", "f1-title", title));
-            _worldInfo = Ignored(Ui.Text("", "f1-clock", title));
-            _ideas = Ui.El("f1-ideas", _world);
-            var bottom = Ignored(Ui.El("f1-bottom", _world));
+            _world = Ui.El("f1-fill f1-clip root", Root);
+            var left = Ui.El("col-left", _world);
+            var right = Ui.El("col-right f1-news", _world);
+
+            var top = Ui.El("panel topbar", left);
+            _worldTitle = Ui.Text("", "f1-place-title", top);
+            _worldInfo = Ui.Text("", "clock", top);
+            _worldStill = Ui.Text("mondo fermo", "paused-tag", top);
+            Ui.El("spacer", top);
+            Ui.Btn("Il mio warlock", () => WarlockClicked?.Invoke(), "btn--gold", top);
+            Ui.Btn("Mappa", () => MapClicked?.Invoke(), null, top);
+            _pause = Ui.Btn("Pausa", () => PauseClicked?.Invoke(), null, top);
+            _roadSpeed = Ui.Btn("1x", () => RoadSpeedClicked?.Invoke(), null, top);
+            Locked("Narratore", null, top);
+            Ui.Btn("Salva ed esci", () => QuitClicked?.Invoke(), "btn--bad", top);
+
+            var main = Ui.El("panel main", left);
+            WorldMap = new MapView("Clicca un luogo per sapere cos’è. Trascina per spostarti, rotella per lo zoom.");
+            WorldMap.Root.AddToClassList("view");
+            main.Add(WorldMap.Root);
+            _worldNear = Ignored(Ui.El("f1-fill", main));
+            _placeCard = Ui.El("f1-place-card", main);
+            var bottom = Ignored(Ui.El("f1-bottom", main));
             _worldVoice = Ignored(Ui.Text("", "f1-voice", bottom));
             _worldButtons = Ignored(Ui.El("f1-row f1-world-buttons", bottom));
+
+            var bar = Ui.El("panel shopbar", left);
+            foreach (var (id, label, open) in new[]
+                     {
+                         ("patti", "Patti", true), ("benedizioni", "Benedizioni", false), ("missioni", "Missioni", true), ("evocazioni", "Evocazioni", false),
+                         ("sigilli", "Sigilli", false), ("opere", "Opere", false)
+                     })
+                (open ? Ui.Btn(label, () => BookAsked?.Invoke(id), "shop-ico", bar) : Locked(label, "shop-ico", bar)).name = "shop-" + id;
+            Ui.El("spacer", bar);
+            _worldPower = Ui.Text("", "power", bar);
+
+            var news = Ui.El("panel grow", right);
+            var tabs = Ui.El("tabs", news);
+            foreach (var (label, chronicle) in new[] { ("Briefing", false), ("Cronaca", true) })
+                _newsTabs.Add(Ui.Btn(label, () =>
+                {
+                    _chronicle = chronicle;
+                    ShowNews();
+                }, null, tabs));
+            Locked("Lord", null, tabs);
+            _news = new ScrollView();
+            _news.AddToClassList("feed");
+            news.Add(_news);
+
+            var lord = Ui.El("panel lord f1-lord", right);
+            var head = Ui.El("lord-head", lord);
+            Portraits.Bust(new PixelCrop("lord-portrait", head), Cast.Tessitrice, false, true);
+            var who = Ui.El("grow f1-shrink", head);
+            Ui.Text("La Tessitrice di Sogni", "lord-name", who);
+            _lordStats = Ui.Text("", "f1-lord-stats", who);
+            var later = Ui.El("f1-lord-later", lord);
+            foreach (var label in new[] { "Minaccia dei Lord", "Reliquie", "Altare" }) Locked(label, null, later);
+        }
+
+        /// <summary>Un menu del gioco vecchio che qui non c'è ancora: si vede, con il lucchetto, e toccandolo lo dice.</summary>
+        private Button Locked(string label, string classes, VisualElement parent)
+        {
+            var b = Ui.Btn(label, () => Toast(label + ": per ora è chiuso, si aprirà più avanti."), "f1-locked " + classes, parent);
+            var icon = Ignored(Ui.El("f1-lock", b));
+            Ignored(Ui.El("f1-lock-arch", icon));
+            Ignored(Ui.El("f1-lock-body", icon));
+            return b;
         }
 
         public void ShowWorld(bool on)
         {
             Ui.SetVisible(_world, on);
+            _onWorld = on;
             WorldNear(null);
             WorldVoice(null);
-            _power.EnableInClassList("f1-power--town", on);
+            PlaceCard(null, null);
         }
+
+        /// <summary>Sulla mappa il Potere sta nella barra in basso.</summary>
+        private bool _onWorld;
 
         public void WorldTitle(string place, string info)
         {
@@ -45,21 +117,47 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (_worldInfo.text != info) _worldInfo.text = info;
         }
 
+        /// <param name="walking">Sono in cammino: solo allora il tempo passa, e si può fermare.</param>
+        public void WorldTime(bool walking, bool paused, int speed)
+        {
+            Ui.SetVisible(_worldStill, !walking || paused);
+            _pause.SetEnabled(walking);
+            _pause.text = paused ? "Riparti" : "Pausa";
+            _roadSpeed.text = speed + "x";
+        }
+
         public void WorldVoice(string text) => SetText(_worldVoice, text);
 
-        /// <summary>Le mete di cui si parla. Toccandone una la si sente descrivere: a scegliere sono loro.</summary>
-        public void WorldIdeas(string title, IReadOnlyList<(string name, string info)> ideas)
+        /// <summary>Le notizie a destra e quello che sa di sé la Tessitrice.</summary>
+        public void WorldNews(IReadOnlyList<JournalEntry> briefing, IReadOnlyList<JournalEntry> chronicle, string lord, int power)
         {
-            _ideas.Clear();
-            Ui.SetVisible(_ideas, ideas.Count > 0);
-            if (ideas.Count == 0) return;
-            Ui.Text(title, "f1-subtitle", _ideas);
-            foreach (var (name, info) in ideas)
+            (_briefing, _past) = (briefing, chronicle);
+            _lordStats.text = lord;
+            _worldPower.text = $"Potere {power}";
+            ShowNews();
+        }
+
+        private void ShowNews()
+        {
+            for (var i = 0; i < _newsTabs.Count; i++) _newsTabs[i].EnableInClassList("btn--on", i == 1 == _chronicle);
+            _news.Clear();
+            foreach (var e in _chronicle ? _past : _briefing)
             {
-                var row = Ui.El("f1-idea", _ideas);
-                Ui.Text(name, "f1-btn-name", row);
-                Ui.Text(info, "f1-small", row);
+                var box = Ui.El(e.State == JournalEntry.Mark.Open ? "ev ev--gold" : "ev", _news);
+                if (e.Title != null) Ui.Text(e.Title, "brief-title", box);
+                foreach (var l in e.Lines) Ui.Text(l, "ev-text", box);
             }
+        }
+
+        /// <summary>Cosa si sa di un luogo; null la chiude.</summary>
+        public void PlaceCard(string name, string about)
+        {
+            _placeCard.Clear();
+            Ui.SetVisible(_placeCard, name != null);
+            if (name == null) return;
+            Ui.Text(name, "f1-subtitle", _placeCard);
+            Ui.Text(about, "f1-card-text", _placeCard);
+            Ui.Btn("Chiudi", () => PlaceCard(null, null), "btn--small", _placeCard).focusable = false;
         }
 
         public void WorldButtons(params (string label, bool strong, Action go)[] buttons)
@@ -67,6 +165,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _worldButtons.Clear();
             foreach (var (label, strong, go) in buttons) Ui.Btn(label, go, strong ? "f1-btn f1-strong" : "f1-btn", _worldButtons).focusable = false;
         }
+
+        /// <summary>Quanto è grande la finestra della strada vista da vicino.</summary>
+        public Vector2 NearSize => _world.style.display == DisplayStyle.None ? Vector2.zero : WorldMap.Root.contentRect.size;
 
         /// <summary>La strada in 3D sopra la mappa; null torna alla mappa.</summary>
         public void WorldNear(RenderTexture image)

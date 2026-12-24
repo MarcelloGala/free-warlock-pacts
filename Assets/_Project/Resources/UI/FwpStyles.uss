@@ -343,13 +343,9 @@
 .f1 .f1-choice { flex-direction: row; justify-content: space-between; align-items: center; background-color: #2a1f45; margin-top: 7px; }
 .f1-choice-text { font-size: 21px; white-space: normal; flex-shrink: 1; }
 
-/* racconto e mappa */
+/* racconto */
 .f1-dark-text { font-size: 31px; max-width: 640px; white-space: normal; -unity-text-align: middle-center; }
 .f1-dark-next { position: absolute; bottom: 30px; font-size: 16px; color: #c0b4d6; }
-.f1-map { background-color: #0d0a14; }
-.f1 .f1-map-text { margin: 4px 0 16px 0; }
-.f1-map-sheet { width: 640px; height: 576px; border-width: 2px; border-color: #c9a35c; border-radius: 4px; margin-bottom: 16px; -unity-background-scale-mode: stretch-to-fill; }
-.f1-map-icon { position: absolute; width: 20%; height: 22.22%; }
 
 /* paese */
 .f1-town-title { position: absolute; left: 14px; top: 14px; text-shadow: 0 1px 4px #000000; }
@@ -367,13 +363,42 @@
 .f1-place-name { font-size: 17px; }
 .f1-place--alive .f1-place-name { -unity-font-definition: resource("Fonts/Cinzel-Bold"); }
 
-/* mappa del mondo */
-.f1-ideas { position: absolute; right: 14px; top: 78px; width: 330px; background-color: rgba(23, 17, 31, 0.93); border-width: 1px; border-color: #c9a35c; border-radius: 6px; padding: 10px 16px 14px 16px; }
-.f1-idea { border-top-width: 1px; border-color: #3d3158; padding: 6px 0; margin-top: 4px; }
-.f1 .f1-idea .f1-small { white-space: normal; }
+/* mappa del mondo: la disposizione è quella del gioco vecchio */
+.f1 .topbar .btn, .f1 .shopbar .btn, .f1 .tabs .btn { padding: 4px 12px; margin: 2px; }
+.f1 .shopbar .shop-ico { padding: 0 0 2px 0; margin: 0 3px; }
+.f1 .clock, .f1 .power { padding: 5px 14px; margin-right: 12px; }
+.f1 .ev-text { font-size: 16px; }
+.f1 .brief-title { font-size: 17px; color: #ffd890; }
+.f1-news { padding-top: 62px; }
+.f1 .map-mode { padding: 4px 12px; }
+.f1 .map-hint { bottom: auto; top: 8px; }
+.f1 .f1-lord { height: 36%; flex-shrink: 0; }
+.f1 .lord-head { align-items: flex-start; }
+.f1 .lord-name { font-size: 19px; color: #8e6bd1; }
+.f1-shrink { flex-shrink: 1; }
+.f1-lord-later { flex-direction: row; flex-wrap: wrap; margin-top: 10px; }
+.f1 .f1-lord-later .btn { padding: 4px 12px; margin: 2px; }
+.f1 .btn.f1-locked { color: #8b8fa3; padding-right: 32px; -unity-background-image-tint-color: #8a8794; }
+.f1 .shopbar .shop-ico.f1-locked { padding-right: 0; }
+.f1-lock { position: absolute; right: 11px; top: 50%; translate: 0 -50%; width: 14px; height: 17px; align-items: center; }
+.shop-ico .f1-lock { right: 6px; top: 6px; translate: 0 0; }
+.f1-lock-arch { width: 10px; height: 9px; border-width: 2px; border-bottom-width: 0; border-color: #e9c46a; border-top-left-radius: 5px; border-top-right-radius: 5px; }
+.f1-lock-body { width: 14px; height: 9px; background-color: #e9c46a; border-radius: 1px; }
+.f1 .f1-lord-stats { white-space: normal; font-size: 16px; margin-top: 8px; }
+.f1 .f1-place-title { font-size: 21px; color: #ffd890; margin: 0 14px 0 4px; -unity-font-definition: resource("Fonts/Cinzel-Bold"); }
+.f1-place-card { position: absolute; left: 14px; top: 14px; width: 320px; align-items: flex-start; background-color: rgba(23, 17, 31, 0.95); border-width: 1px; border-color: #c9a35c; border-radius: 6px; padding: 10px 16px 12px 16px; }
+.f1 .f1-place-card .btn { margin-top: 8px; padding: 3px 12px; }
 .f1-world-buttons { margin-top: 8px; }
-.f1 .map-mode { display: none; }
 .f1-world-buttons .f1-btn { margin: 0 5px; }
+
+/* diario */
+.f1-book { height: 80%; }
+.f1-book-tabs .f1-btn { margin-right: 9px; }
+.f1-book-page { flex-grow: 1; margin-top: 14px; }
+.f1-entry { flex-direction: row; border-bottom-width: 1px; border-color: #3d3158; padding: 9px 0; }
+.f1-entry--done { opacity: 0.7; }
+.f1-entry-face { width: 74px; height: 74px; background-color: #0d0a12; border-radius: 3px; margin-right: 14px; flex-shrink: 0; }
+.f1-entry-text { flex-grow: 1; flex-shrink: 1; }
 
 /* fine */
 .f1 .f1-outcome { font-size: 22px; margin: 6px 0 16px 0; white-space: normal; }

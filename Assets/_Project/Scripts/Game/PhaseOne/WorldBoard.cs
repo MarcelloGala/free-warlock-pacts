@@ -32,13 +32,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
             S = new GameState(1, LordCatalog.Tessitrice, new[] { LordCatalog.Tessitrice }, map) { Story = true };
             Sim = new Simulation(S);
             Hero Person(string id, HeroClass c) => new Hero(id, Cast.Name(id), c, "", new Trait[0], state.world.at) { Look = Portraits.Sprite(id), PartyId = _party.Id };
-            _heroes = new[] { Person(Cast.Fosco, HeroClass.Warlock), Person(Cast.Ottavia, HeroClass.All.First(c => c.Name == "Guerriero")) };
-            _heroes[0].Pact = new PactBond(S.Player.Id, 1, starter: false);
-            foreach (var h in _heroes)
+            _heroes = new[]
             {
-                S.Heroes.Add(h);
-                _party.MemberIds.Add(h.Id);
-            }
+                Person(Cast.Fosco, HeroClass.Warlock), Person(Cast.Ottavia, HeroClass.All.First(c => c.Name == "Guerriero")), Person(Cast.Nello, HeroClass.All.First(c => c.Name == "Chierico"))
+            };
+            _heroes[0].Pact = new PactBond(S.Player.Id, 1, starter: false);
+            S.Heroes.AddRange(_heroes);
             _party.LordId = S.Player.Id;
             S.Parties.Add(_party);
             Sync();
@@ -53,6 +52,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 S.Discovered.Add(id);
                 foreach (var n in S.Map.Neighbors(id)) S.Discovered.Add(n);
             }
+            _party.MemberIds.Clear();
+            _party.MemberIds.AddRange(Journal.Party(Trip.S));
             _party.Path = Trip.Path();
             _party.TargetRegionId = _party.Path[_party.Path.Count - 1];
             _party.State = Trip.Walking ? PartyState.Viaggio : PartyState.Presidio;

@@ -16,11 +16,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public readonly VisualElement Root;
         /// <summary>L'immagine della telecamera 3D: riceve anche i clic sul pavimento.</summary>
         public readonly VisualElement Stage;
-        private readonly VisualElement _talk, _choices, _curtain, _dark, _map, _end, _powers, _menu, _slots;
-        private readonly Label _hint, _darkText, _talkName, _talkText, _toast, _power, _mapTitle, _mapText;
+        private readonly VisualElement _talk, _choices, _curtain, _dark, _end, _powers, _menu, _slots;
+        private readonly Label _hint, _darkText, _talkName, _talkText, _toast, _power;
         private readonly PixelCrop _left, _right;
-        private readonly Button _next, _skip;
-        private readonly JourneyMap _journey;
+        private readonly Button _next, _skip, _quality;
         private readonly HashSet<KeyCode> _held = new HashSet<KeyCode>();
         private RenderTexture _shown;
         private Action _onNext, _onSkip;
@@ -28,7 +27,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private float _toastUntil, _powerGlow, _darkSince;
         private int _powerShown = -1;
 
-        public event Action SaveClicked, ReloadClicked, QuitClicked;
+        public event Action SaveClicked, ReloadClicked, QuitClicked, QualityClicked;
         /// <summary>Il menu si apre o si chiude: la partita sta ferma finché è aperto.</summary>
         public event Action<bool> MenuToggled;
         /// <summary>Premuto E fuori dai dialoghi.</summary>
@@ -66,13 +65,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Ui.Text("Tocca per continuare", "f1-dark-next", _dark);
             _dark.RegisterCallback<ClickEvent>(_ => Next());
 
-            _map = Ui.El("f1-fill f1-map f1-center", Root);
-            _mapTitle = Ui.Text("", "f1-title", _map);
-            _mapText = Ui.Text("", "f1-map-text", _map);
-            _journey = new JourneyMap(_map);
-            Ui.Btn("Continua", null, "f1-btn f1-strong", _map).pickingMode = PickingMode.Ignore;
-            _map.RegisterCallback<ClickEvent>(_ => Next());
-
             _end = Ui.El("f1-fill f1-veil f1-center", Root);
             _powers = Ui.El("f1-fill f1-center", Root);
             _power = Ignored(Ui.Text("", "f1-power", Root));
@@ -82,14 +74,17 @@ namespace FreeWarlockPacts.Game.PhaseOne
             BuildFightCorner(corner);
             BuildTownCorner(corner);
             _skip = Ui.Btn("Salta", () => _onSkip?.Invoke(), "f1-btn", corner);
+            _diary = Ui.Btn("Diario", () => BookAsked?.Invoke("compagnia"), "f1-btn", corner);
             Ui.Btn("Menu", () => ShowMenu(true), "f1-btn", corner);
 
+            BuildBook();
             _menu = Ui.El("f1-fill f1-veil f1-center", Root);
             var panel = Ui.El("f1-panel", _menu);
             Ui.Text("In pausa", "f1-title", panel);
             Ui.Btn("Riprendi", () => ShowMenu(false), "f1-btn f1-strong", panel);
             Ui.Btn("Salva", () => SaveClicked?.Invoke(), "f1-btn", panel);
             Ui.Btn("Carica", () => ReloadClicked?.Invoke(), "f1-btn", panel);
+            _quality = Ui.Btn("", () => QualityClicked?.Invoke(), "f1-btn", panel);
             Ui.Btn("Torna al titolo", () => QuitClicked?.Invoke(), "f1-btn", panel);
 
             _slots = Ui.El("f1-fill f1-veil f1-center", Root);
@@ -125,8 +120,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ShowWorld(false);
             HideTalk();
             HideDark();
-            HideMap();
             Hint(null);
+            HideBook();
             ShowMenu(false);
             HideSlots();
             Ui.SetVisible(_end, false);
@@ -148,7 +143,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>Da chiamare ogni frame.</summary>
         public void Tick()
         {
-            if (_map.style.display == DisplayStyle.Flex) _journey.Tick();
             if (_dark.style.display == DisplayStyle.Flex) _darkText.style.opacity = Mathf.Clamp01(Time.unscaledTime - _darkSince);
             if (_toastUntil > 0 && Time.unscaledTime > _toastUntil)
             {
@@ -183,10 +177,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (e.keyCode == KeyCode.Escape)
             {
                 if (On(_slots)) HideSlots();
+                else if (On(_book)) HideBook();
                 else ShowMenu(!On(_menu));
                 return;
             }
-            if (On(_menu) || On(_slots) || On(_end)) return;
+            if (On(_menu) || On(_book) || On(_slots) || On(_end)) return;
             if (_onPick != null)
             {
                 var n = e.keyCode >= KeyCode.Alpha1 && e.keyCode <= KeyCode.Alpha9 ? e.keyCode - KeyCode.Alpha1 : e.keyCode - KeyCode.Keypad1;
@@ -241,18 +236,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         public void HideDark() => Ui.SetVisible(_dark, false);
 
-        /// <summary>Il viaggio sulla mappa, da una tappa all'altra.</summary>
-        public void ShowMap(int from, int to, string title, string text, Action next)
-        {
-            _mapTitle.text = title;
-            _mapText.text = text;
-            _onNext = next;
-            _journey.Begin(from, to);
-            Ui.SetVisible(_map, true);
-        }
-
-        public void HideMap() => Ui.SetVisible(_map, false);
-
         /// <summary>Un consiglio in basso; null lo toglie.</summary>
         public void Hint(string text) => SetText(_hint, text);
 
@@ -268,7 +251,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (_powerShown >= 0 && amount > _powerShown) _powerGlow = 1;
             if (amount != _powerShown) _power.text = $"Potere <color=#ffd890><b>{amount}</b></color>";
             _powerShown = amount;
-            Ui.SetVisible(_power, visible);
+            Ui.SetVisible(_power, visible && !_onWorld);
         }
 
         // ---------------------------------------------------------------- dialogo
@@ -339,8 +322,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public void ShowMenu(bool on)
         {
             Ui.SetVisible(_menu, on);
-            MenuToggled?.Invoke(on);
+            TellPause();
         }
+
+        public void Quality(string name) => _quality.text = "Qualità delle scene: " + name;
 
         public void ShowSlots(string title, IReadOnlyList<(string label, string info, bool enabled, Action go)> slots)
         {

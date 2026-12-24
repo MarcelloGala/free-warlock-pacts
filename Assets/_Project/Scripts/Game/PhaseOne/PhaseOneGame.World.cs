@@ -12,22 +12,52 @@ using UnityEngine;
 namespace FreeWarlockPacts.Game.PhaseOne
 {
     /// <summary>
-    /// Dopo la fine del racconto la partita continua sulla mappa del mondo: la notte si entra nel sogno, la mattina votano, poi camminano.
+    /// La mappa del mondo. Durante il racconto ci si cammina da un capitolo all'altro; dopo la fine la notte si entra nel sogno, la mattina votano,
+    /// poi camminano.
     /// Le regole sono in <see cref="WorldTrip"/>.
     /// </summary>
     public sealed partial class PhaseOneGame
     {
         private WorldBoard _board;
         private DioramaRig _road;
-        private bool _roadTried, _near, _onMap;
+        private bool _roadTried, _near, _onMap, _paused;
         /// <summary>Strada fatta nella vista da vicino, in unità del diorama.</summary>
-        private float _nearX;
+        private float _nearX, _nearFrame;
         private float _mapRefresh;
         private readonly List<DioramaRig.Figure> _pair = new List<DioramaRig.Figure>();
-        /// <summary>Quanto vanno veloci i passi nella vista da vicino, e quanto stanno distanti i due.</summary>
-        private const float NearPace = 1.7f, NearGap = 1.6f;
+        /// <summary>Quanto vanno veloci i passi nella vista da vicino, e quanto stanno distanti tra loro.</summary>
+        private const float NearPace = 1.1f, NearGap = 1.6f;
 
         private WorldTrip Trip => Board.Trip;
+        private int RoadSpeed => Mathf.Max(1, Trip.W.speed);
+        /// <summary>Da vicino i passi accelerano meno della strada, o sembrerebbero correre sul posto.</summary>
+        private float NearSpeed => _paused ? 0 : Mathf.Sqrt(RoadSpeed);
+
+        private void ListenWorld()
+        {
+            _view.WarlockClicked += () =>
+            {
+                if (Trip.Walking) SetNear(true);
+                else FrameParty();
+            };
+            _view.MapClicked += () =>
+            {
+                SetNear(false);
+                FrameTrip();
+            };
+            _view.PauseClicked += () =>
+            {
+                _paused = !_paused;
+                TellTime();
+            };
+            _view.RoadSpeedClicked += () =>
+            {
+                Trip.W.speed = RoadSpeed >= 8 ? 1 : RoadSpeed * 2;
+                TellTime();
+            };
+        }
+
+        private void TellTime() => _view.WorldTime(Trip.Walking, _paused, RoadSpeed);
 
         /// <summary>La mappa si prepara la prima volta che serve: è grande.</summary>
         private WorldBoard Board
@@ -40,7 +70,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _board = new WorldBoard(State, map);
                 _board.PlaceTapped += id =>
                 {
-                    if (_onMap) _view.WorldVoice(id == Trip.W.at ? "Sono qui." : Trip.Known().Contains(id) ? $"{Trip.NameOf(id)}: {Trip.About(id)}." : null);
+                    if (!_onMap || !Trip.Known().Contains(id)) _view.PlaceCard(null, null);
+                    else _view.PlaceCard(Trip.NameOf(id), !Trip.Walking && id == Trip.W.at ? "Sono qui." : Trip.W.ideas.Contains(id) ? $"{Trip.About(id)}.\n{Trip.WhoWants(id)}" : Trip.About(id) + ".");
                 };
                 _board.PartyTapped += () =>
                 {
@@ -54,7 +85,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void DropWorld()
         {
             _board = null;
-            _near = _onMap = _roadTried = false;
+            _near = _onMap = _roadTried = _paused = false;
             if (_road != null) Destroy(_road.gameObject);
             _road = null;
         }
@@ -71,16 +102,34 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private void OpenMap()
         {
+            Trip.Open();
             Board.Sync();
-            _near = false;
+            _near = _paused = false;
             _onMap = true;
             _mapRefresh = 0;
             _view.ShowWorld(true);
-            // Si vedono loro e tutte le mete: quelle di cui si parla, o la strada da fare.
-            var seen = Trip.Walking ? Trip.Path() : Trip.W.ideas.Append(Trip.W.at).ToList();
-            var places = seen.Select(id => Trip.Map.Get(id)).ToList();
-            float x0 = places.Min(r => r.X), x1 = places.Max(r => r.X), y0 = places.Min(r => r.Y), y1 = places.Max(r => r.Y);
+            FrameTrip();
+            TellTime();
+            TellNews();
+        }
+
+        /// <summary>Si vedono loro e tutte le mete: quelle di cui si parla, o la strada da fare.</summary>
+        private void FrameTrip()
+        {
+            var seen = Trip.Walking ? Trip.Stretch() : Trip.W.ideas.Append(Trip.W.at).Select(id => (x: Trip.Map.Get(id).X, y: Trip.Map.Get(id).Y)).ToList();
+            float x0 = seen.Min(p => p.x), x1 = seen.Max(p => p.x), y0 = seen.Min(p => p.y), y1 = seen.Max(p => p.y);
             _view.WorldMap.Frame(new Rect(x0, y0, x1 - x0, y1 - y0));
+        }
+
+        private void FrameParty() => _view.WorldMap.Frame(new Rect(Board.X - 30, Board.Y - 30, 60, 60));
+
+        private void TellNews()
+        {
+            var briefing = new List<JournalEntry>();
+            if (Trip.Walking) briefing.Add(new JournalEntry(Trip.Title, StoryRoad.For(State.step)?.Text ?? Trip.About(Trip.W.target) + "."));
+            else briefing.AddRange(Trip.W.ideas.Select(id => new JournalEntry("Si parla di " + Trip.NameOf(id), Trip.About(id) + ".", Trip.WhoWants(id))));
+            briefing.AddRange(Journal.Quests(State).Where(e => e.State == JournalEntry.Mark.Open));
+            _view.WorldNews(briefing, Journal.Chronicle(State), Journal.Lord(State), State.power);
         }
 
         private void CloseMap()
@@ -98,7 +147,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (_mapRefresh <= 0)
             {
                 _mapRefresh = 0.2f;
+                Board.Sync();
                 _view.WorldMap.Refresh();
+                _view.WorldTitle(Trip.Walking ? Trip.Title : Trip.Here.Name, Trip.Walking ? $"Giorno {State.day}" : $"Giorno {State.day}, {WorldTrip.KindName(Trip.Here)}");
             }
             _view.WorldMap.Animate();
             if (_near) NearFrame();
@@ -115,29 +166,29 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _near = on && _road != null;
             if (on && !_near) _view.Toast("La vista da vicino su questo PC non parte.");
             if (!_near) _view.WorldNear(null);
-            WalkButtons();
         }
 
         private void NearFrame()
         {
             var g = WorldAssets.Grid;
             var root = _view.Stage.panel?.visualTree.layout.width ?? 0f;
-            var size = _view.Root.contentRect.size;
+            var size = _view.NearSize;
             if (g == null || root <= 0 || float.IsNaN(size.x) || size.x < 1) return;
             var cell = Trip.Map.Width / g.W;
             int cx = Mathf.FloorToInt(Board.X / cell), cy = Mathf.FloorToInt(Board.Y / cell);
             var key = WorldAssets.SceneryKey(cx, cy);
             if (key == null) return;
-            _nearX += Time.deltaTime * NearPace * Pace;
+            _nearX += Time.deltaTime * NearPace * NearSpeed;
+            _nearFrame += Time.deltaTime * 8 * NearSpeed;
             _pair.Clear();
             var i = 0;
-            foreach (var who in State.WithNello ? new[] { Cast.Ottavia, Cast.Fosco, Cast.Nello } : new[] { Cast.Ottavia, Cast.Fosco })
+            foreach (var who in Journal.Party(State).OrderBy(w => w != Cast.Ottavia))
             {
                 var strip = SpriteLibrary.Get(Portraits.Sprite(who), "walk");
                 if (strip == null) continue;
                 _pair.Add(new DioramaRig.Figure
                 {
-                    Strip = strip, Frame = (int)(Time.time * 11 * Pace + i * 3) % strip.Frames, Tint = Color.white, Offset = (0.5f - i) * NearGap, Side = i == 0 ? -0.1f : 0.15f
+                    Strip = strip, Frame = (int)(_nearFrame + i * 3) % strip.Frames, Tint = Color.white, Offset = (0.5f - i) * NearGap, Side = i == 0 ? -0.1f : 0.15f
                 });
                 i++;
             }
@@ -154,8 +205,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return Curtain(true);
             OpenMap();
             var next = "";
-            _view.WorldTitle(Trip.Here.Name, $"Giorno {State.day}, {WorldTrip.KindName(Trip.Here)}");
-            _view.WorldIdeas("Domani si potrebbe andare a", Trip.W.ideas.Select(id => (Trip.NameOf(id), $"{Trip.About(id)}\n{Trip.WhoWants(id)}")).ToList());
             var sleep = ("Entra nel sogno di Fosco", true, (Action)(() => next = Steps.SognoMondo));
             if (Trip.CanStroll) _view.WorldButtons(("Scendi a Gormash", false, () => next = Steps.Giro), sleep);
             else _view.WorldButtons(sleep);
@@ -223,31 +272,28 @@ namespace FreeWarlockPacts.Game.PhaseOne
             State.GoTo(Steps.Cammino);
         }
 
-        private void WalkButtons()
+        /// <summary>Un viaggio del racconto: la strada è decisa, e chi ha fretta la può saltare.</summary>
+        private IEnumerator StoryWalk()
         {
-            _view.WorldButtons((_near ? "Torna alla mappa" : "Guardali da vicino", false, () => SetNear(!_near)), (State.doubleSpeed ? "Velocità 2x" : "Velocità 1x", false, () =>
-            {
-                State.doubleSpeed = !State.doubleSpeed;
-                _view.SetSpeed(State.doubleSpeed);
-                WalkButtons();
-            }));
+            var skip = false;
+            yield return OnTheRoad(StoryRoad.For(State.step).Text, () => skip, ("Salta il viaggio", false, () => skip = true));
         }
 
-        private IEnumerator WorldWalk()
+        private IEnumerator WorldWalk() => OnTheRoad(null, () => false);
+
+        private IEnumerator OnTheRoad(string voice, Func<bool> skipped, params (string, bool, Action)[] buttons)
         {
             yield return Curtain(true);
             OpenMap();
-            _view.WorldIdeas("", new (string, string)[0]);
-            WalkButtons();
-            var title = "Verso " + Trip.NameOf(Trip.W.target);
-            _view.WorldTitle(title, $"Giorno {State.day}");
-            yield return Curtain(false);
+            _view.WorldButtons(buttons);
+            _view.WorldVoice(voice);
             string next = null;
+            yield return Curtain(false);
             while (next == null)
             {
                 yield return null;
-                next = Trip.Walk(Mathf.Min(0.1f, Time.deltaTime) * Pace);
-                _view.WorldTitle(title, $"Giorno {State.day}");
+                if (skipped()) next = Trip.Skip();
+                else if (!_paused) next = Trip.Walk(Mathf.Min(0.1f, Time.deltaTime) * RoadSpeed);
             }
             if (next == Steps.Agguato)
             {
