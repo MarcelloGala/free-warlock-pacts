@@ -13,7 +13,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string Buio = "buio", Risveglio = "risveglio", Patto = "patto", Soglia = "soglia", Scontro = "scontro", Rinascita = "rinascita", Vittoria = "vittoria";
         public const string Partenza = "partenza", Strada = "strada", ScontroStrada = "scontro-strada", Fuoco = "fuoco";
         public const string VersoGormash = "verso-gormash", Arrivo = "arrivo", Gormash = "gormash", Sera = "sera";
-        public const string Sogno = "sogno", Colazione = "colazione", Fine = "fine";
+        public const string Sogno = "sogno", Colazione = "colazione";
+        public const string Pentole = "pentole", VersoBosco = "verso-bosco", Bosco = "bosco", ScontroBosco = "scontro-bosco", Capanna = "capanna", Ritorno = "ritorno";
+        public const string Fine = "fine-dagna";
+        /// <summary>Dove finivano le partite salvate prima che ci fosse la ricerca di Dagna.</summary>
+        public const string OldEnd = "fine";
     }
 
     /// <summary>
@@ -25,7 +29,6 @@ namespace FreeWarlockPacts.Core.PhaseOne
     {
         /// <summary>Cambia solo se una fotografia vecchia non si può proprio più leggere.</summary>
         public const int CurrentVersion = 2;
-        public const int MaxHp = 14;
 
         public int version = CurrentVersion;
         public string step = Steps.Buio;
@@ -36,6 +39,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public int day = 1;
 
         public int level = 1;
+        public int MaxHp => 8 + 6 * level;
         public int power;
         /// <summary>Verso la patrona: da -10 (Obbligato) a +10 (Devoto).</summary>
         public int devotion;
@@ -55,6 +59,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool upset;
         public int nightBond;
 
+        /// <summary>Quello che è successo nelle missioni, una parola per fatto (vedi <see cref="Dagna"/>).</summary>
+        public List<string> facts = new List<string>();
+        /// <summary>I fili di Gormash già in mano alla patrona: ne servono 3 su 5 per la missione del capo.</summary>
+        public List<string> threads = new List<string>();
+
         /// <summary>JsonUtility non sa salvare un campo nullo: questo dice se <see cref="fight"/> vale.</summary>
         public bool fighting;
         public FightState fight = new FightState();
@@ -67,6 +76,20 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         public string DevotionText => devotion >= 4 ? "Pende verso Devoto" : devotion <= -2 ? "Pende verso Obbligato" : "A metà tra Devoto e Obbligato";
         public string BondText => bond >= 3 ? "Amicizia" : bond <= -3 ? "Rancore" : "Compagni";
+
+        public bool Has(string fact) => facts.Contains(fact);
+
+        /// <summary>Segna un fatto, una volta sola.</summary>
+        public void Remember(string fact)
+        {
+            if (!string.IsNullOrEmpty(fact) && !Has(fact)) facts.Add(fact);
+        }
+
+        /// <summary>Una partita finita quando il gioco era più corto riparte da lì: dal voto, se la moneta era rimasta in piedi.</summary>
+        public void CatchUp()
+        {
+            if (step == Steps.OldEnd) GoTo(Dreams.VotesForest(this) ? Steps.VersoBosco : Steps.Colazione);
+        }
 
         /// <summary>Passa alla tappa dopo, con il dialogo da capo.</summary>
         public void GoTo(string next)
@@ -90,6 +113,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 upset |= c.Upset;
                 if (!string.IsNullOrEmpty(c.Forest)) forest = c.Forest;
             }
+            Remember(c.Fact);
+            if (step == Steps.Capanna) Dagna.Settle(this);
             if (!string.IsNullOrEmpty(c.Note)) notes.Add(c.Note);
             picks.Add(index);
             line++;
@@ -98,31 +123,32 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         // ---------------------------------------------------------------- scontri
 
-        /// <summary>Lo scontro in corso, o quello nuovo della tappa: il goblin alla porta, oppure la strada con Ottavia.</summary>
+        /// <summary>Lo scontro in corso, o quello nuovo della tappa: il goblin alla porta, la strada con Ottavia, i lupi attorno alla capanna.</summary>
         /// <param name="foscoAt">Da dove parte Fosco nella cripta (dove l'ha portato il giocatore).</param>
         public Fight OpenFight(Spot? foscoAt = null)
         {
             var road = step == Steps.Strada || step == Steps.ScontroStrada;
-            var arena = road ? Arena.Road : Arena.Crypt;
+            var woods = step == Steps.Bosco || step == Steps.ScontroBosco;
+            var arena = road ? Arena.Road : woods ? Arena.Woods : Arena.Crypt;
             if (fighting) return new Fight(fight, arena, dice);
-            // In questi due scontri i nemici hanno meno vita del normale: da solo Fosco deve vincere circa sette volte su dieci.
-            var fighters = road
+            // In questi scontri i nemici hanno meno vita del normale: da solo Fosco deve vincere circa sette volte su dieci.
+            var fighters = woods ? WoodsFight.Fighters(this) : road
                 ? new List<Fighter>
                 {
                     Put(Bestiary.Fosco(MaxHp, MaxHp, 1), RoadFight.FoscoAt), Put(Bestiary.Ottavia(), RoadFight.OttaviaAt), Put(Bestiary.Goblin("goblin1", "Goblin", 7), RoadFight.GoblinAt),
                     Put(Bestiary.Goblin("goblin2", "Goblin storto", 7), RoadFight.OtherGoblinAt), Put(Bestiary.Wolf("lupo", "Lupo", 11), RoadFight.WolfAt)
                 }
                 : new List<Fighter> { Put(Bestiary.Fosco(MaxHp, MaxHp, 1), foscoAt ?? FirstFight.FoscoAt), Put(Bestiary.Goblin("goblin", "Goblin", 7), FirstFight.GoblinAt) };
-            if (!road && goblinHp > 0) fighters[1].hp = goblinHp;
+            if (!road && !woods && goblinHp > 0) fighters[1].hp = goblinHp;
             var f = Fight.Start(arena, dice, fighters, Cast.Fosco);
-            f.S.lessons = !road && deaths == 0;
+            f.S.lessons = !road && !woods && deaths == 0;
             fight = f.S;
             fighting = true;
-            GoTo(road ? Steps.ScontroStrada : Steps.Scontro);
+            GoTo(road ? Steps.ScontroStrada : woods ? Steps.ScontroBosco : Steps.Scontro);
             return f;
         }
 
-        private static Fighter Put(Fighter f, Spot at)
+        internal static Fighter Put(Fighter f, Spot at)
         {
             f.MoveTo(at);
             return f;
@@ -136,8 +162,20 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             if (!fighting) return;
             var road = step == Steps.ScontroStrada;
+            var woods = step == Steps.ScontroBosco;
             var won = fight.won;
-            if (road)
+            if (woods)
+            {
+                if (won) bond++;
+                else
+                {
+                    // Ottavia finisce i lupi dalla capanna; lui deve rifare la strada dalla rovina.
+                    Remember(Dagna.Lost);
+                    day += 2;
+                    notes.Add("I lupi hanno disfatto Fosco davanti alla capanna");
+                }
+            }
+            else if (road)
             {
                 roadWon = won;
                 ottaviaFell = !fight.fighters.First(f => f.id == Cast.Ottavia).Alive;
@@ -149,7 +187,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             else deaths++;
             fighting = false;
             fight = new FightState();
-            GoTo(road ? Steps.Fuoco : won ? Steps.Vittoria : Steps.Rinascita);
+            GoTo(woods ? Steps.Capanna : road ? Steps.Fuoco : won ? Steps.Vittoria : Steps.Rinascita);
         }
     }
 
@@ -170,5 +208,31 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static readonly Spot FoscoAt = new Spot(-6.2f, 1.1f), OttaviaAt = new Spot(-1.6f, 1.7f);
         public static readonly Spot GoblinAt = new Spot(4, 0.2f), OtherGoblinAt = new Spot(5.7f, -2.9f), WolfAt = new Spot(7.6f, 0.6f);
         public static readonly Spot CampAt = new Spot(20, 0.6f);
+    }
+
+    /// <summary>I lupi attorno alla capanna, e da dove arrivano Fosco e Ottavia.</summary>
+    public static class WoodsFight
+    {
+        public static readonly Spot TraceAt = new Spot(-18, 1.5f);
+        public static readonly Spot FoscoAt = new Spot(-6.6f, 0.4f), OttaviaAt = new Spot(-4.2f, 0.8f);
+        /// <summary>Davanti alla porta, sulla veranda.</summary>
+        public static readonly Spot DoorAt = new Spot(6.6f, -3.6f);
+        private static readonly Spot[] WolvesAt = { new Spot(4, 0.6f), new Spot(5.4f, 3.2f), new Spot(7.6f, 0.2f) };
+
+        /// <summary>I lupi che ci sono: due se sono arrivati in silenzio, tre se li hanno sentiti.</summary>
+        public static List<Fighter> Wolves(PhaseOneState s)
+        {
+            var names = new[] { "Lupo", "Lupa", "Lupo zoppo" };
+            var all = new List<Fighter>();
+            for (var i = 0; i < (s.Has(Dagna.Quiet) ? 2 : 3); i++) all.Add(PhaseOneState.Put(Bestiary.Wolf("lupo" + (i + 1), names[i], s.Has(Dagna.Quiet) ? 13 : 8), WolvesAt[i]));
+            return all;
+        }
+
+        public static List<Fighter> Fighters(PhaseOneState s)
+        {
+            var all = new List<Fighter> { PhaseOneState.Put(Bestiary.Fosco(s.MaxHp, s.MaxHp, 1), FoscoAt), PhaseOneState.Put(Bestiary.Ottavia(), OttaviaAt) };
+            all.AddRange(Wolves(s));
+            return all;
+        }
     }
 }

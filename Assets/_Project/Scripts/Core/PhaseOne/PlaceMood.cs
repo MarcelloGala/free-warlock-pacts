@@ -49,6 +49,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
                             Sun = new Spot3(-9, 15, 8), SunColor = Rgb(0xffe6c0, 3.4f), Sky = Rgb(0xb9d0f0, 1.5f), Soil = Rgb(0x7d7048, 1.5f),
                             Background = Rgb(0x9fb39a), Fog = Rgb(0x9fb39a), FogDensity = 0.016f
                         };
+                case "bosco":
+                    return new PlaceMood
+                    {
+                        Sun = new Spot3(-8, 14, 9), SunColor = Rgb(0xf4e4b4, 2.5f), Sky = Rgb(0x9cc4c8, 1.35f), Soil = Rgb(0x4c5a3a, 1.35f),
+                        Background = Rgb(0x5f7a72), Fog = Rgb(0x5f7a72), FogDensity = 0.024f
+                    };
                 case "sogno":
                     return new PlaceMood
                     {

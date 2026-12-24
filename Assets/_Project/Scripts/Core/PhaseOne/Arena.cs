@@ -100,6 +100,24 @@ namespace FreeWarlockPacts.Core.PhaseOne
             LampName = "il vespaio", LampFalls = "Il vespaio crolla", LampMisses = "dove non c’è nessuno"
         };
 
+        /// <summary>
+        /// La radura della capanna nel bosco: la veranda da cui tirare, la fossa per i lupi, una trappola di tronchi appesa a un ramo.
+        /// </summary>
+        public static readonly Arena Woods = new Arena
+        {
+            Room = new Area(-9, 9, -5, 5),
+            Pit = new Area(-5, -2, 1.9f, 3.9f),
+            Dais = new Area(4.6f, 9, -6.3f, -1.8f),
+            DaisHeight = 0.5f,
+            Steps = new Area(3.85f, 4.6f, -3.8f, -2.2f),
+            StepsHeight = 0.25f,
+            Web = new Disc(-1.2f, -3, 1.25f),
+            Lamp = new Disc(1.6f, -0.2f, 1.5f, 3.4f),
+            Cocoon = new Disc(-99, -99, 0),
+            Columns = new[] { new Disc(-3.9f, -1.7f, 0.42f, 4.4f), new Disc(2.9f, 3, 0.42f, 0.8f), new Disc(6.4f, 1.4f, 0.42f, 0.9f), new Disc(-6.9f, -3.6f, 0.4f, 4.4f) },
+            LampName = "la trappola di tronchi", LampFalls = "La trappola di tronchi crolla", LampMisses = "sull’erba vuota"
+        };
+
         /// <summary>Il sogno: un piano vuoto.</summary>
         public static readonly Arena Dream = new Arena
         {
