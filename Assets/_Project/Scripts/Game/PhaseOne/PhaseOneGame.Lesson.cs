@@ -115,7 +115,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 yield break;
             }
             State.day++;
-            State.GoTo(Steps.Fine);
+            State.GoTo(Steps.Mattina);
         }
     }
 }

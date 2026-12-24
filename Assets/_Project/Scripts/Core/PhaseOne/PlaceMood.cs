@@ -62,6 +62,19 @@ namespace FreeWarlockPacts.Core.PhaseOne
                         Sun = new Spot3(-8, 14, 9), SunColor = Rgb(0xf4e4b4, 2.5f), Sky = Rgb(0x9cc4c8, 1.35f), Soil = Rgb(0x4c5a3a, 1.35f),
                         Background = Rgb(0x5f7a72), Fog = Rgb(0x5f7a72), FogDensity = 0.024f
                     };
+                case "pascoli":
+                    // Il tramonto è quello in cui arriva il bracconiere.
+                    if (evening)
+                        return new PlaceMood
+                        {
+                            Sun = new Spot3(-13, 7, 7), SunColor = Rgb(0xffa868, 3.4f), Sky = Rgb(0xa294d4, 1.5f), Soil = Rgb(0x6e5a54, 1.5f),
+                            Background = Rgb(0xd08a72), Fog = Rgb(0xd08a72), FogDensity = 0.015f
+                        };
+                    return new PlaceMood
+                    {
+                        Sun = new Spot3(-8, 15, 8), SunColor = Rgb(0xfff0d0, 3.3f), Sky = Rgb(0xb4d4f4, 1.5f), Soil = Rgb(0x7a7c4c, 1.5f),
+                        Background = Rgb(0xa8c4cc), Fog = Rgb(0xa8c4cc), FogDensity = 0.013f
+                    };
                 case "sogno":
                     return new PlaceMood
                     {

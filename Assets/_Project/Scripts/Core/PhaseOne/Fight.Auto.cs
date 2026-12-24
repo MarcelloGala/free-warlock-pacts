@@ -11,6 +11,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static readonly string[] Safe = { "Da qui va benissimo.", "Uno di noi è di troppo. Spero lui.", "Mamma non deve saperlo." };
         private static readonly string[] Brave = { "Questo è mio!", "Nessuno mi comanda.", "Avanti, fatti sotto!" };
 
+        private static readonly string[] Kind = { "Scusa! Scusa.", "Chi si è fatto male?", "Non voglio farti male. Non troppo." };
+        private static readonly string[] Prayers = { "Per favore. Solo stavolta.", "Sono sempre io.", "Se sei occupato faccio in fretta." };
+        /// <summary>Quante volte il dio di Nello risponde.</summary>
+        private const double Answered = 0.75;
+
         /// <summary>Gioca tutto quello che resta del turno di chi è di turno.</summary>
         public List<FightEvent> AutoTurn() => Collect(() =>
         {
@@ -73,9 +78,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Va dritto dal nemico più vicino (i mostri preferiscono di poco chi ha un patto) e picchia.</summary>
         private void Brawler(Fighter a)
         {
+            if (a.prayers > 0) Pray(a);
             var b = FoesOf(a).OrderBy(f => a.At.To(f.At) - (!a.mine && f.pacted ? 1 : 0)).FirstOrDefault();
             if (b == null) return;
-            if (a.mine && Dice.NextDouble() < 0.5) Say(a, Pick(Brave));
+            if (a.mine && Dice.NextDouble() < 0.5) Say(a, Pick(a.id == PhaseOne.Cast.Nello ? Kind : Brave));
             if (a.At.To(b.At) > Reach && S.moveLeft > 0)
             {
                 var field = Field(a, S.moveLeft, true);
@@ -90,7 +96,23 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             if (S.over || !a.Alive || !b.Alive || a.stuck || !S.action || a.At.To(b.At) > Reach + 0.05f) return;
             S.action = false;
-            Strike(a, b);
+            for (var i = 0; i <= a.extraBlows && a.Alive && b.Alive && !S.over; i++) Strike(a, b);
+        }
+
+        /// <summary>Con l'azione bonus cura l'amico messo peggio, se sta male davvero. Non sempre qualcuno risponde.</summary>
+        private void Pray(Fighter a)
+        {
+            var hurt = Living.Where(f => f.mine && f.hp <= f.maxHp * 0.5f).OrderBy(f => f.hp / (float)f.maxHp).FirstOrDefault();
+            if (hurt == null || !S.bonus) return;
+            S.bonus = false;
+            a.prayers--;
+            Say(a, Pick(Prayers));
+            if (Dice.NextDouble() >= Answered)
+            {
+                Mark(a, "Nessuno risponde");
+                return;
+            }
+            Heal(hurt, Dice.Die(8) + 3, n => $"Qualcuno risponde a {a.name}. {hurt.name}: +{n}.");
         }
 
         private string Pick(string[] lines) => lines[Dice.Range(0, lines.Length)];

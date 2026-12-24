@@ -49,6 +49,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public string tied = "";
         public bool tiedNow;
 
+        /// <summary>Colpi in più, dopo il primo, nella stessa azione.</summary>
+        public int extraBlows;
+        /// <summary>A questi punti vita si arrende invece di morire, e lo scontro è vinto. 0 = combatte fino in fondo.</summary>
+        public int yields;
+        /// <summary>Quante preghiere può ancora dire per curare gli amici.</summary>
+        public int prayers;
+
         public bool Knows(Act act) => spells.Contains(act.ToString());
 
         public bool Alive => hp > 0;
@@ -74,6 +81,30 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             id = "ottavia", kind = "ottavia", name = "Ottavia", mine = true, hp = 16, maxHp = 16, armor = 16, speed = 6,
             toHit = 5, damageDie = 8, damageBonus = 3, weapon = "la spada", initiative = 1, weight = 1
+        };
+
+        public static Fighter Nello() => new Fighter
+        {
+            id = Cast.Nello, kind = Cast.Nello, name = "Nello", mine = true, hp = 18, maxHp = 18, armor = 15, speed = 6,
+            toHit = 4, damageDie = 6, damageBonus = 2, weapon = "la mazza", initiative = 0, prayers = 3
+        };
+
+        public static Fighter Bear(int hp) => new Fighter
+        {
+            id = "orsa", kind = "orsa", name = "Orsa", hp = hp, maxHp = hp, armor = 12, speed = 8,
+            toHit = 7, damageDie = 10, damageBonus = 4, weapon = "gli artigli", initiative = 2, weight = 4, will = 2, extraBlows = 1
+        };
+
+        public static Fighter Poacher(int hp) => new Fighter
+        {
+            id = Cast.Poacher, kind = Cast.Poacher, name = "Bracconiere", hp = hp, maxHp = hp, armor = 14, speed = 6,
+            toHit = 6, damageDie = 8, damageBonus = 3, weapon = "il coltellaccio", initiative = 2, will = 1, extraBlows = 1
+        };
+
+        public static Fighter Thug(string id, string name, int hp) => new Fighter
+        {
+            id = id, kind = "bandito", name = name, hp = hp, maxHp = hp, armor = 12, speed = 6,
+            toHit = 5, damageDie = 8, damageBonus = 3, weapon = "la mazza", initiative = 1, weight = 1
         };
 
         public static Fighter Goblin(string id = "goblin", string name = "Goblin", int hp = 12) => new Fighter

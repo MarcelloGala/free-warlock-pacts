@@ -240,7 +240,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             else if (W.push.Length > 0) talk.Add(new Line(F, $"{his}. Me l’hanno chiesto per favore."));
             else talk.Add(new Line(F, $"{his}. Ho sentito che lì non succede mai niente."));
 
-            if (FoscoVote == OttaviaVote) return Dialogues.Chain(S, talk.ToArray(), new[] { new Line(Tale, $"Due voti su due: {his}.") });
+            if (S.WithNello) talk.Add(new Line(Cast.Nello, "Io vengo dove andate voi. Il mio dio non ha preferenze, che io sappia."));
+            if (FoscoVote == OttaviaVote) return Dialogues.Chain(S, talk.ToArray(), new[] { new Line(Tale, S.WithNello ? $"Sono tutti d’accordo: {his}." : $"Due voti su due: {his}.") });
             talk.Add(new Line(O, "Uno a uno. Tira la moneta."));
             talk.Add(new Line(Tale, "La moneta gira, cade e resta in piedi. Il filo che la tiene ce l’hai tu.",
                 new Choice { Text = $"Falla cadere dalla parte di Fosco: {his}", Then = new[] { new Line(O, "Quella moneta non mi piace."), new Line(F, "A me sì. È la prima volta che vinco.") } },
@@ -319,6 +320,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
     /// <summary>Gli agguati in viaggio, nella radura della strada.</summary>
     public static class Ambush
     {
+        private static readonly Spot NelloAt = new Spot(-4.6f, 2.7f);
         private static readonly Spot[] FoesAt = { RoadFight.GoblinAt, RoadFight.OtherGoblinAt, RoadFight.WolfAt };
 
         /// <summary>Tre tipi di incontro, a turno. I nemici crescono col livello di Fosco, contando i poteri che ha: da solo deve vincere circa sette volte su dieci.</summary>
@@ -332,6 +334,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 _ => new[] { Bestiary.Goblin("goblin1", "Goblin", 7 + band), Bestiary.Goblin("goblin2", "Goblin con l’elmo", 7 + band), Bestiary.Bandit("bandito1", "Bandito", 7 + band) }
             };
             var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), RoadFight.FoscoAt), PhaseOneState.Put(Bestiary.Ottavia(), RoadFight.OttaviaAt) };
+            if (s.WithNello)
+            {
+                all.Add(PhaseOneState.Put(Bestiary.Nello(), NelloAt));
+                // In tre sono molto più forti: chi li aspetta è venuto preparato.
+                foreach (var f in foes)
+                {
+                    f.hp = f.maxHp = (int)(f.maxHp * 1.8f);
+                    f.toHit++;
+                    f.damageBonus++;
+                }
+            }
             for (var i = 0; i < foes.Length; i++) all.Add(PhaseOneState.Put(foes[i], FoesAt[i]));
             return all;
         }

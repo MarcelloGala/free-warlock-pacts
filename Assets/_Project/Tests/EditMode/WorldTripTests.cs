@@ -216,6 +216,7 @@ namespace FreeWarlockPacts.Tests
         {
             for (var level = 2; level <= 5; level++)
             for (var kind = 0; kind < 3; kind++)
+            foreach (var three in level < 3 ? new[] { false } : new[] { false, true })
             {
                 var wins = 0;
                 const int n = 200;
@@ -225,13 +226,14 @@ namespace FreeWarlockPacts.Tests
                     s.level = level;
                     Spells.Learn(s, Spells.Cantrips[seed % Spells.Cantrips.Length].Act, Spells.Common[seed / 5 % Spells.Common.Length].Act);
                     s.world.ambushes = kind;
+                    if (three) s.threads.Add(Beast.PoacherThread);
                     s.GoTo(Steps.Agguato);
                     var f = s.OpenFight();
                     Play(f);
                     if (f.S.won) wins++;
                 }
-                TestContext.WriteLine($"Livello {level}, incontro {kind}: {wins * 100 / n}%");
-                Assert.That(wins * 100 / n, Is.InRange(55, 90), $"livello {level}, incontro {kind}");
+                TestContext.WriteLine($"Livello {level}, incontro {kind}, con Nello {three}: {wins * 100 / n}%");
+                Assert.That(wins * 100 / n, Is.InRange(55, 90), $"livello {level}, incontro {kind}, con Nello {three}");
             }
         }
 

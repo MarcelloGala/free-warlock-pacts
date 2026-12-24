@@ -131,7 +131,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _nearX += Time.deltaTime * NearPace * Pace;
             _pair.Clear();
             var i = 0;
-            foreach (var who in new[] { Cast.Ottavia, Cast.Fosco })
+            foreach (var who in State.WithNello ? new[] { Cast.Ottavia, Cast.Fosco, Cast.Nello } : new[] { Cast.Ottavia, Cast.Fosco })
             {
                 var strip = SpriteLibrary.Get(Portraits.Sprite(who), "walk");
                 if (strip == null) continue;
@@ -199,6 +199,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _rig.Hour = TownDay.MorningHour;
                 fosco = AddFosco(new Spot(0.35f, -0.5f), 0);
                 ottavia = Add(Cast.Ottavia, Cast.Ottavia, new Spot(2.85f, -0.5f));
+                if (State.WithNello) Add(Cast.Nello, Cast.Nello, new Spot(4.3f, 0.3f)).Figure.Left = true;
                 LookAtTalk(new Spot(1.6f, -0.6f), new Vector3(-0.4f, 3.9f, 9.2f), true);
             }
             else
@@ -208,6 +209,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 var at = RoadFight.CampAt;
                 fosco = AddFosco(new Spot(at.X - 1.75f, at.D + 0.35f), 0);
                 ottavia = Add(Cast.Ottavia, Cast.Ottavia, new Spot(at.X + 1.75f, at.D + 0.35f));
+                if (State.WithNello) Add(Cast.Nello, Cast.Nello, new Spot(at.X + 3, at.D + 0.9f)).Figure.Left = true;
                 Look(Shot.Scene, at.X, at.D, 0, true);
             }
             ottavia.Figure.Left = true;

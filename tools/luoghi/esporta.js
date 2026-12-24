@@ -27,8 +27,8 @@ const server = http.createServer((q, r) => {
 async function leggi(quale) {
   const THREE = await import('/three.module.min.js'), { creaScena } = await import('/motore.js'), c = document.createElement('canvas');
   let sc, fuochi, extra = {}, camini = [], nomi = new Map();
-  if (quale === 'cripta' || quale === 'strada' || quale === 'bosco' || quale === 'sogno') {
-    const L = { cripta: async () => (await import('/cripta.js')).CRIPTA, strada: async () => (await import('/strada.js')).STRADA, bosco: async () => (await import('/bosco.js')).BOSCO, sogno: async () => (await import('/sogno.js')).SOGNO }, S = await creaScena(c, await L[quale]());
+  if (quale === 'cripta' || quale === 'strada' || quale === 'bosco' || quale === 'pascoli' || quale === 'sogno') {
+    const L = { cripta: async () => (await import('/cripta.js')).CRIPTA, strada: async () => (await import('/strada.js')).STRADA, bosco: async () => (await import('/bosco.js')).BOSCO, pascoli: async () => (await import('/pascoli.js')).PASCOLI, sogno: async () => (await import('/sogno.js')).SOGNO }, S = await creaScena(c, await L[quale]());
     sc = S.sc; fuochi = S.fuochi; if (S.posto.chiuso) extra = { 'bozzolo-chiuso': S.posto.chiuso, 'bozzolo-aperto': S.posto.aperto };
   } else {
     const S = await (window.paeseE ??= (await import('/citta.js')).creaCitta(c)); S.ora(10); sc = S.sale[quale] ?? S.sc; fuochi = S.fuochi; camini = S.sale[quale] ? [] : S.camini; for (const k in S.mat) nomi.set(S.mat[k], k);
@@ -84,7 +84,7 @@ server.listen(0, async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage();
   try {
     p.on('pageerror', e => console.log('pagina:', e.message)); await p.goto(`http://localhost:${server.address().port}/`); fs.mkdirSync(fuori, { recursive: true });
-    for (const l of ['cripta', 'strada', 'bosco', 'sogno', 'gormash', 'locanda', 'fabbro', 'erborista', 'capo', 'mulino', 'ortolana']) {
+    for (const l of ['cripta', 'strada', 'bosco', 'pascoli', 'sogno', 'gormash', 'locanda', 'fabbro', 'erborista', 'capo', 'mulino', 'ortolana']) {
       const d = await p.evaluate(leggi, l), x = scrivi(d); fs.writeFileSync(path.join(fuori, l + '.bytes'), x);
       console.log(l, Math.round(x.length / 1024) + ' KB', 'pezzi', d.pezzi.length, 'triangoli', d.pezzi.reduce((s, q) => s + q.p.length / 9, 0), 'piante', d.piante.length, 'luci', d.luci.length, 'fiamme', d.fiamme.length, 'nodi', d.nodi.map(n => n.nome).join(' '), 'materiali', d.materiali.map(m => m.nome + ':' + m.tipo).join(' '));
     }

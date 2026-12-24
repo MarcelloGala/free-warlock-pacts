@@ -13,10 +13,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
     {
         private const int W = 80, H = 72;
         private const float Delay = 0.5f, Travel = 3.2f;
-        /// <summary>Le tappe della strada, in pixel della mappa. La prima è la rovina, la nona Gormash, poi il bosco.</summary>
+        /// <summary>Le tappe della strada, in pixel della mappa. La prima è la rovina, la nona Gormash, poi il bosco, e tornando indietro i pascoli.</summary>
         private static readonly Vector2[] Stops =
         {
-            new Vector2(36, 12), new Vector2(36, 20), new Vector2(34, 28), new Vector2(31, 36), new Vector2(31, 43), new Vector2(28, 51), new Vector2(29, 58), new Vector2(35, 61), new Vector2(42, 62), new Vector2(37, 66), new Vector2(31, 69)
+            new Vector2(36, 12), new Vector2(36, 20), new Vector2(34, 28), new Vector2(31, 36), new Vector2(31, 43), new Vector2(28, 51), new Vector2(29, 58), new Vector2(35, 61), new Vector2(42, 62), new Vector2(37, 66), new Vector2(31, 69),
+            new Vector2(37, 66), new Vector2(42, 62), new Vector2(46, 65), new Vector2(51, 67)
         };
 
         private readonly VisualElement _marks, _fogElement, _walker;

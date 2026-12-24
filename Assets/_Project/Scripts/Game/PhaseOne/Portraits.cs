@@ -40,6 +40,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ["ortolana"] = new Body("popolano-orchi-f", 16, 11, 52, 57),
             // Come gli altri di Gormash, un disegno preso in prestito finché non ha il suo.
             [Cast.Dagna] = new Body("avv-ranger-orchi-f", 17, 11, 57, 56),
+            [Cast.Nello] = new Body("avv-chierico-umani-m", 19, 11, 55, 57),
+            [Cast.Shepherd] = new Body("popolano-orchi-m", 16, 11, 50, 57),
+            [Cast.Poacher] = new Body("avv-ranger-umani-m", 12, 11, 56, 57),
+            // Finché l'orsa non ha il suo disegno: il lupo, più grosso e marrone.
+            ["orsa"] = new Body("srd-wolf", 10, 14, 57, 56), ["cucciolo"] = new Body("srd-wolf", 10, 14, 57, 56),
             ["goblin"] = new Body("srd-goblin", 11, 6, 32, 34),
             ["lupo"] = new Body("srd-wolf", 10, 14, 57, 56),
             ["bandito"] = new Body("srd-thug", 13, 11, 55, 56),
@@ -49,6 +54,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
         };
 
         public static string Sprite(string who) => Bodies[who].Sprite;
+
+        private static readonly Color Brown = new Color(0.62f, 0.4f, 0.26f);
+
+        /// <summary>Tinta e misura di chi usa il disegno di un altro.</summary>
+        public static (Color tint, float size) Look(string who) => who == "orsa" ? (Brown, 1.6f) : who == "cucciolo" ? (Brown, 0.6f) : (Color.white, 1f);
 
         private static Texture2D _spider;
 
@@ -75,7 +85,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var strip = Strip(b);
             if (strip == null) return;
             var side = Mathf.Round(strip.Width * 0.51f);
-            Show(e, b, new Rect((strip.Width - side) / 2, b.Y0 - 1, side, side), false, Color.white);
+            Show(e, b, new Rect((strip.Width - side) / 2, b.Y0 - 1, side, side), false, Look(who).tint);
         }
 
         private static SpriteLibrary.Strip Strip(Body b) => SpriteLibrary.Get(b.Sprite, SpriteLibrary.Has(b.Sprite, "idle-lato") ? "idle-lato" : "idle");
