@@ -70,6 +70,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ["balestriera"] = new Body("f1-balestriera", 15, 11, 52, 57),
             ["scheletro"] = new Body("f1-scheletro", 11, 12, 51, 57),
             ["scheletro-arciere"] = new Body("f1-scheletro-arciere", 20, 10, 52, 58),
+            ["gorrok"] = new Body("f1-gorrok", 19, 13, 72, 74),
             ["guardia-2"] = new Body("f1-guardia-2", 9, 10, 49, 51),
             ["guardia-balestriera"] = new Body("f1-guardia-balestriera", 16, 12, 57, 57),
             // Così si chiamavano i balestrieri nei salvataggi di prima.

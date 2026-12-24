@@ -17078,5 +17078,55 @@
   "fps": 9,
   "loop": true,
   "foot": 12
+ },
+ {
+  "file": "Nemici/Fase1/gorrok/f1-gorrok_attack-lato_88x88.png",
+  "anim": "attack-lato",
+  "frames": 8,
+  "w": 88,
+  "h": 88,
+  "fps": 10,
+  "loop": false,
+  "foot": 11
+ },
+ {
+  "file": "Nemici/Fase1/gorrok/f1-gorrok_death-lato_88x88.png",
+  "anim": "death-lato",
+  "frames": 8,
+  "w": 88,
+  "h": 88,
+  "fps": 8,
+  "loop": false,
+  "foot": 10
+ },
+ {
+  "file": "Nemici/Fase1/gorrok/f1-gorrok_hit-lato_88x88.png",
+  "anim": "hit-lato",
+  "frames": 4,
+  "w": 88,
+  "h": 88,
+  "fps": 10,
+  "loop": false,
+  "foot": 14
+ },
+ {
+  "file": "Nemici/Fase1/gorrok/f1-gorrok_idle-lato_88x88.png",
+  "anim": "idle-lato",
+  "frames": 4,
+  "w": 88,
+  "h": 88,
+  "fps": 5,
+  "loop": true,
+  "foot": 14
+ },
+ {
+  "file": "Nemici/Fase1/gorrok/f1-gorrok_walk_88x88.png",
+  "anim": "walk",
+  "frames": 8,
+  "w": 88,
+  "h": 88,
+  "fps": 9,
+  "loop": true,
+  "foot": 14
  }
 ]
