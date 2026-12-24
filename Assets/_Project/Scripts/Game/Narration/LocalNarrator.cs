@@ -173,6 +173,10 @@ namespace FreeWarlockPacts.Game.Narration
         public Task<string> DescribeAsync(Dictionary<string, object> packet) =>
             Waiting(PriorityScreen) >= MaxWaitingDescriptions ? Task.FromResult<string>(null) : Ask(Prompts.ForDescription(packet), 70, PriorityScreen);
 
+        /// <summary>Una chiacchiera per volta: se la precedente non è finita, si resta su quelle già scritte.</summary>
+        public Task<string> ChatAsync(Dictionary<string, object> packet) =>
+            Waiting(PriorityChronicle) >= MaxPendingEvents ? Task.FromResult<string>(null) : Ask(Prompts.ForChat(packet), 110, PriorityChronicle);
+
         /// <summary>Un testo alla volta; tra quelli in attesa passa prima quello con la precedenza più alta.</summary>
         private Task<string> Ask(string prompt, int maxTokens, int priority)
         {
@@ -250,5 +254,12 @@ namespace FreeWarlockPacts.Game.Narration
         public Task<string> NarratePrayerAsync(Dictionary<string, object> p) => Current.NarratePrayerAsync(p);
         public Task<string> NarrateSignAsync(Dictionary<string, object> p) => Current.NarrateSignAsync(p);
         public Task<string> DescribeAsync(Dictionary<string, object> p) => Current.DescribeAsync(p);
+        public Task<string> ChatAsync(Dictionary<string, object> p) => Current.ChatAsync(p);
+
+        /// <summary>Cosa scrivere sul bottone che lo accende e lo spegne.</summary>
+        public string Label => !UseLocal ? "Narratore: template"
+            : Local.State == LocalNarrator.Status.Pronto ? (Local.Pending > 0 ? "Narratore: scrive…" : "Narratore: integrato")
+            : Local.State == LocalNarrator.Status.Caricamento ? "Narratore: si sveglia…"
+            : "Narratore: template (" + Local.StatusText + ")";
     }
 }

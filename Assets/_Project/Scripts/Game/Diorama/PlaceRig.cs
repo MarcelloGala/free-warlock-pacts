@@ -24,7 +24,9 @@ namespace FreeWarlockPacts.Game.Scene3D
         /// <summary>Bassa, su chi parla in paese o in casa; la distanza la dà <see cref="PlaceRig.Offset"/>.</summary>
         Talk,
         /// <summary>L'interno di una casa, come un palcoscenico.</summary>
-        Room
+        Room,
+        /// <summary>A volo sopra la scena, prima di un dialogo: la muove il giocatore con <see cref="PlaceRig.Pan"/> e <see cref="PlaceRig.Zoom"/>.</summary>
+        Fly
     }
 
     /// <summary>
@@ -50,7 +52,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         public Vector3 Center;
         /// <summary>Da dove guarda <see cref="Shot.Talk"/>, rispetto al centro.</summary>
         public Vector3 Offset;
-        /// <summary>Spostamento deciso dal giocatore trascinando: di lato negli scontri, libero sopra i tetti.</summary>
+        /// <summary>Spostamento deciso dal giocatore trascinando: di lato negli scontri, libero sopra i tetti e prima dei dialoghi.</summary>
         public Vector2 Pan;
         public float Zoom = 1;
         /// <summary>Quanto in fretta la telecamera raggiunge l'inquadratura (parte della distanza a ogni sessantesimo di secondo).</summary>
@@ -527,6 +529,11 @@ namespace FreeWarlockPacts.Game.Scene3D
                     look = new Vector3(x, 1.2f, 0.7f);
                     eye = look + new Vector3(0, 6, -12.6f) * stage;
                     (fov, lean, sharp, soft) = (32, 0.15f, 3.6f, 0.8f);
+                    break;
+                case Shot.Fly:
+                    look = c + new Vector3(Pan.x, 1, 0.4f - Pan.y);
+                    eye = look + new Vector3(0, 5.4f, -11.4f) * (Zoom * Mathf.Min(wide, 1.5f));
+                    (lean, sharp) = (0.15f, 5);
                     break;
                 case Shot.Talk:
                     look = c + new Vector3(0, 1.15f, 0.4f);

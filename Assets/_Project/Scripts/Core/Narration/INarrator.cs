@@ -30,6 +30,11 @@ namespace FreeWarlockPacts.Core.Narration
         /// Ha la precedenza su tutto il resto. Null = niente da aggiungere (i template non scrivono nulla di nuovo).
         /// </summary>
         Task<string> DescribeAsync(Dictionary<string, object> packet);
+
+        /// <summary>
+        /// Due o tre battute per i fumetti, una per riga ("Nome: battuta"). Null = niente di nuovo, si usano quelle già scritte.
+        /// </summary>
+        Task<string> ChatAsync(Dictionary<string, object> packet);
     }
 
     public static class Prompts
@@ -73,6 +78,18 @@ namespace FreeWarlockPacts.Core.Narration
         {
             var what = packet.TryGetValue("cosa", out var w) ? w?.ToString() : "qualcosa";
             return string.Format(DescribeSystem, what) + "\n\nFATTI:\n" + Json.Serialize(packet, true) + "\n\nFRASE:";
+        }
+
+        public const string ChatSystem =
+            "Scrivi una chiacchiera brevissima tra personaggi di un gioco fantasy. Umorismo asciutto: chi parla è serio, e fa ridere quello che non dice. " +
+            "Frasi corte e comuni, italiano parlato, niente spiegazioni.\n" +
+            "REGOLE: {0}. Ogni riga è 'Nome: battuta', al massimo 14 parole. Parla solo chi è in 'chi_parla'. Niente azioni, niente parentesi, niente asterischi. " +
+            "Non succede niente di importante e non si decide niente. 'esempio' mostra solo il tono: non copiarlo e non riprenderne l'argomento.";
+
+        public static string ForChat(Dictionary<string, object> packet)
+        {
+            var alone = packet.TryGetValue("chi_parla", out var w) && w is string[] who && who.Length == 1;
+            return string.Format(ChatSystem, alone ? "una riga sola: parla tra sé" : "due o tre righe") + "\n\nDATI:\n" + Json.Serialize(packet, true) + "\n\nCHIACCHIERA:";
         }
 
         public static string ForSign(Dictionary<string, object> packet) =>
