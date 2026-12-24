@@ -46,8 +46,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private Func<Spot, bool> Shunned(Fighter a)
         {
             var blades = S.zones.Any(z => z.act == Act.LameSeta.ToString()) && !InBlades(a.At);
-            if (S.webs.Count == 0 && !blades) return null;
-            return p => InWoven(p) || blades && InBlades(p);
+            if (S.webs.Count == 0 && !blades && !a.wary) return null;
+            return p => InWoven(p) || a.wary && Arena.InWeb(p) || blades && InBlades(p);
         }
 
         /// <summary>Ci si può comparire: niente muri e nessuno addosso.</summary>

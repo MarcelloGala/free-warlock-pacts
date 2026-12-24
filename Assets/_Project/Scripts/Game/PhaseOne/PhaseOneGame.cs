@@ -242,6 +242,21 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.QuartaNotte: return FourthNight();
                 case Steps.Crescita: return ChooseGrowth();
                 case Steps.DopoCrescita: return AfterGrowth();
+                case Steps.DalCapo: return AtTheChief();
+                case Steps.VersoRovina: return StoryWalk();
+                case Steps.Cripta: return BackToTheCrypt();
+                case Steps.ScontroCripta: return BonesBattle();
+                case Steps.Reliquia: return RelicFound();
+                case Steps.VersoCapo: return StoryWalk();
+                case Steps.Tradimento: return Betrayal();
+                case Steps.Scorta: return EscortOut();
+                case Steps.ScontroScorta: return EscortBattle();
+                case Steps.FuocoScorta: return CampAfterEscort();
+                case Steps.QuintaNotte: return FifthNight();
+                case Steps.UltimaCrescita: return ChooseLast();
+                case Steps.DopoUltima: return AfterLast();
+                case Steps.ProvaUltima: return GorrokTrial();
+                case Steps.ScontroUltima: return GorrokBattle();
                 case Steps.Mondo: return World();
                 case Steps.SognoMondo: return WorldDream();
                 case Steps.VotoMondo: return WorldVote();
@@ -513,32 +528,19 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void ShowEnd()
         {
             List<string> Titles(params SceneStatus[] which) => TownStories.Scenes.Where(s => which.Contains(State.town.Status(s.Id))).Select(s => s.Title).ToList();
-            // Finché ci sono fogli grandi in bacheca si può prenderne un altro.
-            var ends = new List<(string, Action)>();
-            if (Errands.Left(State).Count > 0 && State.gift.Length > 0) ends.Add(("Prendi un altro foglio", AnotherSheet));
-            ends.AddRange(new (string, Action)[]
+            var ends = new (string, Action)[]
             {
                 ("Continua nel mondo", IntoTheWorld), ("Ricomincia dal bozzolo", () => _game.NewPhaseOne()), ("Carica una partita", () => ShowSlots(false, -1)), ("Torna al titolo", () => _game.QuitToTitle())
-            });
+            };
             _view.ShowEnd(
-                Errands.Of(State)?.Outcome(State) ?? Beast.Outcome(State),
+                Relic.Outcome(State),
                 new[]
                 {
-                    ("Livello di Fosco", State.level.ToString()), ("Ramo di Fosco", Lesson.Path(State)), ("Dono di Fosco", Gifts.Find(State.gift)?.Name ?? "Nessuno, ancora"), ("Poteri di Fosco", Lesson.Known(State)), ("Fili di Gormash", $"{State.threads.Count} su 5"), ("Fosco verso di te", State.DevotionText), ("Fosco e Ottavia", State.BondText), ("Fosco e Nello", State.NelloText), ("Potere rimasto", State.power.ToString()), ("Volte che Fosco è morto", State.deaths.ToString()),
+                    ("Livello di Fosco", State.level.ToString()), ("Ramo di Fosco", Lesson.Path(State)), ("Dono di Fosco", Gifts.Find(State.gift)?.Name ?? "Nessuno, ancora"), ("Poteri di Fosco", Lesson.Known(State)), ("Fili di Gormash", $"{State.threads.Count} su 5"), ("Fosco verso di te", State.DevotionText), ("Segni degli ordini", Relic.Marks(State)), ("Fosco e Ottavia", State.BondText), ("Fosco e Nello", State.NelloText), ("Potere rimasto", State.power.ToString()), ("Volte che Fosco è morto", State.deaths.ToString()),
                     ("Scene viste a Gormash", $"{Titles(SceneStatus.Seen).Count} su {TownStories.Scenes.Length}")
                 },
                 State.notes, Titles(SceneStatus.Missed, SceneStatus.Never),
-                ends.ToArray());
-            void AnotherSheet()
-            {
-                _view.HideEnd();
-                _view.Curtain = 1;
-                Errands.Clear(State);
-                // Con un foglio solo non c'è niente da scegliere, e la notte passa senza sogni.
-                if (Errands.Left(State).Count == 1) Clock.Sleep(State);
-                State.GoTo(Errands.Left(State).Count == 1 ? Steps.Bacheca : Steps.SognoFogli);
-                StartCoroutine(Run());
-            }
+                ends);
         }
     }
 #endif

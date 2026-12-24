@@ -18,7 +18,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string Suspect = "reliquia-sospetto", Advance = "reliquia-anticipo", Haste = "reliquia-subito";
         public const string OpenedBag = "zaino-aperto", ClosedBag = "zaino-chiuso", GiftedBag = "zaino-regalato";
         public const string Calm = "scorta-calma", ScaredChief = "capo-spaventato", Signal = "scorta-segnale";
-        public const string LostCrypt = "reliquia-persa", LostEscort = "scorta-persa", Finished = "reliquia-finita";
+        public const string LostCrypt = "reliquia-persa", LostEscort = "scorta-persa", OneOfHers = "uno-dei-suoi", Finished = "reliquia-finita";
         private const string SaidGive = "reliquia-detto-dai", SaidThread = "reliquia-detto-filo", SaidSwap = "reliquia-detto-tieni", SaidOwn = "reliquia-voto-suo";
         private const string EndedGive = "reliquia-data", EndedThread = "reliquia-annodata", EndedSwap = "reliquia-tenuta";
         /// <summary>L'ordine è partito, e com'è stato preso.</summary>
@@ -267,7 +267,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             l.AddRange(new[]
             {
                 new Line(N, "Aveva paura. Non di noi."),
-                new Line(O, s.bond >= 2 ? "Ha provato ad ammazzare uno dei miei. Io a Gormash ci torno, e non per le monete." : "Mi deve duecento monete e una casa. Io a Gormash ci torno."),
+                new Line(O, s.Has(OneOfHers) ? "Ha provato ad ammazzare uno dei miei. Io a Gormash ci torno, e non per le monete." : "Mi deve duecento monete e una casa. Io a Gormash ci torno."),
                 new Line(N, "La gente del paese non c’entra. Se ci torniamo, ci torniamo per lui solo."),
                 new Line(F, "Ha detto che ne conta quattro. Io mi sono contato intorno tutta la sera.",
                     new Choice
@@ -334,7 +334,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var price = Price(s);
             return Dialogues.Chain(s, opening, new[]
             {
-                new Line(M, $"Finora ti ho dato consigli, e tu potevi non ascoltarmi. Questo è un ordine. Gli ordini si fanno.",
+                new Line(M, "Finora ti ho dato consigli, e tu potevi non ascoltarmi. Questo è un ordine. Gli ordini si fanno.",
                     new Choice
                     {
                         Text = swap ? "«Pianta la culla in casa del capo. E poi falla schiudere.»" : "«Torna in casa del capo, e falla schiudere.»", Kind = "Ordine", Cost = price, Fact = Ordered, Note = "Gli hai dato il primo ordine: la culla in casa del capo",
@@ -345,7 +345,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                         Text = "«Non stanotte. Dormi.»", Kind = "Aspetta", Fact = Waited,
                         Then = new[] { new Line(F, "Grazie. Lo dico piano, così non cambia idea.") }
                     })
-            });
+            }, s.Has(Ordered) ? Lesson.Fifth : new Line[0]);
         }
 
         private static Line[] Answer(int price)
@@ -393,13 +393,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         public static List<Fighter> Dead(PhaseOneState s, bool dreamed = false)
         {
-            var hp = dreamed ? 34 : 24;
+            var hp = dreamed ? 32 : 21;
+            // Da sveglio ne richiama uno solo: è pur sempre il primo che incontrano.
+            var gorrok = PhaseOneState.Put(Bestiary.Gorrok(dreamed ? 66 : 38), GorrokAt);
+            if (!dreamed) gorrok.calls = 1;
             var archer = PhaseOneState.Put(Bestiary.Skeleton("ossa3", dreamed ? "Arciere sognato" : "Arciere d’ossa", hp - 4), BonesAt[2]);
             archer.archer = true;
             archer.weapon = "il coltello";
             return new List<Fighter>
             {
-                PhaseOneState.Put(Bestiary.Gorrok(dreamed ? 70 : 48), GorrokAt), PhaseOneState.Put(Bestiary.Skeleton("ossa1", dreamed ? "Guardia sognata" : "Guardia d’ossa", hp), BonesAt[0]),
+                gorrok, PhaseOneState.Put(Bestiary.Skeleton("ossa1", dreamed ? "Guardia sognata" : "Guardia d’ossa", hp), BonesAt[0]),
                 PhaseOneState.Put(Bestiary.Skeleton("ossa2", dreamed ? "Guardia sognata storta" : "Guardia d’ossa storta", hp), BonesAt[1]), archer
             };
         }

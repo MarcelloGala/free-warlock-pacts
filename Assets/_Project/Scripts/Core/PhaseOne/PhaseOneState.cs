@@ -311,7 +311,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             else if (escort)
             {
                 if (won) bond++;
-                else
+                // Si decide qui, perché quello che si sussurra al fuoco può ancora cambiare il legame.
+                if (bond >= 2) Remember(Relic.OneOfHers);
+                if (!won)
                 {
                     Remember(Relic.LostEscort);
                     day += 2;

@@ -27,6 +27,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public float x, d;
         /// <summary>Stato "Bloccato": perde il prossimo turno per liberarsi.</summary>
         public bool stuck;
+        /// <summary>Ci è già cascato una volta: da lì in poi gira attorno a tutte le ragnatele.</summary>
+        public bool wary;
         public bool reaction;
         public int potions;
         /// <summary>È finito in fondo a una fossa: da lì non lo rialza nessuno.</summary>

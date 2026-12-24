@@ -457,7 +457,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         private void Catch(Fighter a)
         {
-            a.stuck = true;
+            a.stuck = a.wary = true;
             Tell(FightEventKind.Bloccato, a).Text = $"{a.name} resta impigliato nella ragnatela!";
         }
 
