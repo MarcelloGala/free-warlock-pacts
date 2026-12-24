@@ -8,7 +8,7 @@ const demo = path.resolve(process.argv[2] ?? '.'), qui = path.join(__dirname, 's
 // Piccole aggiunte ai sorgenti, per dare un nome ai pezzi che si muovono e far uscire quello che di solito resta dentro.
 const RITOCCHI = {
   'motore.js': [['return { sc, misura,', 'return { sc, fuochi: fiamme, misura,']],
-  'citta.js': [['return { misura, disegna,', 'return { sc, sala, fuochi, camini, mat, misura, disegna,'], ["pale.position.set(7.2, 4.1, -1.35);", "pale.position.set(7.2, 4.1, -1.35); pale.name = 'pale';"], ['stendardi.push(o);', "o.name = 'stendardo' + stendardi.length; stendardi.push(o);"]],
+  'citta.js': [['return { misura, disegna,', 'return { sc, sale, fuochi, camini, mat, misura, disegna,'], ["pale.position.set(7.2, 4.1, -1.35);", "pale.position.set(7.2, 4.1, -1.35); pale.name = 'pale';"], ['stendardi.push(o);', "o.name = 'stendardo' + stendardi.length; stendardi.push(o);"]],
   'cripta.js': [['return { lamp, catena,', "lamp.name = 'lampadario'; catena.name = 'catena'; bozzolo.name = 'bozzolo'; return { chiuso, aperto, lamp, catena,"]],
   'strada.js': [['return { lamp, catena,', "lamp.name = 'lampadario'; catena.name = 'catena'; fuoco.name = 'fuoco'; return { lamp, catena,"]],
   'sogno.js': [['return { anima(t)', "ragno.name = 'ragno'; terra.name = 'tela'; zampe.forEach((z, i) => { z.g.name = 'zampa' + i; }); cose.forEach(([o], i) => { o.name = 'cosa' + i; }); return { anima(t)"]],
@@ -31,7 +31,7 @@ async function leggi(quale) {
     const L = { cripta: async () => (await import('/cripta.js')).CRIPTA, strada: async () => (await import('/strada.js')).STRADA, bosco: async () => (await import('/bosco.js')).BOSCO, sogno: async () => (await import('/sogno.js')).SOGNO }, S = await creaScena(c, await L[quale]());
     sc = S.sc; fuochi = S.fuochi; if (S.posto.chiuso) extra = { 'bozzolo-chiuso': S.posto.chiuso, 'bozzolo-aperto': S.posto.aperto };
   } else {
-    const S = await (window.paeseE ??= (await import('/citta.js')).creaCitta(c)); S.ora(10); sc = quale === 'locanda' ? S.sala : S.sc; fuochi = S.fuochi; camini = quale === 'locanda' ? [] : S.camini; for (const k in S.mat) nomi.set(S.mat[k], k);
+    const S = await (window.paeseE ??= (await import('/citta.js')).creaCitta(c)); S.ora(10); sc = S.sale[quale] ?? S.sc; fuochi = S.fuochi; camini = S.sale[quale] ? [] : S.camini; for (const k in S.mat) nomi.set(S.mat[k], k);
   }
   sc.updateMatrixWorld(true);
   const trame = [], materiali = [], nodi = [], pezzi = new Map(), piante = [], luci = [], fiamme = [], indice = new Map();
@@ -58,7 +58,7 @@ async function leggi(quale) {
   });
   const qua = o => { const P = vivo(o); return [nodo(P), ...new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(P ? P.matrixWorld : sc.matrixWorld).invert().multiply(o.matrixWorld)).toArray()]; };
   const sotto = o => { for (let p = o; p; p = p.parent) if (p === sc) return true; return false; }, mie = new Set();
-  for (const f of fuochi) { if (!sotto(f.g)) continue; const [su, x, y, z] = qua(f.g); fiamme.push([su, x, y, z - .1, f.g.scale.x / (quale === 'gormash' || quale === 'locanda' ? 2.4 : 2.2), f.sempre ?? 1]); if (f.l) { mie.add(f.l); luci.push([...qua(f.l), f.l.color.r, f.l.color.g, f.l.color.b, f.forza, f.l.distance, 1, f.sempre ?? 1]); } }
+  for (const f of fuochi) { if (!sotto(f.g)) continue; const [su, x, y, z] = qua(f.g); fiamme.push([su, x, y, z - .1, f.g.scale.x / (window.paeseE ? 2.4 : 2.2), f.sempre ?? 1]); if (f.l) { mie.add(f.l); luci.push([...qua(f.l), f.l.color.r, f.l.color.g, f.l.color.b, f.forza, f.l.distance, 1, f.sempre ?? 1]); } }
   sc.traverse(o => { if (o.isPointLight && !mie.has(o) && o.intensity > 0) luci.push([...qua(o), o.color.r, o.color.g, o.color.b, o.intensity, o.distance, 0, 1]); });
   for (const k in extra) trama(extra[k], k), trame[indice.get(extra[k].image)].nome = k;
   return { trame, materiali: materiali.map(({ m, ...x }) => x), nodi: nodi.map(({ o, ...x }) => x), pezzi: [...pezzi.values()], piante, luci, fiamme, camini };
@@ -84,7 +84,7 @@ server.listen(0, async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage();
   try {
     p.on('pageerror', e => console.log('pagina:', e.message)); await p.goto(`http://localhost:${server.address().port}/`); fs.mkdirSync(fuori, { recursive: true });
-    for (const l of ['cripta', 'strada', 'bosco', 'sogno', 'gormash', 'locanda']) {
+    for (const l of ['cripta', 'strada', 'bosco', 'sogno', 'gormash', 'locanda', 'fabbro', 'erborista', 'capo', 'mulino', 'ortolana']) {
       const d = await p.evaluate(leggi, l), x = scrivi(d); fs.writeFileSync(path.join(fuori, l + '.bytes'), x);
       console.log(l, Math.round(x.length / 1024) + ' KB', 'pezzi', d.pezzi.length, 'triangoli', d.pezzi.reduce((s, q) => s + q.p.length / 9, 0), 'piante', d.piante.length, 'luci', d.luci.length, 'fiamme', d.fiamme.length, 'nodi', d.nodi.map(n => n.nome).join(' '), 'materiali', d.materiali.map(m => m.nome + ':' + m.tipo).join(' '));
     }

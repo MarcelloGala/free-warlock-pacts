@@ -21,7 +21,7 @@ namespace FreeWarlockPacts.Game.Scene3D
 
         public readonly string Id;
         public readonly PlaceModel Model;
-        /// <summary>Le regole del pavimento, se qui si combatte; null in paese e in locanda.</summary>
+        /// <summary>Le regole del pavimento, se qui si combatte; null in paese e nelle case.</summary>
         public readonly Arena Arena;
         /// <summary>Il foglio per i segni a terra; null dove non si combatte.</summary>
         public readonly GroundMarks Marks;

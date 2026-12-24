@@ -1,6 +1,7 @@
 // Gormash: terreno, edifici, alberi, luci secondo l'ora, sprite in piedi, fili, passaggi finali.
 // Stessa ricetta della cripta (prova-combattimento/scena.js): mondo 3D a texel grossi, personaggi in pixel art.
 import * as THREE from './three.module.min.js';
+import { INTERNI, COLORI } from './interni.js';
 const T = 32;
 export const X0 = -23, X1 = 23, Z0 = -17, Z1 = 14;
 const W = X1 - X0, D = Z1 - Z0;
@@ -19,7 +20,7 @@ export function altezza(x, z) {
 const sulPonte = (x, z) => x > PONTE.x0 && x < PONTE.x1 && Math.abs(z - PONTE.z) < PONTE.l;
 export const quota = (x, z) => sulPonte(x, z) ? .12 + Math.sin((x - PONTE.x0) / (PONTE.x1 - PONTE.x0) * Math.PI) * .2 : altezza(x, z);
 
-// I sette luoghi. porta = dove si ferma chi entra; cima = dove arriva il filo; cam = da dove si guarda la scena.
+// I luoghi. porta = dove si ferma chi entra; cima = dove arriva il filo; cam = da dove si guarda la scena.
 export const LUOGHI = {
   locanda:   { nome: 'Locanda',      porta: [-5.2, 1],     cima: 5.4, targa: 4.2, cam: [0, 4.6, 9.5] },
   fabbro:    { nome: 'Fabbro',       porta: [-13, .7],     cima: 4.2, targa: 3.2, cam: [2.2, 4, 7.6] },
@@ -27,10 +28,11 @@ export const LUOGHI = {
   capo:      { nome: 'Casa del capo',porta: [1.5, -6.8],   cima: 7, targa: 5.4,   cam: [0, 5.6, 11] },
   bacheca:   { nome: 'Bacheca',      porta: [4.3, -.5],    cima: 2.6, targa: 2.9, cam: [-1, 4, 8.6] },
   mulino:    { nome: 'Mulino',       porta: [7.2, -.2],    cima: 7, targa: 5.6,   cam: [0, 5, 11] },
-  santuario: { nome: 'Santuario',    porta: [15.8, -2.6],  cima: 4, targa: 3.8,   cam: [-1, 4.6, 9.5] }
+  santuario: { nome: 'Santuario',    porta: [15.8, -2.6],  cima: 4, targa: 3.8,   cam: [-1, 4.6, 9.5] },
+  ortolana:  { nome: 'Ortolana',     porta: [-12.7, 8],    cima: 4, targa: 3,     cam: [0, 4.6, 8.6] }
 };
 export const FUOCO = [-3.2, 3.6]; // il braciere davanti alla locanda, dove ci si ritrova la sera
-const BLOCCHI = [[-8.4, -5, -2, -.4], [-15.6, -4.2, -10.6, -.5], [-14.3, -11.6, -9.6, -8], [-2.6, -12, 5.6, -8.1], [3.5, -2, 5.1, -1.3], [5.2, -5, 9.2, -1.3], [13.8, -6.6, 17.8, -4.2], [-3.9, 3, -2.5, 4.2], [.6, 1.1, 1.9, 2.4], [-17.7, 4.8, -12.8, 8]];
+const BLOCCHI = [[-8.4, -5, -2, -.4], [-15.6, -4.2, -10.6, -.5], [-14.3, -11.6, -9.6, -8], [-2.6, -12, 5.6, -8.1], [3.5, -2, 5.1, -1.3], [5.2, -5, 9.2, -1.3], [13.8, -6.6, 17.8, -4.2], [-3.9, 3, -2.5, 4.2], [.6, 1.1, 1.9, 2.4], [-15, 4.4, -11.2, 7.4]];
 export function libero(x, z, m = .25) {
   if (x < -16.2 || x > 18.2 || z < -11.6 || z > 9.2) return false;
   if (sulPonte(x, z)) return true;
@@ -53,6 +55,10 @@ export const liberoSala = (x, z, m = .2) => x > -6.1 && x < 6.1 && z > -3.6 && z
 const SENTIERI = [[1, 14, 1, 1], [1, 1, 1.5, -7], [1, 1, -5.2, .6], [-5.2, .8, -13, .9], [-9.2, 1, -9.2, -6.8], [-9.2, -7, -12, -7], [-9.2, -7.1, 1.5, -7], [1, .6, 7.2, -.2], [1, 1.5, 15.6, 1.5], [15.6, 1.5, 15.8, -3.4], [-3.2, 3.4, 1, 3], [-13, 1, -17, 2.6]];
 const daSentiero = (x, z) => { let m = Math.hypot(x - 1.1, (z - .9) * 1.15) - 3.4; for (const [a, b, c, d] of SENTIERI) { const u = c - a, v = d - b, k = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v))); m = Math.min(m, Math.hypot(x - a - u * k, z - b - v * k) - .75); } return m; };
 
+// il vialetto dell'ortolana: solo dipinto, così gli alberi del bosco restano dove sono
+const VIALETTO = [[-12.7, 7.9, -5, 8.5], [-5, 8.5, 1, 8.1]];
+const daStrada = (x, z) => { let m = daSentiero(x, z); for (const [a, b, c, d] of VIALETTO) { const u = c - a, v = d - b, k = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v))); m = Math.min(m, Math.hypot(x - a - u * k, z - b - v * k) - .55); } return m; };
+
 // ---------- pixel fatti dal codice
 const hash = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
 const vn = (x, y) => { const a = Math.floor(x), b = Math.floor(y), f = x - a, g = y - b, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(a, b) * (1 - u) + hash(a + 1, b) * u) * (1 - v) + (hash(a, b + 1) * (1 - u) + hash(a + 1, b + 1) * u) * v; };
@@ -67,7 +73,7 @@ function trama(c, rip) { const t = new THREE.CanvasTexture(c); t.colorSpace = TH
 function suolo() {
   return tela(W * T, D * T, (px, py) => {
     const x = X0 + px / T, z = Z0 + py / T; let n = vn(px / 46, py / 46) * .55 + vn(px / 13 + 9, py / 13) * .3 + hash(px >> 1, py >> 1) * .22;
-    const d = daSentiero(x, z) + (vn(px / 9, py / 9) - .5) * .55;
+    const d = daStrada(x, z) + (vn(px / 9, py / 9) - .5) * .55;
     if (d < 0) {
       const p = Math.hypot(x - 1.1, (z - .9) * 1.15) + (vn(px / 14, py / 14) - .5) * .9;
       if (p < 3.2 || SCALE.some(s => Math.abs(x - s.x) < s.l && z > -6 && z < -4)) { const r = Math.floor(py / 10), o = (r & 1) * 7, b = Math.floor((px + o) / 14), fx = (px + o) % 14, fy = py % 10; if (fx < 1 || fy < 1) return CIOT[0]; return scegli(CIOT, .3 + hash(b, r) * .5 + (fy < 3 ? .12 : 0) + hash(px >> 1, py >> 1) * .1); }
@@ -144,7 +150,7 @@ export async function creaCitta(canvas, avanzamento = () => { }) {
   // pozzo, braciere con le panche, capanna, ponte, orto, staccionate
   tondo('pietra', 1.25, .35, 1.75, .72, .72, .8, 10); tondo('nero', 1.25, .76, 1.75, .52, .52, .04, 10); for (const s of [-1, 1]) cassa('legno', 1.25 + s * .66, 1, 1.75, .12, 1.7, .12); cassa('legno', 1.25, 1.55, 1.75, 1.4, .1, .1); for (const s of [-1, 1]) cassa('paglia', 1.25, 2, 1.75 + s * .32, 1.9, .12, .8, [s * .6, 0, 0]);
   tondo('pietra', ...[FUOCO[0], .15, FUOCO[1]], .62, .55, .4, 9); tondo('brace', FUOCO[0], .37, FUOCO[1], .4, .4, .04, 9); for (const [x, z, r] of [[-5, 4, 1.45], [-1.4, 4, 1.7], [-3.2, 5.2, 0]]) tondo('legno', x, .2, z, .2, .2, 1.5, 7, [0, r, Math.PI / 2]);
-  casa({ x: -15.6, z: 6.4, w: 3.6, d: 2.8, h: 1.9, r: 1.4, zanne: .5 }); porta(-15.6, 0, 7.8, .8, 1.45); cesta(-13.2, 7.4, 0, .6, .3); cesta(-13.3, 7.5, .62, .45, .7);
+  casa({ x: -13.1, z: 5.9, w: 3.6, d: 2.8, h: 1.9, r: 1.4, zanne: .5 }); porta(-12.7, 0, 7.3, .8, 1.45); finestra(-14.1, 1.2, 7.3, .6, .6); cesta(-14.5, 7.75, 0, .6, .3); cesta(-14.45, 7.8, .62, .45, .7);
   for (let i = 0; i < 14; i++) cassa('legno', PONTE.x0 + .14 + i * .286, .06 + Math.sin(i / 13 * Math.PI) * .2, PONTE.z, .26, .1, PONTE.l * 2 + .1); for (const s of [-1, 1]) { for (let i = 0; i < 4; i++) cassa('legno', PONTE.x0 + .3 + i * 1.13, .45, PONTE.z + s * .92, .13, 1, .13); cassa('legno', 11, .9, PONTE.z + s * .92, 4, .1, .1); }
   for (let i = 0; i < 18; i++) for (let j = 0; j < 4; j++) if (hash(i, j + 60) > .2) cassa('verde', -10.1 + i * .2, .12, 4.75 + j * .63, .13, .2 + hash(i, j) * .2, .13, [0, hash(j, i) * 3, 0]);
   const steccato = (x0, z0, x1, z1) => { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.round(l / .9), a = -Math.atan2(z1 - z0, x1 - x0); for (let i = 0; i <= n; i++) { const k = i / n; cassa('legno', x0 + (x1 - x0) * k, .38, z0 + (z1 - z0) * k, .13, .85 + hash(i, n) * .15, .13); } for (const y of [.35, .65]) cassa('legno', (x0 + x1) / 2, y, (z0 + z1) / 2, l, .09, .07, [0, a, 0]); };
@@ -179,10 +185,10 @@ export async function creaCitta(canvas, avanzamento = () => { }) {
 
   // ---------- alberi e cespugli: sagome in piedi, una istanza per disegno
   const immagine = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0); ok(c); }; im.onerror = () => no(new Error('Manca ' + src)); im.src = src; });
-  const PIEGA = .22, boschi = [], r = caso(11), piante = {}, pianta = (n, x, z, s = 1, k = .85 + r() * .15) => (piante[n + (r() > .5 ? '|specchio' : '')] ??= []).push([x, z, s, k]);
+  const PIEGA = .22, boschi = [], r = caso(11), piante = {}, pianta = (n, x, z, s = 1, k = .85 + r() * .15) => { const v = n + (r() > .5 ? '|specchio' : ''); if (x > -17.5 && x < -8 && z > 8.6) return; /* davanti alla porta dell'ortolana non cresce niente */ (piante[v] ??= []).push([x, z, s, k]); };
   { const alti = ['quercia_1', 'latifoglia_1', 'latifoglia_2', 'latifoglia_4', 'conifera_1', 'conifera_2', 'conifera_3', 'quercia_2', 'betulla_1'], messi = [];
     for (let i = 0; i < 2500 && messi.length < 105; i++) { const x = X0 + 1 + r() * (W - 2), z = Z0 + .6 + r() * (D - 1.4); if (!(z < -12.9 || x < -17 || x > 19 || (z > 9.6 && Math.abs(x) > 9) || (x > 12.8 && z < -7.4) || (x < -15.4 && z < -6.6) || (x > 14 && z > 5))) continue; if ((Math.abs(x - 15) < 3 && z > 0) || Math.abs(x - ruscelloX(z)) < 2 || daSentiero(x, z) < .6 || Math.abs(altezza(x, z + .6) - altezza(x, z)) > .3) continue; if (messi.some(p => Math.hypot(p[0] - x, (p[1] - z) * 1.3) < 1.55)) continue; messi.push([x, z]); pianta(alti[Math.floor(r() * alti.length)], x, z, z > 9 ? 1 : 1.15 + r() * .4); } }
-  for (const [n, x, z, s] of [['quercia_1', -5.6, -8.9, 1.15], ['betulla_1', 8, -8.6, 1.1], ['cespuglio_1', 9.3, 4.4, 1], ['cespuglio_1', 13.6, 4.2, 1], ['latifoglia_4', -15.6, 2.8, .95], ['conifera_2', 18.4, -1.4, 1.1], ['cespuglio_1', -9.4, -.6 + 3.2, .9], ['cespuglio_fiori_1', -1.3, -.7, .8], ['cespuglio_fiori_2', 2.8, -7.4, .8], ['cespuglio_fiori_2', .1, -7.4, .8], ['cespuglio_2', 9, 6, 1.1], ['cespuglio_1', 5.4, 6.8, 1.1], ['cespuglio_fiori_1', 6.6, 3.6, .9], ['felci_1', 13.4, -1.6, 1], ['felci_1', 18, -4, 1.1], ['felci_1', 13.2, -6.8, 1], ['masso_1', 9.2, 7.6, 1.1], ['masso_2', 13.3, 6.8, 1.1], ['masso_3', -3.4, 7.9, 1], ['sassi_1', 3.6, 5.2, 1], ['ceppo_1', 5, 9, 1], ['tronco_1', -8.6, 8.9, 1], ['cartello_1', 3.1, 7.2, 1], ['cippo_1', 14, -.4, 1.1], ['lanterna_1', 2.9, 3.9, 1], ['lanterna_1', -8.2, 1.9, 1], ['lanterna_1', 14.3, .4, 1], ['cespuglio_2', -5.8, 8.8, 1], ['cespuglio_1', 17.4, 3, 1], ['cespuglio_fiori_1', -7, -7.1, .9], ['masso_1', 5.7, -7.3, .9], ['felci_1', -15.4, -7.4, 1]]) pianta(n, x, z, s, 1);
+  for (const [n, x, z, s] of [['quercia_1', -5.6, -8.9, 1.15], ['betulla_1', 8, -8.6, 1.1], ['cespuglio_1', 9.3, 4.4, 1], ['cespuglio_1', 13.6, 4.2, 1], ['latifoglia_4', -15.6, 2.8, .95], ['conifera_2', 18.4, -1.4, 1.1], ['cespuglio_1', -9.4, -.6 + 3.2, .9], ['cespuglio_fiori_1', -1.3, -.7, .8], ['cespuglio_fiori_2', 2.8, -7.4, .8], ['cespuglio_fiori_2', .1, -7.4, .8], ['cespuglio_2', 9, 6, 1.1], ['cespuglio_1', 5.4, 6.8, 1.1], ['cespuglio_fiori_1', 6.6, 3.6, .9], ['felci_1', 13.4, -1.6, 1], ['felci_1', 18, -4, 1.1], ['felci_1', 13.2, -6.8, 1], ['masso_1', 9.2, 7.6, 1.1], ['masso_2', 13.3, 6.8, 1.1], ['masso_3', -3.4, 7, 1], ['sassi_1', 3.6, 5.2, 1], ['ceppo_1', 5, 9, 1], ['tronco_1', -8.6, 8.9, 1], ['cartello_1', 3.1, 7.2, 1], ['cippo_1', 14, -.4, 1.1], ['lanterna_1', 2.9, 3.9, 1], ['lanterna_1', -8.2, 1.9, 1], ['lanterna_1', 14.3, .4, 1], ['cespuglio_2', -5.8, 9.7, 1], ['cespuglio_1', 17.4, 3, 1], ['cespuglio_fiori_1', -7, -7.1, .9], ['masso_1', 5.7, -7.3, .9], ['felci_1', -15.4, -7.4, 1]]) pianta(n, x, z, s, 1);
   const nomi = Object.keys(piante); let fatti = 0;
   await Promise.all(nomi.map(async n => { const c = await immagine(`natura/${n.split('|')[0]}.png`); avanzamento(.35 + .25 * ++fatti / nomi.length); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let piede = c.height; for (let y = c.height; y--;) { let k = 0; for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 128) k++; if (k > 2) { piede = y + 1; break; } }
     const w = c.width / T, h = c.height / T, g = new THREE.PlaneGeometry(w, h); g.translate(0, h / 2 - (c.height - piede) / T, 0); const nn = g.attributes.normal; for (let i = 0; i < 4; i++) nn.setXYZ(i, 0, .72, .69); if (n.includes('|')) { const u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setX(i, 1 - u.getX(i)); }
@@ -224,6 +230,15 @@ export async function creaCitta(canvas, avanzamento = () => { }) {
     const st = stendardi[0].clone(); st.position.set(-1.6 + 1, 3.05, -3.72); st.scale.setScalar(.62); sala.add(st);
     const rt = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), new THREE.MeshLambertMaterial({ map: trama((() => { const c = document.createElement('canvas'); c.width = c.height = 48; const g = c.getContext('2d'); g.strokeStyle = 'rgba(224,214,246,.9)'; for (let i = 0; i < 7; i++) { const a = i / 6 * Math.PI / 2; g.beginPath(); g.moveTo(47, 0); g.lineTo(47 - Math.cos(a) * 46, Math.sin(a) * 46); g.stroke(); } for (let q = 10; q < 46; q += 8) { g.beginPath(); for (let i = 0; i < 7; i++) { const a = i / 6 * Math.PI / 2; g.lineTo(47 - Math.cos(a) * q, Math.sin(a) * q); } g.stroke(); } return c; })()), transparent: true, depthWrite: false, emissive: 0x2a1c4a })); rt.position.set(3.05, 3.55, -3.7); sala.add(rt);
   }
+  // le altre case: ognuna una scena a parte, arredata in interni.js
+  const sale = { locanda: sala }; Object.assign(mat, COLORI);
+  for (const [nome, arreda] of Object.entries(INTERNI)) {
+    const s = sale[nome] = new THREE.Scene(); qui = s;
+    const stendardo = (x, y, z, k) => { const o = stendardi[s.children.filter(q => q.name.startsWith('stendardo')).length].clone(); o.position.set(x, y, z); o.scale.multiplyScalar(k); s.add(o); };
+    const gira = (nome, x, y, z, fai) => { const messi = { ...pezzi }, g = new THREE.Group(); for (const q in pezzi) delete pezzi[q]; g.name = nome; g.position.set(x, y, z); s.add(g); fai(); scarica(g); Object.assign(pezzi, messi); };
+    arreda({ cassa, tondo, metti, zanna, botte, cesta, fiamma, hash, stendardo, gira }); scarica(s);
+  }
+  qui = sc;
   const cieloSala = new THREE.HemisphereLight(0xffffff, 0x3a2418, 1), luceSala = new THREE.DirectionalLight(0xffffff, 1); luceSala.position.set(-5, 11, 8); luceSala.castShadow = true; luceSala.shadow.mapSize.set(2048, 2048); Object.assign(luceSala.shadow.camera, { left: -9, right: 9, top: 8, bottom: -8, near: 1, far: 30 }); luceSala.shadow.bias = -.0008; luceSala.shadow.normalBias = .03; sala.add(cieloSala, luceSala);
 
   // fumo e pulviscolo
