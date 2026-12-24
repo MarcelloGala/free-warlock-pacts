@@ -95,7 +95,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
                         Sun = new Spot3(-4, 9, 7), SunColor = Rgb(0xc9b0ff, 1.6f), Sky = Rgb(0x8a70d8, 1.1f), Soil = Rgb(0x1c1030, 1.1f),
                         Background = Rgb(0x0a0616), Fog = Rgb(0x130a28), FogDensity = 0.035f, Shadows = false
                     };
+                case "porta":
+                case "piazza":
                 case "gormash": return Outside(hour);
+                case "salone": return Inside(Outside(hour));
                 default:
                     if (TownRooms.Find(place) != null) return Inside(Outside(hour));
                     throw new ArgumentException("Luogo sconosciuto: " + place);

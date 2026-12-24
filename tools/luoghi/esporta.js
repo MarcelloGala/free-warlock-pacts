@@ -1,6 +1,6 @@
 // Trasforma i luoghi della demo HTML (sorgente/) nei file che carica Unity: Assets/_Project/Resources/Luoghi/*.bytes.
 // La forma resta scritta una volta sola, in JavaScript: si cambia lì e si rilancia
-//   node tools/luoghi/esporta.js <cartella della demo HTML>     (serve Playwright; la cartella porta three.module.min.js e natura/)
+//   node tools/luoghi/esporta.js <cartella della demo HTML> [solo questi luoghi]     (serve Playwright; la cartella porta three.module.min.js e natura/)
 // Il formato è descritto in Scripts/Core/PhaseOne/PlaceModel.cs, che lo legge.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib');
 const demo = path.resolve(process.argv[2] ?? '.'), qui = path.join(__dirname, 'sorgente'), fuori = path.join(__dirname, '../../Assets/_Project/Resources/Luoghi');
@@ -27,8 +27,8 @@ const server = http.createServer((q, r) => {
 async function leggi(quale) {
   const THREE = await import('/three.module.min.js'), { creaScena } = await import('/motore.js'), c = document.createElement('canvas');
   let sc, fuochi, extra = {}, camini = [], nomi = new Map();
-  if (quale === 'cripta' || quale === 'strada' || quale === 'bosco' || quale === 'pascoli' || quale === 'santuario' || quale === 'sogno') {
-    const L = { cripta: async () => (await import('/cripta.js')).CRIPTA, strada: async () => (await import('/strada.js')).STRADA, bosco: async () => (await import('/bosco.js')).BOSCO, pascoli: async () => (await import('/pascoli.js')).PASCOLI, santuario: async () => (await import('/santuario.js')).SANTUARIO, sogno: async () => (await import('/sogno.js')).SOGNO }, S = await creaScena(c, await L[quale]());
+  if (quale === 'cripta' || quale === 'strada' || quale === 'bosco' || quale === 'pascoli' || quale === 'santuario' || quale === 'porta' || quale === 'sogno') {
+    const L = { cripta: async () => (await import('/cripta.js')).CRIPTA, strada: async () => (await import('/strada.js')).STRADA, bosco: async () => (await import('/bosco.js')).BOSCO, pascoli: async () => (await import('/pascoli.js')).PASCOLI, santuario: async () => (await import('/santuario.js')).SANTUARIO, porta: async () => (await import('/porta.js')).PORTA, sogno: async () => (await import('/sogno.js')).SOGNO }, S = await creaScena(c, await L[quale]());
     sc = S.sc; fuochi = S.fuochi; if (S.posto.chiuso) extra = { 'bozzolo-chiuso': S.posto.chiuso, 'bozzolo-aperto': S.posto.aperto };
   } else {
     const S = await (window.paeseE ??= (await import('/citta.js')).creaCitta(c)); S.ora(10); sc = S.sale[quale] ?? S.sc; fuochi = S.fuochi; camini = S.sale[quale] ? [] : S.camini; for (const k in S.mat) nomi.set(S.mat[k], k);
@@ -84,7 +84,7 @@ server.listen(0, async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage();
   try {
     p.on('pageerror', e => console.log('pagina:', e.message)); await p.goto(`http://localhost:${server.address().port}/`); fs.mkdirSync(fuori, { recursive: true });
-    for (const l of ['cripta', 'strada', 'bosco', 'pascoli', 'santuario', 'sogno', 'gormash', 'locanda', 'fabbro', 'erborista', 'capo', 'mulino', 'ortolana']) {
+    for (const l of process.argv.length > 3 ? process.argv.slice(3) : ['cripta', 'strada', 'bosco', 'pascoli', 'santuario', 'porta', 'sogno', 'gormash', 'locanda', 'fabbro', 'erborista', 'capo', 'mulino', 'ortolana']) {
       const d = await p.evaluate(leggi, l), x = scrivi(d); fs.writeFileSync(path.join(fuori, l + '.bytes'), x);
       console.log(l, Math.round(x.length / 1024) + ' KB', 'pezzi', d.pezzi.length, 'triangoli', d.pezzi.reduce((s, q) => s + q.p.length / 9, 0), 'piante', d.piante.length, 'luci', d.luci.length, 'fiamme', d.fiamme.length, 'nodi', d.nodi.map(n => n.nome).join(' '), 'materiali', d.materiali.map(m => m.nome + ':' + m.tipo).join(' '));
     }

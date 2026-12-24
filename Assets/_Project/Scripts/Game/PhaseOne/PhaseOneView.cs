@@ -404,7 +404,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             _end.Clear();
             var box = Ui.El("f1-panel f1-panel--wide", _end);
-            Ui.Text("Fin qui, per ora", "f1-title f1-title--big", box);
+            Ui.Text("Gormash è tua", "f1-title f1-title--big", box);
             Ui.Text(outcome, "f1-outcome", box);
             var scroll = new ScrollView();
             box.Add(scroll);

@@ -175,6 +175,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _view.Advice("Sono ossa: il veleno non serve, le mazze sì. Finché Gorrok sta in piedi rialza gli altri.");
             else if (State.step == Steps.ScontroUltima && _fight.S.round == 1)
                 _view.Advice("La Deflagrazione adesso è doppia: tocca due nemici, o due volte lo stesso.");
+            else if (State.step == Steps.ScontroIngresso && _fight.S.round == 1)
+                _view.Advice("Sono tre scontri di fila, e a ognuno si comincia riposati. Il fosso accanto alla porta è pieno di pali: con la Spinta ci si finisce dentro.");
+            else if (State.step == Steps.ScontroSalone && _fight.S.round == 1)
+                _view.Advice("Il capo non va ucciso: quando perde troppo si arrende. A metà vita butta lo scudo" + (_fight.S.reserves.Count > 0 ? " e chiama aiuto." : ". Rinforzi, grazie alla carovaniera, non ne ha."));
             while (!_endTurn && State.taut && !_fight.S.over && _fight.Current.Alive)
             {
                 _command = null;
@@ -596,6 +600,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                             who.Sign.Root.RemoveFromHierarchy();
                         }
                         who = Add(newcomer.id, newcomer.kind, e.Path[0], newcomer.name, newcomer.mine, newcomer.hp, newcomer.maxHp);
+                        who.Figure.Left = !newcomer.mine;
                         _rig.Sparks(who.Figure.Feet + Vector3.up * 0.5f, Violet, 30);
                         ShowTurn();
                         yield return Wait(0.7f);

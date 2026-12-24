@@ -156,9 +156,9 @@ export async function creaCitta(canvas, avanzamento = () => { }) {
   const steccato = (x0, z0, x1, z1) => { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.round(l / .9), a = -Math.atan2(z1 - z0, x1 - x0); for (let i = 0; i <= n; i++) { const k = i / n; cassa('legno', x0 + (x1 - x0) * k, .38, z0 + (z1 - z0) * k, .13, .85 + hash(i, n) * .15, .13); } for (const y of [.35, .65]) cassa('legno', (x0 + x1) / 2, y, (z0 + z1) / 2, l, .09, .07, [0, a, 0]); };
   steccato(-10.6, 4.1, -6.4, 4.1); steccato(-6.4, 4.1, -6.4, 7.7); steccato(-10.6, 7.7, -6.4, 7.7);
   // porta sud del paese: due pali con zanne
-  for (const s of [-1, 1]) { cassa('legno', 1 + s * 1.7, 1.4, 8.6, .3, 2.8, .3); zanna(1 + s * 1.7, 2.7, 8.6, 1, -s); for (let i = 0; i < 9; i++) cassa('legno', 1 + s * (2.2 + i * .42), .7 + hash(i, s + 9) * .15, 8.6, .34, 1.5, .2, [0, 0, (hash(i, 4) - .5) * .08]); } cassa('legno', 1, 2.7, 8.6, 3.9, .2, .22);
+  const ingresso = new THREE.Group(); ingresso.name = 'ingresso'; sc.add(ingresso); // a parte: chi combatte in piazza lo guarda da lì, e non deve coprire
   // stendardi: una zanna chiara sul rosso
-  { const st = trama(tela(16, 32, (x, y) => { if (y > 31 - Math.abs(x - 7.5) * -.6 - 5 && Math.abs(x - 7.5) < (y - 26) * 1.2) return [0, 0, 0, 0]; if (x < 1 || x > 14 || y < 2) return [214, 170, 92]; const c = 8 + Math.sin((y - 8) / 5) * 2.4, w = (y - 7) * .22; return y > 7 && y < 22 && Math.abs(x - c) < w ? [238, 226, 198] : scegli(tav('#7c1f22', '#94292a', '#a93531'), hash(x >> 1, y >> 1)); })); const m = L(st, { alphaTest: .5 }); for (const [x, y, z, s] of [[-.4, 3.9, -8.02, 1.1], [3.4, 3.9, -8.02, 1.1], [1, 2.2, 8.75, .8], [-6.25, 2.9, -.4, 0]]) { if (!s) continue; const g = new THREE.PlaneGeometry(.8 * s, 1.6 * s); g.translate(0, -.8 * s, 0); const o = new THREE.Mesh(g, m); o.position.set(x, y + .6, z); o.castShadow = true; sc.add(o); stendardi.push(o); } }
+  { const st = trama(tela(16, 32, (x, y) => { if (y > 31 - Math.abs(x - 7.5) * -.6 - 5 && Math.abs(x - 7.5) < (y - 26) * 1.2) return [0, 0, 0, 0]; if (x < 1 || x > 14 || y < 2) return [214, 170, 92]; const c = 8 + Math.sin((y - 8) / 5) * 2.4, w = (y - 7) * .22; return y > 7 && y < 22 && Math.abs(x - c) < w ? [238, 226, 198] : scegli(tav('#7c1f22', '#94292a', '#a93531'), hash(x >> 1, y >> 1)); })); const m = L(st, { alphaTest: .5 }); for (const [x, y, z, s] of [[-.4, 3.9, -8.02, 1.1], [3.4, 3.9, -8.02, 1.1], [1, 2.2, 8.75, .8], [-6.25, 2.9, -.4, 0]]) { if (!s) continue; const g = new THREE.PlaneGeometry(.8 * s, 1.6 * s); g.translate(0, -.8 * s, 0); const o = new THREE.Mesh(g, m); o.position.set(x, y + .6, z); o.castShadow = true; (z > 8 ? ingresso : sc).add(o); stendardi.push(o); } }
   avanzamento(.35);
 
   // ---------- terreno
@@ -175,6 +175,15 @@ export async function creaCitta(canvas, avanzamento = () => { }) {
   }
   function scarica(dove) { for (const k in pezzi) { const q = pezzi[k], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(q.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(q.u, 2)); const o = new THREE.Mesh(g, mat[k]); o.castShadow = o.receiveShadow = !['vetro', 'brace', 'nero'].includes(k); dove.add(o); delete pezzi[k]; } }
   scarica(sc);
+  for (const s of [-1, 1]) { cassa('legno', 1 + s * 1.7, 1.4, 8.6, .3, 2.8, .3); zanna(1 + s * 1.7, 2.7, 8.6, 1, -s); for (let i = 0; i < 9; i++) cassa('legno', 1 + s * (2.2 + i * .42), .7 + hash(i, s + 9) * .15, 8.6, .34, 1.5, .2, [0, 0, (hash(i, 4) - .5) * .08]); } cassa('legno', 1, 2.7, 8.6, 3.9, .2, .22); scarica(ingresso);
+  // quello che si vede solo quando si combatte in piazza (misure in Arena.Square): le barricate, il palo e la campana d'allarme
+  { const parte = (nome, x, y, z, fai) => { const g = new THREE.Group(); g.name = nome; g.position.set(x, y, z); sc.add(g); fai(); scarica(g); };
+    parte('barricate', 0, 0, 0, () => {
+      botte(-.75, 5.5, 0, 1); botte(-.35, 5.85, 0, .8); cassa('legno', 6, .4, 2.4, .9, .8, .8, [0, .3, 0]); cassa('legno', 6.05, .98, 2.35, .55, .4, .5, [0, -.3, 0]); botte(5.6, 6, 0, 1.05);
+      tondo('legno', 6.05, 2.1, 3.6, .13, .17, 4.2, 7); cassa('legno', 5.2, 4, 3.6, 2, .16, .16); cassa('legno', 5.65, 3.6, 3.6, .1, 1, .1, [0, 0, -.8]); zanna(6.05, 4.2, 3.6, .8, 1);
+    });
+    parte('lampadario', 4.6, 2.6, 3.6, () => { tondo('ferro', 0, .1, 0, .3, .5, .75, 10); tondo('ferro', 0, -.3, 0, .5, .62, .14, 10); tondo('ferro', 0, .52, 0, .12, .3, .14, 8); tondo('legno', 0, -.35, 0, .06, .1, .34, 6); });
+    parte('catena', 4.6, 3.45, 3.6, () => cassa('ferro', 0, 0, 0, .05, 1, .05)); }
 
   // ---------- acqua
   const ac = { t: { value: 0 }, tinta: { value: new THREE.Color(1, 1, 1) } };
@@ -203,7 +212,7 @@ export async function creaCitta(canvas, avanzamento = () => { }) {
   const luceA = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#fff'); q.addColorStop(.3, 'rgba(255,255,255,.35)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
   const fiammaT = [0, 1, 2].map(f => trama(tela(12, 18, (x, y) => { const cx = 5.5 + Math.sin(y * .6 + f * 2) * (1 - y / 18) * 1.6, w = y < 3 ? 1 : y < 13 ? 1 + (y - 3) * .38 : 4.6 - (y - 13) * .6, d = Math.abs(x - cx); return d > w ? [0, 0, 0, 0] : d < w * .35 && y > 7 ? [255, 244, 210, 255] : d < w * .7 && y > 4 ? [255, 178, 86, 255] : [232, 88, 40, 255]; })));
   let qui = sc; function fiamma(x, y, z, s, forza, raggio = 9, sempre = 0) { const m = new THREE.MeshBasicMaterial({ map: fiammaT[0], alphaTest: .5, side: 2 }); m.color.setScalar(2.6); const o = new THREE.Mesh(new THREE.PlaneGeometry(.375 * s, .56 * s), m); o.position.set(x, y, z); o.rotation.x = -PIEGA; const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: luceA, color: 0xffa050, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); g.scale.setScalar(2.4 * s); g.position.set(x, y, z + .1); let l = null; if (forza) { l = new THREE.PointLight(0xffa050, 0, raggio, 1.5); l.position.set(x, y + .4, z + .5); qui.add(l); } qui.add(o, g); fuochi.push({ m, g, l, forza, sempre }); }
-  fiamma(FUOCO[0], .75, FUOCO[1], 1.8, 34, 11, .25); fiamma(-11.6, 1.25, -2.6, 1, 14, 6, .8); for (const s of [-1, 1]) fiamma(1.5 + s * 2.6, 3.6, -7.95, 1, 12, 8); fiamma(1, 3.1, 8.6, .8, 10, 8); fiamma(-5.9, 2.3, -.35, .8, 13, 8); fiamma(15.8, 1.05, -4.7, .5, 7, 6, .5); fiamma(3, .85, 4, .45, 9, 7);
+  fiamma(FUOCO[0], .75, FUOCO[1], 1.8, 34, 11, .25); fiamma(-11.6, 1.25, -2.6, 1, 14, 6, .8); for (const s of [-1, 1]) fiamma(1.5 + s * 2.6, 3.6, -7.95, 1, 12, 8); qui = ingresso; fiamma(1, 3.1, 8.6, .8, 10, 8); qui = sc; fiamma(-5.9, 2.3, -.35, .8, 13, 8); fiamma(15.8, 1.05, -4.7, .5, 7, 6, .5); fiamma(3, .85, 4, .45, 9, 7);
   // ---------- dentro la locanda
   const sala = new THREE.Scene(); sala.background = new THREE.Color(0x0b0710); sala.fog = new THREE.FogExp2(0x0b0710, .008);
   mat.finestrone = new THREE.MeshBasicMaterial({ color: 0xffffff }); mat.vino = new THREE.MeshLambertMaterial({ color: 0x7a2436 }); mat.vetroverde = new THREE.MeshLambertMaterial({ color: 0x4f8a6a }); mat.ambra = new THREE.MeshLambertMaterial({ color: 0xc8863a });

@@ -43,6 +43,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         private static readonly string[] SmallJobs = { Steps.MattinaLavori, Steps.GiroLavori, Steps.SeraLavori };
 
+        private static readonly string[] Siege =
+        {
+            Steps.Consiglio, Steps.Ingresso, Steps.ScontroIngresso, Steps.Piazza, Steps.ScontroPiazza, Steps.Salone, Steps.ScontroSalone, Steps.DiNascosto, Steps.Culla, Steps.Saluto, Steps.Ritirata
+        };
+
         /// <summary>Chi viaggia adesso, Fosco per primo.</summary>
         public static List<string> Party(PhaseOneState s)
         {
@@ -54,7 +59,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>Quello che sa di sé la Tessitrice.</summary>
         public static string Lord(PhaseOneState s) =>
-            $"Un warlock: Fosco, livello {s.level}.\nVerso di te: {s.DevotionText}.\nFili di Gormash: {s.threads.Count} su 5." + (s.deaths > 0 ? $"\nVolte che lo hai rifatto: {s.deaths}." : "");
+            $"Un warlock: Fosco, livello {s.level}.\nVerso di te: {s.DevotionText}.\nFili di Gormash: {Conquest.Held(s)} su 5." + (s.deaths > 0 ? $"\nVolte che lo hai rifatto: {s.deaths}." : "") + (s.Has(Conquest.Planted) ? $"\nIl nido di Gormash rende {Nest.PerDay} di Potere al giorno." : "");
 
         public static List<JournalEntry> Company(PhaseOneState s)
         {
@@ -110,9 +115,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (s.Has(Relic.Finished))
             {
                 Add(Relic.Title, done, Relic.Outcome(s));
-                Add("Il primo ordine", open, s.Has(Relic.Ordered) ? "La culla in casa del capo di Gormash. Un ordine si esegue sempre: manca solo il giorno." : "La pietra è tua. Il capo non lo sa, e Fosco nemmeno.");
+                if (s.Has(Conquest.Planted)) Add("Il primo ordine", done, "La culla è in casa del capo. Batte piano, e non dorme mai.");
+                else Add("Il primo ordine", open, s.Has(Relic.Ordered) ? "La culla in casa del capo di Gormash. Un ordine si esegue sempre: manca solo il giorno." : "La pietra è tua. Il capo non lo sa, e Fosco nemmeno.");
             }
-            else if (s.errand == Relic.Name) Add(Relic.Title, open, Relic.Task(s));
+            if (s.Has(Conquest.Finished)) Add(Conquest.Title, done, Conquest.Outcome(s));
+            else if (Siege.Contains(s.step)) Add(Conquest.Title, open, new[] { Conquest.Task(s) }.Concat(s.threads.Where(t => !s.broken.Contains(t)).Select(Conquest.Effect)).ToArray());
+            if (!s.Has(Relic.Finished) && s.errand == Relic.Name) Add(Relic.Title, open, Relic.Task(s));
             foreach (var e in Errands.All)
                 if (s.threads.Contains(e.Id)) Add(e.Title, done, e.Outcome(s));
                 else if (s.errand == e.Id) Add(e.Title, open, e.Sheet);
@@ -121,7 +129,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (s.threads.Contains(Dagna.MillThread)) Add("La ricerca di Dagna", done, Dagna.Outcome(s));
             else if (DagnaTalk.Contains(s.step) || DagnaHunt.Contains(s.step))
                 Add("La ricerca di Dagna", open, "La figlia del mugnaio non è tornata a casa.", DagnaHunt.Contains(s.step) ? "La cercano nel bosco di Gormash." : "Se andarci, lo decidono loro la mattina.");
-            if (!before) Add("I fili di Gormash", s.threads.Count >= 5 ? done : open, $"{s.threads.Count} su 5 in mano tua.", "Ogni missione fatta in paese ne porta uno. Con 3 si può pensare a prenderlo.");
+            if (!before) Add("I fili di Gormash", s.threads.Count >= 5 ? done : open, $"{Conquest.Held(s)} su 5 in mano tua." + (s.broken.Count > 0 ? $" Spezzati: {s.broken.Count}." : ""), "Ogni missione fatta in paese ne porta uno. Con 3 si può pensare a prenderlo.");
             // Prima quello che c'è da fare.
             return all.OrderBy(e => e.State == done).ToList();
         }

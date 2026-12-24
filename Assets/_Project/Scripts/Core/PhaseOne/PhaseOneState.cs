@@ -26,9 +26,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string DalCapo = "dal-capo", VersoRovina = "verso-rovina", Cripta = "di-nuovo-cripta", ScontroCripta = "scontro-cripta", Reliquia = "reliquia", VersoCapo = "verso-capo";
         public const string Tradimento = "tradimento", Scorta = "scorta", ScontroScorta = "scontro-scorta", FuocoScorta = "fuoco-scorta";
         public const string QuintaNotte = "quinta-notte", UltimaCrescita = "ultima-crescita", DopoUltima = "dopo-ultima", ProvaUltima = "prova-ultima", ScontroUltima = "scontro-ultima";
-        public const string Fine = "fine-reliquia";
-        /// <summary>Dove finivano le partite salvate prima che ci fosse la ricerca di Dagna, della seconda notte, della bestia dei pascoli, dei rami, dei lavori e della missione del capo.</summary>
-        public const string OldEnd = "fine", DagnaEnd = "fine-dagna", PowersEnd = "fine-poteri", BeastEnd = "fine-bestia", BranchEnd = "fine-rami", JobsEnd = "fine-lavori";
+        /// <summary>La conquista di Gormash (<see cref="Conquest"/>): il consiglio, i tre scontri o la strada di nascosto, la culla, e la mattina dopo.</summary>
+        public const string Consiglio = "consiglio", Ingresso = "ingresso", ScontroIngresso = "scontro-ingresso", Piazza = "piazza", ScontroPiazza = "scontro-piazza", Salone = "salone", ScontroSalone = "scontro-salone";
+        public const string DiNascosto = "di-nascosto", Culla = "culla", Saluto = "saluto", Ritirata = "ritirata";
+        public const string Fine = "fine-gormash";
+        /// <summary>Dove finivano le partite salvate prima che ci fosse la ricerca di Dagna, della seconda notte, della bestia dei pascoli, dei rami, dei lavori, della missione del capo e della conquista.</summary>
+        public const string OldEnd = "fine", DagnaEnd = "fine-dagna", PowersEnd = "fine-poteri", BeastEnd = "fine-bestia", BranchEnd = "fine-rami", JobsEnd = "fine-lavori", RelicEnd = "fine-reliquia";
         /// <summary>Il mondo aperto, dopo la fine del racconto (vedi <see cref="WorldTrip"/>): fermi sulla mappa, il sogno, il voto, la strada, l'agguato, un giro a Gormash.</summary>
         public const string Mondo = "mondo", SognoMondo = "sogno-mondo", VotoMondo = "voto-mondo", Cammino = "cammino", Agguato = "agguato", Giro = "giro";
         /// <summary>Il gufo arriva all'accampamento, in viaggio (vedi <see cref="Bolas"/>).</summary>
@@ -92,6 +95,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public List<string> never = new List<string>(), strongOnly = new List<string>();
         /// <summary>I fili di Gormash già in mano alla patrona: ne servono 3 su 5 per la missione del capo.</summary>
         public List<string> threads = new List<string>();
+        /// <summary>Quelli che si sono spezzati in un assalto andato male: ci sono ancora, ma non aiutano più.</summary>
+        public List<string> broken = new List<string>();
+        /// <summary>Il giorno dell'ultima volta che il nido ha reso (<see cref="Nest"/>).</summary>
+        public int nestDay;
         /// <summary>Le chiacchiere dei fumetti già sentite (vedi <see cref="Chatter"/>), per non ripeterle.</summary>
         public List<string> said = new List<string>();
         /// <summary>Il lavoro della bacheca in corso, o l'ultimo fatto (<see cref="Errand.Id"/>).</summary>
@@ -142,6 +149,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             else if (step == Steps.BeastEnd) GoTo(Steps.TerzaNotte);
             else if (step == Steps.BranchEnd) GoTo(Steps.MattinaLavori);
             else if (step == Steps.JobsEnd) GoTo(Errands.Left(this).Count > 0 ? Steps.SognoFogli : Steps.Bacheca);
+            else if (step == Steps.RelicEnd) Conquest.Begin(this);
         }
 
         /// <summary>Passa alla tappa dopo, con il dialogo da capo.</summary>
@@ -150,6 +158,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             step = next;
             line = 0;
             picks.Clear();
+            Nest.Collect(this);
         }
 
         /// <summary>Il giocatore ha scelto: gli effetti contano subito. Falso se non ha abbastanza Potere.</summary>
@@ -194,25 +203,30 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var dead = step == Steps.Cripta || step == Steps.ScontroCripta;
             var last = step == Steps.ProvaUltima || step == Steps.ScontroUltima;
             var escort = step == Steps.Scorta || step == Steps.ScontroScorta;
-            var arena = job != null ? job.Arena : road || ambush || escort ? Arena.Road : woods ? Arena.Woods : pastures ? Arena.Pastures : Arena.Crypt;
+            var siege = Besieging;
+            var arena = siege ? ConquestFight.ArenaOf(step) : job != null ? job.Arena : road || ambush || escort ? Arena.Road : woods ? Arena.Woods : pastures ? Arena.Pastures : Arena.Crypt;
             if (fighting) return new Fight(fight, arena, dice);
             // In questi scontri i nemici hanno meno vita del normale: da solo Fosco deve vincere circa sette volte su dieci.
-            var fighters = job != null ? job.Fighters(this) : dead || last ? RelicFight.Fighters(this, RelicFight.Dead(this, last)) : escort ? RelicFight.Fighters(this, RelicFight.Escort(this)) : mirror ? DoubleFight.Fighters(this) : trial ? WoodsFight.Nightmare(this) : pastures ? PastureFight.Fighters(this) : woods ? WoodsFight.Fighters(this) : ambush ? Ambush.Fighters(this) : road
+            var fighters = siege ? ConquestFight.Party(this, step).Concat(ConquestFight.Foes(this, step)).ToList() : job != null ? job.Fighters(this) : dead || last ? RelicFight.Fighters(this, RelicFight.Dead(this, last)) : escort ? RelicFight.Fighters(this, RelicFight.Escort(this)) : mirror ? DoubleFight.Fighters(this) : trial ? WoodsFight.Nightmare(this) : pastures ? PastureFight.Fighters(this) : woods ? WoodsFight.Fighters(this) : ambush ? Ambush.Fighters(this) : road
                 ? new List<Fighter>
                 {
                     Put(Fosco(), RoadFight.FoscoAt), Put(Ottavia(), RoadFight.OttaviaAt), Put(Bestiary.Goblin("goblin1", "Goblin", 7), RoadFight.GoblinAt),
                     Put(Bestiary.Goblin("goblin2", "Goblin storto", 7), RoadFight.OtherGoblinAt), Put(Bestiary.Wolf("lupo", "Lupo", 11), RoadFight.WolfAt)
                 }
                 : new List<Fighter> { Put(Fosco(), foscoAt ?? FirstFight.FoscoAt), Put(Bestiary.Goblin("goblin", "Goblin", 7), FirstFight.GoblinAt) };
-            var crypt = !road && !woods && !pastures && !ambush && !mirror && !dead && !last && !escort && job == null;
+            var crypt = !road && !woods && !pastures && !ambush && !mirror && !dead && !last && !escort && !siege && job == null;
             if (crypt && goblinHp > 0) fighters[1].hp = goblinHp;
             var f = Fight.Start(arena, dice, fighters, Cast.Fosco);
             f.S.lessons = crypt && deaths == 0;
+            if (arena == Arena.Hall) f.S.reserves = ConquestFight.Reserves(this);
             fight = f.S;
             fighting = true;
-            GoTo(job != null ? Steps.ScontroLavoro : dead ? Steps.ScontroCripta : last ? Steps.ScontroUltima : escort ? Steps.ScontroScorta : road ? Steps.ScontroStrada : trial ? Steps.ScontroProva : woods ? Steps.ScontroBosco : pastures ? Steps.ScontroPascoli : ambush ? Steps.Agguato : mirror ? Steps.ScontroRamo : Steps.Scontro);
+            GoTo(siege ? arena == Arena.Gate ? Steps.ScontroIngresso : arena == Arena.Square ? Steps.ScontroPiazza : Steps.ScontroSalone : job != null ? Steps.ScontroLavoro : dead ? Steps.ScontroCripta : last ? Steps.ScontroUltima : escort ? Steps.ScontroScorta : road ? Steps.ScontroStrada : trial ? Steps.ScontroProva : woods ? Steps.ScontroBosco : pastures ? Steps.ScontroPascoli : ambush ? Steps.Agguato : mirror ? Steps.ScontroRamo : Steps.Scontro);
             return f;
         }
+
+        /// <summary>È uno dei tre scontri dell'assalto, o sta per cominciare.</summary>
+        private bool Besieging => step == Steps.Ingresso || step == Steps.ScontroIngresso || step == Steps.Piazza || step == Steps.ScontroPiazza || step == Steps.Salone || step == Steps.ScontroSalone;
 
         /// <summary>Fosco pronto a combattere: sano, con i suoi poteri e le cariche piene.</summary>
         public Fighter Fosco()
@@ -264,6 +278,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var won = fight.won;
             var dead = step == Steps.ScontroCripta;
             var escort = step == Steps.ScontroScorta;
+            var siege = Besieging;
             if (step == Steps.ScontroProva || step == Steps.ScontroRamo || step == Steps.ScontroUltima)
             {
                 // È un sogno: non si guadagna e non si perde niente.
@@ -306,6 +321,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     notes.Add($"Fosco è stato disfatto durante il lavoro «{job.Title}»");
                 }
             }
+            else if (siege) Conquest.Close(this, won);
             else if (dead)
             {
                 // Il bozzolo è lì accanto: per una volta non deve rifare la strada.
@@ -339,7 +355,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             else deaths++;
             fighting = false;
             fight = new FightState();
-            GoTo(job != null ? Steps.DopoLavoro : dead ? Steps.Reliquia : escort ? Steps.FuocoScorta : ambush ? afterAmbush : woods ? Steps.Capanna : pastures ? Steps.Cuccioli : road ? Steps.Fuoco : won ? Steps.Vittoria : Steps.Rinascita);
+            GoTo(siege ? won ? Conquest.Next(this) : Steps.Ritirata : job != null ? Steps.DopoLavoro : dead ? Steps.Reliquia : escort ? Steps.FuocoScorta : ambush ? afterAmbush : woods ? Steps.Capanna : pastures ? Steps.Cuccioli : road ? Steps.Fuoco : won ? Steps.Vittoria : Steps.Rinascita);
         }
     }
 

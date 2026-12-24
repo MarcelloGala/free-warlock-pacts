@@ -291,7 +291,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 yield break;
             }
             Clock.Sleep(State);
-            State.GoTo(Steps.Fine);
+            Conquest.Begin(State);
         }
 
         private IEnumerator GorrokTrial()

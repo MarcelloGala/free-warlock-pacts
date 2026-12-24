@@ -14,7 +14,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>L'ultima carica resta in tasca se c'è una magia da spezzare in arrivo, o se tra poco ci sarà un caduto da appendere ai fili.</summary>
         private bool Saves(Fighter a) => a.charges == 1
-            && (a.Knows(Act.TagliaFilo) && !a.never.Contains(Act.TagliaFilo.ToString()) && FoesOf(a).Any(f => f.calls > 0)
+            && (a.Knows(Act.TagliaFilo) && !a.never.Contains(Act.TagliaFilo.ToString()) && FoesOf(a).Any(f => f.calls > 0 || f.stone > 0 && f.stoneKind == (int)Relic.Ending.Give)
                 || a.Knows(Act.BurattinoVuoto) && Allowed(a, Act.BurattinoVuoto) && FoesOf(a).Count() > 2 && !S.fighters.Any(f => f.hollow));
 
         /// <summary>Dalla parte della Vedova: fino a dove si spinge un fifone per mordere chi non può rispondere.</summary>

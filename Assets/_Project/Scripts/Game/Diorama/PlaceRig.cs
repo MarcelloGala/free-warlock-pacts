@@ -283,8 +283,13 @@ namespace FreeWarlockPacts.Game.Scene3D
             if (Arena != null) SetLamp(true);
             foreach (var e in Errands.All)
                 if (e.Prop != null) ShowProp(e.Prop, false);
+            // In paese e dal capo barricate, campana e lampadario ci sono solo quando ci si combatte; pietra e culla le accende il racconto.
+            foreach (var prop in new[] { "barricate", "lampadario", "catena" }) ShowProp(prop, Arena != null);
+            foreach (var prop in new[] { "reliquia", "culla" }) ShowProp(prop, false);
+            // L’arco e lo steccato a sud stanno proprio davanti a chi guarda la piazza.
+            ShowProp("ingresso", Arena == null);
             SetCocoon(true);
-            _dust.SetActive(id == "gormash");
+            _dust.SetActive(id == "gormash" || id == "piazza");
             Goal(null);
             return true;
         }
@@ -564,6 +569,13 @@ namespace FreeWarlockPacts.Game.Scene3D
                     var aside = (Focus != null ? Focus.At.X * (aspect < 1 ? 0.8f : 0.12f) : 0) + Pan.x;
                     eye.x += aside;
                     look.x += aside;
+                    if (Arena != null)
+                    {
+                        // Al chiuso la stanza è più piccola, e in piazza non sta al centro del paese.
+                        var middle = new Vector3(Arena.Middle.X, 0, -Arena.Middle.D);
+                        eye += middle;
+                        look += middle;
+                    }
                     fov = high ? 31 : 32;
                     lean = high ? 0.5f : 0;
                     soft = high ? 0.25f : 1;
