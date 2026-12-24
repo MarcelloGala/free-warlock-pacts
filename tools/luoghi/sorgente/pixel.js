@@ -24,6 +24,13 @@ function pavimento(w, h) {
   });
 }
 const mattoni = () => tela(64, 64, (x, y) => { const r = y >> 3, o = (r & 1) * 8, b = Math.floor((x + o) / 16), fx = (x + o) % 16, fy = y & 7; let k = .42 + hash(b % 4, r) * .3 + hash(x >> 1, y >> 1) * .12; if (!fy) k += .18; if (fy === 7 || fx === 15) k = .07; return scegli(MURO, k); });
+/** La parete di una buca nella terra: strati e radici in alto, poi sempre più buio. Va stesa una volta sola in altezza. */
+const PARETE = ['#120c0b', '#241812', '#3a281b', '#523a27', '#6a4d34'].map(rgb);
+const buca = () => tela(128, 128, (x, y) => {
+  const giu = y / 128, radice = giu < .2 && Math.abs((x + Math.sin(y / 3) * 2) % 21 - 9) < 1;
+  const k = radice ? .95 : .62 + (vn(x / 11, y / 3) - .5) * .5 + hash(x >> 1, y >> 1) * .18, luce = Math.max(0, 1 - giu * 2.3);
+  return scegli(PARETE, k).map(c => c * luce * luce);
+});
 const legno = () => tela(32, 32, (x, y) => { let k = .45 + hash(0, y >> 3) * .2 + vn(x / 9, y * 1.3) * .35; if (y % 8 === 7) k = 0; return scegli(LEGNO, k); });
 // ragnatela: raggi e anelli su fondo trasparente
 function ragnatela(n = 96, buchi = .12) {
@@ -33,4 +40,4 @@ function ragnatela(n = 96, buchi = .12) {
   return c;
 }
 function alone() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#fff'); q.addColorStop(.3, 'rgba(255,255,255,.35)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
-export { T, hash, vn, rgb, PIETRA, MURO, LEGNO, scegli, tela, trama, pavimento, mattoni, legno, ragnatela, alone };
+export { T, hash, vn, rgb, PIETRA, MURO, LEGNO, scegli, tela, trama, pavimento, mattoni, legno, buca, ragnatela, alone };

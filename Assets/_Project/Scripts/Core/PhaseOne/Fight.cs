@@ -67,7 +67,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
         Doppi,
         CosaStriscia,
         FacciaAmica,
-        NessunoRicorda
+        NessunoRicorda,
+        /// <summary>Una freccia: la tirano solo i nemici che stanno lontani.</summary>
+        Tiro,
+        /// <summary>Rimette in piedi un compagno a terra, da vicino.</summary>
+        Rialza
     }
 
     public enum FightEventKind
@@ -78,6 +82,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Colpo da vicino; <see cref="FightEvent.Hit"/> dice se è andato a segno.</summary>
         Colpo,
         Deflagrazione,
+        /// <summary>Una freccia da lontano; <see cref="FightEvent.Hit"/> dice se è andata a segno.</summary>
+        Tiro,
         Lampadario,
         /// <summary>Spinta riuscita se <see cref="FightEvent.Hit"/>: il bersaglio finisce in fondo a <see cref="FightEvent.Path"/>.</summary>
         Spinta,
@@ -86,6 +92,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         Danno,
         Cade,
         Cura,
+        /// <summary>Un compagno a terra torna in piedi, nel punto di <see cref="FightEvent.Path"/>.</summary>
+        Rialza,
         Bloccato,
         Libero,
         Battuta,
@@ -145,6 +153,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const float BoltRange = 10f;
         public const int BoltToHit = 5;
         private const float PushLength = 2f;
+        /// <summary>Un arciere si sporge dal riparo che ha a questa distanza, e chi gli tira invece ci sbatte contro.</summary>
+        private const float Peek = 0.6f;
         private const int MaxRounds = 40;
 
         public FightState S { get; }
@@ -226,10 +236,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (act == Act.Spinta) return new Odds(Math.Max(0.1, Math.Min(0.9, 0.6 - b.weight * 0.1)), PushEnd(a, b).falls ? "finisce di sotto" : "indietro");
             if (act == Act.CambioPosto && b.mine == a.mine) return new Odds(1, "");
             if (Resisted(act)) return ResistOdds(b, act);
-            if (act == Act.Marchio || act == Act.Strappo) return new Odds(1, "");
+            if (act == Act.Marchio || act == Act.Strappo || act == Act.Rialza) return new Odds(1, "");
             if (act == Act.NodoDoppio || act == Act.UltimaGoccia || act == Act.CambioPosto) return new Odds(1, "");
-            var magic = act != Act.Lama;
-            var far = magic && !NearOnly(act);
+            var magic = act != Act.Lama && act != Act.Tiro;
+            var far = act == Act.Tiro || magic && !NearOnly(act);
             var edge = 0;
             var why = new List<string>();
             if (a.climbing > 0 || Arena.Height(a.At) >= Arena.Height(b.At) + 0.4f) { edge++; why.Add("dall'alto"); }
@@ -242,11 +252,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (a.mine && InShadow(a.At) && !InShadow(b.At)) { edge++; why.Add("dal buio"); }
             if (!a.pacted && InShadow(b.At)) { edge--; why.Add("al buio"); }
             if (far && Crowded(a)) { edge--; why.Add("nemico addosso"); }
-            if (far && a.climbing <= 0 && Arena.Covered(a.At, b.At)) { edge--; why.Add("al riparo"); }
+            if (far && a.climbing <= 0 && Arena.Covered(a.At, b.At, act == Act.Tiro ? Peek : 0)) { edge--; why.Add("al riparo"); }
             var hinder = 0f;
             if (a.knots > 0) { hinder += Hindrance; why.Add("annodato"); }
             if (b.silk) { hinder += Hindrance; why.Add("seta"); }
-            var p = Math.Max(0.05, Math.Min(0.95, (21 + (magic ? BoltToHit : a.toHit) - b.armor - hinder) / 20.0));
+            var p = Math.Max(0.05, Math.Min(0.95, (21 + (magic ? BoltToHit + a.art : a.toHit) - b.armor - hinder) / 20.0));
             // Vantaggio e svantaggio di D&D: due dadi, si tiene il migliore o il peggiore.
             if (edge > 0) p = 1 - (1 - p) * (1 - p);
             else if (edge < 0) p *= p;
@@ -257,6 +267,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var a = Current;
             if (a == null || OnSelf(act) || OnGround(act)) return Enumerable.Empty<Fighter>();
+            if (act == Act.Rialza) return Downed(a).Where(b => a.At.To(b.At) <= Reach);
             if (act == Act.TreNodi) return Knotted(a);
             if (act == Act.Strappo) return FoesOf(a).Where(b => b.id == a.tied);
             if (act == Act.CambioPosto) return Living.Where(b => b != a && a.At.To(b.At) <= LeapRange);
@@ -351,6 +362,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case Act.Lama: Strike(a, b); break;
                 case Act.Spinta: Push(a, b); break;
                 case Act.Pozione: Drink(a); break;
+                case Act.Rialza: Raise(a, b); break;
                 default: Cast(a, b, act); break;
             }
         });
@@ -445,12 +457,30 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private void Bolt(Fighter a, Fighter b)
         {
             var hit = Dice.NextDouble() < OddsFor(a, b, Act.Deflagrazione).Chance;
-            var damage = Dice.Die(10) + Marked(a, b) + (hit ? Bitter(a, b) : 0);
+            var damage = Dice.Die(10) + a.art + Marked(a, b) + (hit ? Bitter(a, b) : 0);
             Reveal(a);
             var e = Tell(FightEventKind.Deflagrazione, a, b);
             e.Hit = hit;
             e.Text = hit ? $"La Deflagrazione prende {b.name}: {damage} danni." : "La Deflagrazione va fuori bersaglio.";
             if (hit) Hurt(b, damage);
+        }
+
+        private void Shoot(Fighter a, Fighter b)
+        {
+            var hit = Dice.NextDouble() < OddsFor(a, b, Act.Tiro).Chance;
+            var damage = Dice.Die(a.damageDie) + a.damageBonus;
+            if (a.weak > 0) damage = (damage + 1) / 2;
+            // Le copie ingannano anche da lontano.
+            var copy = hit && b.copies > 0 && Dice.Range(0, b.copies + 1) != 0;
+            var e = Tell(FightEventKind.Tiro, a, b);
+            e.Hit = hit && !copy;
+            e.Text = copy ? $"{a.name} colpisce {b.name}. Quello sbagliato." : hit ? $"La freccia di {a.name} prende {b.name}: {damage} danni." : $"La freccia di {a.name} manca {b.name}.";
+            if (copy)
+            {
+                b.copies--;
+                Mark(b, "Copia rotta");
+            }
+            else if (hit) Hurt(b, damage);
         }
 
         private void Push(Fighter a, Fighter b)

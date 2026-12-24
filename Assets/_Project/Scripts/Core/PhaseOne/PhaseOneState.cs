@@ -18,9 +18,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string Notte = "seconda-notte", Poteri = "poteri", Prova = "prova", ScontroProva = "scontro-prova", DopoProva = "dopo-prova";
         public const string Mattina = "mattina-pastore", VersoPascoli = "verso-pascoli", Pascoli = "pascoli", Tana = "tana", Attesa = "attesa", ScontroPascoli = "scontro-pascoli", Cuccioli = "cuccioli", RitornoPascoli = "ritorno-pascoli";
         public const string TerzaNotte = "terza-notte", Ramo = "ramo", ProvaRamo = "prova-ramo", ScontroRamo = "scontro-ramo", DopoRamo = "dopo-ramo";
-        public const string Fine = "fine-rami";
-        /// <summary>Dove finivano le partite salvate prima che ci fosse la ricerca di Dagna, della seconda notte, della bestia dei pascoli e dei rami.</summary>
-        public const string OldEnd = "fine", DagnaEnd = "fine-dagna", PowersEnd = "fine-poteri", BeastEnd = "fine-bestia";
+        public const string MattinaLavori = "mattina-lavori", GiroLavori = "giro-lavori", SeraLavori = "sera-lavori";
+        /// <summary>Un lavoro della bacheca (<see cref="Errand"/>): quale, lo dice <see cref="PhaseOneState.errand"/>.</summary>
+        public const string SognoFogli = "sogno-fogli", Bacheca = "bacheca", VersoCarro = "verso-carro", VersoTana = "verso-tana", Lavoro = "lavoro", Bivio = "bivio", AttesaLavoro = "attesa-lavoro", ScontroLavoro = "scontro-lavoro", DopoLavoro = "dopo-lavoro", RitornoLavoro = "ritorno-lavoro";
+        public const string QuartaNotte = "quarta-notte", Crescita = "crescita", DopoCrescita = "dopo-crescita";
+        public const string Fine = "fine-lavori";
+        /// <summary>Dove finivano le partite salvate prima che ci fosse la ricerca di Dagna, della seconda notte, della bestia dei pascoli, dei rami e dei lavori.</summary>
+        public const string OldEnd = "fine", DagnaEnd = "fine-dagna", PowersEnd = "fine-poteri", BeastEnd = "fine-bestia", BranchEnd = "fine-rami";
         /// <summary>Il mondo aperto, dopo la fine del racconto (vedi <see cref="WorldTrip"/>): fermi sulla mappa, il sogno, il voto, la strada, l'agguato, un giro a Gormash.</summary>
         public const string Mondo = "mondo", SognoMondo = "sogno-mondo", VotoMondo = "voto-mondo", Cammino = "cammino", Agguato = "agguato", Giro = "giro";
     }
@@ -50,7 +54,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         public int level = 1;
-        public int MaxHp => 8 + 6 * level;
+        public int MaxHp => 8 + 6 * level + (gift == Gifts.Constitution ? level : 0);
         public int power;
         /// <summary>Verso la patrona: da -10 (Obbligato) a +10 (Devoto).</summary>
         public int devotion;
@@ -82,6 +86,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public List<string> never = new List<string>(), strongOnly = new List<string>();
         /// <summary>I fili di Gormash già in mano alla patrona: ne servono 3 su 5 per la missione del capo.</summary>
         public List<string> threads = new List<string>();
+        /// <summary>Il lavoro della bacheca in corso, o l'ultimo fatto (<see cref="Errand.Id"/>).</summary>
+        public string errand = "";
+        /// <summary>Quante pozioni porta Fosco in uno scontro.</summary>
+        public int potions = 1;
+        /// <summary>Il dono scelto al livello 4 (<see cref="Gift.Id"/>), vuoto finché non sceglie.</summary>
+        public string gift = "";
         /// <summary>Il gruppo sulla mappa del mondo.</summary>
         public WorldState world = new WorldState();
 
@@ -118,6 +128,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             else if (step == Steps.DagnaEnd) GoTo(Steps.Notte);
             else if (step == Steps.PowersEnd) GoTo(Steps.Mattina);
             else if (step == Steps.BeastEnd) GoTo(Steps.TerzaNotte);
+            else if (step == Steps.BranchEnd) GoTo(Steps.MattinaLavori);
         }
 
         /// <summary>Passa alla tappa dopo, con il dialogo da capo.</summary>
@@ -145,6 +156,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Remember(c.Fact);
             if (step == Steps.Capanna) Dagna.Settle(this);
             if (step == Steps.Tana) Beast.Settle(this);
+            if (step == Steps.Bivio) Errands.Of(this).Settle(this);
             if (!string.IsNullOrEmpty(c.Note)) notes.Add(c.Note);
             picks.Add(index);
             line++;
@@ -153,7 +165,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         // ---------------------------------------------------------------- scontri
 
-        /// <summary>Lo scontro in corso, o quello nuovo della tappa: il goblin alla porta, la strada con Ottavia, i lupi attorno alla capanna, l'orsa o il bracconiere.</summary>
+        /// <summary>Lo scontro in corso, o quello nuovo della tappa: il goblin alla porta, la strada con Ottavia, i lupi attorno alla capanna, l'orsa o il bracconiere, chi si mette in mezzo a un lavoro.</summary>
         /// <param name="foscoAt">Da dove parte Fosco nella cripta (dove l'ha portato il giocatore).</param>
         public Fight OpenFight(Spot? foscoAt = null)
         {
@@ -163,34 +175,48 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var woods = trial || step == Steps.Bosco || step == Steps.ScontroBosco;
             var pastures = step == Steps.Attesa || step == Steps.ScontroPascoli;
             var ambush = step == Steps.Cammino || step == Steps.Agguato;
-            var arena = road || ambush ? Arena.Road : woods ? Arena.Woods : pastures ? Arena.Pastures : Arena.Crypt;
+            var job = step == Steps.AttesaLavoro || step == Steps.ScontroLavoro ? Errands.Of(this) : null;
+            var arena = job != null ? job.Arena : road || ambush ? Arena.Road : woods ? Arena.Woods : pastures ? Arena.Pastures : Arena.Crypt;
             if (fighting) return new Fight(fight, arena, dice);
             // In questi scontri i nemici hanno meno vita del normale: da solo Fosco deve vincere circa sette volte su dieci.
-            var fighters = mirror ? DoubleFight.Fighters(this) : trial ? WoodsFight.Nightmare(this) : pastures ? PastureFight.Fighters(this) : woods ? WoodsFight.Fighters(this) : ambush ? Ambush.Fighters(this) : road
+            var fighters = job != null ? job.Fighters(this) : mirror ? DoubleFight.Fighters(this) : trial ? WoodsFight.Nightmare(this) : pastures ? PastureFight.Fighters(this) : woods ? WoodsFight.Fighters(this) : ambush ? Ambush.Fighters(this) : road
                 ? new List<Fighter>
                 {
-                    Put(Fosco(), RoadFight.FoscoAt), Put(Bestiary.Ottavia(), RoadFight.OttaviaAt), Put(Bestiary.Goblin("goblin1", "Goblin", 7), RoadFight.GoblinAt),
+                    Put(Fosco(), RoadFight.FoscoAt), Put(Ottavia(), RoadFight.OttaviaAt), Put(Bestiary.Goblin("goblin1", "Goblin", 7), RoadFight.GoblinAt),
                     Put(Bestiary.Goblin("goblin2", "Goblin storto", 7), RoadFight.OtherGoblinAt), Put(Bestiary.Wolf("lupo", "Lupo", 11), RoadFight.WolfAt)
                 }
                 : new List<Fighter> { Put(Fosco(), foscoAt ?? FirstFight.FoscoAt), Put(Bestiary.Goblin("goblin", "Goblin", 7), FirstFight.GoblinAt) };
-            var crypt = !road && !woods && !pastures && !ambush && !mirror;
+            var crypt = !road && !woods && !pastures && !ambush && !mirror && job == null;
             if (crypt && goblinHp > 0) fighters[1].hp = goblinHp;
             var f = Fight.Start(arena, dice, fighters, Cast.Fosco);
             f.S.lessons = crypt && deaths == 0;
             fight = f.S;
             fighting = true;
-            GoTo(road ? Steps.ScontroStrada : trial ? Steps.ScontroProva : woods ? Steps.ScontroBosco : pastures ? Steps.ScontroPascoli : ambush ? Steps.Agguato : mirror ? Steps.ScontroRamo : Steps.Scontro);
+            GoTo(job != null ? Steps.ScontroLavoro : road ? Steps.ScontroStrada : trial ? Steps.ScontroProva : woods ? Steps.ScontroBosco : pastures ? Steps.ScontroPascoli : ambush ? Steps.Agguato : mirror ? Steps.ScontroRamo : Steps.Scontro);
             return f;
         }
 
         /// <summary>Fosco pronto a combattere: sano, con i suoi poteri e le cariche piene.</summary>
         public Fighter Fosco()
         {
-            var f = Bestiary.Fosco(MaxHp, MaxHp, 1);
+            var f = Bestiary.Fosco(MaxHp, MaxHp, potions);
             f.spells.AddRange(spells);
             f.charges = spells.Count > 0 ? Spells.Charges(level) : 0;
             f.branch = branch;
             f.TakeHabits(this);
+            Gifts.Find(gift)?.Apply(f);
+            return f;
+        }
+
+        /// <summary>I compagni crescono con lui, dal livello 4.</summary>
+        public Fighter Ottavia() => Grown(Bestiary.Ottavia());
+        public Fighter Nello() => Grown(Bestiary.Nello());
+
+        private Fighter Grown(Fighter f)
+        {
+            if (level < 4) return f;
+            f.hp = f.maxHp += 6;
+            f.toHit++;
             return f;
         }
 
@@ -211,6 +237,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var woods = step == Steps.ScontroBosco;
             var pastures = step == Steps.ScontroPascoli;
             var ambush = step == Steps.Agguato;
+            var job = step == Steps.ScontroLavoro ? Errands.Of(this) : null;
             var won = fight.won;
             if (step == Steps.ScontroProva || step == Steps.ScontroRamo)
             {
@@ -245,6 +272,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     notes.Add(Beast.Result(this) == Beast.Ending.Hunt ? "Il bracconiere ha disfatto Fosco davanti alla tana" : "L’orsa ha disfatto Fosco davanti alla tana");
                 }
             }
+            else if (job != null)
+            {
+                if (!won)
+                {
+                    Remember(job.Lost);
+                    day += 2;
+                    notes.Add($"Fosco è stato disfatto durante il lavoro «{job.Title}»");
+                }
+            }
             else if (road)
             {
                 roadWon = won;
@@ -257,7 +293,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             else deaths++;
             fighting = false;
             fight = new FightState();
-            GoTo(ambush ? afterAmbush : woods ? Steps.Capanna : pastures ? Steps.Cuccioli : road ? Steps.Fuoco : won ? Steps.Vittoria : Steps.Rinascita);
+            GoTo(job != null ? Steps.DopoLavoro : ambush ? afterAmbush : woods ? Steps.Capanna : pastures ? Steps.Cuccioli : road ? Steps.Fuoco : won ? Steps.Vittoria : Steps.Rinascita);
         }
     }
 
@@ -304,14 +340,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static List<Fighter> Nightmare(PhaseOneState s)
         {
             var names = new[] { "Lupo sognato", "Lupa sognata", "Lupo con troppi denti" };
-            var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), DreamerAt), PhaseOneState.Put(Bestiary.Ottavia(), OttaviaAt) };
-            for (var i = 0; i < 3; i++) all.Add(PhaseOneState.Put(Bestiary.Wolf("lupo" + (i + 1), names[i], 10), WolvesAt[i]));
+            var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), DreamerAt), PhaseOneState.Put(s.Ottavia(), OttaviaAt) };
+            for (var i = 0; i < 3; i++) all.Add(PhaseOneState.Put(Bestiary.Wolf("lupo" + (i + 1), names[i], 11), WolvesAt[i]));
             return all;
         }
 
         public static List<Fighter> Fighters(PhaseOneState s)
         {
-            var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), FoscoAt), PhaseOneState.Put(Bestiary.Ottavia(), OttaviaAt) };
+            var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), FoscoAt), PhaseOneState.Put(s.Ottavia(), OttaviaAt) };
             all.AddRange(Wolves(s));
             return all;
         }
@@ -325,12 +361,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         public static List<Fighter> Foes() => new List<Fighter>
         {
-            PhaseOneState.Put(Bestiary.Double(34), DoubleAt), PhaseOneState.Put(Bestiary.Wolf("lupo1", "Lupo sognato", 20), WolvesAt[0]), PhaseOneState.Put(Bestiary.Wolf("lupo2", "Lupa sognata", 20), WolvesAt[1])
+            PhaseOneState.Put(Bestiary.Double(46), DoubleAt), PhaseOneState.Put(Bestiary.Wolf("lupo1", "Lupo sognato", 27), WolvesAt[0]), PhaseOneState.Put(Bestiary.Wolf("lupo2", "Lupa sognata", 27), WolvesAt[1])
         };
 
         public static List<Fighter> Fighters(PhaseOneState s)
         {
-            var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), FoscoAt), PhaseOneState.Put(Bestiary.Ottavia(), OttaviaAt), PhaseOneState.Put(Bestiary.Nello(), NelloAt) };
+            var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), FoscoAt), PhaseOneState.Put(s.Ottavia(), OttaviaAt), PhaseOneState.Put(s.Nello(), NelloAt) };
             all.AddRange(Foes());
             return all;
         }
@@ -358,11 +394,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 var alone = s.Has(Beast.Arrow);
                 var boss = Bestiary.Poacher(27);
                 boss.yields = 4;
-                var all = new List<Fighter> { PhaseOneState.Put(boss, PoachersAt[0]), PhaseOneState.Put(Bestiary.Thug("compare1", "Compare", alone ? 30 : 16), PoachersAt[1]) };
+                var all = new List<Fighter> { PhaseOneState.Put(boss, PoachersAt[0]), PhaseOneState.Put(Bestiary.Thug("compare1", "Compare", alone ? 41 : 16), PoachersAt[1]) };
                 if (!alone) all.Add(PhaseOneState.Put(Bestiary.Thug("compare2", "Compare zitto", 16), PoachersAt[2]));
                 return all;
             }
-            var bear = Bestiary.Bear(47);
+            var bear = Bestiary.Bear(56);
             // Con l'agguato il primo sasso è già andato a segno.
             if (s.Has(Beast.Ambush)) bear.hp -= 3;
             if (Beast.Result(s) == Beast.Ending.Heal) bear.yields = (int)(bear.maxHp * Tired);
@@ -371,7 +407,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         public static List<Fighter> Fighters(PhaseOneState s)
         {
-            var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), FoscoFrom(s)), PhaseOneState.Put(Bestiary.Ottavia(), OttaviaAt), PhaseOneState.Put(Bestiary.Nello(), NelloAt) };
+            var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), FoscoFrom(s)), PhaseOneState.Put(s.Ottavia(), OttaviaAt), PhaseOneState.Put(s.Nello(), NelloAt) };
             all.AddRange(Foes(s));
             return all;
         }

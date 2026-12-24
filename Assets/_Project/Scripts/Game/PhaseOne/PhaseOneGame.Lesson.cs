@@ -224,6 +224,84 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 yield break;
             }
             Clock.Sleep(State);
+            State.GoTo(Steps.MattinaLavori);
+        }
+
+        // ---------------------------------------------------------------- la quarta notte
+
+        private IEnumerator FourthNight()
+        {
+            yield return Curtain(true);
+            if (State.line == 0) yield return Tell("Quella notte Ottavia lascia la porta della stanza socchiusa. Dice che è per l’aria. Fosco si addormenta contando i saluti.");
+            yield return DreamPlace();
+            yield return Talk(() => Lesson.FourthNight(State), picked: c =>
+            {
+                if (c.Cost > 0) _rig.Shake = 0.3f;
+            });
+            State.GoTo(Steps.Crescita);
+        }
+
+        private IEnumerator ChooseGrowth()
+        {
+            if (_rig.Place?.Id != "sogno" || Find(Cast.Fosco) == null)
+            {
+                yield return Curtain(true);
+                yield return DreamPlace();
+            }
+            var branch = Spells.BranchOf(State.branch);
+            var gift = Gifts.Find(State.gift);
+            var first = Spells.CantripOf(State) ?? Spells.Cantrips[0];
+            var cantrip = Spells.CantripsOf(State).FirstOrDefault(c => c != first);
+            // Le magie che sa già partono scelte: ne aggiunge una, e se vuole cambia le altre.
+            var chosen = Spells.Choices(branch).Where(s => State.spells.Contains(s.Act.ToString())).ToList();
+            var known = chosen.ToList();
+            var done = false;
+            PhaseOneView.PowerCard Card(string name, string cost, string text, bool on, System.Action pick) => new PhaseOneView.PowerCard
+            {
+                Name = name, Cost = cost, Text = text, On = on, Go = () =>
+                {
+                    pick();
+                    Show();
+                }
+            };
+            void Take(Spell s)
+            {
+                if (chosen.Remove(s)) return;
+                if (chosen.Count == Spells.ChosenLater) chosen.RemoveAt(chosen.Count - 1);
+                chosen.Add(s);
+            }
+            void Show()
+            {
+                var ready = gift != null && cantrip != null && chosen.Count == Spells.ChosenLater;
+                _view.ShowPowers($"Livello {State.level}: come cresce?", $"Restano Ragnatela, {first.Name} e {branch.First.Name}. Poi un dono, un altro trucchetto, e tre magie in tutto.",
+                    ready ? "Cuciglielo addosso" : gift == null ? "Scegli un dono" : cantrip == null ? "Scegli un trucchetto" : $"Scegli tre magie: {chosen.Count} su {Spells.ChosenLater}", ready, () => done = true,
+                    ("Un dono", Gifts.All.Select(g => Card(g.Name, g.Kind, g.Text, g == gift, () => gift = g))),
+                    ("Un altro trucchetto", Spells.Cantrips.Where(c => c != first).Select(c => Card(c.Name, c.Cost, c.Text, c == cantrip, () => cantrip = c))),
+                    ("Tre magie", Spells.Choices(branch).Select(s => Card(s.Name, known.Contains(s) ? "La sa già" : s.Cost, s.Text, chosen.Contains(s), () => Take(s)))));
+            }
+            Show();
+            while (!done) yield return null;
+            _view.HidePowers();
+            Spells.Grow(State, gift.Id, cantrip.Act, chosen.Select(s => s.Act).ToArray());
+            yield return Receives();
+            State.GoTo(Steps.DopoCrescita);
+        }
+
+        private IEnumerator AfterGrowth()
+        {
+            if (_rig.Place?.Id != "sogno" || Find(Cast.Fosco) == null)
+            {
+                yield return Curtain(true);
+                yield return DreamPlace();
+            }
+            yield return Talk(() => Lesson.AfterGrowth(State));
+            if (State.picks[State.picks.Count - 1] == Lesson.Change)
+            {
+                State.GoTo(Steps.Crescita);
+                yield break;
+            }
+            yield return Curtain(true);
+            Clock.Sleep(State);
             State.GoTo(Steps.Fine);
         }
     }

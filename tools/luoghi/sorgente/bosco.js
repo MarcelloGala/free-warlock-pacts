@@ -1,9 +1,9 @@
 // Il bosco di Dagna: il sentiero con le tracce, poi la radura con la capanna dei cacciatori (la porta è a destra, sulla veranda).
 // Le misure della radura sono quelle di Arena.Woods: veranda, fossa per i lupi, ragnatela, trappola di tronchi, tronchi e massi.
 import * as THREE from './three.module.min.js';
-import { T, hash, vn, rgb, scegli, tela, trama, legno } from './pixel.js';
+import { T, hash, vn, rgb, scegli, tela, trama, legno, buca } from './pixel.js';
 const X0 = -9, X1 = 9, Z0 = -5, Z1 = 5, EX0 = -28, EX1 = 21, EZ0 = -13, EZ1 = 8;
-const FOSSA = { x0: -5, x1: -2, z0: 1.9, z1: 3.9 }, PEDANA = { x1: 9, z1: -1.8 }, TELA = { x: -1.2, z: -3, r: 1.25 }, LAMPADARIO = { x: 1.6, z: -.2, r: 1.5, y: 3.4 };
+const FOSSA = { x0: -5, x1: -2, z0: 1.9, z1: 3.9 }, PEDANA = { x1: 9, z1: -1.8 }, TELA = { x: -1.2, z: -3, r: 1.25 }, LAMPADARIO = { x: 1.6, z: -.2, r: 1.5, y: 2.3 };
 const COLONNE = [[-3.9, -1.7, .42, 4.4], [2.9, 3, .42, .8], [6.4, 1.4, .42, .9], [-6.9, -3.6, .4, 4.4]], TRACCE = { x: -16.6, z: .1 };
 const inFossa = (x, z) => x > FOSSA.x0 && x < FOSSA.x1 && z > FOSSA.z0 && z < FOSSA.z1;
 const altezza = (x, z) => z < -9.4 + Math.sin(x * .5) * .8 ? 1.6 : 0;
@@ -23,6 +23,9 @@ const suolo = () => tela((EX1 - EX0) * T, (EZ1 - EZ0) * T, (px, py) => {
   const d = Math.min(strada, radura + .4) + (vn(px / 9, py / 9) - .5) * .9;
   if (d < 0) { let k = vn(px / 17, py / 11) * .55 + hash(px, py) * .25 + hash(px >> 2, py >> 1) * .25; if (d > -.09) k -= .35; return scegli(TERRA, k); }
   if (d < .07) n -= .3;
+  // il ciglio della buca: terra smossa, senza erba
+  const ciglio = Math.max(FOSSA.x0 - x, x - FOSSA.x1, FOSSA.z0 - z, z - FOSSA.z1);
+  if (ciglio < .24 + vn(px / 7, py / 7) * .2) return scegli(TERRA, .15 + ciglio + hash(px >> 1, py >> 1) * .3);
   // foglie cadute
   if (hash(px >> 1, (py >> 1) + 321) > .982) return [[122, 84, 44], [146, 104, 52], [98, 70, 40]][(px >> 1) % 3];
   const r = hash(px >> 3, (py >> 3) + 500);
@@ -39,23 +42,25 @@ const immagine = n => new Promise((ok, no) => { const im = new Image(); im.onloa
 
 /** Piani uniti per riga, e facce verticali dove cambia l'altezza (come sulla strada). */
 function terreno(sc, mat) {
-  const c = .1, NX = Math.round((EX1 - EX0) / c), NZ = Math.round((EZ1 - EZ0) / c), A = { p: [], n: [], u: [] }, B = { p: [], n: [], u: [] };
+  const c = .1, NX = Math.round((EX1 - EX0) / c), NZ = Math.round((EZ1 - EZ0) / c), A = { p: [], n: [], u: [] }, B = { p: [], n: [], u: [] }, C = { p: [], n: [], u: [] };
   const H = (i, j) => { const x = EX0 + (i + .5) * c, z = EZ0 + (j + .5) * c; return inFossa(x, z) ? -4 : altezza(x, z); };
   const faccia = (D, n, v, t) => { for (const i of [0, 1, 2, 0, 2, 3]) { D.p.push(...v[i]); D.n.push(...n); D.u.push(...t[i]); } };
+  const fondo = y => (y + 4) / 4;
   const u = x => (x - EX0) / (EX1 - EX0), w = z => 1 - (z - EZ0) / (EZ1 - EZ0);
   for (let j = 0; j < NZ; j++) {
     const z0 = EZ0 + j * c, z1 = z0 + c; let da = 0, h = H(0, j), sotto = j + 1 < NZ ? H(0, j + 1) : -3;
     for (let i = 1; i <= NX; i++) {
       const q = i < NX ? H(i, j) : 99, s = i < NX && j + 1 < NZ ? H(i, j + 1) : -3, x = EX0 + i * c;
-      if (q !== h && i < NX) { const alto = Math.max(h, q), basso = Math.min(h, q); faccia(B, [h > q ? 1 : -1, 0, 0], [[x, alto, z0], [x, basso, z0], [x, basso, z1], [x, alto, z1]], [[z0 / 4, alto / 3], [z0 / 4, basso / 3], [z1 / 4, basso / 3], [z1 / 4, alto / 3]]); }
+      if (q !== h && i < NX) { const alto = Math.max(h, q), basso = Math.min(h, q); if (basso === -4) faccia(C, [h > q ? 1 : -1, 0, 0], [[x, alto, z0], [x, basso, z0], [x, basso, z1], [x, alto, z1]], [[z0 / 4, fondo(alto)], [z0 / 4, 0], [z1 / 4, 0], [z1 / 4, fondo(alto)]]); else faccia(B, [h > q ? 1 : -1, 0, 0], [[x, alto, z0], [x, basso, z0], [x, basso, z1], [x, alto, z1]], [[z0 / 4, alto / 3], [z0 / 4, basso / 3], [z1 / 4, basso / 3], [z1 / 4, alto / 3]]); }
       if (q === h && s === sotto) continue;
       const xa = EX0 + da * c;
       if (h > -4) faccia(A, [0, 1, 0], [[xa, h, z0], [xa, h, z1], [x, h, z1], [x, h, z0]], [[u(xa), w(z0)], [u(xa), w(z1)], [u(x), w(z1)], [u(x), w(z0)]]);
-      if (sotto < h) faccia(B, [0, 0, 1], [[xa, h, z1], [xa, sotto, z1], [x, sotto, z1], [x, h, z1]], [[xa / 4, h / 3], [xa / 4, sotto / 3], [x / 4, sotto / 3], [x / 4, h / 3]]);
+      if (sotto < h && sotto === -4) faccia(C, [0, 0, 1], [[xa, h, z1], [xa, sotto, z1], [x, sotto, z1], [x, h, z1]], [[xa / 4, fondo(h)], [xa / 4, 0], [x / 4, 0], [x / 4, fondo(h)]]);
+      else if (sotto < h) faccia(B, [0, 0, 1], [[xa, h, z1], [xa, sotto, z1], [x, sotto, z1], [x, h, z1]], [[xa / 4, h / 3], [xa / 4, sotto / 3], [x / 4, sotto / 3], [x / 4, h / 3]]);
       da = i; h = q; sotto = s;
     }
   }
-  for (const [D, m] of [[A, mat.terra], [B, mat.roccia]]) {
+  for (const [D, m] of [[A, mat.terra], [B, mat.roccia], [C, mat.buca]]) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(D.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(D.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(D.u, 2));
     const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.castShadow = D === B; sc.add(o);
   }
@@ -81,17 +86,19 @@ function capanna(K, mat) {
 }
 
 async function costruisci(K) {
-  const { sc, L } = K, mat = { terra: L(trama(suolo())), roccia: L(trama(roccia(), true), { side: 2 }), legno: L(trama(legno(), true)), paglia: L(trama(paglia(), true)) };
+  const { sc, L } = K, mat = { terra: L(trama(suolo())), roccia: L(trama(roccia(), true), { side: 2 }), buca: L(trama(buca(), true), { side: 2 }), legno: L(trama(legno(), true)), paglia: L(trama(paglia(), true)), punta: L(trama(legno(), true), { color: 0xffe0b0 }) };
   const tronco = (x, y, z, r, h, giro) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(r * .75, r, h, 8), mat.legno); t.position.set(x, y, z); if (giro) t.rotation.set(...giro); t.castShadow = t.receiveShadow = true; sc.add(t); return t; };
   terreno(sc, mat); capanna(K, mat);
-  { const x = (FOSSA.x0 + FOSSA.x1) / 2, z = (FOSSA.z0 + FOSSA.z1) / 2, g = new THREE.Mesh(new THREE.PlaneGeometry(3, 2), new THREE.MeshBasicMaterial({ color: 0x4a1f8a })); g.rotation.x = -Math.PI / 2; g.position.set(x, -3.6, z); sc.add(g); const l = new THREE.PointLight(0x8b46ff, 14, 5, 1.6); l.position.set(x, -2, z); sc.add(l);
-    for (const [dx, a] of [[-1.35, .3], [-.5, -.2], [.6, .15], [1.3, -.35]]) tronco(x + dx, -2.9, z, .1, 1.5, [0, 0, a]); }
+  // la fossa per i lupi: buio in fondo, pali appuntiti, e quello che resta dei rami che la coprivano
+  { const x = (FOSSA.x0 + FOSSA.x1) / 2, z = (FOSSA.z0 + FOSSA.z1) / 2, g = new THREE.Mesh(new THREE.PlaneGeometry(3, 2), new THREE.MeshBasicMaterial({ color: 0x050304 })); g.rotation.x = -Math.PI / 2; g.position.set(x, -3.6, z); sc.add(g);
+    for (const [dx, dz, su, a] of [[-1.05, -.5, -.3, .12], [-.35, .1, -.5, -.1], [.3, -.55, -.22, .06], [.95, -.1, -.4, -.14]]) { tronco(x + dx, su - 1.75, z + dz, .11, 3, [0, 0, a]); const p = new THREE.Mesh(new THREE.ConeGeometry(.085, .4, 8), mat.punta); p.position.set(x + dx - Math.sin(a) * 1.7, su - .06, z + dz); p.rotation.z = a; p.castShadow = true; sc.add(p); }
+    for (const [dx, dz, l, a] of [[-1.35, -.75, 1.5, .5], [1.3, -.8, 1.4, -.65], [-.2, -1.08, 2.2, .08], [1.5, .55, 1.3, .9], [-1.55, .7, 1.2, -.8]]) tronco(x + dx, .07, z + dz, .06, l, [0, a, Math.PI / 2]); }
   for (const [x, z, r, h] of COLONNE) if (h < 3) { K.scatola(mat.roccia, x, h / 2, z, r * 1.8, h, r * 1.6).rotation.y = .3; K.scatola(mat.roccia, x + .3, h * .3, z + .3, r * 1.3, h * .6, r).rotation.y = -.5; } else tronco(x, 3.5, z, r, 7);
   // la trappola: tre tronchi legati, appesi al ramo di un albero in fondo alla radura
   const lamp = new THREE.Group(); lamp.name = 'lampadario'; for (const [y, z] of [[.15, -.3], [.15, .3], [.62, 0]]) { const o = new THREE.Mesh(new THREE.CylinderGeometry(.28, .28, 2.3, 8), mat.legno); o.position.set(0, y, z); o.rotation.z = Math.PI / 2; o.castShadow = true; lamp.add(o); }
   for (const x of [-.7, .7]) { const o = new THREE.Mesh(new THREE.BoxGeometry(.1, 1.05, 1.15), mat.paglia); o.position.set(x, .36, 0); lamp.add(o); }
   lamp.position.set(LAMPADARIO.x, LAMPADARIO.y, LAMPADARIO.z); sc.add(lamp);
-  const catena = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, 1.5), mat.paglia); catena.name = 'catena'; catena.position.set(LAMPADARIO.x, LAMPADARIO.y + 1.6, LAMPADARIO.z); sc.add(catena);
+  const catena = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, 2.7), mat.paglia); catena.name = 'catena'; catena.position.set(LAMPADARIO.x, LAMPADARIO.y + 2.2, LAMPADARIO.z); sc.add(catena);
   tronco(1.7, 3.5, -6.1, .5, 7); tronco(1.65, 5.75, -2.9, .2, 6.6, [Math.PI / 2, 0, 0]);
   K.appendi(TELA.x, .04, TELA.z, TELA.r * 2, 0, -Math.PI / 2); K.appendi(-.4, 2.2, -5.7, 2.4, 0, 0, .3); K.appendi(-21, 2.1, -3, 2, .2);
   // le tracce: il fagotto vuoto sul ceppo e le impronte

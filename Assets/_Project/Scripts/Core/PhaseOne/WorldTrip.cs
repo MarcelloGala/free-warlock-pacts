@@ -128,7 +128,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
         // ---------------------------------------------------------------- mete
 
         public Region Here => Map.Get(W.at);
-        public string NameOf(string id) => Map.Get(id)?.Name ?? "";
+        /// <summary>Il nome di un luogo. A un bivio due accampamenti possono chiamarsi uguale: allora si dice anche da che parte sono.</summary>
+        public string NameOf(string id)
+        {
+            var name = Map.Get(id)?.Name ?? "";
+            if (!Deciding || !W.ideas.Contains(id) || !W.ideas.Any(o => o != id && Map.Get(o).Name == name)) return name;
+            Region a = Map.Get(W.fork), b = Map.Get(id);
+            var side = (int)Math.Round(Math.Atan2(a.Y - b.Y, b.X - a.X) / (Math.PI / 4) + 8) % 8;
+            return $"{name} a {new[] { "est", "nord-est", "nord", "nord-ovest", "ovest", "sud-ovest", "sud", "sud-est" }[side]}";
+        }
 
         /// <summary>I luoghi di cui hanno sentito parlare: la meta, e quelli tra cui scegliere.</summary>
         public IEnumerable<string> Told => Leg != null ? Enumerable.Empty<string>() : W.goal.Length > 0 ? W.ideas.Append(W.goal) : W.ideas;
@@ -276,7 +284,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private string Hers => W.ideas[W.ideas.Count > 1 ? 1 : 0];
 
         /// <summary>Chi vuole andarci, per la lista delle mete.</summary>
-        public string WhoWants(string id) => id == Mine && id == Hers ? "la vogliono tutti e due" : id == Mine ? "la vuole Fosco" : id == Hers ? "la vuole Ottavia" : "se ne parla in giro";
+        public string WhoWants(string id) => id == Mine && id == Hers ? "la vogliono tutti e due" : id == Mine ? "la vuole Fosco" : id == Hers ? "la vuole Ottavia" : Deciding ? "non la vuole nessuno" : "se ne parla in giro";
 
         public static string KindName(Region r) => r.SiteType switch
         {
@@ -728,7 +736,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Tre tipi di incontro, a turno. Quanto sono forti dipende da dove si va, non da chi arriva (vedi <see cref="Danger"/>).</summary>
         public static List<Fighter> Foes(int kind, int threat)
         {
-            var force = 0.9f + threat * 0.038f;
+            var force = 0.85f + threat * 0.05f;
             int Hp(int hp) => (int)Math.Round(hp * force);
             var foes = (kind % Kinds) switch
             {
@@ -736,7 +744,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 1 => new List<Fighter> { Bestiary.Wolf("lupo1", "Lupo", Hp(11)), Bestiary.Wolf("lupo2", "Lupa", Hp(11)), Bestiary.Goblin("goblin1", "Goblin a cavallo di niente", Hp(9)) },
                 _ => new List<Fighter> { Bestiary.Goblin("goblin1", "Goblin", Hp(13)), Bestiary.Goblin("goblin2", "Goblin con l’elmo", Hp(13)), Bestiary.Bandit("bandito1", "Bandito", Hp(13)) }
             };
-            var skill = (int)Math.Round((force - 1) * 1.3f);
+            var skill = (int)Math.Round(force - 1);
             for (var i = 0; i < foes.Count; i++)
             {
                 foes[i].toHit += skill;
@@ -748,8 +756,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         public static List<Fighter> Party(PhaseOneState s)
         {
-            var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), RoadFight.FoscoAt), PhaseOneState.Put(Bestiary.Ottavia(), RoadFight.OttaviaAt) };
-            if (s.WithNello) all.Add(PhaseOneState.Put(Bestiary.Nello(), NelloAt));
+            var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), RoadFight.FoscoAt), PhaseOneState.Put(s.Ottavia(), RoadFight.OttaviaAt) };
+            if (s.WithNello) all.Add(PhaseOneState.Put(s.Nello(), NelloAt));
             return all;
         }
 

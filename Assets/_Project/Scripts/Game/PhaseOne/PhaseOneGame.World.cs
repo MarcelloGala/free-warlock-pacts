@@ -127,7 +127,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             var briefing = new List<JournalEntry>();
             if (Trip.Walking) briefing.Add(new JournalEntry(Trip.Title, StoryRoad.For(State.step)?.Text ?? Trip.About(Trip.W.target) + "."));
-            else briefing.AddRange(Trip.W.ideas.Select(id => new JournalEntry((Trip.Deciding ? "Per " : "Si parla di ") + Trip.NameOf(id), Trip.About(id) + ".", Trip.WhoWants(id))));
+            else briefing.AddRange(Trip.W.ideas.Distinct().Select(id => new JournalEntry((Trip.Deciding ? "Per " : "Si parla di ") + Trip.NameOf(id), Trip.About(id) + ".", Trip.WhoWants(id))));
             briefing.AddRange(Journal.Quests(State).Where(e => e.State == JournalEntry.Mark.Open));
             _view.WorldNews(briefing, Journal.Chronicle(State), Journal.Lord(State), State.power);
         }

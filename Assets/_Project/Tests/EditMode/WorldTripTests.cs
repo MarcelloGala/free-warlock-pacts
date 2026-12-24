@@ -362,7 +362,7 @@ namespace FreeWarlockPacts.Tests
         public void TheGrade_TellsHowAmbushesReallyGo()
         {
             var seen = new HashSet<Danger.Grade>();
-            foreach (var level in new[] { 2, 3, 5 })
+            foreach (var level in new[] { 2, 3, 4, 5 })
             foreach (var three in level < 3 ? new[] { false } : new[] { false, true })
             foreach (var threat in new[] { 5, 15, 25, 35, 50, 70 })
             {
@@ -385,7 +385,7 @@ namespace FreeWarlockPacts.Tests
                 seen.Add(grade);
                 var won = wins * 100 / n;
                 TestContext.WriteLine($"Livello {level} nello {three} pericolo {threat}: {won}% rapporto {Danger.Ratio(s, threat):0.00} {Danger.Name(grade)}");
-                var (least, most) = grade switch { Danger.Grade.Easy => (80, 100), Danger.Grade.Medium => (60, 97), Danger.Grade.Hard => (12, 72), _ => (0, 38) };
+                var (least, most) = grade switch { Danger.Grade.Easy => (82, 100), Danger.Grade.Medium => (58, 93), Danger.Grade.Hard => (20, 72), _ => (0, 30) };
                 Assert.That(won, Is.InRange(least, most), $"livello {level}, con Nello {three}, pericolo {threat}: {Danger.Name(grade)}");
             }
             Assert.That(seen.Count, Is.EqualTo(4));
