@@ -742,9 +742,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             int Hp(int hp) => (int)Math.Round(hp * force);
             var foes = (kind % Kinds) switch
             {
-                0 => new List<Fighter> { Bestiary.Bandit("bandito1", "Bandito", Hp(26)), Bestiary.Bandit("bandito2", "Bandita", Hp(26)) },
-                1 => new List<Fighter> { Bestiary.Wolf("lupo1", "Lupo", Hp(11)), Bestiary.Wolf("lupo2", "Lupa", Hp(11)), Bestiary.Goblin("goblin1", "Goblin a cavallo di niente", Hp(9)) },
-                _ => new List<Fighter> { Bestiary.Goblin("goblin1", "Goblin", Hp(13)), Bestiary.Goblin("goblin2", "Goblin con l’elmo", Hp(13)), Bestiary.Bandit("bandito1", "Bandito", Hp(13)) }
+                0 => new List<Fighter> { Bestiary.Bandit("bandito1", "Bandito", Hp(26)), Bestiary.Bandit("bandito2", "Bandita", Hp(26), "bandita") },
+                1 => new List<Fighter> { Bestiary.Wolf("lupo1", "Lupo", Hp(11)), Bestiary.Wolf("lupo2", "Lupa", Hp(11), "lupa"), Bestiary.Goblin("goblin1", "Goblin a cavallo di niente", Hp(9)) },
+                _ => new List<Fighter> { Bestiary.Goblin("goblin1", "Goblin", Hp(13)), Bestiary.Goblin("goblin2", "Goblin con l’elmo", Hp(13), "goblin-elmo"), Bestiary.Bandit("bandito1", "Bandito", Hp(13)) }
             };
             var skill = (int)Math.Round(force - 1);
             for (var i = 0; i < foes.Count; i++)

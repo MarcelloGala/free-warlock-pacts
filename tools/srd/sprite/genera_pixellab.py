@@ -7,7 +7,7 @@ Per ogni mostro (ordine di prompt_mostri.csv, prima i più frequenti):
 Riprende da dove si era fermato (stato in .stato_pixellab.json).
 
 Token: variabile PIXELLAB_TOKEN, oppure il segreto di rete dell'ambiente cloud (header già aggiunto dal proxy).
-Uso (dalla radice del repo; --tabella mostri|personaggi|manufatti, default mostri):
+Uso (dalla radice del repo; --tabella mostri|personaggi|manufatti|fase1, default mostri):
   python3 -I tools/srd/sprite/genera_pixellab.py --stima            # quante generazioni servono, non spende nulla
   python3 -I tools/srd/sprite/genera_pixellab.py --primi 10         # i 10 mostri più frequenti
   python3 -I tools/srd/sprite/genera_pixellab.py --ids goblin,troll
@@ -41,6 +41,8 @@ def girata(a):
     return (a[0], a[1], a[2], a[3], a[4].replace("forward to the right", "forward"), LATO)
 ANIMAZIONI = [girata(IDLE), girata(ATTACK), girata(HIT), girata(DEATH)]  # mostri: solo girate (scelta dell'utente, 2026-12-22)
 ANIM_GRUPPO = {
+    # Nemici della Fase 1: le pose girate più la camminata, che negli scontri si vede.
+    "nemico": ANIMAZIONI + [("walk", 8, 9, True, "walking to the right at a steady pace, ready to fight", "east")],
     "avventuriero": [IDLE, WALK, ATTACK, CAST, HIT, DEATH, SIT],
     "warlock": [IDLE, WALK, ATTACK, CAST, HIT, DEATH, SIT],
     "popolano": [IDLE, WALK, HIT, DEATH, SIT],
@@ -54,20 +56,26 @@ def direzione(r, a=None):
     # Tutti frontali, come gli sprite disegnati a mano già nella scena (scelta dell'utente); la camminata di lato.
     return a[5] if a is not None and len(a) > 5 else "south"
 
-TABELLE = {"mostri": "prompt_mostri.csv", "personaggi": "prompt_personaggi.csv", "manufatti": "prompt_manufatti.csv"}
+TABELLE = {"mostri": "prompt_mostri.csv", "personaggi": "prompt_personaggi.csv", "manufatti": "prompt_manufatti.csv", "fase1": "prompt_fase1.csv"}
 
 def nome_file(a, d):
     return a[0] + ("-lato" if d == LATO else "")
 
 def anims(r):
-    return ANIM_GRUPPO.get(r.get("gruppo", ""), ANIMAZIONI)
+    """Le animazioni di una voce; le colonne "colpo" e "caduta" cambiano l'azione di attack e death."""
+    sue = {"attack": r.get("colpo"), "death": r.get("caduta")}
+    lista = [a[:4] + (sue.get(a[0]) or a[4],) + a[5:] for a in ANIM_GRUPPO.get(r.get("gruppo", ""), ANIMAZIONI)]
+    # "passo": la direzione della camminata, per chi di lato viene disegnato di spalle.
+    return [a[:5] + (r["passo"],) if a[0] == "walk" and r.get("passo") else a for a in lista]
 
 def cartella(r):
     g = r.get("gruppo", "")
     if g == "manufatto": return "Manufatti"
+    if g == "nemico": return "Nemici/Fase1"
     return "Personaggi" if g else "Nemici/Srd"
 
 def chiave(r):
+    if r.get("gruppo") == "nemico": return "f1-" + r["id"]
     return r["id"] if r.get("gruppo") else "srd-" + r["id"]
 
 def token():
@@ -130,7 +138,15 @@ def striscia(frames_png):
         out.paste(im, (k * w + (w - im.width) // 2, h - im.height))
     return out, w, h
 
+def senza_schizzo(frames_png):
+    """Il primo frame di "hit" a volte ha una macchia rossa enorme: il gioco ha già il suo lampo, si usa il frame dopo."""
+    from PIL import Image
+    im = Image.open(io.BytesIO(frames_png[0])).convert("RGBA")
+    rossi = sum(1 for p in (im.get_flattened_data() if hasattr(im, "get_flattened_data") else im.getdata()) if p[0] > 220 and p[1] < 50 and p[2] < 60 and p[3] > 128)
+    return [frames_png[1]] + frames_png[1:] if rossi > 25 else frames_png
+
 def salva(r, anim, frames_png, fps, loop, indice):
+    if anim.startswith("hit") and r.get("gruppo") == "nemico": frames_png = senza_schizzo(frames_png)
     with BLOCCO:
         img, w, h = striscia(frames_png)
         base = f"{cartella(r)}/{r['id']}/{chiave(r)}_{anim}_"

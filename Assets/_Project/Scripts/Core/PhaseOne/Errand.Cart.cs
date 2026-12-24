@@ -9,7 +9,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
     {
         public const string Name = "carro";
         private const int Denounce = 0, Cover = 1, Silence = 2;
-        private const string C = Cast.Carter, T = Cast.Trader, B = "bandito";
+        private const string C = Cast.Carter, T = Cast.Trader, B = "compratore";
         /// <summary>Come sono arrivati dal carrettiere, e a chi deve adesso i soldi.</summary>
         private const string Quiet = "carro-piano", Paper = "carro-ricevuta", Noise = "carro-rumore", Owned = "carro-debito-suo";
 
@@ -122,10 +122,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var hp = Tougher(s, s.Has(Noise) ? 38 : s.Has(Quiet) ? 25 : 27);
             var all = new List<Fighter>
             {
-                Foe(Bestiary.Thug("compratore1", "Compratore", hp), 4.6f, 0.4f), Foe(Bestiary.Archer("arciere1", "Balestriere", hp - 6), 7.4f, 0.2f), Foe(Bestiary.Thug("compratore2", "Compratore zitto", hp), 5.4f, -2.6f)
+                Foe(Bestiary.Thug("compratore1", "Compratore", hp, "compratore"), 4.6f, 0.4f), Foe(Bestiary.Archer("arciere1", "Balestriere", hp - 6), 7.4f, 0.2f), Foe(Bestiary.Thug("compratore2", "Compratore zitto", hp, "compratore-zitto"), 5.4f, -2.6f)
             };
             // Con il rumore uno è scappato, ma gli altri sono pronti.
-            if (!s.Has(Noise)) all.Add(Foe(Bestiary.Archer("arciere2", "Balestriera", hp - 8), 8, -3.6f));
+            if (!s.Has(Noise)) all.Add(Foe(Bestiary.Archer("arciere2", "Balestriera", hp - 8, "balestriera"), 8, -3.6f));
             return all;
         }
 

@@ -27,6 +27,18 @@ namespace FreeWarlockPacts.Tests
             return f;
         }
 
+        /// <summary>L'aspetto non cambia quanto vale un nemico.</summary>
+        [Test]
+        public void ExperienceDoesNotDependOnTheDrawing()
+        {
+            foreach (var kind in new[] { "goblin", "goblin-elmo", "goblin-storto" }) Assert.That(Loot.XpOf(Bestiary.Goblin("g", "Goblin", 7, kind)), Is.EqualTo(50), kind);
+            foreach (var kind in new[] { "lupo", "lupa" }) Assert.That(Loot.XpOf(Bestiary.Wolf("l", "Lupo", 11, kind)), Is.EqualTo(50), kind);
+            foreach (var kind in new[] { "balestriere", "balestriera" }) Assert.That(Loot.XpOf(Bestiary.Archer("a", "Balestriere", 20, kind)), Is.EqualTo(50), kind);
+            foreach (var kind in new[] { "bandito", "bandita" }) Assert.That(Loot.XpOf(Bestiary.Bandit("b", "Bandito", 26, kind)), Is.EqualTo(25), kind);
+            foreach (var kind in new[] { "bandito", "compare", "compare-zitto", "compratore", "compratore-zitto", "sgherro", "sgherro-2", "guardaspalle" })
+                Assert.That(Loot.XpOf(Bestiary.Thug("t", "Sgherro", 30, kind)), Is.EqualTo(100), kind);
+        }
+
         [Test]
         public void EveryItemHasAnIconAndANameOfItsOwn()
         {
