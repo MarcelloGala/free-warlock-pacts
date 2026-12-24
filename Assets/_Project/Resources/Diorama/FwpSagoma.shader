@@ -10,6 +10,8 @@ Shader "FWP/Sagoma"
         _Normal ("Verso della luce ricevuta", Vector) = (0, 0.72, -0.69, 0)
         _Dissolve ("Dissolvenza", Vector) = (0, 1, 0, 0)
         _Glow ("Luce propria", Float) = 0
+        // 1 = personaggio: i fili della Tessitrice non gli passano mai davanti (vedi FwpSegno).
+        _Figure ("È un personaggio", Float) = 0
     }
     SubShader
     {
@@ -35,6 +37,7 @@ Shader "FWP/Sagoma"
         {
             Name "Forward"
             Tags { "LightMode" = "UniversalForward" }
+            Stencil { Ref [_Figure] ReadMask 1 WriteMask 1 Comp Always Pass Replace }
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag

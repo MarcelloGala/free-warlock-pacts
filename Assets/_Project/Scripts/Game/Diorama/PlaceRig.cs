@@ -162,6 +162,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             _glowMat = Own(new Material(_shaders.Light) { hideFlags = HideFlags.DontSave });
             _glowMat.SetFloat("_Kind", 1);
             _threadMat = Sign(Texture2D.whiteTexture, new Color(1.5f, 0.9f, 2.6f, 0.85f));
+            _threadMat.SetFloat("_OverFigures", (float)CompareFunction.NotEqual);
             _skyMat = Sign(Texture2D.whiteTexture, new Color(2.4f, 1.25f, 4.2f, 1));
             _flameStrip = new SpriteLibrary.Strip { Texture = Own(DioramaRig.Pixels(WorldPixels(PlaceMood.FlameTexture()), 36, 18, false)), Frames = 3, Width = 12, Height = 18, Fps = 9, Loop = true };
 

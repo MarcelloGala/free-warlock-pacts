@@ -38,6 +38,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         {
             _key = key;
             _sprite = new StandingSprite(go, standing);
+            _sprite.Mat.SetFloat("_Figure", 1);
             _threads = threads;
             _threadMesh = new Mesh { name = "fili", hideFlags = HideFlags.DontSave };
             _threadMesh.MarkDynamic();
@@ -119,11 +120,14 @@ namespace FreeWarlockPacts.Game.Scene3D
                 _sprite.Go.transform.localPosition = Feet + new Vector3(push * 0.42f, 0, 0);
                 _sprite.Go.transform.localRotation = Quaternion.Euler(lean * Mathf.Rad2Deg, 0, -push * 12f);
             }
-            DrawThreads(dt);
+            DrawThreads(dt, lean);
         }
 
-        /// <summary>Tre fili dall'alto fino a testa e mani: dritti e vibranti se tesi, morbidi se molli.</summary>
-        private void DrawThreads(float dt)
+        /// <summary>
+        /// Tre fili dall'alto fino a testa e mani: dritti e vibranti se tesi, morbidi se molli. Scendono dietro la figura, anche
+        /// quando è inclinata verso la telecamera.
+        /// </summary>
+        private void DrawThreads(float dt, float lean)
         {
             var on = Visible && Pull >= 0;
             _threads.SetActive(on);
@@ -132,16 +136,20 @@ namespace FreeWarlockPacts.Game.Scene3D
             var t = Time.time;
             var width = 0.007f + _shownPull * 0.009f;
             var feet = Feet;
+            var slope = Mathf.Tan(lean);
+            float Behind(float height) => 0.05f + Mathf.Min(height, 2) * slope;
             Vector3 Joint(int strand, float u)
             {
                 if (OpenSky)
                 {
                     float rise = 3 + _shownPull * 10, loose = (1 - _shownPull) * 0.6f, taut = Mathf.Sin(u * Mathf.PI) * 0.35f * _shownPull;
-                    return feet + new Vector3((strand - 1) * 0.33f + Mathf.Sin(t * 31 + u * 9) * 0.09f * taut + Mathf.Sin(u * 5 + t * 0.9f) * loose * u, (strand == 1 ? Height : 0.75f) + u * rise, -0.05f + u * 1.2f);
+                    var up = (strand == 1 ? Height : 0.75f) + u * rise;
+                    return feet + new Vector3((strand - 1) * 0.33f + Mathf.Sin(t * 31 + u * 9) * 0.09f * taut + Mathf.Sin(u * 5 + t * 0.9f) * loose * u, up, Behind(up) + u * 1.2f);
                 }
                 float x0 = feet.x + (strand - 1) * 0.33f, y0 = feet.y + (strand == 1 ? Height : 0.75f), x1 = feet.x * 0.7f + (strand - 1) * 0.5f;
                 var sway = Mathf.Sin(u * Mathf.PI * 1.5f + t * 0.9f + strand * 2) * (1 - _shownPull) * 0.8f * u + Mathf.Sin(t * 38 + strand) * 0.012f * _shownPull;
-                return new Vector3(x0 + (x1 - x0) * u + sway, y0 + (7.5f - y0) * u, feet.z - 0.04f + u * 0.6f);
+                var y = y0 + (7.5f - y0) * u;
+                return new Vector3(x0 + (x1 - x0) * u + sway, y, feet.z + Behind(y - feet.y) + u * 0.6f);
             }
             for (var s = 0; s < Strands; s++)
             for (var i = 0; i < Joints; i++)
