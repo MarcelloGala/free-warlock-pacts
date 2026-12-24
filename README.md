@@ -14,6 +14,8 @@ Non serve configurare scene, prefab o asset: la UI è costruita da codice (UI To
 
 "Nuova partita" apre la Fase 1: la demo HTML "Dal bozzolo alla prima notte" portata in Unity, con gli stessi luoghi, battute, regole e tempi, più i pezzi nuovi del tutorial. Serve URP (menu **FWP > Grafica > Configura URP**). Il gioco di prima non gira insieme alla Fase 1, ma si apre ancora dal pulsante piccolo "Gioco vecchio".
 
+"Salta il tutorial" (nel titolo, o nel menu di pausa finché dura) comincia subito dopo il primo voto, con Fosco e Ottavia già in cammino verso il bosco di Dagna.
+
 1. **Cripta**: il risveglio dal bozzolo, il patto, il primo goblin (con le azioni che si sbloccano un giro alla volta).
 2. **Strada**: l'incontro con Ottavia, due goblin e un lupo, la sera attorno al fuoco.
 3. **Gormash**: il primo giorno visto dai tetti. Dove un filo vibra succede qualcosa; "Prendi Fosco" per muoverlo con clic o frecce e farlo entrare nelle case (E), dove trova chi ci abita e qualcosa da guardare. Quello che ti perdi lo raccontano la sera in locanda.

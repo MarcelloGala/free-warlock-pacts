@@ -35,9 +35,17 @@ namespace FreeWarlockPacts.Game.PhaseOne
             };
             TellQuality();
             _view.BookAsked += Book;
+            _view.SkipTutorialClicked += () =>
+            {
+                var state = State;
+                Tutorial.Skip(state);
+                Open(state);
+            };
             _view.MenuToggled += open =>
             {
-                if (Playing) Time.timeScale = open ? 0 : 1;
+                if (!Playing) return;
+                Time.timeScale = open ? 0 : 1;
+                _view.CanSkipTutorial(Tutorial.Running(State));
             };
 #if FWP_URP
             Listen();
