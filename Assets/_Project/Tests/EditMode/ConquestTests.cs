@@ -283,6 +283,19 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
+        public void TheTrueStone_LeavesTheBag_WhenTheCradleIsPlanted()
+        {
+            var s = PhaseOneState.New(3);
+            s.Remember("reliquia-tenuta");
+            s.Remember(Relic.Finished);
+            s.PackStory();
+            Assert.AreEqual(1, s.Count("pietra-tiepida"));
+            s.Remember(Conquest.Planted);
+            s.PackStory();
+            Assert.AreEqual(0, s.Count("pietra-tiepida"));
+        }
+
+        [Test]
         public void TheNest_PaysEveryDay_AndDaylightPaysOnce()
         {
             var s = Ready(1);

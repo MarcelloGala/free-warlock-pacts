@@ -35,6 +35,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             };
             TellQuality();
             _view.BookAsked += Book;
+            ListenBag();
             _view.NarratorClicked += () =>
             {
                 _game.OptUseLlm = !_game.Narrator.UseLocal;

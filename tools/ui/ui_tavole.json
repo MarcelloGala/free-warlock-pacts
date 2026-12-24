@@ -1438,6 +1438,226 @@
      }
     }
    ]
+  },
+  {
+   "id": "inventario-caselle",
+   "nome": "Caselle dell'inventario",
+   "uso": "Caselle di oggetti e magie, una per rarità",
+   "size": {
+    "w": 688,
+    "h": 384
+   },
+   "descrizione": "square inventory slots of a dark fantasy game, EMPTY dark recessed center with nothing inside, thin simple symmetrical border, no icons, no symbols in the center",
+   "palette": "",
+   "colori": [
+    "#14121c",
+    "#1d1a29",
+    "#3a3450",
+    "#8b8fa3",
+    "#e8e4f0",
+    "#a06cff",
+    "#e9c46a",
+    "#5ad1b0"
+   ],
+   "stati": [],
+   "altriStati": "",
+   "stileImg": null,
+   "pezzi": [
+    {
+     "id": "casella",
+     "kind": "rounded_rect",
+     "x": 26,
+     "y": 30,
+     "w": 96,
+     "h": 96,
+     "radius": 6,
+     "label": "empty item slot, plain dark iron",
+     "ruolo": "casella",
+     "testo": null
+    },
+    {
+     "id": "casella-rara",
+     "kind": "rounded_rect",
+     "x": 147,
+     "y": 30,
+     "w": 96,
+     "h": 96,
+     "radius": 6,
+     "label": "empty slot, violet glowing rim",
+     "ruolo": "casella-rara",
+     "testo": null
+    },
+    {
+     "id": "casella-leggendaria",
+     "kind": "rounded_rect",
+     "x": 268,
+     "y": 30,
+     "w": 96,
+     "h": 96,
+     "radius": 6,
+     "label": "empty slot, gold rim",
+     "ruolo": "casella-leggendaria",
+     "testo": null
+    },
+    {
+     "id": "casella-magia",
+     "kind": "rounded_rect",
+     "x": 389,
+     "y": 30,
+     "w": 96,
+     "h": 96,
+     "radius": 6,
+     "label": "empty rune slot, violet",
+     "ruolo": "casella-magia",
+     "testo": null
+    },
+    {
+     "id": "posto",
+     "kind": "rounded_rect",
+     "x": 26,
+     "y": 160,
+     "w": 96,
+     "h": 96,
+     "radius": 6,
+     "label": "equipment slot, heavy steel, rivets",
+     "ruolo": "posto",
+     "testo": null
+    },
+    {
+     "id": "casella-chiusa",
+     "kind": "rounded_rect",
+     "x": 147,
+     "y": 160,
+     "w": 96,
+     "h": 96,
+     "radius": 6,
+     "label": "slot covered by spider web",
+     "ruolo": "casella-chiusa",
+     "testo": null
+    },
+    {
+     "id": "casella-presa",
+     "kind": "rounded_rect",
+     "x": 268,
+     "y": 160,
+     "w": 96,
+     "h": 96,
+     "radius": 6,
+     "label": "slot, bright pale rim",
+     "ruolo": "casella-presa",
+     "testo": null
+    },
+    {
+     "id": "casella-persa",
+     "kind": "rounded_rect",
+     "x": 389,
+     "y": 160,
+     "w": 96,
+     "h": 96,
+     "radius": 6,
+     "label": "slot, red rim",
+     "ruolo": "casella-persa",
+     "testo": null
+    }
+   ]
+  },
+  {
+   "id": "inventario-cornici",
+   "nome": "Cornici dell'inventario",
+   "uso": "Finestra a tutto schermo, nicchia del personaggio, scheda, linguette, barra dell'esperienza",
+   "size": {
+    "w": 688,
+    "h": 384
+   },
+   "descrizione": "inventory screen frames with spider web details only in the corners, EMPTY flat dark center, no text, no icons",
+   "palette": "",
+   "colori": [
+    "#14121c",
+    "#1d1a29",
+    "#3a3450",
+    "#8b8fa3",
+    "#e8e4f0",
+    "#a06cff",
+    "#e9c46a",
+    "#5ad1b0"
+   ],
+   "stati": [],
+   "altriStati": "",
+   "stileImg": null,
+   "pezzi": [
+    {
+     "id": "finestra",
+     "kind": "rounded_rect",
+     "x": 16,
+     "y": 16,
+     "w": 200,
+     "h": 170,
+     "radius": 8,
+     "label": "large window frame",
+     "ruolo": "finestra",
+     "testo": null
+    },
+    {
+     "id": "nicchia",
+     "kind": "rounded_rect",
+     "x": 244,
+     "y": 16,
+     "w": 110,
+     "h": 170,
+     "radius": 10,
+     "label": "tall arched portrait niche",
+     "ruolo": "nicchia",
+     "testo": null
+    },
+    {
+     "id": "scheda",
+     "kind": "rounded_rect",
+     "x": 382,
+     "y": 16,
+     "w": 114,
+     "h": 170,
+     "radius": 8,
+     "label": "item card frame",
+     "ruolo": "scheda",
+     "testo": null
+    },
+    {
+     "id": "barra-esperienza",
+     "kind": "rounded_rect",
+     "x": 16,
+     "y": 222,
+     "w": 230,
+     "h": 26,
+     "radius": 6,
+     "label": "empty long bar, gold rim",
+     "ruolo": "barra-esperienza",
+     "testo": null
+    },
+    {
+     "id": "linguetta",
+     "kind": "rounded_rect",
+     "x": 276,
+     "y": 216,
+     "w": 100,
+     "h": 38,
+     "radius": 6,
+     "label": "tab",
+     "ruolo": "linguetta",
+     "testo": null
+    },
+    {
+     "id": "linguetta-accesa",
+     "kind": "rounded_rect",
+     "x": 402,
+     "y": 216,
+     "w": 94,
+     "h": 38,
+     "radius": 6,
+     "label": "violet lit tab",
+     "ruolo": "linguetta-accesa",
+     "testo": null
+    }
+   ]
   }
  ],
  "font": "Pixelify Sans",

@@ -77,10 +77,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
             BuildFightCorner(corner);
             BuildTownCorner(corner);
             _skip = Ui.Btn("Salta", () => _onSkip?.Invoke(), "f1-btn", corner);
+            _bagButton = Ui.Btn("Inventario", AskBag, "f1-btn", corner);
             _diary = Ui.Btn("Diario", () => BookAsked?.Invoke("compagnia"), "f1-btn", corner);
             Ui.Btn("Menu", () => ShowMenu(true), "f1-btn", corner);
 
             BuildBook();
+            BuildBag();
             _menu = Ui.El("f1-fill f1-veil f1-center", Root);
             var panel = Ui.El("f1-panel", _menu);
             Ui.Text("In pausa", "f1-title", panel);
@@ -133,6 +135,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             HideDark();
             Hint(null);
             HideBook();
+            ResetBag();
             ShowMenu(false);
             HideSlots();
             Ui.SetVisible(_end, false);
@@ -188,11 +191,23 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (e.keyCode == KeyCode.Escape)
             {
                 if (On(_slots)) HideSlots();
+                else if (On(_bag)) HideBag();
                 else if (On(_book)) HideBook();
                 else ShowMenu(!On(_menu));
                 return;
             }
-            if (On(_menu) || On(_book) || On(_slots) || On(_end)) return;
+            if (e.keyCode == KeyCode.I && !On(_menu) && !On(_book) && !On(_slots) && !On(_end) && On(_bagButton))
+            {
+                if (On(_bag)) HideBag();
+                else AskBag();
+                return;
+            }
+            if (On(_menu) || On(_book) || On(_bag) || On(_slots) || On(_end)) return;
+            if (On(_spoils))
+            {
+                if (e.keyCode == KeyCode.Space || e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter || e.keyCode == KeyCode.E) _closeSpoils?.Invoke();
+                return;
+            }
             if (_onPick != null)
             {
                 var n = e.keyCode >= KeyCode.Alpha1 && e.keyCode <= KeyCode.Alpha9 ? e.keyCode - KeyCode.Alpha1 : e.keyCode - KeyCode.Keypad1;

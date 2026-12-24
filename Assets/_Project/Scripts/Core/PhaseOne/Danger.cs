@@ -41,7 +41,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static float Might(IReadOnlyList<Fighter> side, IReadOnlyList<Fighter> against)
         {
             var armor = (float)against.Average(f => f.armor);
-            var blows = side.Sum(f => Math.Max(0.05f, Math.Min(0.95f, (21 + f.toHit - armor) / 20)) * ((f.damageDie + 1) / 2f + f.damageBonus) * (Math.Max(1, f.blasts) + f.extraBlows) + f.charges * SpellDamage);
+            var blows = side.Sum(f => Math.Max(0.05f, Math.Min(0.95f, (21 + f.toHit - armor) / 20)) * (Math.Max(1, f.damageDice) * (f.damageDie + 1) / 2f + f.damageBonus) * (Math.Max(1, f.blasts) + f.extraBlows) + f.charges * SpellDamage);
             return side.Sum(f => f.hp + f.prayers * PrayerHealing) * blows;
         }
 

@@ -15,7 +15,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void BuildBook() => _book = Ui.El("f1-fill f1-veil f1-center", Root);
 
         /// <summary>Il pulsante del diario c'è da quando c'è qualcosa da leggere.</summary>
-        public void Diary(bool available) => Ui.SetVisible(_diary, available);
+        public void Diary(bool available)
+        {
+            Ui.SetVisible(_diary, available);
+            Ui.SetVisible(_bagButton, available);
+        }
 
         public void ShowBook(string open, IReadOnlyList<(string id, string label)> tabs, IReadOnlyList<JournalEntry> entries)
         {
@@ -50,6 +54,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
             TellPause();
         }
 
-        private void TellPause() => MenuToggled?.Invoke(On(_menu) || On(_book));
+        private void TellPause() => MenuToggled?.Invoke(On(_menu) || On(_book) || On(_bag));
     }
 }
