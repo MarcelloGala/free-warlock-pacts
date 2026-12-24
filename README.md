@@ -16,7 +16,7 @@ Non serve configurare scene, prefab o asset: la UI è costruita da codice (UI To
 
 1. **Cripta**: il risveglio dal bozzolo, il patto, il primo goblin (con le azioni che si sbloccano un giro alla volta).
 2. **Strada**: l'incontro con Ottavia, due goblin e un lupo, la sera attorno al fuoco.
-3. **Gormash**: il primo giorno visto dai tetti. Dove un filo vibra succede qualcosa; "Prendi Fosco" per muoverlo con clic o frecce e farlo entrare nei luoghi (E). Quello che ti perdi lo raccontano la sera in locanda.
+3. **Gormash**: il primo giorno visto dai tetti. Dove un filo vibra succede qualcosa; "Prendi Fosco" per muoverlo con clic o frecce e farlo entrare nelle case (E), dove trova chi ci abita e qualcosa da guardare. Quello che ti perdi lo raccontano la sera in locanda.
 4. **Sogno**: tre scambi con Fosco, poi il voto della mattina. Se finisce pari, la moneta la fai cadere tu.
 5. **La ricerca di Dagna**: le tracce nel bosco, i lupi, la capanna, il ritorno al mulino. Tre finali, che dipendono da cosa sussurri a Fosco, da quanto si fida e da quanto piace a Ottavia. Dà il primo filo di Gormash, 2 Potere e il livello 2.
 6. **La seconda notte**: nel sogno insegni a Fosco i poteri del livello 2 (la Ragnatela, più un trucchetto e una magia a scelta tra cinque e cinque) e li provi subito contro i lupi che si ricorda. È un sogno: non si perde niente, e si possono cambiare i poteri o rifare la prova quante volte si vuole.
@@ -28,6 +28,7 @@ Non serve configurare scene, prefab o asset: la UI è costruita da codice (UI To
 - **Dove sta**: regole, tappe, battute e giornata in paese in `Scripts/Core/PhaseOne` (senza Unity, test in `PhaseOneTests`, `TownTests`, `DagnaTests`, `SpellTests` e `WorldTripTests`); regia e schermate in `Scripts/Game/PhaseOne`, un file per capitolo; scena 3D in `PlaceRig` e `PlaceScene`.
 - **Il mondo**: regole in `WorldTrip`; `WorldBoard` mette il gruppo sulla `MapView` del gioco vecchio, la cui simulazione qui serve solo a disegnare e non avanza mai.
 - **I luoghi** (`Resources/Luoghi/*.bytes`) nascono dal codice della demo HTML (il bosco è nuovo, scritto allo stesso modo): si cambia `tools/luoghi/sorgente` e si rifanno con `node tools/luoghi/esporta.js <cartella della demo HTML>`. L'aria e le luci stanno in `PlaceMood.cs`.
+- **Gli interni**: ogni casa di Gormash si visita dentro. Le stanze si arredano in `tools/luoghi/sorgente/interni.js` (la locanda in `citta.js`); dove si cammina, cosa si tocca e chi ci abita sta in `TownRooms.cs`, le battute in `TownStories.Rooms`. Per un paese nuovo si aggiunge una funzione di là e una riga di qua.
 
 ## Cosa c'è nel gioco vecchio (milestone 2)
 

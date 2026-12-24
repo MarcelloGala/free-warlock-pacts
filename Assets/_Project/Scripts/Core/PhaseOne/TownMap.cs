@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace FreeWarlockPacts.Core.PhaseOne
 {
-    /// <summary>Uno dei sette luoghi di Gormash.</summary>
+    /// <summary>Uno dei luoghi di Gormash.</summary>
     public sealed class TownPlace
     {
         public string Id, Name;
@@ -16,16 +16,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public Spot3 Camera;
     }
 
-    /// <summary>Qualcosa dentro la locanda: dove ci si ferma e dove sta il cartellino.</summary>
-    public sealed class InnSpot
-    {
-        public string Id, Name;
-        public Spot Door;
-        public Spot3 Sign;
-    }
-
     /// <summary>
-    /// Dove si cammina: il paese all'aperto (<see cref="Town"/>) o la sala della locanda (<see cref="Room"/>).
+    /// Dove si cammina: il paese all'aperto (<see cref="Town"/>) o l'interno di una casa (<see cref="TownRoom.Map"/>).
     /// Le forme sono quelle della demo HTML (tools/luoghi/sorgente/citta.js), le stesse da cui nasce la scena 3D.
     /// </summary>
     public sealed class TownMap
@@ -38,27 +30,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Place("capo", "Casa del capo", 1.5f, -6.8f, 7, 5.4f, 0, 5.6f, 11),
             Place("bacheca", "Bacheca", 4.3f, -0.5f, 2.6f, 2.9f, -1, 4, 8.6f),
             Place("mulino", "Mulino", 7.2f, -0.2f, 7, 5.6f, 0, 5, 11),
-            Place("santuario", "Santuario", 15.8f, -2.6f, 4, 3.8f, -1, 4.6f, 9.5f)
-        };
-
-        public static readonly IReadOnlyList<InnSpot> Inn = new[]
-        {
-            Inside("oste", "Oste", -4, -1.1f, -3.4f, 2.75f, -2.7f),
-            Inside("mercante", "Mercante", -1.5f, 2.3f, -3.1f, 1.9f, 1.5f),
-            Inside("viandante", "Viandante", 2.6f, 2.5f, 4, 1.9f, 2.1f),
-            Inside("camino", "Camino", 1.6f, -2.3f, 1.6f, 2.9f, -3.4f),
-            Inside("scale", "Stanze", 5.2f, 0.9f, 5.4f, 2.4f, -1.6f),
-            Inside("esci", "Esci", 0, 3.5f, 2.3f, 0.2f, 3.3f)
+            Place("santuario", "Santuario", 15.8f, -2.6f, 4, 3.8f, -1, 4.6f, 9.5f),
+            Place("ortolana", "Ortolana", -12.7f, 8, 4, 3, 0, 4.6f, 8.6f)
         };
 
         private static TownPlace Place(string id, string name, float x, float d, float top, float sign, float cx, float cy, float cd) =>
             new TownPlace { Id = id, Name = name, Door = new Spot(x, d), Top = top, Sign = sign, Camera = new Spot3(cx, cy, cd) };
 
-        private static InnSpot Inside(string id, string name, float x, float d, float sx, float sy, float sd) =>
-            new InnSpot { Id = id, Name = name, Door = new Spot(x, d), Sign = new Spot3(sx, sy, sd) };
-
         public static TownPlace Find(string id) => Places.First(p => p.Id == id);
-        public static InnSpot FindInside(string id) => Inn.First(p => p.Id == id);
 
         // ---------------------------------------------------------------- forma del paese
 
@@ -70,13 +49,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             new Area(-8.4f, -2, -5, -0.4f), new Area(-15.6f, -10.6f, -4.2f, -0.5f), new Area(-14.3f, -9.6f, -11.6f, -8), new Area(-2.6f, 5.6f, -12, -8.1f),
             new Area(3.5f, 5.1f, -2, -1.3f), new Area(5.2f, 9.2f, -5, -1.3f), new Area(13.8f, 17.8f, -6.6f, -4.2f), new Area(-3.9f, -2.5f, 3, 4.2f),
-            new Area(0.6f, 1.9f, 1.1f, 2.4f), new Area(-17.7f, -12.8f, 4.8f, 8)
-        };
-
-        private static readonly Area[] Furniture =
-        {
-            new Area(-6.4f, -2.2f, -2.4f, -1.6f), new Area(0.2f, 3, -4, -3), new Area(-3.1f, -1.7f, 1, 2.2f), new Area(3, 4.4f, 0.9f, 2.1f), new Area(0.9f, 2.3f, -1.3f, -0.1f),
-            new Area(4.4f, 6.4f, -4, 0.3f), new Area(-6.4f, -5.4f, 0.3f, 1.5f), new Area(-3.8f, -3.1f, 1.2f, 1.9f), new Area(4.4f, 4.9f, 1.5f, 2.3f)
+            new Area(0.6f, 1.9f, 1.1f, 2.4f), new Area(-15, -11.2f, 4.4f, 7.4f)
         };
 
         private static float Stream(float d) => 11 + (float)Math.Sin(d * 0.33) * 0.5f;
@@ -107,18 +80,18 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 && Math.Abs(Ground(new Spot(p.X, p.D + 0.3f)) - h) <= 0.45f && Math.Abs(Ground(new Spot(p.X, p.D - 0.3f)) - h) <= 0.45f;
         }
 
-        private static bool FreeInRoom(Spot p, float margin)
-        {
-            if (p.X <= -6.1f || p.X >= 6.1f || p.D <= -3.6f || p.D >= 3.8f) return false;
-            foreach (var f in Furniture)
-                if (f.Has(p, margin)) return false;
-            return true;
-        }
-
         // ---------------------------------------------------------------- strade
 
         public static readonly TownMap Town = new TownMap(FreeInTown, Height, 0.25f);
-        public static readonly TownMap Room = new TownMap(FreeInRoom, _ => 0, 0.2f);
+
+        /// <summary>Il pavimento di una casa: libero ovunque tranne dove ci sono i mobili.</summary>
+        internal static TownMap Indoors(Area floor, Area[] furniture) => new TownMap((p, margin) =>
+        {
+            if (!floor.Has(p)) return false;
+            foreach (var f in furniture)
+                if (f.Has(p, margin)) return false;
+            return true;
+        }, _ => 0, 0.2f);
 
         private const float Cell = 0.4f, OriginX = -17, OriginD = -12;
         private const int Width = 90, Depth = 55;

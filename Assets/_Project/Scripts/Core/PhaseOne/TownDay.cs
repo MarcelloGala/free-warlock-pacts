@@ -10,8 +10,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
     {
         public string id;
         public float x, d;
-        /// <summary>È dentro la locanda.</summary>
+        /// <summary>È dentro una casa: quale, lo dice <see cref="room"/>.</summary>
         public bool inside;
+        /// <summary>L'interno in cui si trova (un <see cref="TownRoom"/>); vuoto = all'aperto.</summary>
+        public string room = "";
         /// <summary>Guarda a sinistra.</summary>
         public bool left;
         public bool sitting;
@@ -63,7 +65,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool guided;
         /// <summary>Il luogo in cui Fosco entrerà appena arriva.</summary>
         public string heading = "";
-        /// <summary>Il discorso in corso: "scena:", "visita:" o "sala:" più il nome. Vuoto = nessuno.</summary>
+        /// <summary>Il discorso in corso: "scena:", "visita:" o "sala:" (dentro una casa) più il nome. Vuoto = nessuno.</summary>
         public string talk = "";
         /// <summary>Fosco era lì vicino e ha ascoltato di nascosto.</summary>
         public bool overheard;
@@ -95,12 +97,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private const float SceneCost = 1.5f, VisitCost = 0.4f;
         private const float Rush = 9;
 
-        /// <summary>Tutti quelli che si vedono in paese: dove stanno di solito, e chi sta dentro la locanda.</summary>
-        private static readonly (string id, float x, float d, bool inside)[] Homes =
+        /// <summary>Tutti quelli che si vedono in paese: dove stanno di solito, e chi sta sempre in casa.</summary>
+        private static readonly (string id, float x, float d, string room)[] Homes =
         {
-            ("fosco", -4.4f, 1.6f, false), ("ottavia", -5.8f, 1.5f, false), ("nello", 13.4f, 0.9f, false), ("oste", -3.4f, -2.8f, true), ("mercante", -3.45f, 1.6f, true),
-            ("viandante", 4.65f, 1.95f, true), ("fabbro", -12.1f, -0.2f, false), ("erborista", -12.7f, -7.6f, false), ("capo", 1.5f, -6.9f, false), ("mugnaio", 6.2f, -0.75f, false),
-            ("guardia", 5, -7.1f, false), ("musica", -1.2f, 2.2f, false), ("cacciatore", 2.4f, 7.4f, false), ("p1", 3, 2.6f, false), ("p2", -9.2f, 1.4f, false), ("p3", 6, 1.4f, false)
+            ("fosco", -4.4f, 1.6f, ""), ("ottavia", -5.8f, 1.5f, ""), ("nello", 13.4f, 0.9f, ""), ("oste", -3.4f, -2.8f, "locanda"), ("mercante", -3.45f, 1.6f, "locanda"),
+            ("viandante", 4.65f, 1.95f, "locanda"), ("fabbro", -12.1f, -0.2f, ""), ("erborista", -12.7f, -7.6f, ""), ("capo", 1.5f, -6.9f, ""), ("mugnaio", 6.2f, -0.75f, ""),
+            ("guardia", 5, -7.1f, ""), ("musica", -1.2f, 2.2f, ""), ("cacciatore", 2.4f, 7.4f, ""), ("p1", 3, 2.6f, ""), ("p2", -9.2f, 1.4f, ""), ("p3", 6, 1.4f, ""),
+            ("ortolana", -0.3f, -1.2f, "ortolana")
         };
 
         private static readonly string[] Actors = { "fosco", "ottavia", "nello" };
@@ -122,6 +125,22 @@ namespace FreeWarlockPacts.Core.PhaseOne
             S = state;
             _dice = dice;
             if (S.people.Count == 0) Begin();
+            else Repair();
+        }
+
+        /// <summary>Le partite salvate quando l'unico interno era la locanda: mancano le stanze, e chi ci abita adesso.</summary>
+        private void Repair()
+        {
+            foreach (var p in S.people)
+                if (p.inside && string.IsNullOrEmpty(p.room)) p.room = "locanda";
+            foreach (var h in Homes)
+            {
+                if (S.Find(h.id) != null) continue;
+                S.people.Add(new Walker { id = h.id });
+                Home(h.id);
+            }
+            // Prima nelle case si parlava sulla porta: quel discorso non c'è più.
+            if (S.talk.StartsWith("visita:") && !TownStories.Visits.ContainsKey(TalkId)) S.talk = "";
         }
 
         // ---------------------------------------------------------------- la giornata comincia
@@ -143,25 +162,29 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private void Home(string id)
         {
             var h = Homes.First(o => o.id == id);
-            var p = Put(id, h.x, h.d, h.inside);
-            p.left = id == "guardia" || id == "viandante";
+            // Chi abita dove è entrato Fosco sta dentro con lui; gli altri stanno al loro posto.
+            var room = TownRooms.Of(id);
+            var p = room != null && Fosco.room == room.Id ? Put(id, room.HostAt.X, room.HostAt.D, room.Id) : Put(id, h.x, h.d, h.room);
+            p.left = id == "guardia" || id == "viandante" || room != null && p.room == room.Id;
             p.sitting = id == "mercante" || id == "viandante";
         }
 
-        private Walker Put(string id, float x, float d, bool inside = false)
+        private Walker Put(string id, float x, float d, string room = "")
         {
             var p = S.Find(id);
             p.x = x;
             p.d = d;
-            p.inside = inside;
+            p.inside = room.Length > 0;
+            p.room = room;
             p.sitting = false;
             p.path.Clear();
             return p;
         }
 
+        /// <param name="inside">In locanda.</param>
         private void Put(string id, float x, float d, bool inside, bool left, bool sitting = false)
         {
-            var p = Put(id, x, d, inside);
+            var p = Put(id, x, d, inside ? "locanda" : "");
             p.left = left;
             p.sitting = sitting;
         }
@@ -283,7 +306,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Go(p, Corners[_dice.Range(0, Corners.Length)]);
         }
 
-        private static void Go(Walker p, Spot to) => p.Go((p.inside ? TownMap.Room : TownMap.Town).Path(p.At, to));
+        private static void Go(Walker p, Spot to) => p.Go(MapOf(p).Path(p.At, to));
+
+        private static TownMap MapOf(Walker p) => p.inside ? TownRooms.Find(p.room).Map : TownMap.Town;
 
         private static void Walk(Walker p, float left)
         {
@@ -315,7 +340,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 f.path.Clear();
                 S.heading = "";
-                var map = f.inside ? TownMap.Room : TownMap.Town;
+                var map = MapOf(f);
                 var l = GuidedSpeed * dt / (float)Math.Sqrt(kx * kx + kd * kd);
                 var side = new Spot(f.x + kx * l, f.d);
                 if (kx != 0 && map.CanStep(f.At, side)) f.x = side.X;
@@ -330,11 +355,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return arrived;
         }
 
-        /// <summary>Quanto è lontano Fosco da un luogo, o da qualcosa nella sala se è dentro.</summary>
-        private float Away(string id) => Fosco.inside ? Fosco.At.To(TownMap.FindInside(id).Door) : Distance(Fosco, id);
+        /// <summary>Quanto è lontano Fosco da un luogo, o da qualcosa nella stanza se è dentro.</summary>
+        private float Away(string id) => Fosco.inside ? Fosco.At.To(Room.Find(id).Door) : Distance(Fosco, id);
 
         private static float Distance(Walker p, string place) =>
-            p.inside ? place == "locanda" ? 0 : 99 : p.At.To(TownMap.Find(place).Door);
+            p.inside ? place == p.room ? 0 : 99 : p.At.To(TownMap.Find(place).Door);
 
         /// <summary>Il luogo (o la cosa in sala) che Fosco ha a portata di mano, o null.</summary>
         public string Near
@@ -342,7 +367,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             get
             {
                 if (!S.mine) return null;
-                var ids = Fosco.inside ? TownMap.Inn.Select(p => p.Id) : TownMap.Places.Select(p => p.Id);
+                var ids = Fosco.inside ? Room.Spots.Select(p => p.Id) : TownMap.Places.Select(p => p.Id);
                 return ids.Select(id => (id, l: Away(id))).Where(o => o.l < (Fosco.inside ? 1.2f : 2)).OrderBy(o => o.l).Select(o => o.id).FirstOrDefault();
             }
         }
@@ -350,8 +375,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Cosa scrivere sul bottone per entrare.</summary>
         public string EnterText(string near)
         {
-            if (Fosco.inside)
-                return near == "camino" ? "Guarda il camino" : near == "scale" ? "Guarda le scale" : near == "esci" ? "Esci dalla locanda" : "Parla: " + TownMap.FindInside(near).Name;
+            if (Fosco.inside) return Room.Find(near).Use;
             var s = ActiveAt(near);
             return s != null && !s.Cast.Contains("fosco") ? "Ascolta: " + TownMap.Find(near).Name : near == "bacheca" ? "Leggi la bacheca" : "Entra: " + TownMap.Find(near).Name;
         }
@@ -359,7 +383,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public void Take(bool mine)
         {
             S.mine = mine;
-            if (!mine && Fosco.inside) LeaveInn();
+            if (!mine && Fosco.inside) Leave();
             S.heading = "";
             Fosco.path.Clear();
             Fosco.rest = S.hour + 0.4f;
@@ -372,33 +396,41 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Go(Fosco, to);
         }
 
-        /// <summary>Manda Fosco a un luogo, o a qualcosa nella sala. Vero se è già lì e può entrare subito.</summary>
+        /// <summary>Manda Fosco a un luogo, o a qualcosa nella stanza. Vero se è già lì e può entrare subito.</summary>
         public bool SendToPlace(string id)
         {
             if (Away(id) < (Fosco.inside ? 1 : 1.6f)) return true;
             S.heading = id;
-            Go(Fosco, Fosco.inside ? TownMap.FindInside(id).Door : TownMap.Find(id).Door);
+            Go(Fosco, Fosco.inside ? Room.Find(id).Door : TownMap.Find(id).Door);
             return false;
         }
 
-        public void EnterInn()
+        /// <summary>La casa in cui si trova Fosco; null all'aperto.</summary>
+        public TownRoom Room => Fosco.inside ? TownRooms.Find(Fosco.room) : null;
+
+        /// <summary>Fosco entra in una casa, e chi ci abita lo aspetta dentro.</summary>
+        public void Enter(string place)
         {
             S.heading = "";
-            Put("fosco", 0, 2, true);
+            var room = TownRooms.Find(place);
+            Put("fosco", room.Enter.X, room.Enter.D, room.Id);
+            Home(room.Host);
         }
 
-        public void LeaveInn()
+        public void Leave()
         {
             S.heading = "";
-            var door = TownMap.Find("locanda").Door;
+            var room = Room;
+            var door = TownMap.Find(room.Id).Door;
             Put("fosco", door.X, door.D + 0.4f);
+            Home(room.Host);
         }
 
         /// <summary>Dove si trova qualcuno, a parole.</summary>
         public string Where(string id)
         {
             var p = S.Find(id);
-            if (id == "fosco" && S.mine) return p.inside ? "in locanda" : "lo muovi tu";
+            if (id == "fosco" && S.mine) return p.inside ? TownRooms.Find(p.room).Where : "lo muovi tu";
             for (var i = 0; i < S.scenes.Count; i++)
                 if (S.scenes[i] == (int)SceneStatus.Active && TownStories.Scenes[i].Cast.Contains(id)) return TownMap.Find(TownStories.Scenes[i].Place).Name;
             if (p.Walking) return "in giro";
@@ -422,7 +454,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             S.talk = "scena:" + s.Id;
             S.heading = "";
             var f = Fosco;
-            S.overheard = S.mine && !s.Cast.Contains("fosco") && Distance(f, s.Place) < 2.6f && !f.inside;
+            S.overheard = S.mine && !s.Cast.Contains("fosco") && Distance(f, s.Place) < 2.6f;
             if (s.Place == "locanda")
             {
                 Put("fosco", -4.7f, -1.1f, true, false);
@@ -431,11 +463,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             var door = TownMap.Find(s.Place).Door;
             for (var i = 0; i < s.Cast.Length; i++) Put(s.Cast[i], door.X - 0.9f + i * 1.8f, door.D + 0.1f, false, i > 0);
-            if (S.overheard) Put("fosco", door.X - 2.3f, door.D + 0.8f, false, false);
+            // Se era dentro, ascolta da dietro la porta.
+            if (S.overheard && !f.inside) Put("fosco", door.X - 2.3f, door.D + 0.8f, false, false);
             if (s.With != null) Put(s.With, door.X + 0.9f, door.D - 0.1f, false, true);
         }
 
-        /// <summary>Fosco entra dove non c'è una scena, o usa qualcosa nella sala.</summary>
+        /// <summary>Fosco guarda un luogo all'aperto dove non c'è una scena, o usa qualcosa nella stanza.</summary>
         public void Visit(string id)
         {
             S.heading = "";
@@ -443,29 +476,29 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (Fosco.inside)
             {
                 S.talk = "sala:" + id;
-                var at = TownMap.FindInside(id);
-                Put("fosco", at.Door.X, at.Door.D, true, at.Sign.X < at.Door.X);
-                if (id == "oste") S.Find("oste").left = true;
+                var room = Room;
+                var at = room.Find(id);
+                Put("fosco", at.Door.X, at.Door.D, room.Id).left = at.Sign.X < at.Door.X;
+                var host = S.Find(room.Host);
+                if (id == room.HostSpot) host.left = at.Door.X < host.x;
                 return;
             }
             S.talk = "visita:" + id;
             var door = TownMap.Find(id).Door;
             Put("fosco", door.X - 0.9f, door.D + 0.1f, false, false);
-            var with = TownStories.Visits[id].with;
-            if (with != null) Put(with, door.X + 0.9f, door.D - 0.1f, false, true);
         }
 
         private string TalkId => S.talk.Substring(S.talk.IndexOf(':') + 1);
         public TownScene Watching => S.talk.StartsWith("scena:") ? TownStories.Scenes.First(s => s.Id == TalkId) : null;
-        /// <summary>Il luogo del discorso in corso; null se è nella sala della locanda, o se nessuno parla.</summary>
+        /// <summary>Il luogo del discorso in corso; null se è dentro una casa, o se nessuno parla.</summary>
         public TownPlace TalkPlace => S.talk.Length == 0 || S.talk.StartsWith("sala:") || Watching?.Place == "locanda" ? null : TownMap.Find(Watching?.Place ?? TalkId);
-        /// <summary>La cosa in sala con cui si parla (l'oste, per la scena della locanda).</summary>
-        public InnSpot TalkInside => S.talk.StartsWith("sala:") ? TownMap.FindInside(TalkId) : null;
+        /// <summary>La cosa nella stanza con cui si parla; null all'aperto e per la scena della locanda.</summary>
+        public RoomSpot TalkInside => S.talk.StartsWith("sala:") ? Room.Find(TalkId) : null;
 
         public IReadOnlyList<Line> TalkLines()
         {
-            if (S.talk.StartsWith("sala:")) return TownStories.Inn[TalkId];
-            if (S.talk.StartsWith("visita:")) return TownStories.Visits[TalkId].lines;
+            if (S.talk.StartsWith("sala:")) return TownStories.Rooms[TalkId];
+            if (S.talk.StartsWith("visita:")) return TownStories.Visits[TalkId];
             var lines = Watching.Lines.ToList();
             if (S.overheard) lines.Add(new Line("", "Fosco era a due passi e ha sentito tutto. Farà finta di niente."));
             return lines;
@@ -490,9 +523,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 foreach (var c in s.Cast) S.Find(c).rest = S.hour + 0.3f;
                 if (s.With != null && s.Place != "locanda") Home(s.With);
-                if (s.Place == "locanda" && !S.mine) LeaveInn();
+                if (s.Place == "locanda" && !S.mine) Leave();
             }
-            else if (S.talk.StartsWith("visita:") && TownStories.Visits[TalkId].with != null) Home(TownStories.Visits[TalkId].with);
             S.rush = S.hour + (s != null ? SceneCost : VisitCost);
             S.talk = "";
             S.overheard = false;
@@ -512,6 +544,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             S.heading = S.talk = "";
             S.hour = EveningHour;
             AtTheTable();
+            foreach (var r in TownRooms.All) Home(r.Host);
             Put("musica", -0.9f, -2.6f, true, false);
             Put("p1", -1.4f, 1.25f, true, true, true);
             S.Find("oste").left = false;

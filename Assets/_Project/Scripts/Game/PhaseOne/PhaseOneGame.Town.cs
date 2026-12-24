@@ -36,14 +36,20 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _free = false;
         }
 
-        /// <summary>Mostra il paese o la locanda, con chi ci sta.</summary>
-        private void ShowTown(bool inside)
+        /// <summary>La casa che si sta guardando; null = il paese da fuori.</summary>
+        private TownRoom Indoors => _rig.Place == null ? null : TownRooms.Find(_rig.Place.Id);
+
+        /// <summary>Quello che si sta guardando è il luogo in cui si trova questa persona.</summary>
+        private bool Here(Walker w) => w.room == (Indoors?.Id ?? "");
+
+        /// <summary>Mostra il paese (con <paramref name="room"/> vuoto) o l'interno di una casa, con chi ci sta.</summary>
+        private void ShowTown(string room = "")
         {
-            var place = inside ? "locanda" : "gormash";
+            var place = room.Length > 0 ? room : "gormash";
             if (_rig.Place?.Id != place)
             {
-                // Tra paese e locanda le persone restano le stesse: basta cambiare luogo.
-                if (_rig.Place != null && _rig.Place.Id != "locanda" && _rig.Place.Id != "gormash") ClearFigures();
+                // Tra paese e case le persone restano le stesse: basta cambiare luogo.
+                if (_rig.Place != null && Indoors == null && _rig.Place.Id != "gormash") ClearFigures();
                 if (!_rig.Open(place)) throw new InvalidOperationException("Non riesco ad aprire il luogo " + place);
             }
             if (!_shown.ContainsKey("oste"))
@@ -61,18 +67,17 @@ namespace FreeWarlockPacts.Game.PhaseOne
             MovePeople(1);
         }
 
-        private static float Floor(Walker w) => !w.inside ? TownMap.Height(w.At) : w.id == "oste" ? 0.5f : 0;
+        private static float Floor(Walker w) => !w.inside ? TownMap.Height(w.At) : TownRooms.Find(w.room) is var r && r.Host == w.id ? r.HostHeight : 0;
 
         private void MovePeople(float dt)
         {
-            var inside = _rig.Place.Id == "locanda";
             foreach (var w in _day.S.people)
             {
                 var f = _shown[w.id].Figure;
                 var jumped = f.At.To(w.At) > 1;
                 f.At = w.At;
                 f.Left = w.left;
-                f.Visible = w.inside == inside && !_day.InTheWay(w) && !(_arriving && w.id == "cacciatore");
+                f.Visible = Here(w) && !_day.InTheWay(w) && !(_arriving && w.id == "cacciatore");
                 // Su scalini e ponte sale e scende piano, non a scatti.
                 f.Ground = jumped ? Floor(w) : Mathf.Lerp(f.Ground, Floor(w), Mathf.Min(1, dt * 12));
                 var walking = w.Walking || w.id == Cast.Fosco && _day.S.mine && _free && _day.Steering;
@@ -96,7 +101,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             MovePeople(dt);
             _rig.Hour = _day.S.hour;
             var fosco = _day.Fosco;
-            _rig.Goal(_free && _day.S.mine && fosco.Walking && fosco.inside == (_rig.Place.Id == "locanda") ? Ending(fosco) : (Vector3?)null);
+            _rig.Goal(_free && _day.S.mine && fosco.Walking && Here(fosco) ? Ending(fosco) : (Vector3?)null);
 
             if (_free) Aim();
             var outside = _free && _rig.Place.Id == "gormash";
@@ -106,7 +111,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var near = _day.Near;
             var home = _followed == null && _rig.Pan == Vector2.zero;
             _view.Day(_day, _followed, home, near == null ? null : _day.EnterText(near));
-            _view.Labels(outside ? OutsideLabels() : InnLabels());
+            _view.Labels(outside ? OutsideLabels() : RoomLabels());
         }
 
         private static Vector3 Ending(Walker w)
@@ -128,13 +133,16 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Look(w.inside ? Shot.Room : Shot.Follow, w.x, w.d, w.inside ? 0 : _shown[_followed].Figure.Ground);
         }
 
+        /// <summary>La casa in cui si trova chi segue la telecamera; vuoto = si guarda il paese.</summary>
+        private string Followed => _followed == null ? "" : _day.S.Find(_followed).room;
+
         /// <summary>Segue qualcuno, o torna sopra i tetti con null. Se cambia luogo ci arriva di colpo.</summary>
         private void Follow(string id)
         {
             _followed = id;
-            var inside = id != null && _day.S.Find(id).inside;
-            var moved = inside != (_rig.Place.Id == "locanda");
-            ShowTown(inside);
+            var room = Followed;
+            var moved = room != (Indoors?.Id ?? "");
+            ShowTown(room);
             _rig.Zoom = 1;
             _rig.Pan = Vector2.zero;
             _rig.Pace = 0.05f;
@@ -147,13 +155,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             _rig.Pace = 0.06f;
             _rig.Offset = new Vector3(from.x, from.y, -from.z);
-            Look(Shot.Talk, at.X, at.D, _rig.Place.Id == "locanda" ? 0 : TownMap.Height(at), cut);
+            Look(Shot.Talk, at.X, at.D, Indoors != null ? 0 : TownMap.Height(at), cut);
         }
 
         /// <summary>Il tavolo davanti al camino, la sera e la mattina.</summary>
         private void ShowTable()
         {
-            ShowTown(true);
+            ShowTown("locanda");
             _rig.Hour = _day.S.hour;
             LookAtTalk(new Spot(1.6f, -0.6f), new Vector3(-0.4f, 3.9f, 9.2f), true);
         }
@@ -173,11 +181,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
             return list;
         }
 
-        private List<(string, Vector2, string)> InnLabels()
+        private List<(string, Vector2, string)> RoomLabels()
         {
             var list = new List<(string, Vector2, string)>();
-            foreach (var p in TownMap.Inn)
-                list.Add((p.Id, _rig.Project(new Vector3(p.Sign.X, p.Sign.Y, -p.Sign.D)), p.Id == "oste" && _day.ActiveAt("locanda") != null ? "succede qualcosa" : null));
+            var room = Indoors;
+            foreach (var p in room.Spots)
+                list.Add((p.Id, _rig.Project(new Vector3(p.Sign.X, p.Sign.Y, -p.Sign.D)), p.Id == room.HostSpot && _day.ActiveAt(room.Id) != null ? "succede qualcosa" : null));
             return list;
         }
 
@@ -219,8 +228,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _view.TownVoice("Tocca un filo che vibra per guardare la scena.");
                 return;
             }
-            // Era in locanda, ma si sta guardando il paese da fuori: lo si manda in giro.
-            if (_day.Fosco.inside && _rig.Place.Id == "gormash") _day.LeaveInn();
+            // Era in una casa, ma si sta guardando il paese da fuori: lo si manda in giro.
+            if (_day.Fosco.inside && Indoors == null) _day.Leave();
             _day.SendTo(at);
         }
 
@@ -228,23 +237,23 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void Touch(string id)
         {
             var fosco = _day.Fosco;
-            var room = _rig.Place.Id == "locanda";
+            var room = Indoors;
             // Un cartello dell'altro luogo, rimasto a schermo per un istante mentre si entra o si esce.
-            if (room != TownMap.Inn.Any(p => p.Id == id)) return;
-            if (room)
+            if (!(room != null ? room.Spots.Any(p => p.Id == id) : TownMap.Places.Any(p => p.Id == id))) return;
+            if (room != null)
             {
-                if (_day.Fosco.inside && _day.SendToPlace(id)) _outing = Visit(id);
+                if (Here(fosco) && _day.SendToPlace(id)) _outing = Visit(id);
                 return;
             }
             var scene = _day.ActiveAt(id);
-            if (_day.S.mine && id == "locanda" && fosco.inside)
+            if (_day.S.mine && fosco.room == id && (scene == null || id == "locanda"))
             {
                 Follow(Cast.Fosco);
                 return;
             }
             if (scene != null)
             {
-                _outing = _day.S.mine && id == "locanda" ? GoInside() : Watch(scene);
+                _outing = _day.S.mine && id == "locanda" ? GoInside(id) : Watch(scene);
                 return;
             }
             if (!_day.S.mine)
@@ -252,7 +261,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _view.TownVoice($"{TownMap.Find(id).Name}: adesso è tutto tranquillo. Prendi Fosco se vuoi entrarci.");
                 return;
             }
-            if (fosco.inside) _day.LeaveInn();
+            if (fosco.inside) _day.Leave();
             if (_day.SendToPlace(id)) _outing = Visit(id);
         }
 
@@ -262,33 +271,34 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator Visit(string id)
         {
             var fosco = _day.Fosco;
-            if (!fosco.inside && id == "locanda")
-            {
-                yield return GoInside();
-                yield break;
-            }
-            if (fosco.inside && id == "esci")
+            if (fosco.inside && id == TownRooms.Exit)
             {
                 yield return Curtain(true, 0.25f);
-                _day.LeaveInn();
+                _day.Leave();
                 Follow(Cast.Fosco);
                 yield return Curtain(false, 0.25f);
                 yield break;
             }
-            var scene = _day.ActiveAt(!fosco.inside ? id : id == "oste" ? "locanda" : "");
+            // Se sulla porta sta succedendo qualcosa si guarda prima quello; in locanda invece le scene sono dentro.
+            var scene = id == "locanda" ? null : _day.ActiveAt(!fosco.inside ? id : id == _day.Room.HostSpot ? fosco.room : "");
             if (scene != null)
             {
                 yield return Watch(scene);
+                yield break;
+            }
+            if (!fosco.inside && TownRooms.Find(id) != null)
+            {
+                yield return GoInside(id);
                 yield break;
             }
             _day.Visit(id);
             yield return TownTalk();
         }
 
-        private IEnumerator GoInside()
+        private IEnumerator GoInside(string place)
         {
             yield return Curtain(true, 0.25f);
-            _day.EnterInn();
+            _day.Enter(place);
             Follow(Cast.Fosco);
             yield return Curtain(false, 0.25f);
             _view.TownVoice("Fosco è dentro. Tocca un nome per parlare, «Esci» per tornare in paese.");
@@ -296,8 +306,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private IEnumerator Watch(TownScene scene)
         {
-            // La scena dell'oste è dentro: ci si arriva al buio.
-            if (scene.Place == "locanda") yield return Curtain(true, 0.25f);
+            // Se la scena è in un altro luogo da quello che si guarda (l'oste è dentro, gli altri sulla porta) ci si arriva al buio.
+            if (scene.Place == "locanda" || Indoors != null) yield return Curtain(true, 0.25f);
             _day.Watch(scene);
             yield return TownTalk();
         }
@@ -311,12 +321,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var hidden = _view.Curtain > 0;
             if (door != null)
             {
-                ShowTown(false);
+                ShowTown();
                 LookAtTalk(door.Door, new Vector3(door.Camera.X, door.Camera.Y, door.Camera.D), hidden);
             }
             else
             {
-                ShowTown(true);
+                ShowTown(_day.Fosco.room);
                 if (spot != null) LookAtTalk(new Spot((spot.Door.X + spot.Sign.X) / 2, spot.Door.D - 0.2f), new Vector3(0, 3.6f, 8.2f), hidden);
                 else LookAtTalk(new Spot(-4, -1.4f), new Vector3(0.7f, 3.4f, 8.2f), true);
             }
@@ -325,11 +335,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return Talk(() => _day.TalkLines(), door != null && scene != null ? scene.Cast[0] : Cast.Fosco);
 
             // Se la scena era in locanda e nessuno tiene il filo, Fosco esce e la telecamera con lui.
-            var leaving = door == null && scene != null;
+            // E se era dietro una porta ad ascoltare, si torna dentro da lui.
+            var leaving = scene != null && (door == null || Followed.Length > 0);
             if (leaving) yield return Curtain(true, 0.25f);
             _day.EndTalk();
-            var inside = _followed != null && _day.S.Find(_followed).inside;
-            ShowTown(inside);
+            ShowTown(Followed);
             _rig.Pace = 0.05f;
             Aim();
             if (leaving) _rig.Cut();
@@ -348,7 +358,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             OpenDay();
             _day.ComeIn();
             _arriving = true;
-            ShowTown(false);
+            ShowTown();
             _view.ShowTown(true, false);
             _view.Day(_day, null, true, null);
             LookAtTalk(new Spot(1, 5.6f), new Vector3(0.8f, 5, 10.5f), true);
@@ -366,7 +376,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _followed = _day.S.mine ? Cast.Fosco : null;
             _outing = _day.S.talk.Length > 0 ? TownTalk() : null;
             _toEvening = false;
-            ShowTown(_day.Fosco.inside && _day.S.mine);
+            ShowTown(Followed);
             Aim();
             _view.ShowTown(true, true);
             if (_view.Curtain >= 1) _rig.Cut();

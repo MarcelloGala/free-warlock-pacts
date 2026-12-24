@@ -91,7 +91,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return Curtain(true);
             OpenDay();
             var beside = _day.AtTheMill();
-            ShowTown(false);
+            ShowTown();
             if (Dagna.Result(State) == Dagna.Ending.Back)
             {
                 var she = Add(Cast.Dagna, Cast.Dagna, beside).Figure;
