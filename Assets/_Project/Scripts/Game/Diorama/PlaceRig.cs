@@ -74,7 +74,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         private DepthOfField _dof;
         private Bloom _bloom;
         private ShadowsMidtonesHighlights _grade;
-        private Material _threadMat, _skyMat, _glowMat, _dustMat;
+        private Material _threadMat, _skyMat, _glowMat, _dustMat, _dropMat;
         private Mesh _card;
         private MaterialPropertyBlock _block;
         private GameObject _dust, _goal;
@@ -112,6 +112,8 @@ namespace FreeWarlockPacts.Game.Scene3D
         private readonly List<Spark> _sparks = new List<Spark>();
         private readonly Stack<MeshRenderer> _freeCards = new Stack<MeshRenderer>();
         private MeshRenderer _bolt;
+        private GameObject _dropLines;
+        private Mesh _dropMesh;
         private Vector3? _boltAt;
 
         // ---------------------------------------------------------------- nascita
@@ -164,6 +166,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             _threadMat = Sign(Texture2D.whiteTexture, new Color(1.5f, 0.9f, 2.6f, 0.85f));
             _threadMat.SetFloat("_OverFigures", (float)CompareFunction.NotEqual);
             _skyMat = Sign(Texture2D.whiteTexture, new Color(2.4f, 1.25f, 4.2f, 1));
+            _dropMat = Sign(Texture2D.whiteTexture, new Color(1.5f, 0.75f, 0.22f, 0.95f));
             _flameStrip = new SpriteLibrary.Strip { Texture = Own(DioramaRig.Pixels(WorldPixels(PlaceMood.FlameTexture()), 36, 18, false)), Frames = 3, Width = 12, Height = 18, Fps = 9, Loop = true };
 
             _dustMat = Own(new Material(_shaders.Light) { hideFlags = HideFlags.DontSave });
@@ -268,6 +271,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             }
             foreach (var p in _places.Values) p.Root.SetActive(p == place);
             Place = place;
+            ForgetDrop();
             Focus = null;
             Pan = Vector2.zero;
             Zoom = 1;
@@ -369,6 +373,51 @@ namespace FreeWarlockPacts.Game.Scene3D
         }
 
         public bool LampFalling => _lampFalling;
+        /// <summary>I tratteggi che scendono dalla cosa appesa al cerchio dove cadrà: dal basso sembra appesa molto più in là.</summary>
+        public void ShowDrop(bool on)
+        {
+            if (on && _dropLines == null)
+            {
+                _dropLines = Child("dove-cade");
+                _dropMesh = Own(DropLines(Arena.Lamp));
+                DioramaRig.Show(_dropLines, _dropMesh, _dropMat, false, false);
+            }
+            if (_dropLines != null) _dropLines.SetActive(on);
+        }
+
+        private void ForgetDrop()
+        {
+            if (_dropLines == null) return;
+            Destroy(_dropLines);
+            _owned.Remove(_dropMesh);
+            Destroy(_dropMesh);
+            _dropLines = null;
+        }
+
+        private static Mesh DropLines(Disc lamp)
+        {
+            const float dash = 0.16f, width = 0.03f, body = 0.55f;
+            var at = new List<Vector3>();
+            foreach (var side in new[] { -1f, 0f, 1f })
+            {
+                Vector3 from = new Vector3(lamp.At.X + side * body, lamp.Height - 0.1f, -lamp.At.D), to = new Vector3(lamp.At.X + side * lamp.R, 0.05f, -lamp.At.D);
+                Vector3 dir = (to - from).normalized, across = new Vector3(-dir.y, dir.x, 0) * width;
+                for (var l = 0f; l < Vector3.Distance(from, to) - dash; l += dash * 1.9f)
+                {
+                    Vector3 a = from + dir * l, b = from + dir * (l + dash);
+                    at.Add(a - across);
+                    at.Add(a + across);
+                    at.Add(b + across);
+                    at.Add(b - across);
+                }
+            }
+            var ix = new List<int>();
+            for (var v = 0; v < at.Count; v += 4) ix.AddRange(new[] { v, v + 1, v + 2, v, v + 2, v + 3 });
+            var mesh = new Mesh { name = "dove-cade", hideFlags = HideFlags.DontSave, vertices = at.ToArray(), uv = new Vector2[at.Count], triangles = ix.ToArray() };
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
         public Vector3 LampAt => new Vector3(Arena.Lamp.At.X, _lampY, -Arena.Lamp.At.D);
 
         /// <summary>Il proiettile della Deflagrazione: dove si vede adesso, o null per spegnerlo.</summary>

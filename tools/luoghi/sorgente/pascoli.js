@@ -3,7 +3,7 @@
 import * as THREE from './three.module.min.js';
 import { T, hash, vn, rgb, scegli, tela, trama, legno } from './pixel.js';
 const X0 = -9, X1 = 9, Z0 = -5, Z1 = 5, EX0 = -28, EX1 = 21, EZ0 = -13, EZ1 = 8;
-const FOSSA = { x0: 98, x1: 98, z0: 98, z1: 98 }, PEDANA = { x1: -4.6, z1: -1.6 }, TELA = { x: -1.9, z: -2.9, r: 1.25 }, LAMPADARIO = { x: 1.6, z: -.4, r: 1.5, y: 3.4 };
+const FOSSA = { x0: 98, x1: 98, z0: 98, z1: 98 }, PEDANA = { x1: -4.6, z1: -1.6 }, TELA = { x: -1.9, z: -2.9, r: 1.25 }, LAMPADARIO = { x: 1.6, z: -.4, r: 1.5, y: 2.4 };
 const COLONNE = [[1.2, -4, .4, 4.4], [-1.9, 2.7, .42, .8], [3.9, -2.2, .42, .9], [5.2, 3.3, .42, .75]], TANA = { x: 7, z: -5.3 };
 const inFossa = () => false;
 /** La parete della tana, a destra, e le balze del monte in fondo. */
@@ -102,7 +102,7 @@ async function costruisci(K) {
   for (const [x, y, z, s, a] of [[-.3, .1, .1, .62, .4], [.34, .05, -.12, .7, -.3], [.02, .2, .38, .5, 1], [.05, .55, 0, .6, .7]]) { const o = new THREE.Mesh(new THREE.DodecahedronGeometry(s * .62, 0), mat.roccia); o.position.set(x, y, z); o.rotation.set(a, a * 2, 0); o.castShadow = true; lamp.add(o); }
   for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, o = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, 1.5), mat.legno); o.position.set(Math.cos(a) * .42, .75, Math.sin(a) * .42); o.rotation.set(-Math.sin(a) * .6, 0, Math.cos(a) * .6); lamp.add(o); }
   lamp.position.set(LAMPADARIO.x, LAMPADARIO.y, LAMPADARIO.z); sc.add(lamp);
-  const catena = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .7), mat.legno); catena.name = 'catena'; catena.position.set(LAMPADARIO.x, LAMPADARIO.y + 1.6, LAMPADARIO.z); sc.add(catena);
+  const catena = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 1.5), mat.legno); catena.name = 'catena'; catena.position.set(LAMPADARIO.x, LAMPADARIO.y + 2.1, LAMPADARIO.z); sc.add(catena);
   K.appendi(TELA.x, .04, TELA.z, TELA.r * 2, 0, -Math.PI / 2); K.appendi(-20.5, .8, 3.7, 1.2, .2);
   // la staccionata, rotta in due punti
   for (let i = 0; i < 17; i++) { const x = -27.5 + i * 1.15, rotto = i === 8 || i === 9 || i === 14; tronco(x, rotto ? .22 : .5, -2.4, .08, rotto ? .45 : 1, rotto ? [.3, 0, .35] : undefined); if (!rotto && i % 17 < 16 && i !== 7 && i !== 13) for (const y of [.42, .78]) K.scatola(mat.legno, x + .57, y, -2.4, 1.2, .09, .06); }

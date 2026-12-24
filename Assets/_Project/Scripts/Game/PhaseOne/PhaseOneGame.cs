@@ -403,6 +403,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _view.SetImage(_rig.Output);
 
             foreach (var s in _shown.Values) _view.Pin(s.Sign.Root, _rig.Project(s.Figure.Feet + Vector3.up * (s.Figure.Height + 0.12f)));
+            // La scritta sta sotto il bordo del cerchio più vicino a chi guarda.
+            if (_fight != null && _rig.Arena != null) _view.PinDropNote(_rig.Project(new Vector3(_rig.Arena.Lamp.At.X, 0, -_rig.Arena.Lamp.At.D - _rig.Arena.Lamp.R - 0.75f)));
             for (var i = _rising.Count - 1; i >= 0; i--)
             {
                 var r = _rising[i];

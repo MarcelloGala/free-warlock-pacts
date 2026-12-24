@@ -1,9 +1,9 @@
 // La strada fra i Resti di Gorrok e Gormash: sentiero nel bosco, radura dello scontro, accampamento dei Carovanieri.
 // La radura (x da -9 a 9) ha gli stessi elementi della cripta: roccia da cui tirare, crepaccio, ragnatela, qualcosa da far cadere.
 import * as THREE from './three.module.min.js';
-import { T, hash, vn, rgb, scegli, tela, trama, legno } from './pixel.js';
+import { T, hash, vn, rgb, scegli, tela, trama, legno, buca } from './pixel.js';
 const X0 = -9, X1 = 9, Z0 = -5, Z1 = 5, EX0 = -29, EX1 = 29, EZ0 = -12, EZ1 = 8;
-const FOSSA = { x0: 3.5, x1: 6.5, z0: 1.8, z1: 3.8 }, PEDANA = { x1: -4.6, z1: -1.6 }, TELA = { x: .6, z: -2.9, r: 1.25 }, LAMPADARIO = { x: 3.4, z: -.9, r: 1.5, y: 3.3 };
+const FOSSA = { x0: 3.5, x1: 6.5, z0: 1.8, z1: 3.8 }, PEDANA = { x1: -4.6, z1: -1.6 }, TELA = { x: .6, z: -2.9, r: 1.25 }, LAMPADARIO = { x: 3.4, z: -.9, r: 1.5, y: 2.4 };
 const COLONNE = [[-1.8, .2, .42, .8], [1.9, 2.9, .42, .9], [6.9, -1.9, .4, 4.4], [-3.4, 3.7, .42, .75]];
 export const CAMPO = { x: 20, z: .6 };
 function altezza(x, z) {
@@ -26,6 +26,8 @@ const suolo = () => tela((EX1 - EX0) * T, (EZ1 - EZ0) * T, (px, py) => {
   const rad = Math.hypot((x - .5) / 1.7, z - .6) - 3.1, campo = Math.hypot((x - CAMPO.x) / 1.3, z - CAMPO.z) - 2.4;
   const d = Math.min(Math.abs(z - sentiero(x)) - .75, rad + .5, campo) + (vn(px / 9, py / 9) - .5) * .7;
   if (d < 0) { let k = vn(px / 17, py / 11) * .55 + hash(px, py) * .25 + hash(px >> 2, py >> 1) * .25; if (d > -.09) k -= .35; if (hash(px >> 2, (py >> 2) + 77) > .955) k = .98; return scegli(TERRA, k); }
+  const ciglio = Math.max(FOSSA.x0 - x, x - FOSSA.x1, FOSSA.z0 - z, z - FOSSA.z1);
+  if (ciglio < .2 + vn(px / 7, py / 7) * .22) return scegli(TERRA, .12 + ciglio + hash(px >> 1, py >> 1) * .3);
   if (d < .07) n -= .3;
   const r = hash(px >> 3, (py >> 3) + 500); if (r > .72) { const lx = px & 7, ly = py & 7; if ((lx === 2 && ly > 2 && ly < 6) || (lx === 4 && ly > 1 && ly < 6) || (lx === 5 && ly === 4)) n += .28; if (ly === 6 && lx > 1 && lx < 6) n -= .2; }
   if (hash(px, py + 999) > .9985) return [[232, 217, 160], [217, 143, 154], [207, 212, 238]][px % 3];
@@ -35,23 +37,25 @@ const roccia = () => tela(128, 96, (x, y) => { const w = y + vn(x / 14, y / 20) 
 const immagine = n => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0); ok(c); }; im.onerror = () => no(new Error('Manca ' + n)); im.src = `natura/${n}.png`; });
 
 async function costruisci(K) {
-  const { sc, L } = K, mat = { terra: L(trama(suolo())), roccia: L(trama(roccia(), true), { side: 2 }), legno: L(trama(legno(), true)), nero: new THREE.MeshBasicMaterial({ color: 0x07040d }) };
+  const { sc, L } = K, mat = { terra: L(trama(suolo())), roccia: L(trama(roccia(), true), { side: 2 }), buca: L(trama(buca(), true), { side: 2 }), legno: L(trama(legno(), true)), nero: new THREE.MeshBasicMaterial({ color: 0x07040d }) };
   // terreno: piani uniti per riga, e facce verticali dove cambia l'altezza
-  { const c = .1, NX = Math.round((EX1 - EX0) / c), NZ = Math.round((EZ1 - EZ0) / c), A = { p: [], n: [], u: [] }, B = { p: [], n: [], u: [] }, H = (i, j) => { const x = EX0 + (i + .5) * c, z = EZ0 + (j + .5) * c; return inFossa(x, z) ? -4 : altezza(x, z); };
+  { const c = .1, NX = Math.round((EX1 - EX0) / c), NZ = Math.round((EZ1 - EZ0) / c), A = { p: [], n: [], u: [] }, B = { p: [], n: [], u: [] }, C = { p: [], n: [], u: [] }, fondo = y => (y + 4) / 4, H = (i, j) => { const x = EX0 + (i + .5) * c, z = EZ0 + (j + .5) * c; return inFossa(x, z) ? -4 : altezza(x, z); };
     const faccia = (D, n, v, t) => { for (const i of [0, 1, 2, 0, 2, 3]) { D.p.push(...v[i]); D.n.push(...n); D.u.push(...t[i]); } };
     const u = x => (x - EX0) / (EX1 - EX0), w = z => 1 - (z - EZ0) / (EZ1 - EZ0);
     for (let j = 0; j < NZ; j++) { const z0 = EZ0 + j * c, z1 = z0 + c; let da = 0, h = H(0, j), sotto = j + 1 < NZ ? H(0, j + 1) : -3, sopra = j ? H(0, j - 1) : h;
       for (let i = 1; i <= NX; i++) { const q = i < NX ? H(i, j) : 99, s = i < NX && j + 1 < NZ ? H(i, j + 1) : -3, o = i < NX && j ? H(i, j - 1) : q; const x = EX0 + i * c;
-        if (q !== h && i < NX) { const alto = Math.max(h, q), basso = Math.min(h, q); faccia(B, [h > q ? 1 : -1, 0, 0], [[x, alto, z0], [x, basso, z0], [x, basso, z1], [x, alto, z1]], [[z0 / 4, alto / 3], [z0 / 4, basso / 3], [z1 / 4, basso / 3], [z1 / 4, alto / 3]]); }
-        if (q !== h || s !== sotto || o !== sopra) { const xa = EX0 + da * c; if (h > -4) faccia(A, [0, 1, 0], [[xa, h, z0], [xa, h, z1], [x, h, z1], [x, h, z0]], [[u(xa), w(z0)], [u(xa), w(z1)], [u(x), w(z1)], [u(x), w(z0)]]); if (sotto < h) faccia(B, [0, 0, 1], [[xa, h, z1], [xa, sotto, z1], [x, sotto, z1], [x, h, z1]], [[xa / 4, h / 3], [xa / 4, sotto / 3], [x / 4, sotto / 3], [x / 4, h / 3]]); da = i; h = q; sotto = s; sopra = o; } } }
-    for (const [D, m] of [[A, mat.terra], [B, mat.roccia]]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(D.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(D.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(D.u, 2)); const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.castShadow = D === B; sc.add(o); } }
-  { const mx = (FOSSA.x0 + FOSSA.x1) / 2, mz = (FOSSA.z0 + FOSSA.z1) / 2, g = new THREE.Mesh(new THREE.PlaneGeometry(3, 2), new THREE.MeshBasicMaterial({ color: 0x4a1f8a })); g.rotation.x = -Math.PI / 2; g.position.set(mx, -3.6, mz); sc.add(g); const l = new THREE.PointLight(0x8b46ff, 14, 5, 1.6); l.position.set(mx, -2, mz); sc.add(l); }
+        if (q !== h && i < NX) { const alto = Math.max(h, q), basso = Math.min(h, q); if (basso === -4) faccia(C, [h > q ? 1 : -1, 0, 0], [[x, alto, z0], [x, basso, z0], [x, basso, z1], [x, alto, z1]], [[z0 / 4, fondo(alto)], [z0 / 4, 0], [z1 / 4, 0], [z1 / 4, fondo(alto)]]); else faccia(B, [h > q ? 1 : -1, 0, 0], [[x, alto, z0], [x, basso, z0], [x, basso, z1], [x, alto, z1]], [[z0 / 4, alto / 3], [z0 / 4, basso / 3], [z1 / 4, basso / 3], [z1 / 4, alto / 3]]); }
+        if (q !== h || s !== sotto || o !== sopra) { const xa = EX0 + da * c; if (h > -4) faccia(A, [0, 1, 0], [[xa, h, z0], [xa, h, z1], [x, h, z1], [x, h, z0]], [[u(xa), w(z0)], [u(xa), w(z1)], [u(x), w(z1)], [u(x), w(z0)]]); if (sotto < h && sotto === -4) faccia(C, [0, 0, 1], [[xa, h, z1], [xa, sotto, z1], [x, sotto, z1], [x, h, z1]], [[xa / 4, fondo(h)], [xa / 4, 0], [x / 4, 0], [x / 4, fondo(h)]]); else if (sotto < h) faccia(B, [0, 0, 1], [[xa, h, z1], [xa, sotto, z1], [x, sotto, z1], [x, h, z1]], [[xa / 4, h / 3], [xa / 4, sotto / 3], [x / 4, sotto / 3], [x / 4, h / 3]]); da = i; h = q; sotto = s; sopra = o; } } }
+    for (const [D, m] of [[A, mat.terra], [B, mat.roccia], [C, mat.buca]]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(D.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(D.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(D.u, 2)); const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.castShadow = D === B; sc.add(o); } }
+  // il crepaccio: buio in fondo, e qualche sasso smosso sul ciglio
+  { const mx = (FOSSA.x0 + FOSSA.x1) / 2, mz = (FOSSA.z0 + FOSSA.z1) / 2, g = new THREE.Mesh(new THREE.PlaneGeometry(3, 2), new THREE.MeshBasicMaterial({ color: 0x050304 })); g.rotation.x = -Math.PI / 2; g.position.set(mx, -3.6, mz); sc.add(g);
+    for (const [dx, dz, l, a] of [[-1.62, -.7, .26, .4], [-1.2, -1.12, .2, 1], [.1, -1.14, .3, .2], [.75, -1.1, .18, .7], [1.63, -.35, .28, .9], [1.6, .6, .2, .3], [-1.66, .5, .2, 1.2]]) K.scatola(mat.roccia, mx + dx, l * .3, mz + dz, l, l * .7, l * .8).rotation.y = a; }
   // ripari: tre massi e un tronco vivo
   for (const [x, z, r, h] of COLONNE) if (h < 3) { K.scatola(mat.roccia, x, h / 2, z, r * 1.8, h, r * 1.6).rotation.y = .3; K.scatola(mat.roccia, x + .3, h * .3, z + .3, r * 1.3, h * .6, r).rotation.y = -.5; } else { const t = new THREE.Mesh(new THREE.CylinderGeometry(r * .7, r, h, 8), mat.legno); t.position.set(x, h / 2, z); t.castShadow = t.receiveShadow = true; sc.add(t); }
   // il vespaio appeso al ramo
   const lamp = new THREE.Group(), carta = L(trama(tela(48, 48, (x, y) => { const f = (y + Math.sin(x / 4) * 2) % 7; return scegli([[92, 70, 44], [128, 100, 62], [164, 134, 88], [196, 168, 118]], (f < 1.4 ? .1 : .55) + hash(x >> 1, y >> 1) * .3); }))); for (const [y, r, h] of [[.35, .28, .3], [.08, .48, .34], [-.24, .52, .34], [-.54, .34, .3]]) { const o = new THREE.Mesh(new THREE.CylinderGeometry(r * .9, r, h, 9), carta); o.position.y = y + .5; o.castShadow = true; lamp.add(o); }
   { const b = new THREE.Mesh(new THREE.BoxGeometry(.22, .2, .1), mat.nero); b.position.set(0, .22, .5); lamp.add(b); } lamp.position.set(LAMPADARIO.x, LAMPADARIO.y, LAMPADARIO.z); sc.add(lamp);
-  const catena = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 1), mat.legno); catena.position.set(LAMPADARIO.x, LAMPADARIO.y + 1.2, LAMPADARIO.z); sc.add(catena); { const r = new THREE.Mesh(new THREE.CylinderGeometry(.09, .2, 4.2, 6), mat.legno); r.position.set(5.2, 4.45, -1.35); r.rotation.set(-.12, 0, Math.PI / 2 + .12); r.castShadow = true; sc.add(r); }
+  const catena = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 1.5), mat.legno); catena.position.set(LAMPADARIO.x, LAMPADARIO.y + 1.7, LAMPADARIO.z); sc.add(catena); { const r = new THREE.Mesh(new THREE.CylinderGeometry(.09, .2, 4.2, 6), mat.legno); r.position.set(5.2, 4.45, -1.35); r.rotation.set(-.12, 0, Math.PI / 2 + .12); r.castShadow = true; sc.add(r); }
   // tele fra gli alberi
   K.appendi(TELA.x, .04, TELA.z, TELA.r * 2, 0, -Math.PI / 2); K.appendi(-.2, 1.9, -4.9, 2.2, 0, 0, .3); K.appendi(-14.4, 2, -2.9, 1.8, .2);
   // alberi e cespugli in piedi: una lista per disegno

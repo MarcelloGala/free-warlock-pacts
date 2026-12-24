@@ -75,6 +75,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private void ForgetTurn()
         {
+            if (_rig != null) ShowDrop(false);
             _fight = null;
             _command = null;
             _waiting = false;
@@ -381,6 +382,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 var lamp = _rig.Arena.Lamp;
                 m.Disc(lamp.At.X, lamp.At.D, lamp.R, new Color32(255, 160, 70, 50));
                 m.Ring(lamp.At.X, lamp.At.D, lamp.R, new Color32(255, 180, 94, 255));
+                ShowDrop(true);
             }
             if (_select != Act.Spinta && _select != Act.FiloCheTira) return;
             foreach (var b in _fight.TargetsOf(_select.Value))
@@ -394,10 +396,18 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void ClearFloor()
         {
             _rig.Marks.Clear();
+            ShowDrop(false);
             if (_fight == null) return;
             foreach (var w in _fight.S.webs) DrawWeb(new Spot(w.x, w.d), new Color32(226, 214, 255, 190));
             foreach (var z in _fight.S.zones)
                 if (Enum.TryParse(z.act, out Act act)) DrawArea(act, z.At, act == Act.TelaOmbra ? new Color32(120, 80, 190, 230) : new Color32(255, 235, 245, 220));
+        }
+
+        /// <summary>Collega il cerchio arancione alla cosa appesa che ci cadrà dentro, con i tratteggi e una scritta.</summary>
+        private void ShowDrop(bool on)
+        {
+            _rig.ShowDrop(on);
+            _view.DropNote(on ? _rig.Arena.LampFalls + " qui" : null);
         }
 
         private void DrawArea(Act act, Spot at, Color32 color)
