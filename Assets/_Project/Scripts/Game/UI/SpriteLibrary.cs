@@ -142,6 +142,7 @@ namespace FreeWarlockPacts.Game.UI
         public static string PixelLabKey(Core.Heroes.Hero h)
         {
             Load();
+            if (!string.IsNullOrEmpty(h.Look)) return h.Look;
             string role;
             if (h.IsCommoner) role = "popolano";
             else if (h.Class == Core.Heroes.HeroClass.Warlock) role = "warlock-" + (h.Pact != null && LordSlug.TryGetValue(h.Pact.LordId ?? "", out var l) ? l : "divoratore");

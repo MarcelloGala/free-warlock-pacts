@@ -7,6 +7,15 @@ using UnityEngine.UIElements;
 
 namespace FreeWarlockPacts.Game.UI
 {
+    /// <summary>Chi mostra la mappa: il mondo da disegnare e cosa fare quando si tocca un luogo o una compagnia.</summary>
+    public interface IMapHost
+    {
+        GameState S { get; }
+        Simulation Sim { get; }
+        void ShowInn(string regionId);
+        void FocusParty(string partyId);
+    }
+
     /// <summary>La mappa del mondo: regioni, strade, compagnie in viaggio. Trascina per spostarti, rotella per lo zoom.</summary>
     public sealed class MapView
     {
@@ -18,7 +27,7 @@ namespace FreeWarlockPacts.Game.UI
         private bool _showKingdoms;
         private readonly Dictionary<string, VisualElement> _regions = new Dictionary<string, VisualElement>();
         private readonly Dictionary<string, VisualElement> _markers = new Dictionary<string, VisualElement>();
-        private GameController _game;
+        private IMapHost _game;
         private readonly ProvinceOverlay _overlay = new ProvinceOverlay();
         /// <summary>Nebbia di guerra: solo sulla mappa a celle.</summary>
         private bool Fog => HasArt && _game?.S?.Map.Grid != null;
@@ -59,7 +68,7 @@ namespace FreeWarlockPacts.Game.UI
             [RegionKind.Palude] = Ui.Hex("#5a6a3a"), [RegionKind.Rovine] = Ui.Hex("#7a5a4a")
         };
 
-        public MapView()
+        public MapView(string hint = "Clicca una compagnia per seguirla, un luogo per entrare in locanda. Trascina per spostarti, rotella per lo zoom.")
         {
             Root = Ui.El("map");
             _canvas = Ui.El(null, Root);
@@ -85,7 +94,7 @@ namespace FreeWarlockPacts.Game.UI
             _layer.style.right = 0;
             _layer.style.bottom = 0;
             _layer.pickingMode = PickingMode.Ignore;
-            Ui.Text("Clicca una compagnia per seguirla, un luogo per entrare in locanda. Trascina per spostarti, rotella per lo zoom.", "map-hint", Root);
+            Ui.Text(hint, "map-hint", Root);
             _modeBtn = Ui.Btn("Regni", () =>
             {
                 _showKingdoms = !_showKingdoms;
@@ -100,7 +109,7 @@ namespace FreeWarlockPacts.Game.UI
             Root.RegisterCallback<GeometryChangedEvent>(_ => Fit());
         }
 
-        public void Bind(GameController game)
+        public void Bind(IMapHost game)
         {
             _game = game;
             _layer.Clear();
@@ -137,13 +146,42 @@ namespace FreeWarlockPacts.Game.UI
         {
             var w = Root.contentRect.width;
             var h = Root.contentRect.height;
-            if (float.IsNaN(w) || float.IsNaN(h) || w < 100 || h < 100 || _userMoved) return;
+            if (float.IsNaN(w) || float.IsNaN(h) || w < 100 || h < 100) return;
+            if (_frame.HasValue && !_userMoved)
+            {
+                FitFrame(w, h);
+                return;
+            }
+            if (_userMoved) return;
             var map = _game?.S?.Map;
             var mw = map?.Width ?? 1600f;
             var mh = map?.Height ?? 1000f;
             _zoom = Mathf.Min(w / (mw * 1.04f), h / (mh * 1.04f));
             _minZoom = _zoom * 0.8f;
             _offset = new Vector2((w - mw * _zoom) / 2f, (h - mh * _zoom) / 2f);
+            Refresh();
+        }
+
+        private Rect? _frame;
+
+        /// <summary>Inquadra un pezzo di mappa (in unità) invece che tutta, finché il giocatore non sposta la vista.</summary>
+        public void Frame(Rect area)
+        {
+            _frame = area;
+            _userMoved = false;
+            Fit();
+        }
+
+        private void FitFrame(float w, float h)
+        {
+            var map = _game?.S?.Map;
+            if (map == null) return;
+            var area = _frame.Value;
+            _minZoom = Mathf.Min(w / (map.Width * 1.04f), h / (map.Height * 1.04f)) * 0.8f;
+            // Non più vicino di così: da lì in poi si perde dove si è.
+            var most = 12f / Mathf.Max(1f, map.PixelScale);
+            _zoom = Mathf.Clamp(Mathf.Min(w * 0.5f / Mathf.Max(1f, area.width), h * 0.5f / Mathf.Max(1f, area.height)), _minZoom, most);
+            _offset = new Vector2(w / 2f, h / 2f) - area.center * _zoom;
             Refresh();
         }
 

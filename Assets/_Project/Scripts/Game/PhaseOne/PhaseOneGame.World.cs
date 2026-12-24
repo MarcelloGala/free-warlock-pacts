@@ -1,0 +1,270 @@
+#if FWP_URP
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using FreeWarlockPacts.Core.PhaseOne;
+using FreeWarlockPacts.Core.World;
+using FreeWarlockPacts.Game.Scene3D;
+using FreeWarlockPacts.Game.UI;
+using UnityEngine;
+
+namespace FreeWarlockPacts.Game.PhaseOne
+{
+    /// <summary>
+    /// Dopo la fine del racconto la partita continua sulla mappa del mondo: la notte si entra nel sogno, la mattina votano, poi camminano.
+    /// Le regole sono in <see cref="WorldTrip"/>.
+    /// </summary>
+    public sealed partial class PhaseOneGame
+    {
+        private WorldBoard _board;
+        private DioramaRig _road;
+        private bool _roadTried, _near, _onMap;
+        /// <summary>Strada fatta nella vista da vicino, in unità del diorama.</summary>
+        private float _nearX;
+        private float _mapRefresh;
+        private readonly List<DioramaRig.Figure> _pair = new List<DioramaRig.Figure>();
+        /// <summary>Quanto vanno veloci i passi nella vista da vicino, e quanto stanno distanti i due.</summary>
+        private const float NearPace = 1.7f, NearGap = 1.6f;
+
+        private WorldTrip Trip => Board.Trip;
+
+        /// <summary>La mappa si prepara la prima volta che serve: è grande.</summary>
+        private WorldBoard Board
+        {
+            get
+            {
+                if (_board != null) return _board;
+                var map = WorldAssets.CreateMap(WorldAssets.WorldId);
+                if (map == null) throw new InvalidOperationException("Manca la mappa del mondo (Resources/Map/world.json)");
+                _board = new WorldBoard(State, map);
+                _board.PlaceTapped += id =>
+                {
+                    if (_onMap) _view.WorldVoice(id == Trip.W.at ? "Sono qui." : Trip.Known().Contains(id) ? $"{Trip.NameOf(id)}: {Trip.About(id)}." : null);
+                };
+                _board.PartyTapped += () =>
+                {
+                    if (_onMap && Trip.Walking) SetNear(!_near);
+                };
+                _view.WorldMap.Bind(_board);
+                return _board;
+            }
+        }
+
+        private void DropWorld()
+        {
+            _board = null;
+            _near = _onMap = _roadTried = false;
+            if (_road != null) Destroy(_road.gameObject);
+            _road = null;
+        }
+
+        private void IntoTheWorld()
+        {
+            _view.HideEnd();
+            _view.Curtain = 1;
+            State.GoTo(Steps.Mondo);
+            StartCoroutine(Run());
+        }
+
+        // ---------------------------------------------------------------- la mappa
+
+        private void OpenMap()
+        {
+            Board.Sync();
+            _near = false;
+            _onMap = true;
+            _mapRefresh = 0;
+            _view.ShowWorld(true);
+            // Si vedono loro e tutte le mete: quelle di cui si parla, o la strada da fare.
+            var seen = Trip.Walking ? Trip.Path() : Trip.W.ideas.Append(Trip.W.at).ToList();
+            var places = seen.Select(id => Trip.Map.Get(id)).ToList();
+            float x0 = places.Min(r => r.X), x1 = places.Max(r => r.X), y0 = places.Min(r => r.Y), y1 = places.Max(r => r.Y);
+            _view.WorldMap.Frame(new Rect(x0, y0, x1 - x0, y1 - y0));
+        }
+
+        private void CloseMap()
+        {
+            _onMap = _near = false;
+            _view.ShowWorld(false);
+        }
+
+        /// <summary>Un frame di mappa. Falso se a schermo c'è un'altra scena.</summary>
+        private bool WorldFrame()
+        {
+            if (!_onMap) return false;
+            Board.Move();
+            _mapRefresh -= Time.unscaledDeltaTime;
+            if (_mapRefresh <= 0)
+            {
+                _mapRefresh = 0.2f;
+                _view.WorldMap.Refresh();
+            }
+            _view.WorldMap.Animate();
+            if (_near) NearFrame();
+            return true;
+        }
+
+        private void SetNear(bool on)
+        {
+            if (on && _road == null && !_roadTried)
+            {
+                _roadTried = true;
+                _road = DioramaRig.Create();
+            }
+            _near = on && _road != null;
+            if (on && !_near) _view.Toast("La vista da vicino su questo PC non parte.");
+            if (!_near) _view.WorldNear(null);
+            WalkButtons();
+        }
+
+        private void NearFrame()
+        {
+            var g = WorldAssets.Grid;
+            var root = _view.Stage.panel?.visualTree.layout.width ?? 0f;
+            var size = _view.Root.contentRect.size;
+            if (g == null || root <= 0 || float.IsNaN(size.x) || size.x < 1) return;
+            var cell = Trip.Map.Width / g.W;
+            int cx = Mathf.FloorToInt(Board.X / cell), cy = Mathf.FloorToInt(Board.Y / cell);
+            var key = WorldAssets.SceneryKey(cx, cy);
+            if (key == null) return;
+            _nearX += Time.deltaTime * NearPace * Pace;
+            _pair.Clear();
+            var i = 0;
+            foreach (var who in new[] { Cast.Ottavia, Cast.Fosco })
+            {
+                var strip = SpriteLibrary.Get(Portraits.Sprite(who), "walk");
+                if (strip == null) continue;
+                _pair.Add(new DioramaRig.Figure
+                {
+                    Strip = strip, Frame = (int)(Time.time * 11 * Pace + i * 3) % strip.Frames, Tint = Color.white, Offset = (0.5f - i) * NearGap, Side = i == 0 ? -0.1f : 0.15f
+                });
+                i++;
+            }
+            var pixels = Screen.width / root;
+            _road.Tick(key, () => WorldAssets.Diorama(cx, cy), _nearX, Mathf.RoundToInt(size.x * pixels), Mathf.RoundToInt(size.y * pixels), _game.OptScenes != SceneQuality.Bassa, _pair);
+            _view.WorldNear(_road.Ready ? _road.Output : null);
+        }
+
+        // ---------------------------------------------------------------- le tappe
+
+        /// <summary>Fermi da qualche parte: si guarda la mappa e si decide quando farli dormire.</summary>
+        private IEnumerator World()
+        {
+            yield return Curtain(true);
+            OpenMap();
+            var next = "";
+            _view.WorldTitle(Trip.Here.Name, $"Giorno {State.day}, {WorldTrip.KindName(Trip.Here)}");
+            _view.WorldIdeas("Domani si potrebbe andare a", Trip.W.ideas.Select(id => (Trip.NameOf(id), $"{Trip.About(id)}\n{Trip.WhoWants(id)}")).ToList());
+            var sleep = ("Entra nel sogno di Fosco", true, (Action)(() => next = Steps.SognoMondo));
+            if (Trip.CanStroll) _view.WorldButtons(("Scendi a Gormash", false, () => next = Steps.Giro), sleep);
+            else _view.WorldButtons(sleep);
+            _view.WorldVoice(Trip.W.fell ? "Fosco si è rifatto nella rovina e ha raggiunto Ottavia. Lei non ha fatto domande."
+                : Trip.W.trips == 0 ? "Fuori da Gormash è quasi tutto nebbia. Dove andare lo votano loro: tu puoi parlargli stanotte." : null);
+            yield return Curtain(false);
+            while (next.Length == 0) yield return null;
+            yield return Curtain(true);
+            CloseMap();
+            if (next == Steps.Giro) Trip.Stroll();
+            State.GoTo(next);
+        }
+
+        private IEnumerator WorldDream()
+        {
+            yield return Curtain(true);
+            Enter("sogno");
+            ClearFigures();
+            var fosco = AddFosco(new Spot(0, 0.6f), 1);
+            Look(Shot.Scene, 0, 0.4f, 0, true);
+            yield return Curtain(false);
+            yield return Talk(() => Trip.Night());
+            _rig.Sparks(fosco.Figure.Feet + Vector3.up, Color.white, 40);
+            fosco.Figure.Flash = 1;
+            yield return new WaitForSeconds(0.5f);
+            yield return Curtain(true);
+            Trip.EndNight();
+            State.GoTo(Steps.VotoMondo);
+        }
+
+        /// <summary>La mattina votano: al tavolo di una locanda, o attorno al fuoco spento.</summary>
+        private IEnumerator WorldVote()
+        {
+            yield return Curtain(true);
+            _rig.Evening = false;
+            Shown fosco, ottavia;
+            if (Trip.Indoors)
+            {
+                Enter("locanda");
+                ClearFigures();
+                _rig.Hour = TownDay.MorningHour;
+                fosco = AddFosco(new Spot(0.35f, -0.5f), 0);
+                ottavia = Add(Cast.Ottavia, Cast.Ottavia, new Spot(2.85f, -0.5f));
+                LookAtTalk(new Spot(1.6f, -0.6f), new Vector3(-0.4f, 3.9f, 9.2f), true);
+            }
+            else
+            {
+                Enter("strada");
+                ClearFigures();
+                var at = RoadFight.CampAt;
+                fosco = AddFosco(new Spot(at.X - 1.75f, at.D + 0.35f), 0);
+                ottavia = Add(Cast.Ottavia, Cast.Ottavia, new Spot(at.X + 1.75f, at.D + 0.35f));
+                Look(Shot.Scene, at.X, at.D, 0, true);
+            }
+            ottavia.Figure.Left = true;
+            fosco.Figure.Play("sit");
+            ottavia.Figure.Play("sit");
+            yield return Curtain(false);
+            if (State.line == 0) yield return new WaitForSeconds(0.9f);
+            yield return Talk(() => Trip.Morning());
+            yield return Curtain(true);
+            Trip.Depart();
+            State.GoTo(Steps.Cammino);
+        }
+
+        private void WalkButtons()
+        {
+            _view.WorldButtons((_near ? "Torna alla mappa" : "Guardali da vicino", false, () => SetNear(!_near)), (State.doubleSpeed ? "Velocità 2x" : "Velocità 1x", false, () =>
+            {
+                State.doubleSpeed = !State.doubleSpeed;
+                _view.SetSpeed(State.doubleSpeed);
+                WalkButtons();
+            }));
+        }
+
+        private IEnumerator WorldWalk()
+        {
+            yield return Curtain(true);
+            OpenMap();
+            _view.WorldIdeas("", new (string, string)[0]);
+            WalkButtons();
+            var title = "Verso " + Trip.NameOf(Trip.W.target);
+            _view.WorldTitle(title, $"Giorno {State.day}");
+            yield return Curtain(false);
+            string next = null;
+            while (next == null)
+            {
+                yield return null;
+                next = Trip.Walk(Mathf.Min(0.1f, Time.deltaTime) * Pace);
+                _view.WorldTitle(title, $"Giorno {State.day}");
+            }
+            if (next == Steps.Agguato)
+            {
+                _view.WorldVoice("Qualcuno li aspettava.");
+                yield return new WaitForSeconds(1.2f);
+            }
+            yield return Curtain(true);
+            CloseMap();
+            State.GoTo(next);
+        }
+
+        private IEnumerator WorldFight()
+        {
+            _rig.Evening = false;
+            Enter("strada");
+            var (opening, ending) = Ambush.Words(State);
+            yield return Battle(opening, ending);
+            yield return Curtain(true);
+        }
+    }
+}
+#endif

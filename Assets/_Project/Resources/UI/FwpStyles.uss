@@ -363,6 +363,14 @@
 .f1-place-name { font-size: 17px; }
 .f1-place--alive .f1-place-name { -unity-font-definition: resource("Fonts/Cinzel-Bold"); }
 
+/* mappa del mondo */
+.f1-ideas { position: absolute; right: 14px; top: 78px; width: 330px; background-color: rgba(23, 17, 31, 0.93); border-width: 1px; border-color: #c9a35c; border-radius: 6px; padding: 10px 16px 14px 16px; }
+.f1-idea { border-top-width: 1px; border-color: #3d3158; padding: 6px 0; margin-top: 4px; }
+.f1 .f1-idea .f1-small { white-space: normal; }
+.f1-world-buttons { margin-top: 8px; }
+.f1 .map-mode { display: none; }
+.f1-world-buttons .f1-btn { margin: 0 5px; }
+
 /* fine */
 .f1 .f1-outcome { font-size: 22px; margin: 6px 0 16px 0; white-space: normal; }
 .f1-columns { flex-direction: row; justify-content: space-between; }

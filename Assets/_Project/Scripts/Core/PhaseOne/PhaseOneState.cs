@@ -19,6 +19,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string Fine = "fine-poteri";
         /// <summary>Dove finivano le partite salvate prima che ci fosse la ricerca di Dagna, e prima della seconda notte.</summary>
         public const string OldEnd = "fine", DagnaEnd = "fine-dagna";
+        /// <summary>Il mondo aperto, dopo la fine del racconto (vedi <see cref="WorldTrip"/>): fermi sulla mappa, il sogno, il voto, la strada, l'agguato, un giro a Gormash.</summary>
+        public const string Mondo = "mondo", SognoMondo = "sogno-mondo", VotoMondo = "voto-mondo", Cammino = "cammino", Agguato = "agguato", Giro = "giro";
     }
 
     /// <summary>
@@ -66,6 +68,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public List<string> spells = new List<string>();
         /// <summary>I fili di Gormash già in mano alla patrona: ne servono 3 su 5 per la missione del capo.</summary>
         public List<string> threads = new List<string>();
+        /// <summary>Il gruppo sulla mappa del mondo.</summary>
+        public WorldState world = new WorldState();
 
         /// <summary>JsonUtility non sa salvare un campo nullo: questo dice se <see cref="fight"/> vale.</summary>
         public bool fighting;
@@ -134,22 +138,23 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var road = step == Steps.Strada || step == Steps.ScontroStrada;
             var trial = step == Steps.Prova || step == Steps.ScontroProva;
             var woods = trial || step == Steps.Bosco || step == Steps.ScontroBosco;
-            var arena = road ? Arena.Road : woods ? Arena.Woods : Arena.Crypt;
+            var ambush = step == Steps.Cammino || step == Steps.Agguato;
+            var arena = road || ambush ? Arena.Road : woods ? Arena.Woods : Arena.Crypt;
             if (fighting) return new Fight(fight, arena, dice);
             // In questi scontri i nemici hanno meno vita del normale: da solo Fosco deve vincere circa sette volte su dieci.
-            var fighters = trial ? WoodsFight.Nightmare(this) : woods ? WoodsFight.Fighters(this) : road
+            var fighters = trial ? WoodsFight.Nightmare(this) : woods ? WoodsFight.Fighters(this) : ambush ? Ambush.Fighters(this) : road
                 ? new List<Fighter>
                 {
                     Put(Fosco(), RoadFight.FoscoAt), Put(Bestiary.Ottavia(), RoadFight.OttaviaAt), Put(Bestiary.Goblin("goblin1", "Goblin", 7), RoadFight.GoblinAt),
                     Put(Bestiary.Goblin("goblin2", "Goblin storto", 7), RoadFight.OtherGoblinAt), Put(Bestiary.Wolf("lupo", "Lupo", 11), RoadFight.WolfAt)
                 }
                 : new List<Fighter> { Put(Fosco(), foscoAt ?? FirstFight.FoscoAt), Put(Bestiary.Goblin("goblin", "Goblin", 7), FirstFight.GoblinAt) };
-            if (!road && !woods && goblinHp > 0) fighters[1].hp = goblinHp;
+            if (!road && !woods && !ambush && goblinHp > 0) fighters[1].hp = goblinHp;
             var f = Fight.Start(arena, dice, fighters, Cast.Fosco);
-            f.S.lessons = !road && !woods && deaths == 0;
+            f.S.lessons = !road && !woods && !ambush && deaths == 0;
             fight = f.S;
             fighting = true;
-            GoTo(road ? Steps.ScontroStrada : trial ? Steps.ScontroProva : woods ? Steps.ScontroBosco : Steps.Scontro);
+            GoTo(road ? Steps.ScontroStrada : trial ? Steps.ScontroProva : woods ? Steps.ScontroBosco : ambush ? Steps.Agguato : Steps.Scontro);
             return f;
         }
 
@@ -177,6 +182,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (!fighting) return;
             var road = step == Steps.ScontroStrada;
             var woods = step == Steps.ScontroBosco;
+            var ambush = step == Steps.Agguato;
             var won = fight.won;
             if (step == Steps.ScontroProva)
             {
@@ -188,6 +194,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 GoTo(Steps.DopoProva);
                 return;
             }
+            var afterAmbush = ambush ? Ambush.Close(this, won) : null;
             if (woods)
             {
                 if (won) bond++;
@@ -206,12 +213,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 if (won) bond++;
                 else notes.Add("Fosco è morto davanti a Ottavia, ed è tornato");
             }
-            else if (!won) goblinHp = Math.Max(3, fight.fighters.First(f => !f.mine).hp);
+            else if (!ambush && !won) goblinHp = Math.Max(3, fight.fighters.First(f => !f.mine).hp);
             if (won) power++;
             else deaths++;
             fighting = false;
             fight = new FightState();
-            GoTo(woods ? Steps.Capanna : road ? Steps.Fuoco : won ? Steps.Vittoria : Steps.Rinascita);
+            GoTo(ambush ? afterAmbush : woods ? Steps.Capanna : road ? Steps.Fuoco : won ? Steps.Vittoria : Steps.Rinascita);
         }
     }
 

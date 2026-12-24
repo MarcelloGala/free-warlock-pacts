@@ -82,6 +82,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             toHit = 5, damageDie = 6, damageBonus = 2, weapon = "la scimitarra", initiative = 2
         };
 
+        public static Fighter Bandit(string id, string name, int hp) => new Fighter
+        {
+            id = id, kind = "bandito", name = name, hp = hp, maxHp = hp, armor = 12, speed = 6,
+            toHit = 4, damageDie = 6, damageBonus = 2, weapon = "la mazza", initiative = 1, weight = 1
+        };
+
         public static Fighter Wolf(string id = "lupo", string name = "Lupo", int hp = 15) => new Fighter
         {
             id = id, kind = "lupo", name = name, hp = hp, maxHp = hp, armor = 13, speed = 8,
