@@ -82,11 +82,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var pact = new JournalEntry("Il patto di Fosco", s.DevotionText + $" ({(s.devotion > 0 ? "+" : "")}{s.devotion}, da -10 a +10).",
                 s.deaths == 0 ? "Non si è mai disfatto." : s.deaths == 1 ? "Si è disfatto una volta. Lo hai rifatto nella rovina." : $"Si è disfatto {s.deaths} volte. Lo hai sempre rifatto nella rovina.",
                 "Nel sogno parlargli è gratis. Spaventarlo costa 1 Potere, mentirgli 2.") { Who = Cast.Fosco };
-            var all = new List<JournalEntry> { pact, new JournalEntry("Deflagrazione", "Il colpo che gli hai dato con il patto. Si usa quanto si vuole.") };
+            var all = new List<JournalEntry> { pact, new JournalEntry("Deflagrazione", "Il colpo che gli hai dato con il patto. Si usa quanto si vuole." + (s.level >= 5 ? " Dal livello 5 sono due con una sola azione." : "")) };
             var branch = Spells.BranchOf(s.branch);
             var gift = Gifts.Find(s.gift);
             if (gift != null) all.Add(new JournalEntry(gift.Name, "Il dono del livello 4.", gift.Text));
             if (branch != null) all.Add(new JournalEntry(branch.Name, "La strada che ha preso al livello 3.", branch.Passive));
+            if (s.corruption > 0) pact.Lines.Add("Segni degli ordini: " + Relic.Marks(s).ToLowerInvariant() + ".");
             if (s.spells.Count > 0) pact.Lines.Add($"Cariche per le magie: {Spells.Charges(s.level)} a scontro.");
             foreach (var p in s.spells.Select(Spells.Find).Where(p => p != null)) all.Add(new JournalEntry(p.Name, p.Cost + ".", p.Text));
             return all;
@@ -102,6 +103,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Add("Arrivare a Gormash", before ? open : done, before ? "Il primo posto con un tetto è a sud, in fondo alla strada." : "Fosco è entrato in paese. Qualcuno l’ha perfino salutato.");
             if (SmallJobs.Contains(s.step)) Add("I lavoretti", open, "La borsa è vuota: ognuno dei tre ne prende uno.");
             else if (s.step == Steps.SognoFogli) Add("I fogli in bacheca", open, "Sono lavori grossi. Domani mattina votano quale prendere: in sogno puoi dire la tua a Fosco.");
+            if (s.Has(Relic.Finished))
+            {
+                Add(Relic.Title, done, Relic.Outcome(s));
+                Add("Il primo ordine", open, s.Has(Relic.Ordered) ? "La culla in casa del capo di Gormash. Un ordine si esegue sempre: manca solo il giorno." : "La pietra è tua. Il capo non lo sa, e Fosco nemmeno.");
+            }
+            else if (s.errand == Relic.Name) Add(Relic.Title, open, Relic.Task(s));
             foreach (var e in Errands.All)
                 if (s.threads.Contains(e.Id)) Add(e.Title, done, e.Outcome(s));
                 else if (s.errand == e.Id) Add(e.Title, open, e.Sheet);
