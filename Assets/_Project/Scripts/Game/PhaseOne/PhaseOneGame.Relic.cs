@@ -163,9 +163,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Add(Cast.Ottavia, Cast.Ottavia, RelicFight.OttaviaAt);
             Add(Cast.Nello, Cast.Nello, RelicFight.NelloAt);
             foreach (var f in RelicFight.Escort(State)) Add(f.id, f.kind, f.At).Figure.Left = true;
-            Look(Shot.Above, 1.9f, -0.5f, 0, true);
+            Look(Shot.Above, 0.7f, -0.5f, 0, true);
             yield return Curtain(false);
-            yield return Talk(() => Relic.Before(State));
+            yield return Talk(() => Relic.Before(State), atOnce: true);
             State.OpenFight();
         }
 

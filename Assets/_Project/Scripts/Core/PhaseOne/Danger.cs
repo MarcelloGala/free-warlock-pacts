@@ -19,7 +19,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>Quanto devono essere più forti dei nemici perché sia facile, medio o difficile. Tarato giocando gli agguati (vedi WorldTripTests).</summary>
-        private const float Easy = 1.5f, Medium = 1, Hard = 0.65f;
+        private const float Easy = 1.4f, Medium = 1, Hard = 0.65f;
         /// <summary>In tre c'è sempre qualcuno che rialza chi cade: vale più di una spada.</summary>
         private const float Helped = 1.3f;
 
@@ -41,7 +41,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static float Might(IReadOnlyList<Fighter> side, IReadOnlyList<Fighter> against)
         {
             var armor = (float)against.Average(f => f.armor);
-            var blows = side.Sum(f => Math.Max(0.05f, Math.Min(0.95f, (21 + f.toHit - armor) / 20)) * ((f.damageDie + 1) / 2f + f.damageBonus) * (1 + f.extraBlows) + f.charges * SpellDamage);
+            var blows = side.Sum(f => Math.Max(0.05f, Math.Min(0.95f, (21 + f.toHit - armor) / 20)) * ((f.damageDie + 1) / 2f + f.damageBonus) * (Math.Max(1, f.blasts) + f.extraBlows) + f.charges * SpellDamage);
             return side.Sum(f => f.hp + f.prayers * PrayerHealing) * blows;
         }
 
