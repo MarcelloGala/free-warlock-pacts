@@ -29,6 +29,8 @@ Non serve configurare scene, prefab o asset: la UI è costruita da codice (UI To
 
    In combattimento un compagno a terra non è perso: chi gli sta accanto può spendere l'azione per rialzarlo, con un quarto della vita. Chi non ha un patto lo fa da solo. Non vale per chi finisce in una fossa, e se cade Fosco lo scontro è perso.
 
+   L'**Inventario** (in alto a destra, o tasto I) è a griglia: Fosco si veste trascinando o con due clic, i compagni scelgono da soli il meglio che hanno e sanno usare, e gli si può solo passare qualcosa. La scheda **Magie** mette in ordine la barra dello scontro. Ogni scontro vinto lascia oggetti a caso, monete per ognuno ed esperienza.
+
    Il **Diario** (in alto a destra, in ogni scena) ha compagnia, patti, missioni e cronaca, e ferma la partita.
 
 - **Orologio**: uno solo per tutto (`Clock.cs`). Battute, scontri, missioni e strada fanno passare il tempo; in viaggio si accampano dalle 20 alle 8. A Gormash si scende all'ora che è: di sera restano meno scenette da sentire, e più tardi si arriva più è facile che restino anche il giorno dopo (dal 10% al 75%).
@@ -36,6 +38,8 @@ Non serve configurare scene, prefab o asset: la UI è costruita da codice (UI To
 - **Pericolo dei luoghi**: facile, medio, difficile o impossibile, ognuno con il suo colore. Lo calcola `Danger.cs` confrontando il gruppo di adesso con i nemici che troverebbe per strada, che dipendono dalla meta; un test controlla che le parole corrispondano a quanti agguati si vincono davvero.
 - **Scontro**: movimento libero, un'azione e un'azione bonus, probabilità di colpire in vista, reazioni, fossa, ragnatela, altezza e coperture. Clic a terra per muoversi, clic destro per annullare la scelta, trascina per spostare la vista. "Filo teso" = giochi tu Fosco, "Filo molle" = fa da solo (e con "Automatico", in alto, scegli per ogni magia se usarla sempre, solo contro nemici forti o mai). Chi non ha un patto gioca sempre da solo. I trucchetti sono gratis, le magie costano una carica (2 al livello 2, tornano dopo ogni scontro); testi e nomi in `Spells.cs`, effetti e scelte automatiche in `Fight.Spells.cs`.
 - **Dialoghi**: clic, Spazio o Invio per andare avanti, 1-4 per scegliere, Esc per il menu.
+- **Oggetti**: elenco in `Items.cs`, chi può mettersi cosa in `Wardrobe.cs`, borsa ed esperienza in `PhaseOneState.Bag.cs` (`Give`, `Take`, `Count`), bottino in `Loot.cs`, effetti in scontro in `Fight.Gear.cs`; test in `GearTests`.
+- **Icone e cornici**: PixelLab con `tools/ui/genera_icone.py`, poi `tools/ui/pulisci_icone.py`. `PixelIcon` e `PixelFrame` le ingrandiscono solo di un numero intero di pixel dello schermo, così a schermo intero restano nette.
 - **Salvataggi**: una fotografia dello stato, non un registro da rigiocare. Negli slot salva solo il giocatore, in qualsiasi momento (anche a metà scontro o dialogo). La partita in corso si ricorda a parte (`fwp_fase1_auto.json`): "Riprendi da dove eri".
 - **Dove sta**: regole, tappe, battute e giornata in paese in `Scripts/Core/PhaseOne` (senza Unity, test in `PhaseOneTests`, `TownTests`, `DagnaTests`, `SpellTests`, `BeastTests` e `WorldTripTests`); regia e schermate in `Scripts/Game/PhaseOne`, un file per capitolo; scena 3D in `PlaceRig` e `PlaceScene`.
 - **Il mondo**: regole in `WorldTrip`, viaggi del racconto in `StoryRoad`, testi dei menu in `Journal`; `WorldBoard` mette il gruppo sulla `MapView` del gioco vecchio, la cui simulazione qui serve solo a disegnare e non avanza mai.

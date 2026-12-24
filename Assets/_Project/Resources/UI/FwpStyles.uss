@@ -336,7 +336,7 @@
 .f1-act--off .f1-cell { opacity: 0.4; }
 .f1-act-kind { position: absolute; left: 20px; top: 5px; width: 12px; height: 12px; border-width: 1px; border-color: #07050b; background-color: #7fd0a0; }
 .f1-act-kind--bonus { background-color: #f0a24a; }
-.f1 .f1-act-name { font-size: 15px; white-space: normal; -unity-text-align: upper-center; height: 34px; margin-top: 1px; color: #d8cce9; }
+.f1 .f1-act-name { align-self: stretch; font-size: 15px; white-space: normal; -unity-text-align: upper-center; height: 34px; margin-top: 1px; color: #d8cce9; }
 .f1 .f1-bar-info { background-color: rgba(12, 8, 22, 0.9); border-radius: 4px; padding: 4px 16px; margin-top: 8px; max-width: 1100px; white-space: normal; -unity-text-align: middle-center; font-size: 18px; }
 
 /* dialogo */
