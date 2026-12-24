@@ -25,7 +25,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool InWeb(Spot p) => Arena.InWeb(p) || InWoven(p);
         private bool InWoven(Spot p) => S.webs.Any(w => p.To(new Spot(w.x, w.d)) < WebRadius);
 
-        private static bool NearOnly(Act act) => act == Act.Lama || act == Act.Rialza || act == Act.Spinta || act == Act.MorsoAffamato || act == Act.OttoZampe || act == Act.MorsoVedova || act == Act.BacioAmaro;
+        private static bool NearOnly(Act act) => act == Act.Lama || act == Act.Rapida || act == Act.Rialza || act == Act.Spinta || act == Act.MorsoAffamato || act == Act.OttoZampe || act == Act.MorsoVedova || act == Act.BacioAmaro;
         /// <summary>Non è un colpo: è il bersaglio a tirare per evitarla.</summary>
         private static bool Resisted(Act act) => act == Act.Ronzio || act == Act.Voce || act == Act.OttoZampe || act == Act.TreNodi
             || act == Act.Strattone || act == Act.ColpisciLui || act == Act.CambioPosto || act == Act.InPosa || act == Act.SanguePesante || act == Act.NinnaNanna || act == Act.GuardaDietro || act == Act.CosaStriscia || act == Act.FacciaAmica || act == Act.Teatrino || act == Act.StessoIncubo;
@@ -90,7 +90,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             e.Act = Act.Ragnatela;
             e.Path = new List<Spot> { at };
             e.Text = "La ragnatela si apre a terra.";
-            foreach (var f in Living.Where(f => !f.pacted && !f.stuck && at.To(f.At) < WebRadius).ToList()) Catch(f);
+            foreach (var f in Living.Where(f => !f.pacted && !f.stuck && !f.Has(Items.SpiderStep) && at.To(f.At) < WebRadius).ToList()) Catch(f);
         }
 
         /// <summary>Lancia un trucchetto o una magia su <paramref name="b"/> (che non conta per quelle che prendono tutti o solo Fosco).</summary>
@@ -229,6 +229,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             e.Path = new List<Spot> { b.At, at };
             b.MoveTo(at);
+            if (falls && Floats(b, e.Path[0])) return;
             if (falls)
             {
                 b.hp = 0;
@@ -236,7 +237,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 Tell(FightEventKind.Precipita, b);
                 Fallen(b);
             }
-            else if (!b.pacted && !b.stuck && InWeb(at)) Catch(b);
+            else if (!b.pacted && !b.stuck && !b.Has(Items.SpiderStep) && InWeb(at)) Catch(b);
         }
 
         /// <summary>Qualcuno è appena caduto: il marchio passa al nemico più vicino, e si vede se lo scontro è finito.</summary>

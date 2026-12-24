@@ -1,0 +1,55 @@
+{
+ "tavola": "inventario-caselle",
+ "nome": "Caselle dell'inventario",
+ "font": "Pixelify Sans",
+ "pezzi": {
+  "casella": {
+   "stati": {
+    "normale": "casella.png"
+   },
+   "ruolo": "casella"
+  },
+  "casella-rara": {
+   "stati": {
+    "normale": "casella-rara.png"
+   },
+   "ruolo": "casella-rara"
+  },
+  "casella-leggendaria": {
+   "stati": {
+    "normale": "casella-leggendaria.png"
+   },
+   "ruolo": "casella-leggendaria"
+  },
+  "casella-magia": {
+   "stati": {
+    "normale": "casella-magia.png"
+   },
+   "ruolo": "casella-magia"
+  },
+  "posto": {
+   "stati": {
+    "normale": "posto.png"
+   },
+   "ruolo": "posto"
+  },
+  "casella-chiusa": {
+   "stati": {
+    "normale": "casella-chiusa.png"
+   },
+   "ruolo": "casella-chiusa"
+  },
+  "casella-presa": {
+   "stati": {
+    "normale": "casella-presa.png"
+   },
+   "ruolo": "casella-presa"
+  },
+  "casella-persa": {
+   "stati": {
+    "normale": "casella-persa.png"
+   },
+   "ruolo": "casella-persa"
+  }
+ }
+}

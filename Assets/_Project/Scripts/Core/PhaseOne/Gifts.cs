@@ -21,21 +21,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 Id = Dexterity, Name = "Destrezza", Kind = "Caratteristica", Text = "+1 all’armatura, a colpire con la lama e all’iniziativa.", Apply = f =>
                 {
-                    f.armor++;
+                    // Difesa e iniziativa passano dai vestiti (Wardrobe): un'armatura pesante non le lascia contare.
                     f.toHit++;
-                    f.initiative++;
                 }
             },
             new Gift { Id = Constitution, Name = "Costituzione", Kind = "Caratteristica", Text = "1 punto vita in più per ogni livello, anche quelli passati." },
-            new Gift { Id = Shields, Name = "Scudi", Kind = "Competenza", Text = "Impara a portare uno scudo: +2 all’armatura.", Apply = f => f.armor += 2 },
-            new Gift
-            {
-                Id = Weapons, Name = "Armi da guerra", Kind = "Competenza", Text = "Lascia la lama corta per una spada lunga: 1d10 invece di 1d6.", Apply = f =>
-                {
-                    f.damageDie = 10;
-                    f.weapon = "la spada lunga";
-                }
-            }
+            new Gift { Id = Shields, Name = "Scudi", Kind = "Competenza", Text = "Impara a portare uno scudo, e ne riceve uno: +2 all’armatura." },
+            new Gift { Id = Weapons, Name = "Armi da guerra", Kind = "Competenza", Text = "Impara a usare tutte le armi, e riceve una spada lunga: 1d10 invece di 1d6." }
         };
 
         public static Gift Find(string id) => Array.Find(All, g => g.Id == id);

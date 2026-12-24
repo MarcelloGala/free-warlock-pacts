@@ -40,7 +40,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
     /// Solo campi pubblici e semplici: li scrive JsonUtility, e un campo nuovo parte dal valore che ha qui.
     /// </summary>
     [Serializable]
-    public sealed class PhaseOneState
+    public sealed partial class PhaseOneState
     {
         /// <summary>Cambia solo se una fotografia vecchia non si può proprio più leggere.</summary>
         public const int CurrentVersion = 2;
@@ -217,7 +217,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Fosco pronto a combattere: sano, con i suoi poteri e le cariche piene.</summary>
         public Fighter Fosco()
         {
-            var f = Bestiary.Fosco(MaxHp, MaxHp, potions);
+            var f = Wardrobe.Dress(Bestiary.Fosco(MaxHp, MaxHp, PotionsForFight), KitOf(Cast.Fosco), Wardrobe.BodyOf(this, Cast.Fosco));
             f.spells.AddRange(spells);
             f.charges = spells.Count > 0 ? Spells.Charges(level) : 0;
             f.branch = branch;
@@ -229,13 +229,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>I compagni crescono con lui, dal livello 4, e di nuovo al 5.</summary>
-        public Fighter Ottavia() => Grown(Bestiary.Ottavia());
-        public Fighter Nello() => Grown(Bestiary.Nello());
+        public Fighter Ottavia() => Grown(Dressed(Bestiary.Ottavia(), Cast.Ottavia));
+        public Fighter Nello() => Grown(Dressed(Bestiary.Nello(), Cast.Nello));
+
+        private Fighter Dressed(Fighter f, string who) => Wardrobe.Dress(f, KitOf(who), Wardrobe.BodyOf(this, who));
 
         private Fighter Grown(Fighter f)
         {
             if (level < 4) return f;
-            f.hp = f.maxHp += 6;
+            f.maxHp += 6;
+            f.hp = f.maxHp;
             f.toHit++;
             if (level < 5) return f;
             f.hp = f.maxHp += 6;
@@ -253,9 +256,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// Chiude lo scontro. Nella cripta, se Fosco cade, rinasce nel bozzolo e il goblin resta ferito; sulla strada non si ripete:
         /// si riforma, rifà il cammino, e Ottavia lo ha visto morire.
         /// </summary>
-        public void CloseFight()
+        /// <returns>Quello che si è guadagnato, o null se non c'è niente da prendere.</returns>
+        public Spoils CloseFight()
         {
-            if (!fighting) return;
+            if (!fighting) return null;
             var road = step == Steps.ScontroStrada;
             var woods = step == Steps.ScontroBosco;
             var pastures = step == Steps.ScontroPascoli;
@@ -272,8 +276,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 fighting = false;
                 fight = new FightState();
                 GoTo(step == Steps.ScontroUltima ? Steps.DopoUltima : step == Steps.ScontroRamo ? Steps.DopoRamo : Steps.DopoProva);
-                return;
+                return null;
             }
+            var fosco = fight.fighters.Find(f => f.id == Cast.Fosco);
+            if (fosco != null)
+                // Prima si finiscono quelle di sempre, poi quelle trovate.
+                for (var left = Count(Items.Potion) - fosco.potions; left > 0; left--) Take(Items.Potion);
             Clock.Pass(this, Clock.Fight);
             var afterAmbush = ambush ? Ambush.Close(this, won) : null;
             if (woods)
@@ -335,11 +343,19 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 else notes.Add("Fosco è morto davanti a Ottavia, ed è tornato");
             }
             else if (!ambush && !won) goblinHp = Math.Max(3, fight.fighters.First(f => !f.mine).hp);
-            if (won) power++;
+            Spoils spoils = null;
+            if (won)
+            {
+                var kit = KitOf(Cast.Fosco);
+                spoils = Loot.Collect(this, fight);
+                spoils.Power = 1 + (kit.Worn.Any(i => i.Perk == Items.Vigil) ? 1 : 0) + (kit.Worn.Any(i => i.Perk == Items.Plot) ? 2 : 0);
+                power += spoils.Power;
+            }
             else deaths++;
             fighting = false;
             fight = new FightState();
             GoTo(job != null ? Steps.DopoLavoro : dead ? Steps.Reliquia : escort ? Steps.FuocoScorta : ambush ? afterAmbush : woods ? Steps.Capanna : pastures ? Steps.Cuccioli : road ? Steps.Fuoco : won ? Steps.Vittoria : Steps.Rinascita);
+            return spoils;
         }
     }
 
