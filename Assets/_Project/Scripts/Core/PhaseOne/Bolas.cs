@@ -19,7 +19,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
     /// <summary>
     /// Bolas, il gufo dell'alba: non è un nemico. Mentre il gruppo è accampato in viaggio può arrivare tra le 4:20 e le 8, al massimo quattro volte
-    /// e mai due nella stessa notte. Ogni volta scambia quello che gli hanno dato la volta prima.
+    /// e mai due nella stessa notte. Questa storia capita una volta per ogni warlock: oggi il warlock è solo Fosco, quindi sta nello stato della partita.
+    /// Con più warlock ognuno avrà il suo <see cref="BolasState"/>. Ogni volta scambia quello che gli hanno dato la volta prima.
     /// </summary>
     public static class Bolas
     {
