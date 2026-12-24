@@ -331,6 +331,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _view.WorldVoice("Qualcuno li aspettava.");
                 yield return new WaitForSeconds(1.2f);
             }
+            else if (next == Steps.Gufo)
+            {
+                _view.WorldVoice("Qualcosa si è posato sull’albero sopra di loro.");
+                yield return new WaitForSeconds(1.2f);
+            }
             yield return Curtain(true);
             CloseMap();
             State.GoTo(next);
