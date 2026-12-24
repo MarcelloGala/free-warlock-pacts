@@ -159,7 +159,12 @@ namespace FreeWarlockPacts.Game
         // ---------------------------------------------------------------- Fase 1
 
         /// <summary>Comincia la Fase 1 dal bozzolo. Non tocca gli slot: ci salva solo il giocatore.</summary>
-        public bool NewPhaseOne() => OpenPhaseOne(PhaseOneState.New(seed != 0 ? seed : Random.Range(1, int.MaxValue)));
+        public bool NewPhaseOne() => OpenPhaseOne(PhaseOneState.New(NewSeed));
+
+        /// <summary>Una partita nuova che comincia dopo il primo voto (<see cref="Tutorial"/>).</summary>
+        public bool NewPhaseOneAfterTutorial() => OpenPhaseOne(Tutorial.After(NewSeed));
+
+        private int NewSeed => seed != 0 ? seed : Random.Range(1, int.MaxValue);
 
         /// <summary>Falso se la scena 3D non si può mostrare. Il mondo vecchio non gira: niente simulazione, preghiere o rivali.</summary>
         private bool OpenPhaseOne(PhaseOneState state)

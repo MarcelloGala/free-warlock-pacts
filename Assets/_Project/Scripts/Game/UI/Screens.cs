@@ -93,6 +93,10 @@ namespace FreeWarlockPacts.Game.UI
             {
                 if (!_game.NewPhaseOne()) BuildTitle(NoScene);
             }, "title-btn btn--pri", menu);
+            Ui.Btn("Salta il tutorial", () =>
+            {
+                if (!_game.NewPhaseOneAfterTutorial()) BuildTitle(NoScene);
+            }, "title-btn", menu);
             var auto = SaveSlots.Load(SaveSlots.Auto);
             if (auto != null && auto.Playable)
                 Ui.Btn("Riprendi da dove eri", () =>
