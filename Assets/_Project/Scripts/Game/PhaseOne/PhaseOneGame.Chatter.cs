@@ -28,6 +28,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private int _chats;
         private float _nextChat;
         private Task<string> _writing;
+        /// <summary>L'ultima era generata: adesso tocca a una già scritta, che di solito fa più ridere.</summary>
+        private bool _generated;
         private ChatSpot _writingFor;
 
         private void OpenChatter()
@@ -63,13 +65,14 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _nextChat = rest * UnityEngine.Random.Range(0.7f, 1.4f);
             var spot = where();
             IReadOnlyList<Line> lines = null;
-            if (_writing != null && _writing.IsCompleted)
+            if (!_generated && _writing != null && _writing.IsCompleted)
             {
                 if (_writing.Status == TaskStatus.RanToCompletion) lines = _chatter.Read(_writing.Result, _writingFor);
                 _writing = null;
                 // Intanto se ne può essere andato qualcuno.
                 if (lines != null && lines.Any(l => !here(l.Who) || _speaking.Contains(l.Who))) lines = null;
             }
+            _generated = lines != null;
             if (lines == null && spot != null) lines = _chatter.Next(spot);
             if (lines != null) StartCoroutine(Converse(lines, say));
             Ask(where());

@@ -69,8 +69,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static readonly string[] Topics =
         {
             "cosa mangeranno", "le scarpe e i piedi", "un rumore che nessuno ha sentito bene", "il tempo che fa", "una cosa persa", "come si dorme per terra", "i soldi che non hanno",
-            "una superstizione del posto", "un vecchio debito", "un odore strano", "chi russa", "un consiglio che nessuno ha chiesto", "una canzone di cui manca la fine", "un animale visto poco fa",
-            "cosa farebbero da ricchi", "un nome che non ricordano", "quanto manca", "una bugia piccola", "una cicatrice", "la zuppa"
+            "una superstizione del posto", "un vecchio debito", "un odore strano", "chi russa", "una coperta corta", "la legna bagnata", "un uccello che fa troppo rumore",
+            "una borsa troppo pesante", "l’acqua che è finita", "quanto manca", "un sasso nella scarpa", "un bottone che manca", "la zuppa"
         };
 
         /// <summary>I fatti da dare al narratore, o null se qui non deve scrivere.</summary>
@@ -84,7 +84,6 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (_s.deaths > 0 && !_s.roadWon && who.Contains(Cast.Ottavia) && who.Contains(Cast.Fosco)) facts.Add("Ottavia ha visto Fosco morire e tornare, e ne parlano poco");
             if (_s.threads.Contains(Dagna.MillThread) && who.Contains(Cast.Ottavia)) facts.Add("Hanno trovato Dagna, la figlia del mugnaio, in una capanna nel bosco");
             if (_s.threads.Contains(Beast.PoacherThread) && who.Contains(Cast.Nello)) facts.Add("Hanno risolto la faccenda dell’orsa che scendeva ai pascoli");
-            if (who.Contains(Cast.Fosco) && who.Count > 1) facts.Add("Fosco sente la voce di un’entità antica, ma non lo dice mai a nessuno");
             var packet = new Dictionary<string, object>
             {
                 ["chi_parla"] = who.Select(w => $"{ChatterLines.Voices[w].name}: {ChatterLines.Voices[w].about}").ToArray(),
@@ -92,9 +91,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 ["argomento"] = _random.Pick(Topics)
             };
             if (facts.Count > 0) packet["regole_fisse"] = facts.ToArray();
-            // Una chiacchiera già scritta dà il tono meglio di qualunque spiegazione.
+            // Qualche chiacchiera già scritta dà il tono meglio di qualunque spiegazione: con una sola il modello divaga.
             var tone = ChatterLines.All.Where(c => c.Where == spot.Where && c.Fits(_s)).Select(c => c.For(who)).Where(l => l != null && l.Count > 1 == who.Count > 1).ToList();
-            if (tone.Count > 0) packet["esempio"] = _random.Pick(tone).Select(l => $"{ChatterLines.Voices[l.Who].name}: {l.Text}").ToArray();
+            var examples = new List<string>();
+            while (tone.Count > 0 && examples.Count < 5)
+            {
+                var one = _random.Pick(tone);
+                tone.Remove(one);
+                examples.Add(string.Join(" / ", one.Select(l => $"{ChatterLines.Voices[l.Who].name}: {l.Text}")));
+            }
+            if (examples.Count > 0) packet["esempi"] = examples.ToArray();
             return packet;
 
             string s(string bond) => bond == "Amicizia" ? "amici" : bond == "Rancore" ? "si sopportano a fatica" : "compagni di viaggio";
@@ -102,7 +108,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         private static readonly Regex Spoken = new Regex(@"^[\s\-–•*""«“]*([\p{L}’' ]+?)[\s*]*:[\s*]*(.+?)\s*$");
         /// <summary>Parole che rovinano il segreto o escono dal gioco.</summary>
-        private static readonly Regex Forbidden = new Regex(@"tessitrice|warlock|giocator|personaggi|intelligenza artificiale|battut[ae]:|\bNPC\b", RegexOptions.IgnoreCase);
+        private static readonly Regex Secret = new Regex(@"\bvoc[ei]\b", RegexOptions.IgnoreCase);
+        private static readonly Regex SecondSpeaker = new Regex(@"[.!?…]\s+\p{Lu}[\p{L}’' ]{1,24}:\s");
+        private static readonly Regex Forbidden = new Regex(@"tessitrice|warlock|giocator|personaggi|intelligenza artificiale|\btren[oi]\b|telefon|computer|automobil|battut[ae]:|\bNPC\b", RegexOptions.IgnoreCase);
 
         /// <summary>
         /// Legge quello che ha scritto il narratore ("Nome: battuta", una per riga). Null se non si può usare: parla chi non c'è, è troppo lungo, non è italiano,
@@ -124,6 +132,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 // Lettere di altri alfabeti: ogni tanto i modelli piccoli cambiano lingua.
                 if (said.Any(c => char.IsLetter(c) && c > '\u024F') || Forbidden.IsMatch(said)) return null;
                 if (!spot.Present.Contains(Cast.Nello) && said.Contains("Nello")) return null;
+                // Due battute sulla stessa riga; o Fosco che si lascia scappare la voce davanti agli altri.
+                if (SecondSpeaker.IsMatch(said) || who == Cast.Fosco && spot.Present.Count > 1 && Secret.IsMatch(said)) return null;
                 lines.Add(new Line(who, said));
                 if (lines.Count == MaxLines) break;
             }

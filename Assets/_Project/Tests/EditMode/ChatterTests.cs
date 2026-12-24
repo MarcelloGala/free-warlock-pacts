@@ -82,7 +82,7 @@ namespace FreeWarlockPacts.Tests
             foreach (var bad in new[]
             {
                 null, "", "Non so che dire.", "Dagna: Ciao.", "Fosco: (ride) Ciao.", "Fosco: 你好", "Fosco: La Tessitrice mi chiama.", "Fosco: Ciao, Nello.", "Fosco: " + new string('a', Chatter.MaxLength + 1),
-                "Fosco: Eh.\nOttavia: Eh."
+                "Fosco: Eh.\nOttavia: Eh.", "Fosco: Ha un nome. Ottavia: È una zattera.", "Fosco: Ho solo sentito voci."
             }) Assert.That(New().Read(bad, spot), Is.Null, bad);
         }
 
@@ -100,7 +100,7 @@ namespace FreeWarlockPacts.Tests
         {
             var packet = New().Packet(Spot(ChatSpot.Road, Pair));
             Assert.That(((string[])packet["chi_parla"]).Length, Is.EqualTo(2));
-            Assert.That(packet.ContainsKey("esempio"));
+            Assert.That(packet.ContainsKey("esempi"));
             Assert.That(New().Packet(Chatter.Before(PhaseOneState.New(1), "cripta", false, new[] { Cast.Fosco })), Is.Null);
         }
 

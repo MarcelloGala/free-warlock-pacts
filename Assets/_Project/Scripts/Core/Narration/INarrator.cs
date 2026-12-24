@@ -81,10 +81,11 @@ namespace FreeWarlockPacts.Core.Narration
         }
 
         public const string ChatSystem =
-            "Scrivi una chiacchiera brevissima tra personaggi di un gioco fantasy. Umorismo asciutto: chi parla è serio, e fa ridere quello che non dice. " +
-            "Frasi corte e comuni, italiano parlato, niente spiegazioni.\n" +
+            "Scrivi una chiacchiera brevissima tra personaggi di un gioco fantasy, come quelle in 'esempi'. Parlano di cose pratiche e banali, con frasi di tutti i giorni: " +
+            "uno dice una cosa normale, l'altro risponde sul serio con un fatto semplice, e per questo fa ridere. Ogni risposta c'entra con la frase prima. " +
+            "Italiano corretto e parlato. Niente poesia, niente paragoni, niente frasi profonde.\n" +
             "REGOLE: {0}. Ogni riga è 'Nome: battuta', al massimo 14 parole. Parla solo chi è in 'chi_parla'. Niente azioni, niente parentesi, niente asterischi. " +
-            "Non succede niente di importante e non si decide niente. 'esempio' mostra solo il tono: non copiarlo e non riprenderne l'argomento.";
+            "Non succede niente di importante e non si decide niente. Non copiare gli esempi: parla di 'argomento'.";
 
         public static string ForChat(Dictionary<string, object> packet)
         {
