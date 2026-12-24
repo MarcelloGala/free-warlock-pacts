@@ -211,7 +211,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 ? new List<Fighter>
                 {
                     Put(Fosco(), RoadFight.FoscoAt), Put(Ottavia(), RoadFight.OttaviaAt), Put(Bestiary.Goblin("goblin1", "Goblin", 7), RoadFight.GoblinAt),
-                    Put(Bestiary.Goblin("goblin2", "Goblin storto", 7), RoadFight.OtherGoblinAt), Put(Bestiary.Wolf("lupo", "Lupo", 11), RoadFight.WolfAt)
+                    Put(Bestiary.Goblin("goblin2", "Goblin storto", 7, "goblin-storto"), RoadFight.OtherGoblinAt), Put(Bestiary.Wolf("lupo", "Lupo", 11), RoadFight.WolfAt)
                 }
                 : new List<Fighter> { Put(Fosco(), foscoAt ?? FirstFight.FoscoAt), Put(Bestiary.Goblin("goblin", "Goblin", 7), FirstFight.GoblinAt) };
             var crypt = !road && !woods && !pastures && !ambush && !mirror && !dead && !last && !escort && !siege && job == null;
@@ -404,13 +404,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Davanti alla porta, sulla veranda.</summary>
         public static readonly Spot DoorAt = new Spot(6.6f, -3.6f);
         private static readonly Spot[] WolvesAt = { new Spot(4, 0.6f), new Spot(5.4f, 3.2f), new Spot(7.6f, 0.2f) };
+        private static readonly string[] Looks = { "lupo", "lupa", "lupo" };
 
         /// <summary>I lupi che ci sono: due se sono arrivati in silenzio, tre se li hanno sentiti.</summary>
         public static List<Fighter> Wolves(PhaseOneState s)
         {
             var names = new[] { "Lupo", "Lupa", "Lupo zoppo" };
             var all = new List<Fighter>();
-            for (var i = 0; i < (s.Has(Dagna.Quiet) ? 2 : 3); i++) all.Add(PhaseOneState.Put(Bestiary.Wolf("lupo" + (i + 1), names[i], s.Has(Dagna.Quiet) ? 13 : 8), WolvesAt[i]));
+            for (var i = 0; i < (s.Has(Dagna.Quiet) ? 2 : 3); i++) all.Add(PhaseOneState.Put(Bestiary.Wolf("lupo" + (i + 1), names[i], s.Has(Dagna.Quiet) ? 13 : 8, Looks[i]), WolvesAt[i]));
             return all;
         }
 
@@ -419,7 +420,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var names = new[] { "Lupo sognato", "Lupa sognata", "Lupo con troppi denti" };
             var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), DreamerAt), PhaseOneState.Put(s.Ottavia(), OttaviaAt) };
-            for (var i = 0; i < 3; i++) all.Add(PhaseOneState.Put(Bestiary.Wolf("lupo" + (i + 1), names[i], 11), WolvesAt[i]));
+            for (var i = 0; i < 3; i++) all.Add(PhaseOneState.Put(Bestiary.Wolf("lupo" + (i + 1), names[i], 11, Looks[i]), WolvesAt[i]));
             return all;
         }
 
@@ -441,7 +442,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static List<Fighter> Foes(bool withNello)
         {
             var all = new List<Fighter> { PhaseOneState.Put(Bestiary.Double(withNello ? 46 : 38), DoubleAt), PhaseOneState.Put(Bestiary.Wolf("lupo1", "Lupo sognato", withNello ? 27 : 20), WolvesAt[0]) };
-            if (withNello) all.Add(PhaseOneState.Put(Bestiary.Wolf("lupo2", "Lupa sognata", 27), WolvesAt[1]));
+            if (withNello) all.Add(PhaseOneState.Put(Bestiary.Wolf("lupo2", "Lupa sognata", 27, "lupa"), WolvesAt[1]));
             return all;
         }
 
@@ -476,8 +477,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 var alone = s.Has(Beast.Arrow);
                 var boss = Bestiary.Poacher(27);
                 boss.yields = 4;
-                var all = new List<Fighter> { PhaseOneState.Put(boss, PoachersAt[0]), PhaseOneState.Put(Bestiary.Thug("compare1", "Compare", alone ? 41 : 16), PoachersAt[1]) };
-                if (!alone) all.Add(PhaseOneState.Put(Bestiary.Thug("compare2", "Compare zitto", 16), PoachersAt[2]));
+                var all = new List<Fighter> { PhaseOneState.Put(boss, PoachersAt[0]), PhaseOneState.Put(Bestiary.Thug("compare1", "Compare", alone ? 41 : 16, "compare"), PoachersAt[1]) };
+                if (!alone) all.Add(PhaseOneState.Put(Bestiary.Thug("compare2", "Compare zitto", 16, "compare-zitto"), PoachersAt[2]));
                 return all;
             }
             var bear = Bestiary.Bear(56);

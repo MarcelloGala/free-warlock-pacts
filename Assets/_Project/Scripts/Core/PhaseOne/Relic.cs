@@ -425,12 +425,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var all = new List<Fighter> { PhaseOneState.Put(Bestiary.Guard("guardia1", "Guardia", hp), RoadFight.GoblinAt), PhaseOneState.Put(Bestiary.Guard("guardia2", "Guardia anziana", hp, "guardia-2"), RoadFight.OtherGoblinAt) };
             if (s.Has(Relic.ScaredChief))
                 foreach (var f in all) f.hp = f.maxHp += 8;
-            else
-            {
-                var archer = PhaseOneState.Put(Bestiary.Archer("guardia3", "Balestriera del capo", hp - 8), new Spot(8, 0.4f));
-                archer.kind = "guardia-balestriera";
-                all.Add(archer);
-            }
+            else all.Add(PhaseOneState.Put(Bestiary.Archer("guardia3", "Balestriera del capo", hp - 8, "guardia-balestriera"), new Spot(8, 0.4f)));
             return all;
         }
 
