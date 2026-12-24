@@ -30,7 +30,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public int Width { get; }
         public int Depth { get; }
 
-        public MoveField(Arena arena, Spot from, IEnumerable<Spot> others, float reach)
+        public MoveField(Arena arena, Spot from, IEnumerable<Spot> others, float reach, Func<Spot, bool> avoid = null)
         {
             _arena = arena;
             _from = from;
@@ -46,7 +46,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 var p = Center(k);
                 _height[k] = arena.Height(p);
-                _blocked[k] = arena.Blocked(p) || bodies.Exists(b => b.To(p) < BodyGap);
+                _blocked[k] = arena.Blocked(p) || bodies.Exists(b => b.To(p) < BodyGap) || avoid != null && avoid(p);
                 _cost[k] = float.PositiveInfinity;
                 _previous[k] = -1;
             }

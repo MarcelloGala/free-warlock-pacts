@@ -321,17 +321,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
     {
         private static readonly Spot[] FoesAt = { RoadFight.GoblinAt, RoadFight.OtherGoblinAt, RoadFight.WolfAt };
 
-        /// <summary>Tre tipi di incontro, a turno. I nemici crescono col livello di Fosco: da solo deve vincere circa sette volte su dieci.</summary>
+        /// <summary>Tre tipi di incontro, a turno. I nemici crescono col livello di Fosco, contando i poteri che ha: da solo deve vincere circa sette volte su dieci.</summary>
         public static List<Fighter> Fighters(PhaseOneState s)
         {
-            int more = 1 + s.level / 2, bandits = 16 + 2 * s.level;
+            int bandits = 21 + 2 * s.level, wolves = s.level + 1, band = 2 * s.level;
             var foes = (s.world.ambushes % 3) switch
             {
                 0 => new[] { Bestiary.Bandit("bandito1", "Bandito", bandits), Bestiary.Bandit("bandito2", "Bandita", bandits) },
-                1 => new[] { Bestiary.Wolf("lupo1", "Lupo", 7 + more), Bestiary.Wolf("lupo2", "Lupa", 7 + more), Bestiary.Goblin("goblin1", "Goblin a cavallo di niente", 5 + more) },
-                _ => new[] { Bestiary.Goblin("goblin1", "Goblin", 7 + more), Bestiary.Goblin("goblin2", "Goblin con l’elmo", 7 + more), Bestiary.Bandit("bandito1", "Bandito", 7 + more) }
+                1 => new[] { Bestiary.Wolf("lupo1", "Lupo", 7 + wolves), Bestiary.Wolf("lupo2", "Lupa", 7 + wolves), Bestiary.Goblin("goblin1", "Goblin a cavallo di niente", 5 + wolves) },
+                _ => new[] { Bestiary.Goblin("goblin1", "Goblin", 7 + band), Bestiary.Goblin("goblin2", "Goblin con l’elmo", 7 + band), Bestiary.Bandit("bandito1", "Bandito", 7 + band) }
             };
-            var all = new List<Fighter> { PhaseOneState.Put(Bestiary.Fosco(s.MaxHp, s.MaxHp, 1), RoadFight.FoscoAt), PhaseOneState.Put(Bestiary.Ottavia(), RoadFight.OttaviaAt) };
+            var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), RoadFight.FoscoAt), PhaseOneState.Put(Bestiary.Ottavia(), RoadFight.OttaviaAt) };
             for (var i = 0; i < foes.Length; i++) all.Add(PhaseOneState.Put(foes[i], FoesAt[i]));
             return all;
         }

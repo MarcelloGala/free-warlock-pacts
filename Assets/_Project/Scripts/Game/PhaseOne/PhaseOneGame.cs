@@ -10,8 +10,8 @@ using UnityEngine.UIElements;
 namespace FreeWarlockPacts.Game.PhaseOne
 {
     /// <summary>
-    /// La Fase 1 giocata, dal bozzolo alla ricerca di Dagna: manda avanti le tappe di <see cref="PhaseOneState"/> e mostra quello che succede.
-    /// Le regole stanno in Core. Qui c'è il giro generale; ogni capitolo ha il suo file (Crypt, Road, Town, Dream, Woods), e così gli scontri (Fight).
+    /// La Fase 1 giocata, dal bozzolo alla seconda notte: manda avanti le tappe di <see cref="PhaseOneState"/> e mostra quello che succede.
+    /// Le regole stanno in Core. Qui c'è il giro generale; ogni capitolo ha il suo file (Crypt, Road, Town, Dream, Woods, Lesson), e così gli scontri (Fight).
     /// </summary>
     public sealed partial class PhaseOneGame : MonoBehaviour
     {
@@ -183,6 +183,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.ScontroBosco: return WoodsBattle();
                 case Steps.Capanna: return Hut();
                 case Steps.Ritorno: return Homecoming();
+                case Steps.Notte: return SecondNight();
+                case Steps.Poteri: return ChoosePowers();
+                case Steps.Prova: return Trial();
+                case Steps.ScontroProva: return TrialBattle();
+                case Steps.DopoProva: return AfterTrial();
                 case Steps.Mondo: return World();
                 case Steps.SognoMondo: return WorldDream();
                 case Steps.VotoMondo: return WorldVote();
@@ -460,7 +465,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 Dagna.Outcome(State),
                 new[]
                 {
-                    ("Livello di Fosco", State.level.ToString()), ("Fili di Gormash", $"{State.threads.Count} su 5"), ("Fosco verso di te", State.DevotionText), ("Fosco e Ottavia", State.BondText), ("Potere rimasto", State.power.ToString()), ("Volte che Fosco è morto", State.deaths.ToString()),
+                    ("Livello di Fosco", State.level.ToString()), ("Poteri di Fosco", Lesson.Known(State)), ("Fili di Gormash", $"{State.threads.Count} su 5"), ("Fosco verso di te", State.DevotionText), ("Fosco e Ottavia", State.BondText), ("Potere rimasto", State.power.ToString()), ("Volte che Fosco è morto", State.deaths.ToString()),
                     ("Scene viste a Gormash", $"{Titles(SceneStatus.Seen).Count} su {TownStories.Scenes.Length}")
                 },
                 State.notes, Titles(SceneStatus.Missed, SceneStatus.Never),

@@ -30,6 +30,27 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool reaction;
         public int potions;
 
+        /// <summary>Quanto è bravo a resistere alle magie.</summary>
+        public int will;
+        /// <summary>I poteri che conosce oltre alla Deflagrazione, per nome (<see cref="Act"/>), e quante magie può ancora lanciare.</summary>
+        public List<string> spells = new List<string>();
+        public int charges;
+        /// <summary>Subisce 1d6 in più da ogni colpo di chi ha un patto.</summary>
+        public bool marked;
+        /// <summary>Resiste peggio alla prossima magia.</summary>
+        public bool dazed;
+        /// <summary>Per quanti dei suoi turni tira con -1d4.</summary>
+        public int knots;
+        /// <summary>Fino al suo prossimo turno chi lo attacca tira con -1d4.</summary>
+        public bool silk;
+        /// <summary>Punti vita del bozzolo di spine: si consumano prima dei suoi.</summary>
+        public int shell;
+        /// <summary>A chi è legato il suo Filo vivo (vuoto = nessuno), e se l'ha legato in questo turno.</summary>
+        public string tied = "";
+        public bool tiedNow;
+
+        public bool Knows(Act act) => spells.Contains(act.ToString());
+
         public bool Alive => hp > 0;
         public Spot At => new Spot(x, d);
 
@@ -70,7 +91,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static Fighter Wolf(string id = "lupo", string name = "Lupo", int hp = 15) => new Fighter
         {
             id = id, kind = "lupo", name = name, hp = hp, maxHp = hp, armor = 13, speed = 8,
-            toHit = 5, damageDie = 8, damageBonus = 2, weapon = "i denti", initiative = 2, weight = 1
+            toHit = 5, damageDie = 8, damageBonus = 2, weapon = "i denti", initiative = 2, weight = 1, will = 1
         };
     }
 

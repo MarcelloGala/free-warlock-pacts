@@ -31,6 +31,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             scared &= a.hp < a.maxHp * 0.7f;
             Say(a, Pick(scared ? Scared : Safe));
+            AutoBonus(a, scared);
+            // Con due nemici addosso prima le zampe, poi la fuga: così non gli possono più rispondere.
+            if (!S.over && S.action && a.Knows(Act.OttoZampe) && WhyNot(Act.OttoZampe) == null && TargetsOf(Act.OttoZampe).Count() > 1)
+            {
+                S.action = false;
+                Cast(a, null, Act.OttoZampe);
+            }
+            if (S.over) return;
             if (scared && S.moveLeft > 0)
             {
                 var foes = FoesOf(a).Select(b => b.At).ToList();
@@ -50,7 +58,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 if (path != null) Walk(a, path);
                 if (S.over || !a.Alive) return;
             }
-            var target = S.action ? TargetsOf(Act.Deflagrazione).OrderBy(b => b.hp).FirstOrDefault() : null;
+            if (!S.action) return;
+            if (a.spells.Count > 0)
+            {
+                AutoAction(a);
+                return;
+            }
+            var target = TargetsOf(Act.Deflagrazione).OrderBy(b => b.hp).FirstOrDefault();
             if (target == null) return;
             S.action = false;
             Bolt(a, target);
@@ -64,7 +78,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (a.mine && Dice.NextDouble() < 0.5) Say(a, Pick(Brave));
             if (a.At.To(b.At) > Reach && S.moveLeft > 0)
             {
-                var field = Field();
+                var field = Field(a, S.moveLeft, true);
                 var to = field.Best((p, cost) =>
                 {
                     var l = p.To(b.At);

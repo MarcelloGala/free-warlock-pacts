@@ -20,6 +20,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private Act? _select;
         private MoveField _field;
         private List<Spot> _hover;
+        /// <summary>Dove cadrebbe la ragnatela.</summary>
+        private Spot? _aim;
 
         /// <summary>I consigli del primo scontro, uno per giro.</summary>
         private static readonly string[] Lessons =
@@ -96,7 +98,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 yield return Bubble(Find(Cast.Fosco), opening, 2.2f);
                 yield return Play(_fight.NextTurn());
             }
-            else ShowTurn();
+            else
+            {
+                ClearFloor();
+                ShowTurn();
+            }
 
             while (!_fight.S.over)
             {
@@ -121,6 +127,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             else yield return Wait(0.5f);
             _view.Voice(null);
             _view.ShowFight(false);
+            _rig.Marks.Clear();
             foreach (var s in _shown.Values) s.Sign.ShowLife(false);
             _rig.Focus = null;
             ForgetTurn();
@@ -138,6 +145,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _view.Advice(Lessons[_fight.S.round - 1]);
                 if (_fight.S.round == 1) StartCoroutine(Bubble(Find(Cast.Fosco), "Perché le mie gambe si muovono da sole?", 2.2f));
             }
+            else if (State.step == Steps.ScontroProva && _fight.S.round == 1)
+                _view.Advice($"I poteri nuovi sono in basso. Le magie costano una carica: ne hai {_fight.Current.charges} per tutto lo scontro. Prova la Ragnatela sui lupi, prima che si muovano.");
             while (!_endTurn && State.taut && !_fight.S.over && _fight.Current.Alive)
             {
                 _command = null;
@@ -147,7 +156,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 while (_command == null && !_endTurn && State.taut) yield return null;
                 _waiting = false;
                 _view.Bar();
-                _rig.Marks.Clear();
+                ClearFloor();
                 foreach (var s in _shown.Values) PhaseOneView.SetOdds(s.Sign, null, null);
                 if (_command != null) yield return Play(_command());
             }
@@ -165,10 +174,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             _select = act;
             _hover = null;
+            _aim = null;
             RefreshBar();
             RefreshOdds();
             DrawFloor();
             _view.Voice(act == Act.Deflagrazione && _fight.S.lampUp ? $"Scegli un nemico, oppure {_fight.Arena.LampName}."
+                : act == Act.Ragnatela ? "Tocca a terra dove vuoi la ragnatela."
+                : act != null && Fight.TakesAll(act.Value) ? "Prende tutti quelli segnati. Tocca uno di loro per lanciarla."
                 : act != null ? "Scegli il bersaglio."
                 : _fight.S.moveLeft > 0.3f ? "Tocca a terra per muoverti, o scegli un'azione." : "Scegli un'azione o finisci il turno.");
         }
@@ -182,7 +194,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 return (name, no ?? $"{(Fight.IsBonus(act) ? "bonus" : "azione")} · {info}", no == null, _select == act, () =>
                 {
                     if (!_waiting) return;
-                    if (act == Act.Pozione) Do(() => _fight.Use(Act.Pozione));
+                    if (Fight.OnSelf(act)) Do(() => _fight.Use(act));
                     else Select(_select == act ? (Act?)null : act);
                 });
             }
@@ -193,6 +205,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
             Offer(Act.Deflagrazione, "Deflagrazione", "1d10, da lontano");
             Offer(Act.Lama, "Lama", $"1d{a.damageDie}+{a.damageBonus}, da vicino");
+            foreach (var id in a.spells)
+            {
+                var s = Spells.Find(id);
+                if (s != null) Offer(s.Act, s.Name, s.Info + (s.Cantrip ? "" : $" · cariche {a.charges}"));
+            }
+            if (a.tied.Length > 0) Offer(Act.Strappo, "Strappo al filo", "1d8 sicuro");
             Offer(Act.Spinta, "Spinta", "sposta di 3 metri");
             Offer(Act.Pozione, "Pozione", "cura 2d4+2");
             items.Add(("Fine turno", $"{Meters(_fight.S.moveLeft)} m rimasti", true, false, () => _endTurn = _waiting));
@@ -214,7 +232,14 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private void Hover(Vector2 at)
         {
-            if (!_waiting || _select != null || _field == null) return;
+            if (!_waiting || _field == null) return;
+            if (_select == Act.Ragnatela)
+            {
+                _aim = _rig.Floor(at);
+                DrawFloor();
+                return;
+            }
+            if (_select != null) return;
             var spot = _rig.Floor(at);
             var path = spot.HasValue ? _field.PathTo(spot.Value) : null;
             if (path == null && _hover == null) return;
@@ -237,6 +262,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
 
             var act = _select.Value;
+            if (act == Act.Ragnatela)
+            {
+                if (spot.HasValue && _fight.CanWeaveAt(spot.Value)) Do(() => _fight.Weave(spot.Value));
+                else _view.Voice("Troppo lontano. Tocca un punto più vicino.");
+                return;
+            }
             var aspect = Screen.width / (float)Mathf.Max(1, Screen.height);
             float Far(Vector3 point)
             {
@@ -260,7 +291,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void DrawFloor()
         {
             var m = _rig.Marks;
-            m.Clear();
+            ClearFloor();
             if (_fight?.Current == null) return;
             var a = _fight.Current;
             var room = _rig.Arena.Room;
@@ -292,18 +323,52 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
             foreach (var b in _fight.FoesOf(a)) m.Ring(b.x, b.d, Fight.Reach, new Color32(255, 125, 105, 150));
             var gold = new Color32(255, 216, 144, 255);
-            if (_select == Act.Lama || _select == Act.Spinta) m.Ring(a.x, a.d, Fight.Reach, gold);
+            if (_select == Act.Ragnatela && _aim.HasValue) DrawWeb(_aim.Value, _fight.CanWeaveAt(_aim.Value) ? gold : new Color32(255, 125, 105, 200));
+            if (_select.HasValue && Fight.TakesAll(_select.Value))
+                foreach (var b in _fight.TargetsOf(_select.Value)) m.Ring(b.x, b.d, 0.5f, gold);
+            if (_select == Act.Lama || _select == Act.Spinta || _select == Act.MorsoAffamato || _select == Act.OttoZampe) m.Ring(a.x, a.d, Fight.Reach, gold);
             if (_select == Act.Deflagrazione && _fight.S.lampUp)
             {
                 var lamp = _rig.Arena.Lamp;
                 m.Disc(lamp.At.X, lamp.At.D, lamp.R, new Color32(255, 160, 70, 50));
                 m.Ring(lamp.At.X, lamp.At.D, lamp.R, new Color32(255, 180, 94, 255));
             }
-            if (_select != Act.Spinta) return;
-            foreach (var b in _fight.TargetsOf(Act.Spinta))
+            if (_select != Act.Spinta && _select != Act.FiloCheTira) return;
+            foreach (var b in _fight.TargetsOf(_select.Value))
             {
-                var (to, _) = _fight.PushEnd(a, b);
+                var (to, _) = _select == Act.Spinta ? _fight.PushEnd(a, b) : _fight.PullEnd(a, b);
                 m.Line(b.x, b.d, to.X, to.D, gold, 0.12f);
+            }
+        }
+
+        /// <summary>Pulisce i segni e ridisegna le ragnatele tessute nello scontro, che restano a terra.</summary>
+        private void ClearFloor()
+        {
+            _rig.Marks.Clear();
+            if (_fight == null) return;
+            foreach (var w in _fight.S.webs) DrawWeb(new Spot(w.x, w.d), new Color32(226, 214, 255, 190));
+        }
+
+        private void DrawWeb(Spot at, Color32 color)
+        {
+            const int spokes = 9;
+            const float r = Fight.WebRadius;
+            Vector2 Point(int i, float far)
+            {
+                // Un poco storta: è tessuta in fretta.
+                var turn = (i % spokes + Mathf.Sin(i % spokes * 2.4f) * 0.18f) * Mathf.PI * 2 / spokes;
+                return new Vector2(at.X + Mathf.Cos(turn) * r * far, at.D + Mathf.Sin(turn) * r * far);
+            }
+            for (var i = 0; i < spokes; i++)
+            {
+                var end = Point(i, 1);
+                _rig.Marks.Line(at.X, at.D, end.x, end.y, color, 0.02f);
+                foreach (var ring in new[] { 0.3f, 0.55f, 0.78f, 0.98f })
+                {
+                    Vector2 a = Point(i, ring), b = Point(i + 1, ring), middle = Vector2.Lerp((a + b) / 2, new Vector2(at.X, at.D), 0.1f);
+                    _rig.Marks.Line(a.x, a.y, middle.x, middle.y, color, 0.02f);
+                    _rig.Marks.Line(middle.x, middle.y, b.x, b.y, color, 0.02f);
+                }
             }
         }
 
@@ -359,6 +424,30 @@ namespace FreeWarlockPacts.Game.PhaseOne
                             Rise(target, "Mancato", CalmColor);
                             yield return Wait(0.6f);
                         }
+                        break;
+                    case FightEventKind.Magia:
+                        yield return ShowSpell(e, who, target);
+                        bolt = e.Hit;
+                        break;
+                    case FightEventKind.Ragnatela:
+                        who.Figure.Face(e.Path[0]);
+                        who.Figure.Once("cast", 12);
+                        yield return Wait(0.42f);
+                        var web = new Vector3(e.Path[0].X, _rig.Arena.Height(e.Path[0]) + 0.1f, -e.Path[0].D);
+                        yield return Bolt(who, web);
+                        ClearFloor();
+                        _rig.Sparks(web, Pale, 24);
+                        _view.Voice(e.Text);
+                        yield return Wait(0.5f);
+                        break;
+                    case FightEventKind.Trascina:
+                        _view.Voice(e.Text);
+                        yield return Slide(target, e.Path[0], e.Path[1]);
+                        yield return Wait(0.3f);
+                        break;
+                    case FightEventKind.Stato:
+                        Rise(who, e.Text, WebColor);
+                        yield return Wait(0.5f);
                         break;
                     case FightEventKind.Lampadario:
                         who.Figure.Face(_rig.Arena.Lamp.At);
@@ -436,6 +525,22 @@ namespace FreeWarlockPacts.Game.PhaseOne
                         break;
                 }
             }
+        }
+
+        /// <summary>Il gesto di una magia: da vicino morde, da lontano parte un filo, su se stesso si illumina.</summary>
+        private IEnumerator ShowSpell(FightEvent e, Shown who, Shown target)
+        {
+            var near = e.Act == Act.MorsoAffamato;
+            var alone = target == who || e.Act == Act.OttoZampe;
+            if (!alone) who.Figure.Face(target.Figure.At);
+            who.Figure.Once(near ? "attack" : "cast", 12);
+            yield return Wait(near ? 0.32f : 0.42f);
+            var chest = Vector3.up * 0.8f;
+            if (alone) _rig.Sparks(who.Figure.Feet + chest, Violet, e.Act == Act.OttoZampe ? 36 : 18);
+            else if (!near) yield return Bolt(who, target.Figure.Feet + (e.Hit ? new Vector3(0, 0.9f, -0.1f) : new Vector3(0.5f, 0.9f, 0.5f)));
+            _view.Voice(e.Text);
+            if (!e.Hit) Rise(target, "Mancato", CalmColor);
+            yield return Wait(e.Hit ? 0.25f : 0.6f);
         }
 
         private static void Gone(Shown s) => Ui.SetVisible(s.Sign.Root, false);

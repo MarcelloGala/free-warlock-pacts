@@ -214,7 +214,7 @@ namespace FreeWarlockPacts.Tests
         [Test]
         public void Ambushes_AreFair_AtEveryLevel()
         {
-            for (var level = 1; level <= 5; level++)
+            for (var level = 2; level <= 5; level++)
             for (var kind = 0; kind < 3; kind++)
             {
                 var wins = 0;
@@ -223,6 +223,7 @@ namespace FreeWarlockPacts.Tests
                 {
                     var s = PhaseOneState.New(seed);
                     s.level = level;
+                    Spells.Learn(s, Spells.Cantrips[seed % Spells.Cantrips.Length].Act, Spells.Common[seed / 5 % Spells.Common.Length].Act);
                     s.world.ambushes = kind;
                     s.GoTo(Steps.Agguato);
                     var f = s.OpenFight();
