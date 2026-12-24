@@ -60,6 +60,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator Campfire()
         {
             yield return Curtain(true);
+            if (State.line == 0) Clock.Until(State, 20.5f);
             _rig.Evening = true;
             Enter("strada");
             ClearFigures();

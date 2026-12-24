@@ -120,7 +120,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 State.GoTo(Steps.Prova);
                 yield break;
             }
-            State.day++;
+            Clock.Sleep(State);
             State.GoTo(Steps.Mattina);
         }
 
@@ -223,7 +223,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 State.GoTo(Steps.ProvaRamo);
                 yield break;
             }
-            State.day++;
+            Clock.Sleep(State);
             State.GoTo(Steps.MattinaLavori);
         }
 
@@ -301,7 +301,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 yield break;
             }
             yield return Curtain(true);
-            State.day++;
+            Clock.Sleep(State);
             State.GoTo(Steps.Fine);
         }
     }

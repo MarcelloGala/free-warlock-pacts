@@ -187,11 +187,7 @@ namespace FreeWarlockPacts.Game.UI
                 s.FocusPartyId != null ? "mondo fermo: osservi una compagnia" : "mondo fermo";
             _pauseBtn.text = _game.ManualPause ? "Riprendi" : "Pausa";
             _speedBtn.text = _game.Speed + "x";
-            var local = _game.Narrator.Local;
-            _narratorBtn.text = !_game.Narrator.UseLocal ? "Narratore: template"
-                : local.State == LocalNarrator.Status.Pronto ? (local.Pending > 0 ? $"Narratore: scrive… ({local.Pending})" : "Narratore: integrato")
-                : local.State == LocalNarrator.Status.Caricamento ? "Narratore: si sveglia…"
-                : "Narratore: template (" + local.StatusText + ")";
+            _narratorBtn.text = _game.Narrator.Label;
 
             foreach (var b in _shopbar.Query<Button>().ToList())
                 b.EnableInClassList("btn--on", _game.View == MainView.Negozio && b.name == "shop-" + _game.ShopTab);

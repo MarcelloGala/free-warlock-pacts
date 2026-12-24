@@ -128,6 +128,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Fosco vota il bosco? Con dolcezza solo se si fida di te; la paura e le bugie funzionano sempre.</summary>
         public static bool VotesForest(PhaseOneState s) => s.forest == Fear || s.forest == Lie || s.forest == Gentle && s.devotion >= 1;
 
+        /// <summary>Il voto è chiuso: se passa il carro, Dagna aspetta un giorno.</summary>
+        public static void CloseVote(PhaseOneState s)
+        {
+            if (!VotesForest(s) && Votes.FoscoWins(s)) s.Remember(Dagna.Late);
+        }
+
         /// <summary>La colazione: come si sveglia, come tratta Ottavia, come vota.</summary>
         public static List<Line> Breakfast(PhaseOneState s)
         {
@@ -161,19 +167,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 Add(new Line(F, "Le pentole."), new Line(O, "C’è una ragazza scomparsa."), new Line(F, "E mi dispiace moltissimo. Le pentole."));
 
             if (forest) Add(new Line(Tale, "Due voti su due. Escono dalla locanda che il sole è appena sopra i tetti."));
-            else
-                Add(new Line(O, "Uno a uno. Moneta: testa il bosco, croce le pentole."), new Line(Tale, "La moneta gira, cade sul tavolo e resta in piedi. Un filo sottile la tiene ferma."),
-                    new Line(Tale, "Lo vedi solo tu. Da che parte la fai cadere?",
-                        new Choice
-                        {
-                            Text = "Falla cadere su testa: il bosco.", Note = "Hai fatto cadere la moneta sul bosco",
-                            Then = new[] { new Line(O, "Testa. Il bosco."), new Line(F, "Era in piedi. L’hai vista anche tu, che era in piedi."), new Line(O, "Io ho visto testa.") }
-                        },
-                        new Choice
-                        {
-                            Text = "Falla cadere su croce: le pentole.", Fact = Dagna.Late, Note = "Hai fatto cadere la moneta sulle pentole, e Dagna ha aspettato un giorno",
-                            Then = new[] { new Line(F, "Croce! Le pentole!"), new Line(O, "Un giorno solo. Domani il bosco, senza monete."), new Line(F, "Domani è lontanissimo.") }
-                        }));
+            else Add(Votes.Settle(s, "prima le pentole, domani il bosco", "il bosco"));
             return Dialogues.Chain(s, l.ToArray());
         }
     }

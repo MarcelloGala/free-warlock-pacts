@@ -10,6 +10,8 @@ namespace FreeWarlockPacts.Game.UI
     /// <summary>Chi mostra la mappa: il mondo da disegnare e cosa fare quando si tocca un luogo o una compagnia.</summary>
     public interface IMapHost
     {
+        /// <summary>Quanto è pericoloso un luogo, da scrivere sotto il nome.</summary>
+        string DangerText(Region r);
         GameState S { get; }
         Simulation Sim { get; }
         void ShowInn(string regionId);
@@ -218,6 +220,9 @@ namespace FreeWarlockPacts.Game.UI
 
         private Vector2 ToScreen(float x, float y) => new Vector2(x * _zoom + _offset.x, y * _zoom + _offset.y);
 
+        /// <summary>Il punto dello schermo appena sopra chi si trova qui, nome compreso.</summary>
+        public Vector2 Above(float x, float y) => ToScreen(x, y) - new Vector2(0, ShowCharacters ? CharacterPx * 0.5f + 26 : 24);
+
         public void Refresh()
         {
             if (_game == null) return;
@@ -290,7 +295,7 @@ namespace FreeWarlockPacts.Game.UI
                 dot.EnableInClassList("region--owned", owner != null);
                 var idle = s.Alive.Count(h => h.RegionId == r.Id && h.PartyId == null && !h.IsHunter);
                 var relic = s.RelicQuests.FirstOrDefault(q => !q.Completed && q.RegionId == r.Id);
-                parts[1].text = (owner != null ? $"di {owner.Name} · " : "") + $"pericolo {r.Threat}{(r.Fallen ? " · caduta" : "")}{(idle > 0 ? $" · {idle} in locanda" : "")}{(relic != null ? $"\n✦ {relic.Name} (liv. {Simulation.RecommendedLevel(relic.Difficulty)})" : "")}";
+                parts[1].text = (owner != null ? $"di {owner.Name} · " : "") + $"{_game.DangerText(r)}{(r.Fallen ? " · caduta" : "")}{(idle > 0 ? $" · {idle} in locanda" : "")}{(relic != null ? $"\n✦ {relic.Name} (liv. {Simulation.RecommendedLevel(relic.Difficulty)})" : "")}";
                 Ui.SetVisible(parts[2], player.Seals.Any(seal => !seal.Completed && seal.RegionId == r.Id));
             }
 

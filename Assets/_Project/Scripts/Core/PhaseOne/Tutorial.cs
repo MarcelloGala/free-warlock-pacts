@@ -34,13 +34,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
             s.devotion = Math.Max(s.devotion, 1);
             s.forest = Dreams.Gentle;
             s.upset = false;
-            s.day = Math.Max(s.day, 2);
+            // Dalla rovina a Gormash sono cinque giorni, più quello passato in paese.
+            s.day = Math.Max(s.day, 7);
             // Quello che succedeva in paese il primo giorno non l'ha visto nessuno: non è perso, non c'è stato.
             var town = new TownDay(s.town, s.dice);
             for (var i = 0; i < s.town.scenes.Count; i++)
                 if (s.town.scenes[i] != (int)SceneStatus.Seen) s.town.scenes[i] = (int)SceneStatus.Never;
             s.town.mine = s.town.stopped = false;
             s.town.talk = "";
+            s.Hour = TownDay.MorningHour;
             town.Morning();
             s.world.walked = 0;
             s.notes.Add("Il tutorial è stato saltato");

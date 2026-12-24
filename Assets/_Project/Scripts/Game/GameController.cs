@@ -172,7 +172,7 @@ namespace FreeWarlockPacts.Game
             if (!_phaseOne.Open(state)) return false;
             Session = null;
             Slot = -1;
-            Narrator.Local.Stop();
+            WakeNarrator();
             _layout.SetVisible(false);
             _screens.Hide();
             Phase = Phase.Fase1;
@@ -507,6 +507,8 @@ namespace FreeWarlockPacts.Game
             _layout.ShowView(View);
             MarkDirty();
         }
+
+        public string DangerText(Core.World.Region r) => $"pericolo {r.Threat}";
 
         public void ShowInn(string regionId)
         {
