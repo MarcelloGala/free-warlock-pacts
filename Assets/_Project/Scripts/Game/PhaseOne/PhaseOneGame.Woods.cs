@@ -109,8 +109,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _day.S.talk = "";
             LeaveTown();
             yield return Tell($"Fosco ha finito la sua prima missione: è al livello 2, con {State.MaxHp} punti vita. A te tornano {Dagna.Reward} di Potere.",
-                "I poteri nuovi si scelgono di notte, nel suo sogno. Quella notte arriva con il prossimo pezzo di gioco.");
-            State.GoTo(Steps.Fine);
+                "I poteri nuovi si scelgono di notte, nel suo sogno.");
+            State.GoTo(Steps.Notte);
         }
     }
 }
