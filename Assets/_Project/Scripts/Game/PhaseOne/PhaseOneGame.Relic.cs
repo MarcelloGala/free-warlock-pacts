@@ -196,7 +196,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Relic.Finish(State);
             yield return Curtain(true);
             _rig.Evening = false;
-            yield return Tell($"Fosco è al livello 5: {State.MaxHp} punti vita. Anche Ottavia e Nello sono diventati più forti. A te tornano {Relic.Reward} di Potere.",
+            yield return Tell($"+{Relic.Xp} esperienza. A te tornano {Relic.Reward} di Potere.",
                 "Fuori dal paese, sotto gli alberi, Fosco si addormenta per ultimo. Tu hai una cosa da dirgli.");
             State.GoTo(Steps.QuintaNotte);
         }
@@ -225,6 +225,17 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 State.GoTo(Steps.QuintaNotte);
                 yield break;
             }
+            yield return Curtain(true);
+            State.Sleep(Steps.Fine);
+        }
+
+        /// <summary>Il sogno del livello 5.</summary>
+        private IEnumerator LastLevel()
+        {
+            yield return Curtain(true);
+            if (State.line == 0) yield return Tell(Rises + Friends);
+            yield return DreamPlace();
+            yield return Talk(() => Lesson.FifthNight(State));
             State.GoTo(Steps.UltimaCrescita);
         }
 
@@ -290,8 +301,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 State.GoTo(Steps.ProvaUltima);
                 yield break;
             }
-            Clock.Sleep(State);
-            State.GoTo(Steps.Fine);
+            State.AfterLevel();
         }
 
         private IEnumerator GorrokTrial()

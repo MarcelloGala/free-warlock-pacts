@@ -15,6 +15,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Il filo di Gormash che si guadagna: il mugnaio, che tiene le scorte del paese.</summary>
         public const string MillThread = "mulino";
         public const int Reward = 2;
+        /// <summary>L'esperienza di chi la porta a termine.</summary>
+        public const int Xp = 200;
 
         private const string M = Cast.Tessitrice, F = Cast.Fosco, O = Cast.Ottavia, D = Cast.Dagna, P = "mugnaio", Tale = "";
 
@@ -224,13 +226,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return l;
         }
 
-        /// <summary>La missione è finita: il filo, il Potere e il livello 2.</summary>
+        /// <summary>La missione è finita: il filo, il Potere e l'esperienza.</summary>
         public static void Finish(PhaseOneState s)
         {
             if (s.threads.Contains(MillThread)) return;
             s.threads.Add(MillThread);
             s.power += Reward;
-            s.level = 2;
+            s.Learn(Xp);
         }
 
         public static string Outcome(PhaseOneState s) => Result(s) == Ending.Back ? "Dagna è tornata a casa. Dopo cena è uscita dalla porta, e suo padre non ha contato."

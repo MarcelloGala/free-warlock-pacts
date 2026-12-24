@@ -25,7 +25,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>La missione del capo (<see cref="Relic"/>), e la quinta notte.</summary>
         public const string DalCapo = "dal-capo", VersoRovina = "verso-rovina", Cripta = "di-nuovo-cripta", ScontroCripta = "scontro-cripta", Reliquia = "reliquia", VersoCapo = "verso-capo";
         public const string Tradimento = "tradimento", Scorta = "scorta", ScontroScorta = "scontro-scorta", FuocoScorta = "fuoco-scorta";
-        public const string QuintaNotte = "quinta-notte", UltimaCrescita = "ultima-crescita", DopoUltima = "dopo-ultima", ProvaUltima = "prova-ultima", ScontroUltima = "scontro-ultima";
+        public const string QuintaNotte = "quinta-notte", SognoQuinto = "sogno-quinto", UltimaCrescita = "ultima-crescita", DopoUltima = "dopo-ultima", ProvaUltima = "prova-ultima", ScontroUltima = "scontro-ultima";
         public const string Fine = "fine-reliquia";
         /// <summary>Dove finivano le partite salvate prima che ci fosse la ricerca di Dagna, della seconda notte, della bestia dei pascoli, dei rami, dei lavori e della missione del capo.</summary>
         public const string OldEnd = "fine", DagnaEnd = "fine-dagna", PowersEnd = "fine-poteri", BeastEnd = "fine-bestia", BranchEnd = "fine-rami", JobsEnd = "fine-lavori";
@@ -421,15 +421,19 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static readonly Spot FoscoAt = new Spot(-5.4f, 0.9f), OttaviaAt = new Spot(-2.6f, 1.6f), NelloAt = new Spot(-4, 2.9f), DoubleAt = new Spot(5.6f, 0.9f);
         private static readonly Spot[] WolvesAt = { new Spot(6.6f, 3.2f), new Spot(7.6f, 1.6f) };
 
-        public static List<Fighter> Foes() => new List<Fighter>
+        /// <summary>Se Nello non c'è ancora, sono in due contro due.</summary>
+        private static List<Fighter> Foes(bool withNello)
         {
-            PhaseOneState.Put(Bestiary.Double(46), DoubleAt), PhaseOneState.Put(Bestiary.Wolf("lupo1", "Lupo sognato", 27), WolvesAt[0]), PhaseOneState.Put(Bestiary.Wolf("lupo2", "Lupa sognata", 27), WolvesAt[1])
-        };
+            var all = new List<Fighter> { PhaseOneState.Put(Bestiary.Double(withNello ? 46 : 38), DoubleAt), PhaseOneState.Put(Bestiary.Wolf("lupo1", "Lupo sognato", withNello ? 27 : 20), WolvesAt[0]) };
+            if (withNello) all.Add(PhaseOneState.Put(Bestiary.Wolf("lupo2", "Lupa sognata", 27), WolvesAt[1]));
+            return all;
+        }
 
         public static List<Fighter> Fighters(PhaseOneState s)
         {
-            var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), FoscoAt), PhaseOneState.Put(s.Ottavia(), OttaviaAt), PhaseOneState.Put(s.Nello(), NelloAt) };
-            all.AddRange(Foes());
+            var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), FoscoAt), PhaseOneState.Put(s.Ottavia(), OttaviaAt) };
+            if (s.WithNello) all.Add(PhaseOneState.Put(s.Nello(), NelloAt));
+            all.AddRange(Foes(s.WithNello));
             return all;
         }
     }

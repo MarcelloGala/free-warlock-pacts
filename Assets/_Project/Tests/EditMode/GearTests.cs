@@ -231,16 +231,6 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void ExperienceWaitsForTheDream()
-        {
-            var s = Party();
-            Assert.That(s.Learn(1000), Is.EqualTo(299));
-            Assert.That(s.LevelProgress, Is.LessThan(1));
-            s.level = 3;
-            Assert.That((s.Experience, s.NextLevelAt), Is.EqualTo((900, 2700)));
-        }
-
-        [Test]
         public void FoundPotionsAreDrunkAfterTheUsualOnes()
         {
             var s = Party();

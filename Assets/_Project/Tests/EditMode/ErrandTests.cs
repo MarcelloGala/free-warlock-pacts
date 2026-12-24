@@ -133,10 +133,10 @@ namespace FreeWarlockPacts.Tests
                 Read(s, () => errand.After(s));
                 s.GoTo(Steps.RitornoLavoro);
                 Read(s, () => errand.Home(s));
-                var power = s.power;
+                var (power, xp) = (s.power, s.Experience);
                 errand.Finish(s);
                 errand.Finish(s);
-                Assert.That((s.level, s.power, s.threads.Count), Is.EqualTo((4, power + Errand.Reward, 3)));
+                Assert.That((s.level, s.Experience, s.power, s.threads.Count), Is.EqualTo((3, xp + Errand.Xp, power + Errand.Reward, 3)));
                 Assert.That(errand.Outcome(s), Is.Not.Empty);
             }
             Assert.That(endings.Count, Is.EqualTo(9));

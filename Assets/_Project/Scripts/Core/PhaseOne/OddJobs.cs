@@ -14,6 +14,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string HeardCart = "indizio-carro", HeardLights = "indizio-luci", HeardBoy = "indizio-garzone";
         /// <summary>Quanto Potere portano, e quante pozioni sta dietro alla cintura nuova.</summary>
         public const int Reward = 1, Potions = 2;
+        /// <summary>L'esperienza di chi la porta a termine.</summary>
+        public const int Xp = 100;
 
         /// <summary>Chi segue il giocatore, e in che casa lavora.</summary>
         public static (string who, string room) Followed(PhaseOneState s) =>
@@ -99,6 +101,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (s.potions >= Potions) return;
             s.potions = Potions;
             s.power += Reward;
+            s.Learn(Xp);
         }
     }
 }

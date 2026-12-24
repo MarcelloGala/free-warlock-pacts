@@ -12,6 +12,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
         private static readonly string[] ToTheVote = { Steps.Fuoco, Steps.VersoGormash, Steps.Arrivo, Steps.Gormash, Steps.Sera, Steps.Sogno, Steps.Colazione };
 
+        /// <summary>Quello che valgono il goblin della cripta e lo scontro sulla strada.</summary>
+        private const int RoadXp = 125;
+
         public static bool Running(PhaseOneState s) => ToTheRoad.Contains(s.step) || ToTheVote.Contains(s.step);
 
         /// <summary>
@@ -26,6 +29,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 s.roadWon = true;
                 s.ottaviaFell = false;
                 s.bond++;
+                s.xp = Math.Max(s.xp, RoadXp);
             }
             s.fighting = false;
             s.fight = new FightState();

@@ -13,6 +13,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Come si chiama tra i fogli della bacheca (<see cref="PhaseOneState.errand"/>), e i fili che servono perché il foglio compaia.</summary>
         public const string Name = "capo";
         public const int Threads = 3, Reward = 5;
+        /// <summary>L'esperienza di chi la porta a termine.</summary>
+        public const int Xp = 1300;
 
         /// <summary>Le scelte: cosa ha chiesto al capo, cosa ha fatto con lo zaino, come sono usciti dalla casa.</summary>
         public const string Suspect = "reliquia-sospetto", Advance = "reliquia-anticipo", Haste = "reliquia-subito";
@@ -154,6 +156,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return Dialogues.Chain(s, l.ToArray());
         }
 
+        /// <summary>Ha già incontrato Gorrok nella cripta.</summary>
+        public static bool Met(PhaseOneState s) => Settled(s) || s.Has(Finished);
         private static bool Settled(PhaseOneState s) => s.Has(EndedGive) || s.Has(EndedThread) || s.Has(EndedSwap);
         public static Ending Result(PhaseOneState s) => s.Has(EndedSwap) ? Ending.Swap : s.Has(EndedThread) ? Ending.Thread : Ending.Give;
 
@@ -294,13 +298,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return Dialogues.Chain(s, l.ToArray());
         }
 
-        /// <summary>La missione è finita: il Potere, e il livello 5.</summary>
+        /// <summary>La missione è finita: il Potere e l'esperienza.</summary>
         public static void Finish(PhaseOneState s)
         {
             if (s.Has(Finished)) return;
             s.Remember(Finished);
             s.power += Reward;
-            s.level = System.Math.Max(s.level, 5);
+            s.Learn(Xp);
         }
 
         // ---------------------------------------------------------------- l'ordine
@@ -351,7 +355,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                         Text = "«Non stanotte. Dormi.»", Kind = "Aspetta", Fact = Waited,
                         Then = new[] { new Line(F, "Grazie. Lo dico piano, così non cambia idea.") }
                     })
-            }, s.Has(Ordered) ? Lesson.Fifth : new Line[0]);
+            });
         }
 
         private static Line[] Answer(int price)

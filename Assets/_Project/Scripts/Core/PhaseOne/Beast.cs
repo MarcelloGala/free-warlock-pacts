@@ -17,6 +17,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Il filo di Gormash che si guadagna: il bracconiere lavora per il capo del paese, e adesso si sa.</summary>
         public const string PoacherThread = "bracconiere";
         public const int Reward = 2;
+        /// <summary>L'esperienza di chi la porta a termine.</summary>
+        public const int Xp = 550;
 
         private const string M = Cast.Tessitrice, F = Cast.Fosco, O = Cast.Ottavia, N = Cast.Nello, P = Cast.Shepherd, B = Cast.Poacher, C = "capo", Tale = "";
 
@@ -336,13 +338,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return l;
         }
 
-        /// <summary>La missione è finita: il filo, il Potere e il livello 3.</summary>
+        /// <summary>La missione è finita: il filo, il Potere e l'esperienza.</summary>
         public static void Finish(PhaseOneState s)
         {
             if (s.threads.Contains(PoacherThread)) return;
             s.threads.Add(PoacherThread);
             s.power += Reward;
-            s.level = 3;
+            s.Learn(Xp);
         }
 
         public static string Outcome(PhaseOneState s) => Result(s) == Ending.Kill ? "L’orsa è morta. Nello dà il latte a due cuccioli, e non racconta a nessuno come si chiamano."

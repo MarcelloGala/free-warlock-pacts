@@ -11,10 +11,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
     /// <summary>Le notti in cui Fosco impara: il sogno, la scelta dei poteri o del ramo, la prova.</summary>
     public sealed partial class PhaseOneGame
     {
+        private string Rises => $"Ha abbastanza esperienza: adesso è al livello {State.level}, con {State.MaxHp} punti vita.";
+        private string Friends => State.WithNello ? " Anche Ottavia e Nello sono diventati più forti." : " Anche Ottavia è diventata più forte.";
+
         private IEnumerator SecondNight()
         {
             yield return Curtain(true);
-            if (State.line == 0) yield return Tell("Quella notte, in locanda, Fosco si addormenta con gli stivali ai piedi. Tu lo aspettavi.");
+            if (State.line == 0) yield return Tell("Quella notte Fosco si addormenta con gli stivali ai piedi. Tu lo aspettavi.", Rises);
             yield return DreamPlace();
             yield return Talk(() => Lesson.Night(State), picked: c =>
             {
@@ -90,7 +93,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             foreach (var w in WoodsFight.Nightmare(State).Where(f => !f.mine)) Add(w.id, w.kind, w.At).Figure.Left = true;
             Look(Shot.Above, 2.5f, -0.5f, 0, true);
             yield return Curtain(false);
-            yield return Talk(() => Lesson.Before);
+            yield return Talk(() => Lesson.Before(State));
             State.OpenFight();
         }
 
@@ -120,8 +123,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 State.GoTo(Steps.Prova);
                 yield break;
             }
-            Clock.Sleep(State);
-            State.GoTo(Steps.Mattina);
+            State.AfterLevel();
         }
 
         // ---------------------------------------------------------------- la terza notte
@@ -129,7 +131,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator ThirdNight()
         {
             yield return Curtain(true);
-            if (State.line == 0) yield return Tell("Quella notte Nello prega sottovoce nel letto accanto. Fosco si addormenta prima dell’amen.");
+            if (State.line == 0) yield return Tell(State.WithNello ? "Quella notte Nello prega sottovoce lì accanto. Fosco si addormenta prima dell’amen." : "Quella notte Fosco si addormenta a metà di una frase. Ottavia non gli chiede come finiva.", $"{Rises} Le cariche adesso sono {Spells.Charges(State.level)} per scontro.");
             yield return DreamPlace();
             yield return Talk(() => Lesson.ThirdNight(State));
             State.GoTo(Steps.Ramo);
@@ -190,8 +192,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ClearFigures();
             AddFosco(DoubleFight.FoscoAt, 1);
             Add(Cast.Ottavia, Cast.Ottavia, DoubleFight.OttaviaAt);
-            Add(Cast.Nello, Cast.Nello, DoubleFight.NelloAt);
-            foreach (var f in DoubleFight.Foes()) Add(f.id, f.kind, f.At).Figure.Left = true;
+            if (State.WithNello) Add(Cast.Nello, Cast.Nello, DoubleFight.NelloAt);
+            foreach (var f in DoubleFight.Fighters(State).Where(f => !f.mine)) Add(f.id, f.kind, f.At).Figure.Left = true;
             Look(Shot.Above, 0, 0.5f, 0, true);
             yield return Curtain(false);
             yield return Talk(() => Lesson.BeforeDouble(State));
@@ -223,8 +225,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 State.GoTo(Steps.ProvaRamo);
                 yield break;
             }
-            Clock.Sleep(State);
-            State.GoTo(Steps.MattinaLavori);
+            State.AfterLevel();
         }
 
         // ---------------------------------------------------------------- la quarta notte
@@ -232,7 +233,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator FourthNight()
         {
             yield return Curtain(true);
-            if (State.line == 0) yield return Tell("Quella notte Ottavia lascia la porta della stanza socchiusa. Dice che è per l’aria. Fosco si addormenta contando i saluti.");
+            if (State.line == 0) yield return Tell("Quella notte Ottavia si mette tra Fosco e la porta. Dice che è per l’aria. Fosco si addormenta contando i saluti.", Rises + Friends);
             yield return DreamPlace();
             yield return Talk(() => Lesson.FourthNight(State), picked: c =>
             {
@@ -300,8 +301,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 State.GoTo(Steps.Crescita);
                 yield break;
             }
-            // La notte non è finita: prima di svegliarsi vede i fogli che restano.
-            State.GoTo(Steps.SognoFogli);
+            yield return Curtain(true);
+            State.AfterLevel();
         }
     }
 }
