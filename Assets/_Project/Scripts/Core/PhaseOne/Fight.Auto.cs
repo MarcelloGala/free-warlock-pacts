@@ -1,0 +1,84 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace FreeWarlockPacts.Core.PhaseOne
+{
+    /// <summary>Chi decide da solo: nemici, compagni senza patto e warlock lasciati in automatico. Ognuno secondo il suo carattere.</summary>
+    public sealed partial class Fight
+    {
+        private static readonly string[] Scared = { "No no no no no!", "Io qui non ci sto!", "Ci vediamo dopo!" };
+        private static readonly string[] Safe = { "Da qui va benissimo.", "Uno di noi è di troppo. Spero lui.", "Mamma non deve saperlo." };
+        private static readonly string[] Brave = { "Questo è mio!", "Nessuno mi comanda.", "Avanti, fatti sotto!" };
+
+        /// <summary>Gioca tutto quello che resta del turno di chi è di turno.</summary>
+        public List<FightEvent> AutoTurn() => Collect(() =>
+        {
+            var a = Current;
+            if (a == null || !a.Alive) return;
+            if (a.pacted) Coward(a);
+            else Brawler(a);
+        });
+
+        /// <summary>Il fifone: si cura quando sta male, scappa se è ferito e gli sono addosso, poi tira da lontano al nemico più malconcio.</summary>
+        private void Coward(Fighter a)
+        {
+            var scared = Crowded(a);
+            if (S.bonus && a.potions > 0 && a.hp < a.maxHp * 0.45f)
+            {
+                S.bonus = false;
+                Drink(a);
+            }
+            scared &= a.hp < a.maxHp * 0.7f;
+            Say(a, Pick(scared ? Scared : Safe));
+            if (scared && S.moveLeft > 0)
+            {
+                var foes = FoesOf(a).Select(b => b.At).ToList();
+                var field = Field();
+                var path = field.PathTo(field.Best((p, _) => foes.Min(f => f.To(p))));
+                S.moveLeft = 0;
+                if (path != null) Walk(a, path);
+                if (S.over || !a.Alive) return;
+            }
+            else if (S.moveLeft > 0 && S.action && !TargetsOf(Act.Deflagrazione).Any())
+            {
+                // Sono tutti troppo lontani: fa solo i passi che servono per arrivare a tiro.
+                var near = FoesOf(a).OrderBy(b => a.At.To(b.At)).First().At;
+                var field = Field();
+                var path = field.PathTo(field.Best((p, cost) => -Math.Max(0, p.To(near) - BoltRange + 0.3f) * 10 - cost));
+                S.moveLeft = 0;
+                if (path != null) Walk(a, path);
+                if (S.over || !a.Alive) return;
+            }
+            var target = S.action ? TargetsOf(Act.Deflagrazione).OrderBy(b => b.hp).FirstOrDefault() : null;
+            if (target == null) return;
+            S.action = false;
+            Bolt(a, target);
+        }
+
+        /// <summary>Va dritto dal nemico più vicino (i mostri preferiscono di poco chi ha un patto) e picchia.</summary>
+        private void Brawler(Fighter a)
+        {
+            var b = FoesOf(a).OrderBy(f => a.At.To(f.At) - (!a.mine && f.pacted ? 1 : 0)).FirstOrDefault();
+            if (b == null) return;
+            if (a.mine && Dice.NextDouble() < 0.5) Say(a, Pick(Brave));
+            if (a.At.To(b.At) > Reach && S.moveLeft > 0)
+            {
+                var field = Field();
+                var to = field.Best((p, cost) =>
+                {
+                    var l = p.To(b.At);
+                    return -(l < Reach - 0.1f ? 0 : l * 10) - cost * 0.1f;
+                });
+                var path = field.PathTo(to);
+                S.moveLeft = 0;
+                if (path != null) Walk(a, path);
+            }
+            if (S.over || !a.Alive || !b.Alive || a.stuck || !S.action || a.At.To(b.At) > Reach + 0.05f) return;
+            S.action = false;
+            Strike(a, b);
+        }
+
+        private string Pick(string[] lines) => lines[Dice.Range(0, lines.Length)];
+    }
+}

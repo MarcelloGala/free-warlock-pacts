@@ -1,0 +1,215 @@
+using System;
+using System.Collections.Generic;
+
+namespace FreeWarlockPacts.Core.PhaseOne
+{
+    /// <summary>Una cosa che il giocatore può dire: cosa sposta, quanto costa e come va avanti il discorso.</summary>
+    public sealed class Choice
+    {
+        public string Text;
+        /// <summary>Che tipo di frase è (Chiedi, Spaventa...); vuoto = non si mostra.</summary>
+        public string Kind;
+        /// <summary>Potere che costa.</summary>
+        public int Cost;
+        public int Devotion, Bond;
+        /// <summary>Come lo si manda nel bosco: <see cref="Dreams.Gentle"/>, <see cref="Dreams.Fear"/>, <see cref="Dreams.Lie"/> o niente.</summary>
+        public string Forest;
+        /// <summary>Si sveglia sconvolto.</summary>
+        public bool Upset;
+        /// <summary>Come si ricorda nel riassunto finale.</summary>
+        public string Note;
+        public Line[] Then = Array.Empty<Line>();
+    }
+
+    /// <summary>Una battuta. <see cref="Who"/> vuoto = racconto. Se ha delle scelte, dopo averla letta decide il giocatore.</summary>
+    public sealed class Line
+    {
+        public readonly string Who, Text;
+        public readonly Choice[] Choices;
+
+        public Line(string who, string text, params Choice[] choices)
+        {
+            Who = who;
+            Text = text;
+            Choices = choices;
+        }
+    }
+
+    /// <summary>I nomi di chi parla.</summary>
+    public static class Cast
+    {
+        public const string Fosco = "fosco", Ottavia = "ottavia", Tessitrice = "tessitrice";
+
+        private static readonly Dictionary<string, string> Names = new Dictionary<string, string>
+        {
+            [Fosco] = "Fosco", [Ottavia] = "Ottavia", [Tessitrice] = "Tessitrice", ["nello"] = "Un ragazzo", ["oste"] = "Oste", ["fabbro"] = "Fabbro",
+            ["erborista"] = "Erborista", ["capo"] = "Capo del paese", ["mugnaio"] = "Mugnaio", ["mercante"] = "Mercante", ["viandante"] = "Viandante"
+        };
+
+        public static string Name(string id) => Names.TryGetValue(id ?? "", out var n) ? n : "";
+    }
+
+    /// <summary>
+    /// I dialoghi dal bozzolo al fuoco sulla strada, uguali alla demo HTML. Ogni discorso si ricostruisce dallo stato e dalle scelte già fatte
+    /// (<see cref="PhaseOneState.picks"/>): così si può salvare a qualunque battuta.
+    /// </summary>
+    public static class Dialogues
+    {
+        private const string M = Cast.Tessitrice, F = Cast.Fosco, O = Cast.Ottavia, Tale = "";
+
+        /// <summary>Sullo schermo nero, prima di tutto.</summary>
+        public static readonly string[] Dark =
+        {
+            "In una rovina lontana da tutto è rimasto lo zaino di un uomo che non è mai tornato a prenderlo.",
+            "I tuoi fili si ricordano di lui. Lo rifanno com’era, un pezzo alla volta.",
+            "Non è lui. È solo il suo ricordo. Tu lo sai, e lui non deve saperlo per forza."
+        };
+
+        /// <summary>Mette in fila le battute; dopo una scelta già fatta aggiunge le sue risposte e continua, altrimenti si ferma lì.</summary>
+        internal static List<Line> Chain(PhaseOneState s, params Line[][] parts)
+        {
+            var all = new List<Line>();
+            var pick = 0;
+            foreach (var part in parts)
+            {
+                all.AddRange(part);
+                var last = all.Count > 0 ? all[all.Count - 1] : null;
+                if (last == null || last.Choices.Length == 0) continue;
+                if (pick >= s.picks.Count) return all;
+                all.AddRange(last.Choices[s.picks[pick++]].Then);
+            }
+            return all;
+        }
+
+        public static List<Line> Awakening(PhaseOneState s) => Chain(s, new[]
+        {
+            new Line(M, "Ben svegliato, tesoro. Hai dormito così bene che ho quasi deciso di mangiarti."),
+            new Line(F, "Chi c’è? Dove sono... perché ho del filo in bocca?",
+                new Choice
+                {
+                    Text = "«Sono quella che ti ha tenuto in vita.»", Devotion = 1, Note = "Al risveglio lo hai rassicurato, con mezza bugia",
+                    Then = new[] { new Line(F, "In vita? Io mi ero solo appoggiato un attimo.") }
+                },
+                new Choice
+                {
+                    Text = "«Sono il sogno da cui non ti sei svegliato.»", Devotion = -1, Note = "Al risveglio lo hai spaventato",
+                    Then = new[] { new Line(F, "Allora mi sveglio. Adesso."), new Line(F, "...Adesso.") }
+                },
+                new Choice
+                {
+                    Text = "Resta in silenzio.", Note = "Al risveglio sei rimasta in silenzio",
+                    Then = new[] { new Line(F, "Va bene. Il silenzio è peggio.") }
+                })
+        }, new[]
+        {
+            new Line(F, "Ricordo un sogno. C’era un ragno grande come una chiesa, e mi chiamava per nome."),
+            new Line(M, "Ti ho tenuto al caldo per anni, piccolo mio. Fuori ti hanno dimenticato tutti, e se urli non verrà nessuno."),
+            new Line(F, "E io cosa ci guadagno?"),
+            new Line(M, "Un dono, caro: un filo del mio potere. In cambio, quello che ti chiederò al momento giusto."),
+            new Line(F, "E se dicessi di no?",
+                new Choice
+                {
+                    Text = "«Allora resta qui con me. Non ti mancherà niente.»", Devotion = 1, Note = "Gli hai fatto accettare il patto con dolcezza",
+                    Then = new[] { new Line(F, "Niente tranne le finestre. Va bene, dammi il filo.") }
+                },
+                new Choice
+                {
+                    Text = "«Provaci.»", Note = "Lo hai sfidato a dire di no",
+                    Then = new[] { new Line(F, "N..."), new Line(F, "No, non mi viene. Va bene. Dammi questo filo.") }
+                },
+                new Choice
+                {
+                    Text = "«Non ti stavo chiedendo il permesso.»", Devotion = -1, Note = "Gli hai imposto il patto",
+                    Then = new[] { new Line(F, "Ah. Allora sì. Con entusiasmo.") }
+                })
+        }, new[] { new Line(M, "Bravo, tesoro. Tieni ferme le mani, o le tengo io.") });
+
+        public static readonly Line[] Pact =
+        {
+            new Line(Tale, "Il patto è fatto. Fosco adesso è il tuo warlock."),
+            new Line(F, "Mi formicolano le dita. E viola non è un colore che avevo."),
+            new Line(M, "Esci da qui. Dimostrami che lo meriti, o lo riprendo insieme alla mano.")
+        };
+
+        /// <summary>Rifatto nel bozzolo dopo una morte nella cripta. La prima volta scopre il patto.</summary>
+        public static Line[] Remade(int deaths) => deaths <= 1
+            ? new[]
+            {
+                new Line(F, "Ero morto. Ero proprio morto. Ho visto le mie mani diventare filo."),
+                new Line(M, "Succede, tesoro. Ti ho fatto io, e ti rifaccio quante volte voglio."),
+                new Line(F, "Fatto? In che senso fatto?"),
+                new Line(M, "Nel senso delle calze, caro. Torna alla porta. Lui sanguina ancora.")
+            }
+            : new[] { new Line(F, "Di nuovo?"), new Line(M, "Di nuovo, piccolo mio. Io ho pazienza. Le tue ossa meno.") };
+
+        public static List<Line> AfterGoblin(PhaseOneState s)
+        {
+            var l = new List<Line> { new Line(Tale, "Fosco ha usato il tuo potere, e un po’ ne è tornato a te. Il Potere serve di notte: per spaventare, o per mentire.") };
+            if (s.deaths == 0) l.Add(new Line(M, "Visto, piccolo mio? Sei stato bravissimo. Cerca di non abituarti a essere vivo."));
+            l.Add(new Line(F, "Vedo la luce. Quella vera, credo."));
+            return l;
+        }
+
+        public static readonly Line[] MeetOttavia =
+        {
+            new Line(O, "Tu! Quello col filo in testa! Sai combattere?"),
+            new Line(F, "Da stamattina."),
+            new Line(O, "Non è come sembra. Li ho circondati io.")
+        };
+
+        public static string CampTale(PhaseOneState s) => s.roadWon
+            ? "I Carovanieri sono ripartiti da poco. Hanno lasciato un fuoco ancora buono."
+            : "Fosco si è risvegliato nel bozzolo e ha rifatto tutta la strada. Al vecchio accampamento dei Carovanieri c’è un fuoco acceso.";
+
+        public static List<Line> Camp(PhaseOneState s)
+        {
+            var open = new List<Line>();
+            if (!s.roadWon)
+                open.AddRange(new[]
+                {
+                    new Line(O, "Tu sei morto."), new Line(F, "Un po’."), new Line(O, "Ti ho visto. Ti sei... sfilacciato."), new Line(F, "È una cosa di famiglia."),
+                    new Line(O, "Mi hai tenuto occupati quei tre abbastanza da finirli, quindi non urlo. Ottavia. Vado a Gormash.")
+                });
+            else
+            {
+                if (s.ottaviaFell) open.AddRange(new[] { new Line(O, "Sono caduta. Se lo racconti, cadi anche tu."), new Line(F, "Non ho visto niente. Avevo gli occhi chiusi.") });
+                else open.AddRange(new[] { new Line(O, "Combatti come uno che non sa dove ha le gambe."), new Line(F, "È esattamente così.") });
+                open.Add(new Line(O, "Ottavia. Vado a Gormash. C’è lavoro, ed è un paese di orchi, quindi c’è poca fila."));
+            }
+            open.Add(new Line(O, s.roadWon ? "Prima, là in mezzo, parlavi da solo. Con chi?" : "Però adesso mi dici con chi parlavi, mentre morivi.",
+                new Choice
+                {
+                    Text = "«Dille la verità, caro.»", Kind = "Sussurro", Bond = 1, Note = "Gli hai fatto dire la verità a Ottavia",
+                    Then = new[]
+                    {
+                        new Line(F, "Con una voce. È gentile, poi peggiora."), new Line(O, "Mia nonna ne aveva una uguale. Poi ha bruciato il fienile."),
+                        new Line(F, "E poi?"), new Line(O, "Poi niente. Era un brutto fienile.")
+                    }
+                },
+                new Choice
+                {
+                    Text = "«Dille che pregavi.»", Kind = "Sussurro", Note = "Gli hai fatto dire a Ottavia che pregava",
+                    Then = new[] { new Line(F, "Pregavo."), new Line(O, "Quale dio?"), new Line(F, "Uno... con molte gambe."), new Line(O, "Contento tu.") }
+                },
+                new Choice
+                {
+                    Text = "«Non sono affari suoi.»", Kind = "Sussurro", Bond = -1, Note = "Gli hai fatto tenere il segreto con Ottavia",
+                    Then = new[] { new Line(F, "Non sono affari tuoi."), new Line(O, "No. Ma stanotte dormo con la spada."), new Line(F, "Anch’io dormirei con la tua spada.") }
+                }));
+            return Chain(s, open.ToArray(), new[]
+            {
+                new Line(O, "Domani si parte presto. In due si litiga meglio."),
+                new Line(Tale, "Ottavia non ha un patto. Combatte e sceglie da sola, e tu non puoi farci niente. Per ora.")
+            });
+        }
+
+        public static readonly Line[] Arrival =
+        {
+            new Line(O, "Gormash. Non fissare le zanne."),
+            new Line(F, "Le loro o quelle sui tetti?"),
+            new Line(O, "Tutte."),
+            new Line(Tale, "Oggi cercano un letto e un lavoro, ognuno per conto suo. Le cose che succedono sono più di quelle che puoi guardare."),
+            new Line(Tale, "Con «Prendi Fosco» lo muovi tu e lo fai entrare nei luoghi. Se lo lasci, torna a fare di testa sua.")
+        };
+    }
+}

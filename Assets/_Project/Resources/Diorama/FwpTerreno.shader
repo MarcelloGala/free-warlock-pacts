@@ -5,6 +5,9 @@ Shader "FWP/Terreno"
     {
         [MainTexture] _BaseMap ("Texture", 2D) = "white" {}
         _Dissolve ("Dissolvenza", Vector) = (0, 1, 0, 0)
+        _Tint ("Tinta", Vector) = (1, 1, 1, 1)
+        _Emission ("Luce propria", Vector) = (0, 0, 0, 0)
+        _Cutoff ("Taglio della trasparenza", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -18,8 +21,17 @@ Shader "FWP/Terreno"
         float4 _BaseMap_ST;
         float4 _BaseMap_TexelSize;
         float4 _Dissolve;
+        float4 _Tint;
+        float4 _Emission;
+        float _Cutoff;
         CBUFFER_END
         struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
+        struct Cut { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
+        void Clip(Cut i)
+        {
+            clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - _Cutoff);
+            FwpDissolve(i.positionCS, _Dissolve.xy);
+        }
         ENDHLSL
 
         Pass
@@ -47,8 +59,9 @@ Shader "FWP/Terreno"
             half4 Frag(Varyings i) : SV_Target
             {
                 FwpDissolve(i.positionCS, _Dissolve.xy);
-                half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, FwpTexel(i.uv, _BaseMap_TexelSize)).rgb;
-                return half4(FwpFog(FwpLight(albedo, normalize(i.normalWS), i.positionWS, 1), i.positionWS), 1);
+                half4 c = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, FwpTexel(i.uv, _BaseMap_TexelSize));
+                clip(c.a - _Cutoff);
+                return half4(FwpFog(FwpLight(c.rgb * _Tint.rgb, normalize(i.normalWS), i.positionWS, 1) + _Emission.rgb, i.positionWS), 1);
             }
             ENDHLSL
         }
@@ -61,11 +74,14 @@ Shader "FWP/Terreno"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
-            float4 Vert(Attributes i) : SV_POSITION
+            Cut Vert(Attributes i)
             {
-                return FwpShadowClip(TransformObjectToWorld(i.positionOS.xyz), TransformObjectToWorldNormal(i.normalOS));
+                Cut o;
+                o.positionCS = FwpShadowClip(TransformObjectToWorld(i.positionOS.xyz), TransformObjectToWorldNormal(i.normalOS));
+                o.uv = i.uv;
+                return o;
             }
-            half4 Frag(float4 at : SV_POSITION) : SV_Target { FwpDissolve(at, _Dissolve.xy); return 0; }
+            half4 Frag(Cut i) : SV_Target { Clip(i); return 0; }
             ENDHLSL
         }
 
@@ -77,8 +93,8 @@ Shader "FWP/Terreno"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
-            float4 Vert(Attributes i) : SV_POSITION { return TransformObjectToHClip(i.positionOS.xyz); }
-            half4 Frag(float4 at : SV_POSITION) : SV_Target { FwpDissolve(at, _Dissolve.xy); return 0; }
+            Cut Vert(Attributes i) { Cut o; o.positionCS = TransformObjectToHClip(i.positionOS.xyz); o.uv = i.uv; return o; }
+            half4 Frag(Cut i) : SV_Target { Clip(i); return 0; }
             ENDHLSL
         }
     }

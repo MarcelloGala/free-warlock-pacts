@@ -1,0 +1,553 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace FreeWarlockPacts.Core.PhaseOne
+{
+    /// <summary>Qualcuno che sta o cammina in paese.</summary>
+    [Serializable]
+    public sealed class Walker
+    {
+        public string id;
+        public float x, d;
+        /// <summary>È dentro la locanda.</summary>
+        public bool inside;
+        /// <summary>Guarda a sinistra.</summary>
+        public bool left;
+        public bool sitting;
+        /// <summary>L'ora in cui decide cosa fare dopo.</summary>
+        public float rest;
+        /// <summary>La scena verso cui sta andando.</summary>
+        public string goal = "";
+        /// <summary>I punti ancora da toccare: x, d, x, d...</summary>
+        public List<float> path = new List<float>();
+
+        public Spot At => new Spot(x, d);
+        public bool Walking => path.Count > 1;
+
+        internal void Go(List<Spot> to)
+        {
+            path.Clear();
+            foreach (var p in to)
+            {
+                path.Add(p.X);
+                path.Add(p.D);
+            }
+        }
+    }
+
+    /// <summary>A che punto è una scena della giornata.</summary>
+    public enum SceneStatus
+    {
+        Waiting,
+        /// <summary>Sta succedendo: il filo vibra.</summary>
+        Active,
+        Seen,
+        /// <summary>È successa e non l'hai vista: la raccontano la sera.</summary>
+        Missed,
+        /// <summary>Non è mai successa, perché tenevi Fosco da un'altra parte.</summary>
+        Never
+    }
+
+    /// <summary>La giornata in paese, da salvare in qualunque momento.</summary>
+    [Serializable]
+    public sealed class TownState
+    {
+        public float hour = TownDay.Start;
+        /// <summary>L'orologio corre fino a quest'ora (dopo una scena). 0 = va normale.</summary>
+        public float rush;
+        public bool stopped;
+        /// <summary>Fosco lo muove il giocatore.</summary>
+        public bool mine;
+        /// <summary>Lo teneva il giocatore quando è venuta sera.</summary>
+        public bool guided;
+        /// <summary>Il luogo in cui Fosco entrerà appena arriva.</summary>
+        public string heading = "";
+        /// <summary>Il discorso in corso: "scena:", "visita:" o "sala:" più il nome. Vuoto = nessuno.</summary>
+        public string talk = "";
+        /// <summary>Fosco era lì vicino e ha ascoltato di nascosto.</summary>
+        public bool overheard;
+        /// <summary><see cref="SceneStatus"/> di ogni scena, nell'ordine di <see cref="TownStories.Scenes"/>.</summary>
+        public List<int> scenes = new List<int>();
+        public List<Walker> people = new List<Walker>();
+
+        public SceneStatus Status(string id)
+        {
+            for (var i = 0; i < scenes.Count; i++)
+                if (TownStories.Scenes[i].Id == id) return (SceneStatus)scenes[i];
+            return SceneStatus.Waiting;
+        }
+
+        public bool Happened(string id) => Status(id) == SceneStatus.Seen || Status(id) == SceneStatus.Missed;
+        public Walker Find(string id) => people.Find(p => p.id == id);
+    }
+
+    /// <summary>
+    /// Il primo giorno a Gormash: l'orologio, chi va dove, le scene che succedono anche se non le guardi, e la sera in locanda.
+    /// Decide tutto qui; la scena 3D mostra soltanto dove stanno le persone.
+    /// </summary>
+    public sealed class TownDay
+    {
+        public const float Start = 8.4f, End = 18.4f;
+        public const float EveningHour = 20.2f, MorningHour = 9.2f;
+        /// <summary>Secondi veri per un'ora di gioco.</summary>
+        private const float SecondsPerHour = 18;
+        private const float SceneCost = 1.5f, VisitCost = 0.4f;
+        private const float Rush = 9;
+
+        /// <summary>Tutti quelli che si vedono in paese: dove stanno di solito, e chi sta dentro la locanda.</summary>
+        private static readonly (string id, float x, float d, bool inside)[] Homes =
+        {
+            ("fosco", -4.4f, 1.6f, false), ("ottavia", -5.8f, 1.5f, false), ("nello", 13.4f, 0.9f, false), ("oste", -3.4f, -2.8f, true), ("mercante", -3.45f, 1.6f, true),
+            ("viandante", 4.65f, 1.95f, true), ("fabbro", -12.1f, -0.2f, false), ("erborista", -12.7f, -7.6f, false), ("capo", 1.5f, -6.9f, false), ("mugnaio", 6.2f, -0.75f, false),
+            ("guardia", 5, -7.1f, false), ("musica", -1.2f, 2.2f, false), ("cacciatore", 2.4f, 7.4f, false), ("p1", 3, 2.6f, false), ("p2", -9.2f, 1.4f, false), ("p3", 6, 1.4f, false)
+        };
+
+        private static readonly string[] Actors = { "fosco", "ottavia", "nello" };
+        private static readonly string[] Wanderers = { "musica", "cacciatore", "p1", "p2", "p3" };
+
+        private static readonly Spot[] Corners =
+        {
+            new Spot(-1.2f, 2.6f), new Spot(2.8f, 2.4f), new Spot(-9.2f, 1.2f), new Spot(6, 1.2f), new Spot(-9.2f, -6.8f), new Spot(-3, -6.9f), new Spot(15.6f, 1.4f),
+            new Spot(1, 6), new Spot(-13.6f, 1.2f), new Spot(8, 1.8f), new Spot(4.4f, 0.2f), new Spot(-6.6f, 2.2f)
+        };
+
+        public TownState S { get; }
+        private readonly SavedDice _dice;
+
+        public Walker Fosco => S.Find("fosco");
+
+        public TownDay(TownState state, SavedDice dice)
+        {
+            S = state;
+            _dice = dice;
+            if (S.people.Count == 0) Begin();
+        }
+
+        // ---------------------------------------------------------------- la giornata comincia
+
+        private void Begin()
+        {
+            S.hour = Start;
+            S.scenes.Clear();
+            foreach (var _ in TownStories.Scenes) S.scenes.Add((int)SceneStatus.Waiting);
+            foreach (var h in Homes)
+            {
+                S.people.Add(new Walker { id = h.id });
+                Home(h.id);
+            }
+            Fosco.rest = Start + 0.15f;
+            S.Find("ottavia").rest = Start + 0.27f;
+        }
+
+        private void Home(string id)
+        {
+            var h = Homes.First(o => o.id == id);
+            var p = Put(id, h.x, h.d, h.inside);
+            p.left = id == "guardia" || id == "viandante";
+            p.sitting = id == "mercante" || id == "viandante";
+        }
+
+        private Walker Put(string id, float x, float d, bool inside = false)
+        {
+            var p = S.Find(id);
+            p.x = x;
+            p.d = d;
+            p.inside = inside;
+            p.sitting = false;
+            p.path.Clear();
+            return p;
+        }
+
+        private void Put(string id, float x, float d, bool inside, bool left, bool sitting = false)
+        {
+            var p = Put(id, x, d, inside);
+            p.left = left;
+            p.sitting = sitting;
+        }
+
+        /// <summary>Fosco e Ottavia entrano dalla porta sud, camminando.</summary>
+        public void ComeIn()
+        {
+            Put("fosco", 0.3f, 8.3f).Go(new List<Spot> { new Spot(0.2f, 5.4f) });
+            Put("ottavia", 1.9f, 8.1f).Go(new List<Spot> { new Spot(1.9f, 5.3f) });
+        }
+
+        /// <summary>Solo per l'arrivo: muove i due che entrano, senza che passi il tempo.</summary>
+        public void TickArrival(float dt)
+        {
+            Walk(Fosco, dt * 2.5f);
+            Walk(S.Find("ottavia"), dt * 2.5f);
+        }
+
+        // ---------------------------------------------------------------- il tempo passa
+
+        public string TimeText
+        {
+            get
+            {
+                var h = (int)S.hour;
+                var part = S.hour >= 19 ? "Sera" : S.hour < 12 ? "Mattina" : S.hour < 14 ? "Mezzogiorno" : S.hour < 17.4f ? "Pomeriggio" : "Tramonto";
+                return $"{part}, {h}:{(int)((S.hour - h) * 6) * 10:00}";
+            }
+        }
+
+        public float Progress => Math.Max(0, Math.Min(1, (S.hour - Start) / (End - Start)));
+        public bool Over => S.hour >= End;
+        public bool Rushing => S.rush > 0;
+
+        /// <summary>
+        /// Fa passare il tempo e muove tutti. <paramref name="kx"/> e <paramref name="kd"/> sono le frecce, se il giocatore guida Fosco.
+        /// Restituisce il luogo in cui Fosco è appena arrivato e deve entrare, o null.
+        /// </summary>
+        public string Tick(float dt, float kx = 0, float kd = 0)
+        {
+            if (S.talk.Length > 0) return null;
+            var real = dt;
+            if (S.stopped && S.rush <= 0) dt = 0;
+            var speed = 1f;
+            if (S.rush > 0)
+            {
+                speed = Rush;
+                if (S.hour >= S.rush)
+                {
+                    S.rush = 0;
+                    speed = 1;
+                }
+            }
+            S.hour += dt * speed / SecondsPerHour;
+            UpdateScenes();
+            var step = dt * Math.Min(speed, 5) * 2.5f;
+            if (dt > 0)
+            {
+                foreach (var id in Actors)
+                {
+                    if (id == "fosco" && S.mine) continue;
+                    var p = S.Find(id);
+                    Think(p);
+                    Walk(p, step);
+                }
+                foreach (var id in Wanderers)
+                {
+                    var p = S.Find(id);
+                    if (!p.Walking && S.hour > p.rest)
+                    {
+                        p.rest = S.hour + 0.4f + (float)_dice.NextDouble() * 1.2f;
+                        var c = Corners[_dice.Range(0, Corners.Length)];
+                        Go(p, new Spot(c.X + ((float)_dice.NextDouble() - 0.5f) * 1.4f, c.D + ((float)_dice.NextDouble() - 0.5f) * 1.4f));
+                    }
+                    Walk(p, step);
+                }
+            }
+            return S.mine ? Guide(real, kx, kd) : null;
+        }
+
+        private void UpdateScenes()
+        {
+            for (var i = 0; i < S.scenes.Count; i++)
+            {
+                var s = TownStories.Scenes[i];
+                // Una scena di Fosco, se lo tiene il giocatore, succede solo se ce lo porta.
+                var held = S.mine && s.Cast.Contains("fosco");
+                var can = !held || Distance(Fosco, s.Place) < 2.4f;
+                var now = (SceneStatus)S.scenes[i];
+                if (now == SceneStatus.Waiting && S.hour >= s.To) S.scenes[i] = (int)(held ? SceneStatus.Never : SceneStatus.Missed);
+                else if (now == SceneStatus.Waiting && S.hour >= s.From && can) S.scenes[i] = (int)SceneStatus.Active;
+                else if (now == SceneStatus.Active && S.hour >= s.To) S.scenes[i] = (int)SceneStatus.Missed;
+                else if (now == SceneStatus.Active && !can) S.scenes[i] = (int)SceneStatus.Waiting;
+            }
+        }
+
+        /// <summary>Un compagno va dove lo aspetta la prossima scena, altrimenti gironzola.</summary>
+        private void Think(Walker p)
+        {
+            for (var i = 0; i < S.scenes.Count; i++)
+            {
+                var s = TownStories.Scenes[i];
+                var now = (SceneStatus)S.scenes[i];
+                if (!s.Cast.Contains(p.id) || now != SceneStatus.Active && !(now == SceneStatus.Waiting && s.From - S.hour < 1)) continue;
+                var door = TownMap.Find(s.Place).Door;
+                var seat = Array.IndexOf(s.Cast, p.id);
+                if (p.At.To(door) > 1.6f)
+                {
+                    if (p.goal == s.Id) return;
+                    p.goal = s.Id;
+                    Go(p, new Spot(door.X - 0.8f + seat * 1.6f, door.D + 0.3f));
+                }
+                else if (!p.Walking) p.left = seat > 0;
+                return;
+            }
+            p.goal = "";
+            if (p.Walking || S.hour <= p.rest) return;
+            p.rest = S.hour + 0.5f + (float)_dice.NextDouble() * 0.7f;
+            Go(p, Corners[_dice.Range(0, Corners.Length)]);
+        }
+
+        private static void Go(Walker p, Spot to) => p.Go((p.inside ? TownMap.Room : TownMap.Town).Path(p.At, to));
+
+        private static void Walk(Walker p, float left)
+        {
+            while (left > 0 && p.Walking)
+            {
+                var to = new Spot(p.path[0], p.path[1]);
+                var l = p.At.To(to);
+                if (Math.Abs(to.X - p.x) > 0.08f) p.left = to.X < p.x;
+                var at = l <= left ? to : p.At.Toward(to, left / l);
+                p.x = at.X;
+                p.d = at.D;
+                if (l <= left) p.path.RemoveRange(0, 2);
+                left -= l;
+            }
+        }
+
+        // ---------------------------------------------------------------- Fosco in mano al giocatore
+
+        private const float GuidedSpeed = 3.6f;
+
+        /// <summary>Le frecce premute in questo momento: servono solo a scegliere l'animazione.</summary>
+        public bool Steering { get; private set; }
+
+        private string Guide(float dt, float kx, float kd)
+        {
+            var f = Fosco;
+            Steering = kx != 0 || kd != 0;
+            if (Steering)
+            {
+                f.path.Clear();
+                S.heading = "";
+                var map = f.inside ? TownMap.Room : TownMap.Town;
+                var l = GuidedSpeed * dt / (float)Math.Sqrt(kx * kx + kd * kd);
+                var side = new Spot(f.x + kx * l, f.d);
+                if (kx != 0 && map.CanStep(f.At, side)) f.x = side.X;
+                var deep = new Spot(f.x, f.d + kd * l);
+                if (kd != 0 && map.CanStep(f.At, deep)) f.d = deep.D;
+                if (kx != 0) f.left = kx < 0;
+            }
+            else Walk(f, dt * GuidedSpeed);
+            if (S.heading.Length == 0 || f.Walking || Away(S.heading) >= 1.8f) return null;
+            var arrived = S.heading;
+            S.heading = "";
+            return arrived;
+        }
+
+        /// <summary>Quanto è lontano Fosco da un luogo, o da qualcosa nella sala se è dentro.</summary>
+        private float Away(string id) => Fosco.inside ? Fosco.At.To(TownMap.FindInside(id).Door) : Distance(Fosco, id);
+
+        private static float Distance(Walker p, string place) =>
+            p.inside ? place == "locanda" ? 0 : 99 : p.At.To(TownMap.Find(place).Door);
+
+        /// <summary>Il luogo (o la cosa in sala) che Fosco ha a portata di mano, o null.</summary>
+        public string Near
+        {
+            get
+            {
+                if (!S.mine) return null;
+                var ids = Fosco.inside ? TownMap.Inn.Select(p => p.Id) : TownMap.Places.Select(p => p.Id);
+                return ids.Select(id => (id, l: Away(id))).Where(o => o.l < (Fosco.inside ? 1.2f : 2)).OrderBy(o => o.l).Select(o => o.id).FirstOrDefault();
+            }
+        }
+
+        /// <summary>Cosa scrivere sul bottone per entrare.</summary>
+        public string EnterText(string near)
+        {
+            if (Fosco.inside)
+                return near == "camino" ? "Guarda il camino" : near == "scale" ? "Guarda le scale" : near == "esci" ? "Esci dalla locanda" : "Parla: " + TownMap.FindInside(near).Name;
+            var s = ActiveAt(near);
+            return s != null && !s.Cast.Contains("fosco") ? "Ascolta: " + TownMap.Find(near).Name : near == "bacheca" ? "Leggi la bacheca" : "Entra: " + TownMap.Find(near).Name;
+        }
+
+        public void Take(bool mine)
+        {
+            S.mine = mine;
+            if (!mine && Fosco.inside) LeaveInn();
+            S.heading = "";
+            Fosco.path.Clear();
+            Fosco.rest = S.hour + 0.4f;
+            Fosco.goal = "";
+        }
+
+        public void SendTo(Spot to)
+        {
+            S.heading = "";
+            Go(Fosco, to);
+        }
+
+        /// <summary>Manda Fosco a un luogo, o a qualcosa nella sala. Vero se è già lì e può entrare subito.</summary>
+        public bool SendToPlace(string id)
+        {
+            if (Away(id) < (Fosco.inside ? 1 : 1.6f)) return true;
+            S.heading = id;
+            Go(Fosco, Fosco.inside ? TownMap.FindInside(id).Door : TownMap.Find(id).Door);
+            return false;
+        }
+
+        public void EnterInn()
+        {
+            S.heading = "";
+            Put("fosco", 0, 2, true);
+        }
+
+        public void LeaveInn()
+        {
+            S.heading = "";
+            var door = TownMap.Find("locanda").Door;
+            Put("fosco", door.X, door.D + 0.4f);
+        }
+
+        /// <summary>Dove si trova qualcuno, a parole.</summary>
+        public string Where(string id)
+        {
+            var p = S.Find(id);
+            if (id == "fosco" && S.mine) return p.inside ? "in locanda" : "lo muovi tu";
+            for (var i = 0; i < S.scenes.Count; i++)
+                if (S.scenes[i] == (int)SceneStatus.Active && TownStories.Scenes[i].Cast.Contains(id)) return TownMap.Find(TownStories.Scenes[i].Place).Name;
+            if (p.Walking) return "in giro";
+            var near = TownMap.Places.FirstOrDefault(l => Distance(p, l.Id) < 2.6f);
+            return near != null ? near.Name : "in piazza";
+        }
+
+        // ---------------------------------------------------------------- scene e visite
+
+        public TownScene ActiveAt(string place)
+        {
+            for (var i = 0; i < S.scenes.Count; i++)
+                if (S.scenes[i] == (int)SceneStatus.Active && TownStories.Scenes[i].Place == place) return TownStories.Scenes[i];
+            return null;
+        }
+
+        /// <summary>Ferma il paese e mette in posa chi parla.</summary>
+        public void Watch(TownScene s)
+        {
+            S.scenes[Array.IndexOf(TownStories.Scenes, s)] = (int)SceneStatus.Seen;
+            S.talk = "scena:" + s.Id;
+            S.heading = "";
+            var f = Fosco;
+            S.overheard = S.mine && !s.Cast.Contains("fosco") && Distance(f, s.Place) < 2.6f && !f.inside;
+            if (s.Place == "locanda")
+            {
+                Put("fosco", -4.7f, -1.1f, true, false);
+                S.Find("oste").left = true;
+                return;
+            }
+            var door = TownMap.Find(s.Place).Door;
+            for (var i = 0; i < s.Cast.Length; i++) Put(s.Cast[i], door.X - 0.9f + i * 1.8f, door.D + 0.1f, false, i > 0);
+            if (S.overheard) Put("fosco", door.X - 2.3f, door.D + 0.8f, false, false);
+            if (s.With != null) Put(s.With, door.X + 0.9f, door.D - 0.1f, false, true);
+        }
+
+        /// <summary>Fosco entra dove non c'è una scena, o usa qualcosa nella sala.</summary>
+        public void Visit(string id)
+        {
+            S.heading = "";
+            S.overheard = false;
+            if (Fosco.inside)
+            {
+                S.talk = "sala:" + id;
+                var at = TownMap.FindInside(id);
+                Put("fosco", at.Door.X, at.Door.D, true, at.Sign.X < at.Door.X);
+                if (id == "oste") S.Find("oste").left = true;
+                return;
+            }
+            S.talk = "visita:" + id;
+            var door = TownMap.Find(id).Door;
+            Put("fosco", door.X - 0.9f, door.D + 0.1f, false, false);
+            var with = TownStories.Visits[id].with;
+            if (with != null) Put(with, door.X + 0.9f, door.D - 0.1f, false, true);
+        }
+
+        private string TalkId => S.talk.Substring(S.talk.IndexOf(':') + 1);
+        public TownScene Watching => S.talk.StartsWith("scena:") ? TownStories.Scenes.First(s => s.Id == TalkId) : null;
+        /// <summary>Il luogo del discorso in corso; null se è nella sala della locanda, o se nessuno parla.</summary>
+        public TownPlace TalkPlace => S.talk.Length == 0 || S.talk.StartsWith("sala:") || Watching?.Place == "locanda" ? null : TownMap.Find(Watching?.Place ?? TalkId);
+        /// <summary>La cosa in sala con cui si parla (l'oste, per la scena della locanda).</summary>
+        public InnSpot TalkInside => S.talk.StartsWith("sala:") ? TownMap.FindInside(TalkId) : null;
+
+        public IReadOnlyList<Line> TalkLines()
+        {
+            if (S.talk.StartsWith("sala:")) return TownStories.Inn[TalkId];
+            if (S.talk.StartsWith("visita:")) return TownStories.Visits[TalkId].lines;
+            var lines = Watching.Lines.ToList();
+            if (S.overheard) lines.Add(new Line("", "Fosco era a due passi e ha sentito tutto. Farà finta di niente."));
+            return lines;
+        }
+
+        /// <summary>Chi non c'entra e starebbe davanti all'inquadratura.</summary>
+        public bool InTheWay(Walker p)
+        {
+            if (TalkPlace == null || p.inside || !Actors.Contains(p.id) && !Wanderers.Contains(p.id)) return false;
+            var s = Watching;
+            if (s != null && s.Cast.Contains(p.id) || p.id == "fosco" && (s == null || S.overheard)) return false;
+            var door = TalkPlace.Door;
+            return Math.Abs(p.x - door.X) <= 3 && p.d >= door.D - 0.6f && p.d <= door.D + 11;
+        }
+
+        /// <summary>Il discorso è finito: tutti tornano ai fatti loro, e intanto il tempo è passato.</summary>
+        public void EndTalk()
+        {
+            var s = Watching;
+            if (s != null)
+            {
+                foreach (var c in s.Cast) S.Find(c).rest = S.hour + 0.3f;
+                if (s.With != null && s.Place != "locanda") Home(s.With);
+                if (s.Place == "locanda" && !S.mine) LeaveInn();
+            }
+            else if (S.talk.StartsWith("visita:") && TownStories.Visits[TalkId].with != null) Home(TownStories.Visits[TalkId].with);
+            S.rush = S.hour + (s != null ? SceneCost : VisitCost);
+            S.talk = "";
+            S.overheard = false;
+        }
+
+        // ---------------------------------------------------------------- la sera e la mattina dopo
+
+        /// <summary>Tutti in locanda, al tavolo davanti al camino.</summary>
+        public void Evening()
+        {
+            for (var i = 0; i < S.scenes.Count; i++)
+                if (S.scenes[i] <= (int)SceneStatus.Active)
+                    S.scenes[i] = (int)(S.mine && TownStories.Scenes[i].Cast.Contains("fosco") ? SceneStatus.Never : SceneStatus.Missed);
+            S.guided = S.mine;
+            S.mine = S.stopped = false;
+            S.rush = 0;
+            S.heading = S.talk = "";
+            S.hour = EveningHour;
+            AtTheTable();
+            Put("musica", -0.9f, -2.6f, true, false);
+            Put("p1", -1.4f, 1.25f, true, true, true);
+            S.Find("oste").left = false;
+            foreach (var id in new[] { "cacciatore", "p2", "p3", "nello" }) S.Find(id).path.Clear();
+        }
+
+        public void Morning()
+        {
+            S.hour = MorningHour;
+            AtTheTable();
+            Home("musica");
+            Home("p1");
+        }
+
+        private void AtTheTable()
+        {
+            Put("fosco", 0.35f, -0.5f, true, false, true);
+            Put("ottavia", 2.85f, -0.5f, true, true, true);
+        }
+
+        public List<Line> EveningLines()
+        {
+            const string f = Cast.Fosco, o = Cast.Ottavia;
+            var lines = new List<Line> { new Line("", "La sera si ritrovano in locanda, al tavolo che nessuno vuole.") };
+            var missed = TownStories.Scenes.Where(s => S.Status(s.Id) == SceneStatus.Missed).ToList();
+            if (missed.Count == 0) lines.Add(new Line(o, "Giornata lunga. Non ho niente da raccontare che tu non sappia già."));
+            foreach (var s in missed) lines.AddRange(s.Gossip);
+            if (S.guided || S.scenes.Contains((int)SceneStatus.Never))
+            {
+                lines.Add(new Line(o, "Oggi eri strano. Camminavi come se ti tirasse qualcuno."));
+                lines.Add(new Line(f, "Buffo. È proprio così che mi sentivo."));
+            }
+            lines.Add(new Line(o, "Per domani ci sono due lavori. La ragazza scomparsa nel bosco, o la scorta al carro di pentole."));
+            lines.Add(new Line(f, "Le pentole. Le pentole non si perdono nei boschi."));
+            lines.Add(new Line(o, "Si vota a colazione. Dormici sopra."));
+            lines.Add(new Line("", "Il fuoco si abbassa. Fosco sale a dormire."));
+            return lines;
+        }
+    }
+}

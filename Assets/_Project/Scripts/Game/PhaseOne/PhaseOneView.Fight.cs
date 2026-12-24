@@ -1,0 +1,132 @@
+using System;
+using System.Collections.Generic;
+using FreeWarlockPacts.Game.UI;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace FreeWarlockPacts.Game.PhaseOne
+{
+    /// <summary>Lo scontro a schermo: segni sulle teste, ordine dei turni, comandi.</summary>
+    public sealed partial class PhaseOneView
+    {
+        /// <summary>Nome, vita e probabilità sopra la testa di qualcuno.</summary>
+        public sealed class HeadSign
+        {
+            public VisualElement Root, Fill, Bar;
+            public Label Odds, Why, Name, Bubble;
+
+            /// <summary>Nome e vita si vedono solo negli scontri; i fumetti sempre.</summary>
+            public void ShowLife(bool on)
+            {
+                Ui.SetVisible(Name, on);
+                Ui.SetVisible(Bar, on);
+            }
+        }
+
+        private VisualElement _signs, _fight, _order, _bar, _fightCorner;
+        private Label _voice, _advice, _threadName, _threadInfo;
+        private Button _thread, _speed, _view;
+
+        public event Action ThreadClicked, SpeedClicked, ViewClicked;
+
+        private void BuildFight()
+        {
+            _signs = Ignored(Ui.El("f1-fill f1-clip", Root));
+            _fight = Ignored(Ui.El("f1-fill", Root));
+            _order = Ignored(Ui.El("f1-order", _fight));
+            var bottom = Ignored(Ui.El("f1-bottom", _fight));
+            _advice = Ignored(Ui.Text("", "f1-advice", bottom));
+            _voice = Ignored(Ui.Text("", "f1-voice", bottom));
+            _thread = TwoLines(bottom, "", "", () => ThreadClicked?.Invoke(), "f1-thread");
+            _threadName = (Label)_thread[0];
+            _threadInfo = (Label)_thread[1];
+            _bar = Ui.El("f1-bar", bottom);
+        }
+
+        private void BuildFightCorner(VisualElement corner)
+        {
+            _fightCorner = Ignored(Ui.El("f1-row", corner));
+            _speed = Ui.Btn("2x", () => SpeedClicked?.Invoke(), "f1-btn", _fightCorner);
+            _view = Ui.Btn("Dall'alto", () => ViewClicked?.Invoke(), "f1-btn", _fightCorner);
+        }
+
+        private void ResetFight()
+        {
+            _signs.Clear();
+            ShowFight(false);
+            Voice(null);
+            Advice(null);
+            Bar();
+        }
+
+        public void ShowFight(bool on)
+        {
+            Ui.SetVisible(_fight, on);
+            Ui.SetVisible(_fightCorner, on);
+            if (!on) _order.Clear();
+        }
+
+        /// <summary>Cosa è appena successo, o cosa si può fare.</summary>
+        public void Voice(string text) => SetText(_voice, text);
+
+        /// <summary>Il consiglio dei primi turni.</summary>
+        public void Advice(string text) => SetText(_advice, text);
+
+        public void SetThread(bool taut)
+        {
+            _threadName.text = taut ? "Filo teso: controlli Fosco" : "Filo molle: Fosco fa da solo";
+            _threadInfo.text = taut ? "tocca per lasciarlo andare" : "tocca per riprenderlo";
+            _thread.EnableInClassList("f1-btn--on", taut);
+        }
+
+        public void SetSpeed(bool fast) => _speed.EnableInClassList("f1-btn--on", fast);
+        public void SetView(bool above) => _view.EnableInClassList("f1-btn--on", above);
+
+        /// <summary>I comandi del turno; vuoto = barra nascosta.</summary>
+        public void Bar(params (string label, string info, bool enabled, bool on, Action go)[] items)
+        {
+            _bar.Clear();
+            Ui.SetVisible(_bar, items.Length > 0);
+            foreach (var (label, info, enabled, on, go) in items) TwoLines(_bar, label, info, go, "f1-act" + (on ? " f1-btn--on" : "")).SetEnabled(enabled);
+        }
+
+        public void Order(IEnumerable<(string who, bool mine, bool now)> turns)
+        {
+            _order.Clear();
+            foreach (var (who, mine, now) in turns)
+            {
+                var chip = Ignored(Ui.El("f1-turn" + (mine ? "" : " f1-turn--foe") + (now ? " f1-turn--now" : ""), _order));
+                Portraits.Face(new PixelCrop("f1-turn-face", chip), who);
+            }
+        }
+
+        public HeadSign AddSign(string name, bool mine)
+        {
+            var s = new HeadSign { Root = Ui.El("f1-sign", _signs) };
+            s.Bubble = Ui.Text("", "f1-bubble", s.Root);
+            s.Odds = Ui.Text("", "f1-odds", s.Root);
+            s.Why = Ui.Text("", "f1-why", s.Root);
+            s.Name = Ui.Text(name, "f1-who", s.Root);
+            s.Bar = Ui.Bar(1, mine ? Ui.Hex("#8fe0a8") : Ui.Hex("#e0604f"), "f1-life", s.Root);
+            s.Fill = s.Bar[0];
+            s.Root.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);
+            Ui.SetVisible(s.Bubble, false);
+            SetOdds(s, null, null);
+            return s;
+        }
+
+        public static void SetOdds(HeadSign s, string odds, string why)
+        {
+            SetText(s.Odds, odds);
+            SetText(s.Why, why);
+        }
+
+        /// <summary>Un numero o una parola che sale e svanisce. Chi chiama lo sposta e lo toglie.</summary>
+        public Label Number(string text, Color color)
+        {
+            var l = Ignored(Ui.Text(text, "f1-number", _signs));
+            l.style.color = color;
+            return l;
+        }
+    }
+}

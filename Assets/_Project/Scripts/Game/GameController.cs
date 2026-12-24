@@ -1,9 +1,11 @@
 using System.Linq;
 using FreeWarlockPacts.Core.Narration;
+using FreeWarlockPacts.Core.PhaseOne;
 using FreeWarlockPacts.Core.Prayers;
 using FreeWarlockPacts.Core.Simulation;
 using FreeWarlockPacts.Core.Util;
 using FreeWarlockPacts.Game.Narration;
+using FreeWarlockPacts.Game.PhaseOne;
 using FreeWarlockPacts.Game.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -30,13 +32,14 @@ namespace FreeWarlockPacts.Game
     /// Il ponte tra Unity e la simulazione: fa avanzare il mondo a ritmo lento (1 tick al secondo a 1x),
     /// mette in pausa quando serve e aggiorna la UI.
     /// </summary>
-    /// <summary>In che schermata siamo: titolo, scelta del primo patto, introduzione, partita.</summary>
+    /// <summary>In che schermata siamo: titolo, la Fase 1 (il gioco nuovo), oppure scelta del primo patto, introduzione e partita (il gioco vecchio).</summary>
     public enum Phase
     {
         Titolo,
         Scelta,
         Intro,
-        Partita
+        Partita,
+        Fase1
     }
 
     /// <summary>
@@ -70,6 +73,7 @@ namespace FreeWarlockPacts.Game
 
         private MainLayout _layout;
         private Screens _screens;
+        private PhaseOneGame _phaseOne;
         private float _tickAccumulator;
         private float _refreshAccumulator;
         private bool _dirty = true;
@@ -125,7 +129,6 @@ namespace FreeWarlockPacts.Game
             var random = new SeededRandom(Random.Range(1, int.MaxValue));
             Narrator = new SwitchableNarrator(new TemplateNarrator(random), new LocalNarrator());
             Narrator.UseLocal = OptUseLlm;
-            if (OptUseLlm) Narrator.Local.Start(OptModel);
             Speed = OptSpeed;
             BuildUi();
             ShowTitle();
@@ -153,9 +156,53 @@ namespace FreeWarlockPacts.Game
             _screens.ShowTitle();
         }
 
-        /// <summary>Nuova partita nello slot (sovrascrive). Si passa alla scelta del primo patto.</summary>
+        // ---------------------------------------------------------------- Fase 1
+
+        /// <summary>Comincia la Fase 1 dal bozzolo. Non tocca gli slot: ci salva solo il giocatore.</summary>
+        public bool NewPhaseOne() => OpenPhaseOne(PhaseOneState.New(seed != 0 ? seed : Random.Range(1, int.MaxValue)));
+
+        /// <summary>Falso se la scena 3D non si può mostrare. Il mondo vecchio non gira: niente simulazione, preghiere o rivali.</summary>
+        private bool OpenPhaseOne(PhaseOneState state)
+        {
+            if (!_phaseOne.Open(state)) return false;
+            Session = null;
+            Slot = -1;
+            Narrator.Local.Stop();
+            _layout.SetVisible(false);
+            _screens.Hide();
+            Phase = Phase.Fase1;
+            return true;
+        }
+
+        /// <summary>Scrive la Fase 1 in uno slot, o nel posto automatico.</summary>
+        public bool SavePhaseOne(int slot = SaveSlots.Auto)
+        {
+            if (!_phaseOne.Playing) return false;
+            try
+            {
+                SaveSlots.Save(slot, _phaseOne.State);
+                // Lo slot poteva essere del gioco vecchio: i suoi testi non servono più.
+                if (slot != SaveSlots.Auto) TextCacheStore.Delete(slot);
+                return true;
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("[FWP] Salvataggio non riuscito: " + e.Message);
+                return false;
+            }
+        }
+
+        // ---------------------------------------------------------------- gioco vecchio
+
+        private void WakeNarrator()
+        {
+            if (OptUseLlm) Narrator.Local.Start(OptModel);
+        }
+
+        /// <summary>Nuova partita del gioco vecchio nello slot (sovrascrive). Si passa alla scelta del primo patto.</summary>
         public void NewGame(int slot)
         {
+            WakeNarrator();
             Slot = slot;
             var actualSeed = seed != 0 ? seed : Random.Range(1, int.MaxValue);
             // La mappa del mondo se c'è (Resources/Map/world.json), altrimenti quella di prova.
@@ -173,13 +220,15 @@ namespace FreeWarlockPacts.Game
         public bool Continue(int slot)
         {
             var data = SaveSlots.Load(slot);
-            if (data == null) return false;
+            if (data == null || !data.Playable) return false;
+            if (data.IsPhaseOne) return OpenPhaseOne(data.phaseOne);
             var map = WorldAssets.CreateMap(data.setup.world);
             if (!string.IsNullOrEmpty(data.setup.world) && map == null)
             {
                 Debug.LogWarning($"[FWP] Lo slot {slot + 1} usa la mappa '{data.setup.world}', che non è nel progetto.");
                 return false;
             }
+            WakeNarrator();
             Slot = slot;
             var started = System.Diagnostics.Stopwatch.StartNew();
             Session = Session.Restore(data.setup, data.log, data.steps, new TemplateNarrator(new SeededRandom(data.setup.seed)), map);
@@ -198,6 +247,11 @@ namespace FreeWarlockPacts.Game
 
         public void Save()
         {
+            if (Phase == Phase.Fase1)
+            {
+                SavePhaseOne();
+                return;
+            }
             if (Session == null || Slot < 0) return;
             try
             {
@@ -218,6 +272,7 @@ namespace FreeWarlockPacts.Game
             Save();
             ManualPause = false;
             Session = null;
+            _phaseOne.Close();
             _layout.SetVisible(false);
             ShowTitle();
         }
@@ -353,6 +408,8 @@ namespace FreeWarlockPacts.Game
 
             _layout = new MainLayout(root);
             _layout.SetVisible(false);
+            _phaseOne = gameObject.AddComponent<PhaseOneGame>();
+            _phaseOne.Bind(this, root);
             _screens = new Screens(root, this);
         }
 

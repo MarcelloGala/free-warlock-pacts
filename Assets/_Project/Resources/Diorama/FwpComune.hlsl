@@ -9,18 +9,41 @@ float4 _FwpSky;   // luce dall'alto
 float4 _FwpSoil;  // luce riflessa dal terreno
 float4 _FwpFog;   // colore della foschia
 float4 _FwpFogRange; // x = inizio, y = fine (distanza dalla telecamera)
+float _FwpFogDensity; // se non è zero la foschia cresce col quadrato della distanza (luoghi della Fase 1)
+
+// Luci puntiformi delle stanze (fiaccole, fossa, magie): le imposta PlaceRig. Nei viaggi sono zero.
+#define FWP_MAX_LAMPS 12
+float _FwpLampCount;
+float4 _FwpLampPos[FWP_MAX_LAMPS];   // xyz = posizione, w = portata
+float4 _FwpLampColor[FWP_MAX_LAMPS]; // colore lineare, già moltiplicato per la forza
+
+half3 FwpLamps(half3 normalWS, float3 positionWS)
+{
+    float3 sum = 0;
+    int count = min((int)_FwpLampCount, FWP_MAX_LAMPS);
+    for (int i = 0; i < count; i++)
+    {
+        float3 to = _FwpLampPos[i].xyz - positionWS;
+        float dist = max(length(to), 0.1);
+        float edge = saturate(1.0 - pow(dist / max(_FwpLampPos[i].w, 0.01), 4.0));
+        sum += _FwpLampColor[i].rgb * (saturate(dot(normalWS, to / dist)) * pow(dist, -1.6) * edge * edge);
+    }
+    return sum;
+}
 
 half3 FwpLight(half3 albedo, half3 normalWS, float3 positionWS, half shadowed)
 {
     Light sun = GetMainLight(TransformWorldToShadowCoord(positionWS));
     half shadow = lerp(1.0h, sun.shadowAttenuation, shadowed);
     half3 ambient = lerp(_FwpSoil.rgb, _FwpSky.rgb, normalWS.y * 0.5h + 0.5h);
-    return albedo * (ambient + sun.color * saturate(dot(normalWS, sun.direction)) * shadow);
+    return albedo * (ambient + sun.color * saturate(dot(normalWS, sun.direction)) * shadow + FwpLamps(normalWS, positionWS));
 }
 
 half3 FwpFog(half3 color, float3 positionWS)
 {
     float depth = -TransformWorldToView(positionWS).z;
+    float thick = depth * _FwpFogDensity;
+    if (_FwpFogDensity > 0) return lerp(_FwpFog.rgb, color, exp(-thick * thick));
     return lerp(color, _FwpFog.rgb, saturate((depth - _FwpFogRange.x) / max(0.01, _FwpFogRange.y - _FwpFogRange.x)));
 }
 

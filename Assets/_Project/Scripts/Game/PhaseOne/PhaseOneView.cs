@@ -1,0 +1,410 @@
+using System;
+using System.Collections.Generic;
+using FreeWarlockPacts.Core.PhaseOne;
+using FreeWarlockPacts.Game.UI;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace FreeWarlockPacts.Game.PhaseOne
+{
+    /// <summary>
+    /// L'interfaccia della Fase 1: la scena a tutto schermo e sopra solo quello che serve in quel momento. Non decide niente: avvisa
+    /// <see cref="PhaseOneGame"/>. Qui stanno racconto, dialoghi, sipario e menu; scontro e paese hanno il loro file.
+    /// </summary>
+    public sealed partial class PhaseOneView
+    {
+        public readonly VisualElement Root;
+        /// <summary>L'immagine della telecamera 3D: riceve anche i clic sul pavimento.</summary>
+        public readonly VisualElement Stage;
+        private readonly VisualElement _talk, _choices, _curtain, _dark, _map, _end, _menu, _slots;
+        private readonly Label _hint, _darkText, _talkName, _talkText, _toast, _power, _mapTitle, _mapText;
+        private readonly PixelCrop _left, _right;
+        private readonly Button _next, _skip;
+        private readonly JourneyMap _journey;
+        private readonly HashSet<KeyCode> _held = new HashSet<KeyCode>();
+        private RenderTexture _shown;
+        private Action _onNext, _onSkip;
+        private Action<int> _onPick;
+        private float _toastUntil, _powerGlow, _darkSince;
+        private int _powerShown = -1;
+
+        public event Action SaveClicked, ReloadClicked, QuitClicked;
+        /// <summary>Il menu si apre o si chiude: la partita sta ferma finché è aperto.</summary>
+        public event Action<bool> MenuToggled;
+        /// <summary>Premuto E fuori dai dialoghi.</summary>
+        public event Action UsePressed;
+
+        public PhaseOneView(VisualElement parent)
+        {
+            Root = Ui.El("f1", parent);
+            Root.focusable = true;
+            Stage = Ui.El("f1-fill", Root);
+            BuildFight();
+            BuildTown();
+
+            _hint = Ignored(Ui.Text("", "f1-voice f1-hint", Root));
+
+            _talk = Ui.El("f1-fill f1-talk", Root);
+            var figures = Ignored(Ui.El("f1-figures", _talk));
+            _left = new PixelCrop("f1-figure", figures);
+            _right = new PixelCrop("f1-figure", figures);
+            var box = Ui.El("f1-box", _talk);
+            Ignored(Ui.El("f1-box-rim", box));
+            _talkName = Ui.Text("", "f1-name", box);
+            _talkText = Ui.Text("", "f1-line", box);
+            _choices = Ui.El("f1-choices", box);
+            _next = Ui.Btn("", null, "f1-next", box);
+            _next.generateVisualContent += DrawArrow;
+            Ignored(_next);
+            _talk.RegisterCallback<ClickEvent>(_ => Next());
+
+            _curtain = Ignored(Ui.El("f1-fill f1-black", Root));
+
+            _dark = Ui.El("f1-fill f1-black f1-center", Root);
+            _darkText = Ui.Text("", "f1-dark-text", _dark);
+            Ui.Text("Tocca per continuare", "f1-dark-next", _dark);
+            _dark.RegisterCallback<ClickEvent>(_ => Next());
+
+            _map = Ui.El("f1-fill f1-map f1-center", Root);
+            _mapTitle = Ui.Text("", "f1-title", _map);
+            _mapText = Ui.Text("", "f1-map-text", _map);
+            _journey = new JourneyMap(_map);
+            Ui.Btn("Continua", null, "f1-btn f1-strong", _map).pickingMode = PickingMode.Ignore;
+            _map.RegisterCallback<ClickEvent>(_ => Next());
+
+            _end = Ui.El("f1-fill f1-veil f1-center", Root);
+            _power = Ignored(Ui.Text("", "f1-power", Root));
+
+            var corner = Ui.El("f1-corner", Root);
+            corner.pickingMode = PickingMode.Ignore;
+            BuildFightCorner(corner);
+            BuildTownCorner(corner);
+            _skip = Ui.Btn("Salta", () => _onSkip?.Invoke(), "f1-btn", corner);
+            Ui.Btn("Menu", () => ShowMenu(true), "f1-btn", corner);
+
+            _menu = Ui.El("f1-fill f1-veil f1-center", Root);
+            var panel = Ui.El("f1-panel", _menu);
+            Ui.Text("In pausa", "f1-title", panel);
+            Ui.Btn("Riprendi", () => ShowMenu(false), "f1-btn f1-strong", panel);
+            Ui.Btn("Salva", () => SaveClicked?.Invoke(), "f1-btn", panel);
+            Ui.Btn("Carica", () => ReloadClicked?.Invoke(), "f1-btn", panel);
+            Ui.Btn("Torna al titolo", () => QuitClicked?.Invoke(), "f1-btn", panel);
+
+            _slots = Ui.El("f1-fill f1-veil f1-center", Root);
+            _toast = Ignored(Ui.Text("", "f1-toast", Root));
+
+            // Le frecce e lo spazio sono del gioco: nessun bottone deve prendersi i tasti.
+            Root.Query<Button>().ForEach(b => b.focusable = false);
+            Root.RegisterCallback<KeyDownEvent>(OnKey, TrickleDown.TrickleDown);
+            Root.RegisterCallback<KeyUpEvent>(e => _held.Remove(e.keyCode), TrickleDown.TrickleDown);
+            Root.RegisterCallback<BlurEvent>(_ => _held.Clear());
+            Reset();
+            Show(false);
+        }
+
+        private static T Ignored<T>(T e) where T : VisualElement
+        {
+            e.pickingMode = PickingMode.Ignore;
+            return e;
+        }
+
+        public void Show(bool on)
+        {
+            Ui.SetVisible(Root, on);
+            _held.Clear();
+            if (on) Root.schedule.Execute(() => Root.Focus());
+        }
+
+        /// <summary>Tutto nascosto tranne la scena, con il sipario chiuso.</summary>
+        public void Reset()
+        {
+            ResetFight();
+            ResetTown();
+            HideTalk();
+            HideDark();
+            HideMap();
+            Hint(null);
+            ShowMenu(false);
+            HideSlots();
+            Ui.SetVisible(_end, false);
+            Ui.SetVisible(_toast, false);
+            Curtain = 1;
+            _powerShown = -1;
+            Power(0, false);
+        }
+
+        /// <summary>L'immagine 3D di questo frame.</summary>
+        public void SetImage(RenderTexture image)
+        {
+            if (_shown == image) return;
+            _shown = image;
+            Stage.style.backgroundImage = image != null ? new StyleBackground(Background.FromRenderTexture(image)) : new StyleBackground(StyleKeyword.None);
+        }
+
+        /// <summary>Da chiamare ogni frame.</summary>
+        public void Tick()
+        {
+            if (_map.style.display == DisplayStyle.Flex) _journey.Tick();
+            if (_dark.style.display == DisplayStyle.Flex) _darkText.style.opacity = Mathf.Clamp01(Time.unscaledTime - _darkSince);
+            if (_toastUntil > 0 && Time.unscaledTime > _toastUntil)
+            {
+                _toastUntil = 0;
+                Ui.SetVisible(_toast, false);
+            }
+            if (_powerGlow > 0)
+            {
+                _powerGlow = Mathf.Max(0, _powerGlow - Time.deltaTime / 1.4f);
+                _power.style.backgroundColor = Color.Lerp(new Color32(43, 26, 77, 242), new Color32(106, 63, 192, 255), Mathf.Sin(_powerGlow * Mathf.PI));
+            }
+        }
+
+        // ---------------------------------------------------------------- tasti
+
+        /// <summary>Le frecce (o WASD) premute adesso: x a destra, y verso chi guarda.</summary>
+        public Vector2 Arrows
+        {
+            get
+            {
+                float Axis(KeyCode a, KeyCode b, KeyCode c, KeyCode d) => (_held.Contains(a) || _held.Contains(b) ? 1 : 0) - (_held.Contains(c) || _held.Contains(d) ? 1 : 0);
+                return new Vector2(Axis(KeyCode.RightArrow, KeyCode.D, KeyCode.LeftArrow, KeyCode.A), Axis(KeyCode.DownArrow, KeyCode.S, KeyCode.UpArrow, KeyCode.W));
+            }
+        }
+
+        private static bool On(VisualElement e) => e.style.display == DisplayStyle.Flex;
+
+        private void OnKey(KeyDownEvent e)
+        {
+            // Tenendo premuto Unity ripete il tasto: conta solo la prima volta.
+            if (e.keyCode == KeyCode.None || !_held.Add(e.keyCode)) return;
+            if (e.keyCode == KeyCode.Escape)
+            {
+                if (On(_slots)) HideSlots();
+                else ShowMenu(!On(_menu));
+                return;
+            }
+            if (On(_menu) || On(_slots) || On(_end)) return;
+            if (_onPick != null)
+            {
+                var n = e.keyCode >= KeyCode.Alpha1 && e.keyCode <= KeyCode.Alpha9 ? e.keyCode - KeyCode.Alpha1 : e.keyCode - KeyCode.Keypad1;
+                if (n >= 0 && n < _choices.childCount && _choices[n].enabledSelf) Pick(n);
+                return;
+            }
+            if (_onNext != null)
+            {
+                if (e.keyCode == KeyCode.Space || e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter || e.keyCode == KeyCode.E || e.keyCode == KeyCode.RightArrow) Next();
+            }
+            else if (e.keyCode == KeyCode.E) UsePressed?.Invoke();
+        }
+
+        private void Next()
+        {
+            var go = _onNext;
+            _onNext = null;
+            go?.Invoke();
+        }
+
+        private void Pick(int index)
+        {
+            var go = _onPick;
+            _onPick = null;
+            go?.Invoke(index);
+        }
+
+        // ---------------------------------------------------------------- racconto
+
+        private float _closed;
+
+        /// <summary>Quanto è chiuso il sipario nero: 0 si vede la scena, 1 buio.</summary>
+        public float Curtain
+        {
+            get => _closed;
+            set
+            {
+                _closed = Mathf.Clamp01(value);
+                _curtain.style.opacity = _closed;
+                Ui.SetVisible(_curtain, _closed > 0);
+            }
+        }
+
+        public void ShowDark(string text, Action next)
+        {
+            _darkText.text = text;
+            _darkText.style.opacity = 0;
+            _darkSince = Time.unscaledTime;
+            _onNext = next;
+            Ui.SetVisible(_dark, true);
+        }
+
+        public void HideDark() => Ui.SetVisible(_dark, false);
+
+        /// <summary>Il viaggio sulla mappa, da una tappa all'altra.</summary>
+        public void ShowMap(int from, int to, string title, string text, Action next)
+        {
+            _mapTitle.text = title;
+            _mapText.text = text;
+            _onNext = next;
+            _journey.Begin(from, to);
+            Ui.SetVisible(_map, true);
+        }
+
+        public void HideMap() => Ui.SetVisible(_map, false);
+
+        /// <summary>Un consiglio in basso; null lo toglie.</summary>
+        public void Hint(string text) => SetText(_hint, text);
+
+        private static void SetText(Label l, string text)
+        {
+            if (l.text != (text ?? "")) l.text = text ?? "";
+            Ui.SetVisible(l, !string.IsNullOrEmpty(text));
+        }
+
+        /// <summary>Il Potere in alto; quando sale si illumina.</summary>
+        public void Power(int amount, bool visible)
+        {
+            if (_powerShown >= 0 && amount > _powerShown) _powerGlow = 1;
+            if (amount != _powerShown) _power.text = $"Potere <color=#ffd890><b>{amount}</b></color>";
+            _powerShown = amount;
+            Ui.SetVisible(_power, visible);
+        }
+
+        // ---------------------------------------------------------------- dialogo
+
+        /// <summary>
+        /// Una battuta: chi parla è illuminato, l'altro resta in ombra; il racconto (senza nome) li spegne tutti e due.
+        /// Se la battuta ha delle scelte si va avanti solo scegliendo.
+        /// </summary>
+        /// <param name="left">Chi sta a sinistra, o null.</param>
+        /// <param name="right">Chi sta a destra, o null.</param>
+        public void Say(Line line, string left, string right, int power, Action next, Action skip, Action<int> pick)
+        {
+            Talking(true);
+            void Figure(PixelCrop e, string who, bool flip)
+            {
+                e.style.visibility = who == null ? Visibility.Hidden : Visibility.Visible;
+                if (who != null) Portraits.Bust(e, who, flip, line.Who == who);
+            }
+            Figure(_left, left, false);
+            Figure(_right, right, true);
+            SetText(_talkName, Cast.Name(line.Who));
+            _talkName.EnableInClassList("f1-name--right", line.Who != left);
+            _talkText.text = line.Text;
+            _talkText.EnableInClassList("f1-line--tale", line.Who.Length == 0);
+            _choices.Clear();
+            var choosing = line.Choices.Length > 0;
+            for (var i = 0; i < line.Choices.Length; i++)
+            {
+                var c = line.Choices[i];
+                var n = i;
+                var b = Ui.Btn("", () => Pick(n), "f1-btn f1-choice", _choices);
+                b.focusable = false;
+                Ignored(Ui.Text(c.Text, "f1-choice-text", b));
+                if (!string.IsNullOrEmpty(c.Kind)) Ignored(Ui.Text(c.Cost > 0 ? $"{c.Kind} · {c.Cost} Potere" : c.Kind, "f1-small" + (c.Cost > 0 ? " f1-gold" : ""), b));
+                b.SetEnabled(c.Cost <= power);
+            }
+            _onPick = choosing ? pick : null;
+            _onNext = choosing ? null : next;
+            _onSkip = skip;
+            Ui.SetVisible(_choices, choosing);
+            Ui.SetVisible(_next, !choosing);
+            Ui.SetVisible(_skip, !choosing);
+        }
+
+        public void HideTalk()
+        {
+            _onNext = _onSkip = null;
+            _onPick = null;
+            Ui.SetVisible(_skip, false);
+            Talking(false);
+        }
+
+        /// <summary>Mentre si parla il resto dell'interfaccia sparisce.</summary>
+        private void Talking(bool on)
+        {
+            Ui.SetVisible(_talk, on);
+            foreach (var e in new[] { _signs, _fight, _labels, _town, _fightCorner, _townCorner }) e.style.visibility = on ? Visibility.Hidden : Visibility.Visible;
+        }
+
+        private void DrawArrow(MeshGenerationContext c)
+        {
+            var at = _next.contentRect.center;
+            SpriteElement.Shape(c, new Color32(255, 216, 144, 255), at + new Vector2(-10, -6), at + new Vector2(10, -6), at + new Vector2(0, 7));
+        }
+
+        // ---------------------------------------------------------------- menu, slot, fine
+
+        public void ShowMenu(bool on)
+        {
+            Ui.SetVisible(_menu, on);
+            MenuToggled?.Invoke(on);
+        }
+
+        public void ShowSlots(string title, IReadOnlyList<(string label, string info, bool enabled, Action go)> slots)
+        {
+            _slots.Clear();
+            var box = Ui.El("f1-panel", _slots);
+            Ui.Text(title, "f1-title", box);
+            foreach (var (label, info, enabled, go) in slots) TwoLines(box, label, info, go, "f1-slot").SetEnabled(enabled);
+            Ui.Btn("Annulla", HideSlots, "f1-btn", box).focusable = false;
+            Ui.SetVisible(_slots, true);
+        }
+
+        public void HideSlots() => Ui.SetVisible(_slots, false);
+
+        /// <summary>Un bottone con una riga piccola sotto.</summary>
+        private static Button TwoLines(VisualElement parent, string label, string info, Action go, string classes)
+        {
+            var b = Ui.Btn("", go, "f1-btn " + classes, parent);
+            b.focusable = false;
+            Ignored(Ui.Text(label, "f1-btn-name", b));
+            Ignored(Ui.Text(info, "f1-small", b));
+            return b;
+        }
+
+        public void ShowEnd(string outcome, IEnumerable<(string what, string value)> facts, IReadOnlyList<string> done, IReadOnlyList<string> missed, params (string label, Action go)[] buttons)
+        {
+            _end.Clear();
+            var box = Ui.El("f1-panel f1-panel--wide", _end);
+            Ui.Text("Finisce qui la prima notte", "f1-title f1-title--big", box);
+            Ui.Text(outcome, "f1-outcome", box);
+            var scroll = new ScrollView();
+            box.Add(scroll);
+            var columns = Ui.El("f1-columns", scroll);
+            var left = Ui.El("f1-column", columns);
+            foreach (var (what, value) in facts)
+            {
+                var row = Ui.El("f1-fact", left);
+                Ui.Text(what, "f1-dim", row);
+                Ui.Text(value, "f1-fact-value", row);
+            }
+            var right = Ui.El("f1-column", columns);
+            void List(string title, IReadOnlyList<string> items)
+            {
+                if (items.Count == 0) return;
+                Ui.Text(title, "f1-subtitle", right);
+                foreach (var i in items) Ui.Text("• " + i, "f1-item", right);
+            }
+            List("Cosa hai fatto", done);
+            List("Cosa ti sei perso a Gormash", missed);
+            var last = Ui.El("f1-row", box);
+            foreach (var (label, go) in buttons) Ui.Btn(label, go, "f1-btn", last).focusable = false;
+            Ui.SetVisible(_end, true);
+        }
+
+        public void Toast(string text)
+        {
+            _toast.text = text;
+            _toastUntil = Time.unscaledTime + 2.5f;
+            Ui.SetVisible(_toast, true);
+        }
+
+        /// <summary>Mette un elemento nel punto dato (0..1 da sinistra e dall'alto) senza farlo uscire di lato.</summary>
+        public void Pin(VisualElement e, Vector2 at)
+        {
+            var size = Root.contentRect.size;
+            if (float.IsNaN(size.x) || size.x <= 0) return;
+            var half = float.IsNaN(e.layout.width) ? 60 : e.layout.width / 2 + 6;
+            e.style.left = Mathf.Clamp(at.x * size.x, half, Mathf.Max(half, size.x - half));
+            e.style.top = at.y * size.y;
+        }
+    }
+}

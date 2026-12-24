@@ -1,0 +1,456 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using FreeWarlockPacts.Core.PhaseOne;
+using FreeWarlockPacts.Game.UI;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace FreeWarlockPacts.Game.PhaseOne
+{
+    /// <summary>
+    /// La Fase 1 giocata, dal bozzolo alla prima notte: manda avanti le tappe di <see cref="PhaseOneState"/> e mostra quello che succede.
+    /// Le regole stanno in Core. Qui c'è il giro generale; ogni capitolo ha il suo file (Crypt, Road, Town, Dream), e così gli scontri (Fight).
+    /// </summary>
+    public sealed partial class PhaseOneGame : MonoBehaviour
+    {
+        public PhaseOneState State { get; private set; }
+        public bool Playing => State != null;
+
+        private GameController _game;
+        private PhaseOneView _view;
+
+        public void Bind(GameController game, VisualElement root)
+        {
+            _game = game;
+            _view = new PhaseOneView(root);
+            _view.SaveClicked += () => ShowSlots(true, -1);
+            _view.ReloadClicked += () => ShowSlots(false, -1);
+            _view.QuitClicked += () => _game.QuitToTitle();
+            _view.MenuToggled += open =>
+            {
+                if (Playing) Time.timeScale = open ? 0 : 1;
+            };
+#if FWP_URP
+            Listen();
+#endif
+        }
+
+        /// <summary>I 3 slot, per salvare o caricare. Per sovrascrivere serve un secondo clic (<paramref name="sure"/>).</summary>
+        private void ShowSlots(bool save, int sure)
+        {
+            var items = new List<(string, string, bool, Action)>();
+            for (var i = 0; i < SaveSlots.Count; i++)
+            {
+                var slot = i;
+                var data = SaveSlots.Load(slot);
+                var info = data == null ? "vuoto" : $"{(data.IsPhaseOne ? "Fase 1" : "Gioco vecchio")}, {data.heroName} liv. {data.heroLevel}, salvato il {data.savedAt}";
+                if (save)
+                    items.Add((sure == slot ? $"Slot {slot + 1}: sicuro? Sovrascrivi" : $"Slot {slot + 1}", info, true, () =>
+                    {
+                        if (data != null && sure != slot)
+                        {
+                            ShowSlots(true, slot);
+                            return;
+                        }
+                        _view.HideSlots();
+                        _view.Toast(_game.SavePhaseOne(slot) ? $"Partita salvata nello slot {slot + 1}." : "Salvataggio non riuscito.");
+                    }));
+                else
+                    items.Add(($"Slot {slot + 1}", info, data != null && data.IsPhaseOne && data.Playable, () => _game.Continue(slot)));
+            }
+            _view.ShowSlots(save ? "Salva" : "Carica", items);
+        }
+
+        /// <summary>Chiude tutto e spegne la scena.</summary>
+        public void Close()
+        {
+            StopAllCoroutines();
+            if (Playing) Time.timeScale = 1;
+            State = null;
+            _view.Reset();
+            _view.Show(false);
+#if FWP_URP
+            DropScene();
+#endif
+        }
+
+#if !FWP_URP
+        public bool Open(PhaseOneState state) => false;
+#endif
+    }
+
+#if FWP_URP
+    public sealed partial class PhaseOneGame
+    {
+        /// <summary>Un personaggio a schermo: la figura 3D e il segno sulla testa.</summary>
+        private sealed class Shown
+        {
+            public Scene3D.RoomFigure Figure;
+            public PhaseOneView.HeadSign Sign;
+            public string Kind;
+            public int MaxHp;
+        }
+
+        private struct Rising
+        {
+            public Label Label;
+            public Vector3 At;
+            public float Born;
+        }
+
+        private static readonly Color HurtColor = Ui.Hex("#ff8f7d"), BoltHurtColor = Ui.Hex("#d9a6ff"), HealColor = Ui.Hex("#8fe0a8"), CalmColor = Ui.Hex("#cfc6df");
+        private static readonly Color WebColor = Ui.Hex("#d9c6ff"), GoldColor = Ui.Hex("#ffd890");
+        // Scintille: colori che si accendono, non quelli della scritta.
+        private static readonly Color Violet = new Color(1.1f, 0.5f, 1.8f), Pale = new Color(1.3f, 1.1f, 1.7f), Red = new Color(1.5f, 0.35f, 0.18f);
+
+        private Scene3D.PlaceRig _rig;
+        private readonly Dictionary<string, Shown> _shown = new Dictionary<string, Shown>();
+        private readonly List<Rising> _rising = new List<Rising>();
+        /// <summary>Quello che il capitolo fa a ogni frame (telecamera che segue, paese che vive).</summary>
+        private Action<float> _eachFrame;
+
+        /// <summary>Apre la partita sulla tappa in cui era. Falso se la scena 3D non si può mostrare.</summary>
+        public bool Open(PhaseOneState state)
+        {
+            Close();
+            _rig = Scene3D.PlaceRig.Create();
+            if (_rig == null) return false;
+            State = state;
+            _view.Show(true);
+            _view.SetSpeed(state.doubleSpeed);
+            _view.SetThread(state.taut);
+            StartCoroutine(Run());
+            return true;
+        }
+
+        private void DropScene()
+        {
+            _shown.Clear();
+            _rising.Clear();
+            _eachFrame = null;
+            _floorTapped = null;
+            _tapped = null;
+            ForgetTurn();
+            _day = null;
+            _outing = null;
+            _free = _arriving = false;
+            _view.SetImage(null);
+            if (_rig != null) Destroy(_rig.gameObject);
+            _rig = null;
+        }
+
+        // ---------------------------------------------------------------- le tappe
+
+        private IEnumerator Run()
+        {
+            while (State.step != Steps.Fine)
+            {
+                _game.SavePhaseOne();
+                yield return Chapter(State.step);
+            }
+            _game.SavePhaseOne();
+            ShowEnd();
+        }
+
+        private IEnumerator Chapter(string step)
+        {
+            switch (step)
+            {
+                case Steps.Buio: return Dark();
+                case Steps.Risveglio: return Awakening();
+                case Steps.Patto: return Pact();
+                case Steps.Soglia: return Threshold();
+                case Steps.Scontro: return CryptFight();
+                case Steps.Rinascita: return Rebirth();
+                case Steps.Vittoria: return Victory();
+                case Steps.Partenza: return Journey(0, 2, "Resti di Gorrok", "Fosco esce dalla rovina. Il resto del mondo è ancora nebbia.", Steps.Strada);
+                case Steps.Strada: return Road();
+                case Steps.ScontroStrada: return RoadBattle();
+                case Steps.Fuoco: return Campfire();
+                case Steps.VersoGormash: return Journey(2, 8, "Verso Gormash", "Un giorno di cammino, il primo in due.", Steps.Arrivo);
+                case Steps.Arrivo: return Arrival();
+                case Steps.Gormash: return Town();
+                case Steps.Sera: return Evening();
+                case Steps.Sogno: return Dream();
+                case Steps.Colazione: return Breakfast();
+                default: throw new InvalidOperationException("Tappa sconosciuta: " + step);
+            }
+        }
+
+        private IEnumerator Journey(int from, int to, string title, string text, string next)
+        {
+            var go = false;
+            _view.ShowMap(from, to, title, text, () => go = true);
+            while (!go) yield return null;
+            _view.HideMap();
+            State.GoTo(next);
+        }
+
+        // ---------------------------------------------------------------- scena, sipario, telecamera
+
+        /// <summary>Apre un luogo (vuoto, se prima si era altrove) e lo mostra dietro al sipario.</summary>
+        private void Enter(string place)
+        {
+            if (_rig.Place?.Id == place) return;
+            ClearFigures();
+            _eachFrame = null;
+            if (!_rig.Open(place)) throw new InvalidOperationException("Non riesco ad aprire il luogo " + place);
+        }
+
+        /// <summary>Chiude o apre il sipario nero. Se è già così non aspetta.</summary>
+        private IEnumerator Curtain(bool closed, float seconds = 0.8f)
+        {
+            var to = closed ? 1f : 0f;
+            if (Mathf.Approximately(_view.Curtain, to)) yield break;
+            while (!Mathf.Approximately(_view.Curtain, to))
+            {
+                yield return null;
+                _view.Curtain = Mathf.MoveTowards(_view.Curtain, to, Time.deltaTime / seconds);
+            }
+        }
+
+        /// <param name="x">Il centro dell'inquadratura, a terra: x e verso chi guarda, più l'altezza.</param>
+        private void Look(Scene3D.Shot shot, float x = 0, float d = 0, float y = 0, bool cut = false)
+        {
+            _rig.View = shot;
+            _rig.Center = new Vector3(x, y, -d);
+            if (cut) _rig.Cut();
+        }
+
+        private IEnumerator Tell(params string[] lines)
+        {
+            foreach (var text in lines)
+            {
+                var next = false;
+                _view.ShowDark(text, () => next = true);
+                while (!next) yield return null;
+            }
+            _view.HideDark();
+        }
+
+        /// <summary>
+        /// Un discorso, dalla battuta a cui si era. Il copione si richiede a ogni battuta, perché dopo una scelta si allunga con la risposta.
+        /// </summary>
+        /// <param name="main">Chi sta a sinistra.</param>
+        /// <param name="picked">Avvisato di ogni scelta, dopo i suoi effetti.</param>
+        private IEnumerator Talk(Func<IReadOnlyList<Line>> script, string main = Cast.Fosco, Action<Choice> picked = null)
+        {
+            for (var lines = script(); State.line < lines.Count; lines = script())
+            {
+                var line = lines[State.line];
+                bool next = false, skip = false;
+                var choice = -1;
+                bool Other(Line l) => l.Who.Length > 0 && l.Who != main;
+                var other = lines.Take(State.line + 1).LastOrDefault(Other) ?? lines.Skip(State.line).FirstOrDefault(Other);
+                _view.Say(line, lines.Any(l => l.Who == main) ? main : null, other?.Who, State.power, () => next = true, () => skip = true, i => choice = i);
+                while (!next && !skip && choice < 0) yield return null;
+                if (choice >= 0)
+                {
+                    if (State.Pick(line, choice)) picked?.Invoke(line.Choices[choice]);
+                }
+                // Saltando si arriva alla prossima scelta, o alla fine.
+                else if (skip) State.line = lines[lines.Count - 1].Choices.Length > 0 ? lines.Count - 1 : lines.Count;
+                else State.line++;
+            }
+            State.line = 0;
+            _view.HideTalk();
+        }
+
+        // ---------------------------------------------------------------- figure
+
+        /// <param name="id">Il nome con cui lo si ritrova; <paramref name="kind"/> dice che aspetto ha.</param>
+        private Shown Add(string id, string kind, Spot at, string label = null, bool mine = true, int hp = 1, int maxHp = 1)
+        {
+            var s = new Shown { Figure = _rig.AddFigure(Portraits.Sprite(kind), at), Sign = _view.AddSign(label ?? "", mine), Kind = kind, MaxHp = maxHp };
+            _shown[id] = s;
+            SetHp(s, hp);
+            s.Sign.ShowLife(label != null);
+            return s;
+        }
+
+        private Shown AddFosco(Spot at, float pull)
+        {
+            var s = Add(Cast.Fosco, Cast.Fosco, at);
+            s.Figure.Pull = pull;
+            return s;
+        }
+
+        private Shown Find(string id) => id != null && _shown.TryGetValue(id, out var s) ? s : null;
+
+        private void ClearFigures()
+        {
+            foreach (var s in _shown.Values)
+            {
+                _rig.Remove(s.Figure);
+                s.Sign.Root.RemoveFromHierarchy();
+            }
+            _shown.Clear();
+        }
+
+        private static void SetHp(Shown s, int hp) => s.Sign.Fill.style.width = Length.Percent(Mathf.Clamp01(hp / (float)s.MaxHp) * 100);
+
+        private float Pace => State != null && State.doubleSpeed ? 2f : 1f;
+
+        /// <summary>Aspetta, dimezzando a 2x (anche se si cambia velocità a metà).</summary>
+        private IEnumerator Wait(float seconds)
+        {
+            for (var t = 0f; t < seconds; t += Time.deltaTime * Pace) yield return null;
+        }
+
+        private IEnumerator Walk(Shown s, params Spot[] path) => Walk(s, (IReadOnlyList<Spot>)path.Prepend(s.Figure.At).ToList());
+
+        private IEnumerator Walk(Shown s, IReadOnlyList<Spot> path)
+        {
+            if (path == null) yield break;
+            s.Figure.Play("walk", 11);
+            for (var i = 1; i < path.Count; i++)
+            {
+                Spot from = path[i - 1], to = path[i];
+                s.Figure.Face(to);
+                var length = Mathf.Max(0.001f, from.To(to));
+                for (var d = 0f; d < length;)
+                {
+                    yield return null;
+                    d = Mathf.Min(length, d + Time.deltaTime * 4.6f * Pace);
+                    _rig.Put(s.Figure, from.Toward(to, d / length));
+                }
+            }
+            s.Figure.Play("idle");
+        }
+
+        private IEnumerator Bubble(Shown s, string text, float seconds)
+        {
+            s.Sign.Bubble.text = text;
+            Ui.SetVisible(s.Sign.Bubble, true);
+            yield return Wait(seconds);
+            // Nel frattempo può averne cominciato un altro.
+            if (s.Sign.Bubble.text == text) Ui.SetVisible(s.Sign.Bubble, false);
+        }
+
+        private void Rise(Shown s, string text, Color color) =>
+            _rising.Add(new Rising { Label = _view.Number(text, color), At = s.Figure.Feet + Vector3.up * 1.3f, Born = Time.time });
+
+        // ---------------------------------------------------------------- ogni frame
+
+        private void Update()
+        {
+            if (_view == null || !Playing) return;
+            _view.Tick();
+            _view.Power(State.power, (State.power > 0 || Started) && State.step != Steps.Fine);
+            if (_rig == null || _rig.Place == null) return;
+            var size = _view.Stage.contentRect.size;
+            var root = _view.Stage.panel?.visualTree.layout.width ?? 0f;
+            if (float.IsNaN(size.x) || size.x < 1 || size.y < 1 || root <= 0) return;
+            var dt = Mathf.Min(0.05f, Time.deltaTime);
+            _eachFrame?.Invoke(dt);
+            var pixels = Screen.width / root;
+            _rig.Tick(Mathf.RoundToInt(size.x * pixels), Mathf.RoundToInt(size.y * pixels), _game.OptScenes != SceneQuality.Bassa);
+            _view.SetImage(_rig.Output);
+
+            foreach (var s in _shown.Values) _view.Pin(s.Sign.Root, _rig.Project(s.Figure.Feet + Vector3.up * (s.Figure.Height + 0.12f)));
+            for (var i = _rising.Count - 1; i >= 0; i--)
+            {
+                var r = _rising[i];
+                var age = (Time.time - r.Born) / 1.3f;
+                if (age >= 1)
+                {
+                    r.Label.RemoveFromHierarchy();
+                    _rising.RemoveAt(i);
+                    continue;
+                }
+                r.Label.style.opacity = 1 - age * age;
+                _view.Pin(r.Label, _rig.Project(r.At + Vector3.up * age));
+            }
+        }
+
+        /// <summary>La cripta è finita: da qui il Potere si vede anche a zero.</summary>
+        private bool Started => State.step != Steps.Buio && State.step != Steps.Risveglio && State.step != Steps.Patto && State.step != Steps.Soglia && State.step != Steps.Scontro && State.step != Steps.Rinascita;
+
+        // ---------------------------------------------------------------- mouse sulla scena
+
+        /// <summary>Toccato il pavimento fuori dagli scontri; null se adesso non serve.</summary>
+        private Action<Spot> _floorTapped;
+        /// <summary>Toccata la scena, dovunque.</summary>
+        private Action _tapped;
+        private Vector2 _pressedAt, _panFrom;
+        private bool _pressed, _dragged;
+
+        private Vector2 ToScreen(Vector3 local)
+        {
+            var size = _view.Stage.contentRect.size;
+            return new Vector2(local.x / Mathf.Max(1, size.x), local.y / Mathf.Max(1, size.y));
+        }
+
+        private void Listen()
+        {
+            var stage = _view.Stage;
+            stage.RegisterCallback<PointerDownEvent>(e =>
+            {
+                if (_rig == null) return;
+                if (e.button == 1) Deselect();
+                if (e.button != 0) return;
+                stage.CapturePointer(e.pointerId);
+                (_pressed, _dragged, _pressedAt, _panFrom) = (true, false, e.localPosition, _rig.Pan);
+            });
+            stage.RegisterCallback<PointerMoveEvent>(e =>
+            {
+                if (_rig == null) return;
+                Vector2 at = e.localPosition, by = at - _pressedAt;
+                if (_pressed && by.magnitude > 9) _dragged = true;
+                if (_pressed && _dragged) Drag(by / Mathf.Max(1, stage.contentRect.height));
+                else if (!_pressed) Hover(ToScreen(at));
+            });
+            stage.RegisterCallback<PointerUpEvent>(e =>
+            {
+                if (!_pressed || e.button != 0) return;
+                _pressed = false;
+                stage.ReleasePointer(e.pointerId);
+                if (_dragged || _rig == null) return;
+                var at = ToScreen(e.localPosition);
+                _tapped?.Invoke();
+                if (_fight != null) Click(at);
+                else if (_floorTapped != null && _rig.Floor(at) is Spot spot) _floorTapped(spot);
+            });
+            stage.RegisterCallback<PointerCaptureOutEvent>(_ => _pressed = false);
+            stage.RegisterCallback<WheelEvent>(e =>
+            {
+                if (_rig == null || !Strolling) return;
+                _rig.Zoom = Mathf.Clamp(_rig.Zoom * Mathf.Exp(e.delta.y * 0.033f), 0.45f, 1.15f);
+                _rig.Pace = 0.12f;
+            });
+            ListenFight();
+            ListenTown();
+        }
+
+        /// <summary>Trascinando si sposta la vista: di lato negli scontri, dappertutto sopra i tetti. <paramref name="by"/> è in altezze di schermo.</summary>
+        private void Drag(Vector2 by)
+        {
+            if (_rig.View == Scene3D.Shot.Low || _rig.View == Scene3D.Shot.High) _rig.Pan = new Vector2(Mathf.Clamp(_panFrom.x - by.x * 14, -9, 9), 0);
+            else if (_rig.View == Scene3D.Shot.Roofs && Strolling)
+            {
+                var k = 19 * _rig.Zoom;
+                _rig.Pan = new Vector2(Mathf.Clamp(_panFrom.x - by.x * k, -14, 14), Mathf.Clamp(_panFrom.y - by.y * k * 1.4f, -8, 8));
+                _rig.Pace = 0.2f;
+            }
+        }
+
+        // ---------------------------------------------------------------- la fine
+
+        private void ShowEnd()
+        {
+            List<string> Titles(params SceneStatus[] which) => TownStories.Scenes.Where(s => which.Contains(State.town.Status(s.Id))).Select(s => s.Title).ToList();
+            _view.ShowEnd(
+                Dreams.VotesForest(State) ? "Fosco e Ottavia vanno nel bosco a cercare Dagna." : "La moneta è ancora in piedi. Decidi tu da che parte cade, la prossima volta.",
+                new[]
+                {
+                    ("Fosco verso di te", State.DevotionText), ("Fosco e Ottavia", State.BondText), ("Potere rimasto", State.power.ToString()), ("Volte che Fosco è morto", State.deaths.ToString()),
+                    ("Scene viste a Gormash", $"{Titles(SceneStatus.Seen).Count} su {TownStories.Scenes.Length}")
+                },
+                State.notes, Titles(SceneStatus.Missed, SceneStatus.Never),
+                ("Ricomincia dal bozzolo", () => _game.NewPhaseOne()), ("Carica una partita", () => ShowSlots(false, -1)), ("Torna al titolo", () => _game.QuitToTitle()));
+        }
+    }
+#endif
+}

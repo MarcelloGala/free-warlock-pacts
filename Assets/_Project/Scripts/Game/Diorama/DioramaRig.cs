@@ -52,7 +52,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         private Material _woodMat, _propMat, _rayMat, _dustMat, _haloMat;
         private Texture2D _woodTex, _atlas;
         private readonly Dictionary<string, (Rect uv, int w, int h, int foot)> _props = new Dictionary<string, (Rect, int, int, int)>();
-        private readonly List<FigureView> _figures = new List<FigureView>();
+        private readonly List<StandingSprite> _figures = new List<StandingSprite>();
         private int _lastUsed = -10;
         private bool _high = true;
 
@@ -98,17 +98,6 @@ namespace FreeWarlockPacts.Game.Scene3D
             public GameObject Go;
             public Material Ground;
             public readonly List<Object> Owned = new List<Object>();
-        }
-
-        private sealed class FigureView
-        {
-            public GameObject Go;
-            public Mesh Mesh;
-            public Material Mat;
-            public readonly Vector3[] Pos = new Vector3[4];
-            public readonly Vector2[] Uv = new Vector2[4];
-            public readonly List<Vector4> Pivot = new List<Vector4> { default, default, default, default };
-            public readonly Color[] Color = new Color[4];
         }
 
         // ---------------------------------------------------------------- nascita
@@ -368,6 +357,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             Shader.SetGlobalVector("_FwpSky", Vector4.Lerp(Linear(a.Sky) * a.Ambient, Linear(b.Sky) * b.Ambient, t));
             Shader.SetGlobalVector("_FwpSoil", Vector4.Lerp(Linear(a.Soil) * a.Ambient, Linear(b.Soil) * b.Ambient, t));
             Shader.SetGlobalVector("_FwpFog", Vector4.Lerp(Linear(a.Fog), Linear(b.Fog), t));
+            Shader.SetGlobalFloat("_FwpFogDensity", 0);
             Shader.SetGlobalVector("_FwpFogRange", Vector4.Lerp(new Vector4(a.FogStart, a.FogEnd), new Vector4(b.FogStart, b.FogEnd), t));
             _cam.backgroundColor = Color.Lerp(Rgb(a.Fog), Rgb(b.Fog), t);
             _sun.color = Color.Lerp(Rgb(a.Sun), Rgb(b.Sun), t);
@@ -378,10 +368,10 @@ namespace FreeWarlockPacts.Game.Scene3D
             _colors.contrast.Override(Mathf.Lerp(a.Contrast, b.Contrast, t));
         }
 
-        private static Color Rgb(uint c) => new Color32((byte)(c >> 16), (byte)(c >> 8), (byte)c, 255);
+        internal static Color Rgb(uint c) => new Color32((byte)(c >> 16), (byte)(c >> 8), (byte)c, 255);
 
         /// <summary>I colori passati con SetVector non li converte Unity: qui diventano lineari (se il progetto lavora in lineare).</summary>
-        private static Vector4 Linear(uint c)
+        internal static Vector4 Linear(uint c)
         {
             var k = Rgb(c);
             return QualitySettings.activeColorSpace == ColorSpace.Linear ? k.linear : k;
@@ -576,7 +566,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             _ => l.HaloMat
         };
 
-        private static void Show(GameObject go, Mesh mesh, Material mat, bool cast, bool receive)
+        internal static void Show(GameObject go, Mesh mesh, Material mat, bool cast, bool receive)
         {
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
@@ -594,17 +584,17 @@ namespace FreeWarlockPacts.Game.Scene3D
             return go;
         }
 
-        private static Material Textured(Shader shader, Texture2D tex)
+        internal static Material Textured(Shader shader, Texture2D tex)
         {
             var m = new Material(shader) { hideFlags = HideFlags.DontSave };
             m.SetTexture("_BaseMap", tex);
             return m;
         }
 
-        private static Texture2D Pixels(PixelImage img, bool repeat) => Pixels(WorldAssets.ToColors(img.W, img.H, img.Px), img.W, img.H, repeat, true);
+        internal static Texture2D Pixels(PixelImage img, bool repeat) => Pixels(WorldAssets.ToColors(img.W, img.H, img.Px), img.W, img.H, repeat, true);
 
         /// <param name="smooth">Filtro bilineare, per lo shader del terreno: i pixel restano netti ma non tremolano scorrendo (vedi FwpTexel).</param>
-        private static Texture2D Pixels(Color32[] px, int w, int h, bool repeat, bool smooth = false)
+        internal static Texture2D Pixels(Color32[] px, int w, int h, bool repeat, bool smooth = false)
         {
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
             {
@@ -621,52 +611,15 @@ namespace FreeWarlockPacts.Game.Scene3D
         {
             for (var i = 0; i < Mathf.Max(figures.Count, _figures.Count); i++)
             {
-                if (i >= _figures.Count) _figures.Add(NewFigure());
+                if (i >= _figures.Count) _figures.Add(new StandingSprite(Child("personaggio", transform), _standing));
                 var v = _figures[i];
                 var on = i < figures.Count && figures[i].Strip != null;
                 if (v.Go.activeSelf != on) v.Go.SetActive(on);
                 if (!on) continue;
                 var f = figures[i];
-                const float px = 1f / Diorama.Texels;
-                // Le strisce PixelLab sono a 32 pixel per unità; i vecchi disegni a mano (32×32) si raddoppiano.
-                var scale = (f.Strip.Height < 40 ? 1.5f : 1f) * px;
-                float w = f.Strip.Width * scale, h = f.Strip.Height * scale, foot = f.Strip.Foot * scale;
-                float u0 = f.Frame / (float)f.Strip.Frames, u1 = (f.Frame + 1) / (float)f.Strip.Frames;
-                if (f.Flip) (u0, u1) = (u1, u0);
-                v.Pos[0] = new Vector3(-w / 2, h - foot, 0);
-                v.Pos[1] = new Vector3(w / 2, h - foot, 0);
-                v.Pos[2] = new Vector3(w / 2, -foot, 0);
-                v.Pos[3] = new Vector3(-w / 2, -foot, 0);
-                v.Uv[0] = new Vector2(u0, 1);
-                v.Uv[1] = new Vector2(u1, 1);
-                v.Uv[2] = new Vector2(u1, 0);
-                v.Uv[3] = new Vector2(u0, 0);
-                for (var c = 0; c < 4; c++)
-                {
-                    v.Pivot[c] = new Vector4(0, 0, 0, v.Pos[c].x);
-                    v.Color[c] = f.Tint;
-                }
-                v.Mesh.vertices = v.Pos;
-                v.Mesh.uv = v.Uv;
-                v.Mesh.SetUVs(1, v.Pivot);
-                v.Mesh.colors = v.Color;
-                if (v.Mesh.GetIndexCount(0) == 0) v.Mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
-                v.Mesh.bounds = new Bounds(new Vector3(0, h / 2, 0), new Vector3(w * 2, h * 2, w * 2));
-                v.Mat.SetTexture("_BaseMap", f.Strip.Texture);
+                v.Set(f.Strip, f.Frame, f.Flip, f.Tint);
                 v.Go.transform.localPosition = At(x + f.Offset, f.Side);
             }
-        }
-
-        private FigureView NewFigure()
-        {
-            var v = new FigureView
-            {
-                Go = Child("personaggio", transform), Mesh = new Mesh { name = "personaggio", hideFlags = HideFlags.DontSave },
-                Mat = new Material(_standing) { hideFlags = HideFlags.DontSave }
-            };
-            v.Mesh.MarkDynamic();
-            Show(v.Go, v.Mesh, v.Mat, true, false);
-            return v;
         }
 
         // ---------------------------------------------------------------- pulizia
@@ -692,11 +645,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             Drop(_shown);
             Drop(_next);
             Drop(_old);
-            foreach (var f in _figures)
-            {
-                Destroy(f.Mesh);
-                Destroy(f.Mat);
-            }
+            foreach (var f in _figures) f.Drop();
             foreach (var o in new Object[] { _woodMat, _propMat, _rayMat, _dustMat, _haloMat, _woodTex, _atlas, _profile })
                 if (o != null) Destroy(o);
             if (Output == null) return;
