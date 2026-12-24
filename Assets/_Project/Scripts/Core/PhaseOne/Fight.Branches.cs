@@ -57,6 +57,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public IEnumerable<string> StatesOf(Fighter f)
         {
             string Turns(string name, int n) => n > 1 ? $"{name} {n}" : name;
+            if (CanRise(f)) yield return "a terra";
+            if (!f.Alive) yield break;
             if (f.stuck) yield return "bloccato";
             if (f.poison > 0) yield return Turns("avvelenato", f.poison);
             if (f.asleep > 0) yield return Turns("dorme", f.asleep);

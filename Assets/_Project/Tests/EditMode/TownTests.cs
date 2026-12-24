@@ -189,7 +189,7 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void EveryPlace_HasItsMood([Values("cripta", "strada", "bosco", "pascoli", "sogno", "gormash", "locanda", "fabbro", "erborista", "capo", "mulino", "ortolana")] string place, [Values(8.4f, 12f, 18f, 20.2f)] float hour)
+        public void EveryPlace_HasItsMood([Values("cripta", "strada", "bosco", "pascoli", "santuario", "sogno", "gormash", "locanda", "fabbro", "erborista", "capo", "mulino", "ortolana")] string place, [Values(8.4f, 12f, 18f, 20.2f)] float hour)
         {
             var m = PlaceMood.For(place, hour, hour > 18);
             Assert.That(m.Night, Is.InRange(0, 1));
@@ -204,9 +204,10 @@ namespace FreeWarlockPacts.Tests
 
         /// <summary>I luoghi preparati da tools/luoghi si leggono fino in fondo e hanno le parti che la scena cerca per nome.</summary>
         [TestCase("cripta", "bozzolo,lampadario,catena")]
-        [TestCase("strada", "lampadario,catena,fuoco")]
+        [TestCase("strada", "lampadario,catena,fuoco,carro")]
         [TestCase("bosco", "lampadario,catena")]
-        [TestCase("pascoli", "lampadario,catena")]
+        [TestCase("pascoli", "lampadario,catena,refurtiva")]
+        [TestCase("santuario", "lampadario,catena")]
         [TestCase("sogno", "tela,ragno,zampa0,zampa7,cosa1")]
         [TestCase("gormash", "pale,stendardo0,stendardo2")]
         [TestCase("locanda", "stendardo0")]

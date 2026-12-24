@@ -33,7 +33,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
     }
 
     /// <summary>
-    /// I poteri che Fosco può imparare fino al livello 3, dalla lista approvata ("Ricompense per livello"). La Deflagrazione ce l'ha sempre
+    /// I poteri che Fosco può imparare fino al livello 4, dalla lista approvata ("Ricompense per livello"). La Deflagrazione ce l'ha sempre
     /// e non sta qui; la Ragnatela arriva al livello 2 per tutti, il resto si sceglie di notte, nel sogno.
     /// </summary>
     public static class Spells
@@ -154,6 +154,26 @@ namespace FreeWarlockPacts.Core.PhaseOne
             s.spells.AddRange(new[] { Web.Act, cantrip.Act, b.First.Act }.Concat(chosen).Select(a => a.ToString()));
             // Può cambiare come va a finire: in automatico solo se il giocatore lo dice.
             if (chosen.Contains(Act.FacciaAmica) && !s.strongOnly.Contains(Act.FacciaAmica.ToString())) SetHabit(s, Act.FacciaAmica, Habit.Never);
+        }
+
+        /// <summary>Al livello 4 le magie a scelta sono tre, e i trucchetti due.</summary>
+        public const int ChosenLater = 3;
+
+        /// <summary>I trucchetti che conosce già.</summary>
+        public static List<Spell> CantripsOf(PhaseOneState s) => Cantrips.Where(c => s.spells.Contains(c.Act.ToString())).ToList();
+
+        /// <summary>Il livello 4: un dono, un secondo trucchetto accanto a quello di prima, tre magie a scelta.</summary>
+        public static void Grow(PhaseOneState s, string gift, Act cantrip, params Act[] chosen)
+        {
+            var b = BranchOf(s.branch) ?? throw new InvalidOperationException("Fosco non ha ancora un ramo");
+            var first = CantripOf(s) ?? Cantrips[0];
+            if (Gifts.Find(gift) == null || first.Act == cantrip || Cantrips.All(c => c.Act != cantrip) || chosen.Distinct().Count() != ChosenLater || chosen.Any(a => Choices(b).All(c => c.Act != a)))
+                throw new ArgumentException($"{gift}, {cantrip}, {string.Join(", ", chosen)} non si possono imparare insieme");
+            var knewFriend = s.spells.Contains(Act.FacciaAmica.ToString());
+            s.gift = gift;
+            s.spells.Clear();
+            s.spells.AddRange(new[] { Web.Act, first.Act, cantrip, b.First.Act }.Concat(chosen).Select(a => a.ToString()));
+            if (!knewFriend && chosen.Contains(Act.FacciaAmica) && !s.strongOnly.Contains(Act.FacciaAmica.ToString())) SetHabit(s, Act.FacciaAmica, Habit.Never);
         }
 
         /// <summary>Quando la usa in automatico. I trucchetti sono gratis: quelli li usa sempre.</summary>

@@ -25,7 +25,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static readonly IReadOnlyList<TownPlace> Places = new[]
         {
             Place("locanda", "Locanda", -5.2f, 1, 5.4f, 4.2f, 0, 4.6f, 9.5f),
-            Place("fabbro", "Fabbro", -13, 0.7f, 4.2f, 3.2f, 2.2f, 4, 7.6f),
+            Place("fabbro", "Fabbro", -13, 0.7f, 4.2f, 3.2f, 5, 4.4f, 5.2f),
             Place("erborista", "Erborista", -12, -6.9f, 5.8f, 4.7f, 2.6f, 7.6f, 8.6f),
             Place("capo", "Casa del capo", 1.5f, -6.8f, 7, 5.4f, 0, 5.6f, 11),
             Place("bacheca", "Bacheca", 4.3f, -0.5f, 2.6f, 2.9f, -1, 4, 8.6f),

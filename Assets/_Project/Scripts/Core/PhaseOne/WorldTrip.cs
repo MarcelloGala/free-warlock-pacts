@@ -374,21 +374,23 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Tre tipi di incontro, a turno. I nemici crescono col livello di Fosco, contando i poteri che ha: da solo deve vincere circa sette volte su dieci.</summary>
         public static List<Fighter> Fighters(PhaseOneState s)
         {
-            int bandits = 21 + 2 * s.level, wolves = s.level + 1, band = 2 * s.level;
+            // Dal livello 4 anche Ottavia picchia più forte.
+            var more = s.level >= 4 ? s.level - 2 : 0;
+            int bandits = 21 + 2 * s.level + 3 * more, wolves = s.level + 1 + 2 * more, band = 2 * s.level + 2 * more;
             var foes = (s.world.ambushes % 3) switch
             {
                 0 => new[] { Bestiary.Bandit("bandito1", "Bandito", bandits), Bestiary.Bandit("bandito2", "Bandita", bandits) },
                 1 => new[] { Bestiary.Wolf("lupo1", "Lupo", 7 + wolves), Bestiary.Wolf("lupo2", "Lupa", 7 + wolves), Bestiary.Goblin("goblin1", "Goblin a cavallo di niente", 5 + wolves) },
                 _ => new[] { Bestiary.Goblin("goblin1", "Goblin", 7 + band), Bestiary.Goblin("goblin2", "Goblin con l’elmo", 7 + band), Bestiary.Bandit("bandito1", "Bandito", 7 + band) }
             };
-            var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), RoadFight.FoscoAt), PhaseOneState.Put(Bestiary.Ottavia(), RoadFight.OttaviaAt) };
+            var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), RoadFight.FoscoAt), PhaseOneState.Put(s.Ottavia(), RoadFight.OttaviaAt) };
             if (s.WithNello)
             {
-                all.Add(PhaseOneState.Put(Bestiary.Nello(), NelloAt));
+                all.Add(PhaseOneState.Put(s.Nello(), NelloAt));
                 // In tre sono molto più forti: chi li aspetta è venuto preparato.
                 foreach (var f in foes)
                 {
-                    f.hp = f.maxHp = (int)(f.maxHp * 1.8f);
+                    f.hp = f.maxHp = (int)(f.maxHp * 2.5f);
                     f.toHit++;
                     f.damageBonus++;
                 }

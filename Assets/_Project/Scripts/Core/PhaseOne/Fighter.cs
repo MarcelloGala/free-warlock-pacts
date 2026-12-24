@@ -29,6 +29,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool stuck;
         public bool reaction;
         public int potions;
+        /// <summary>È finito in fondo a una fossa: da lì non lo rialza nessuno.</summary>
+        public bool lost;
 
         /// <summary>Quanto è bravo a resistere alle magie.</summary>
         public int will;
@@ -92,6 +94,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public int yields;
         /// <summary>Quante preghiere può ancora dire per curare gli amici.</summary>
         public int prayers;
+        /// <summary>Tira frecce da lontano, e si mette al riparo.</summary>
+        public bool archer;
+        /// <summary>Quanto è cresciuta la sua mano con le magie: più precise, più difficili da resistere, e la Deflagrazione fa più male.</summary>
+        public int art;
 
         public void TakeHabits(PhaseOneState s)
         {
@@ -135,7 +141,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static Fighter Bear(int hp) => new Fighter
         {
             id = "orsa", kind = "orsa", name = "Orsa", hp = hp, maxHp = hp, armor = 12, speed = 8,
-            toHit = 7, damageDie = 10, damageBonus = 4, weapon = "gli artigli", initiative = 2, weight = 4, will = 2, extraBlows = 1, beast = true
+            toHit = 7, damageDie = 10, damageBonus = 7, weapon = "gli artigli", initiative = 2, weight = 4, will = 2, extraBlows = 1, beast = true
         };
 
         public static Fighter Poacher(int hp) => new Fighter
@@ -160,6 +166,27 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             id = id, kind = "bandito", name = name, hp = hp, maxHp = hp, armor = 12, speed = 6,
             toHit = 4, damageDie = 6, damageBonus = 2, weapon = "la mazza", initiative = 1, weight = 1
+        };
+
+        /// <summary>Tira da lontano e si ripara: da vicino è poca cosa.</summary>
+        public static Fighter Archer(string id, string name, int hp) => new Fighter
+        {
+            id = id, kind = "arciere", name = name, hp = hp, maxHp = hp, armor = 12, speed = 6,
+            toHit = 5, damageDie = 6, damageBonus = 2, weapon = "il coltello", initiative = 3, archer = true
+        };
+
+        /// <summary>Chi riscuote i debiti a Gormash. Quando perde troppo, si ricorda di avere una famiglia.</summary>
+        public static Fighter Collector(int hp) => new Fighter
+        {
+            id = Cast.Collector, kind = Cast.Collector, name = "Esattore", hp = hp, maxHp = hp, armor = 14, speed = 6,
+            toHit = 6, damageDie = 10, damageBonus = 3, weapon = "la mazza chiodata", initiative = 1, weight = 2, will = 1, extraBlows = 1
+        };
+
+        /// <summary>Il disertore curato: è ancora debole, ma tira dalla vostra parte.</summary>
+        public static Fighter Deserter() => new Fighter
+        {
+            id = Cast.Deserter, kind = Cast.Deserter, name = "Disertore", mine = true, hp = 14, maxHp = 14, armor = 13, speed = 5,
+            toHit = 5, damageDie = 6, damageBonus = 2, weapon = "il pugnale", initiative = 1, archer = true
         };
 
         public static Fighter Wolf(string id = "lupo", string name = "Lupo", int hp = 15) => new Fighter

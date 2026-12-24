@@ -46,12 +46,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Nello da quando si è presentato: prima, in paese, è solo <c>"nello"</c>, un ragazzo che prega.</summary>
         public const string Nello = "chierico";
         public const string Shepherd = "pastore", Poacher = "bracconiere";
+        /// <summary>Chi si incontra nei lavori della bacheca.</summary>
+        public const string Trader = "carovaniera", Carter = "carrettiere", Deserter = "disertore", Boy = "garzone", Collector = "esattore";
 
         private static readonly Dictionary<string, string> Names = new Dictionary<string, string>
         {
             [Fosco] = "Fosco", [Ottavia] = "Ottavia", [Tessitrice] = "Tessitrice", ["nello"] = "Un ragazzo", ["oste"] = "Oste", ["fabbro"] = "Fabbro",
             ["erborista"] = "Erborista", ["capo"] = "Capo del paese", ["mugnaio"] = "Mugnaio", ["mercante"] = "Mercante", ["viandante"] = "Viandante", ["ortolana"] = "Ortolana", [Dagna] = "Dagna",
-            [Nello] = "Nello", [Shepherd] = "Pastore", [Poacher] = "Bracconiere", [Double] = "Uno uguale a lui"
+            [Nello] = "Nello", [Shepherd] = "Pastore", [Poacher] = "Bracconiere", [Double] = "Uno uguale a lui",
+            [Trader] = "Carovaniera", [Carter] = "Carrettiere", [Deserter] = "Disertore", [Boy] = "Garzone", [Collector] = "Esattore", ["bandito"] = "Uomo armato"
         };
 
         public static string Name(string id) => Names.TryGetValue(id ?? "", out var n) ? n : "";

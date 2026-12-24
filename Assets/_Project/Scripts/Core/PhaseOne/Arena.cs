@@ -77,7 +77,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Steps = new Area(-4.6f, -3.85f, -3.7f, -2.1f),
             StepsHeight = 0.4f,
             Web = new Disc(3.4f, 2.6f, 1.25f),
-            Lamp = new Disc(0.4f, 1.7f, 1.5f, 3.7f),
+            Lamp = new Disc(0.4f, 1.7f, 1.5f, 2.7f),
             Cocoon = new Disc(-6.9f, -4.2f, 0.75f),
             Columns = new[] { new Disc(-2.4f, -3, 0.42f, 4.4f), new Disc(0.2f, -0.9f, 0.42f, 1.35f), new Disc(6.6f, -0.6f, 0.42f, 4.4f), new Disc(-1.2f, 3.9f, 0.42f, 0.9f) }
         };
@@ -94,7 +94,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Steps = new Area(-4.6f, -3.85f, -3.7f, -2.1f),
             StepsHeight = 0.4f,
             Web = new Disc(0.6f, -2.9f, 1.25f),
-            Lamp = new Disc(3.4f, -0.9f, 1.5f, 3.3f),
+            Lamp = new Disc(3.4f, -0.9f, 1.5f, 2.4f),
             Cocoon = new Disc(-99, -99, 0),
             Columns = new[] { new Disc(-1.8f, 0.2f, 0.42f, 0.8f), new Disc(1.9f, 2.9f, 0.42f, 0.9f), new Disc(6.9f, -1.9f, 0.4f, 4.4f), new Disc(-3.4f, 3.7f, 0.42f, 0.75f) },
             LampName = "il vespaio", LampFalls = "Il vespaio crolla", LampMisses = "dove non c’è nessuno"
@@ -112,7 +112,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Steps = new Area(3.85f, 4.6f, -3.8f, -2.2f),
             StepsHeight = 0.25f,
             Web = new Disc(-1.2f, -3, 1.25f),
-            Lamp = new Disc(1.6f, -0.2f, 1.5f, 3.4f),
+            Lamp = new Disc(1.6f, -0.2f, 1.5f, 2.3f),
             Cocoon = new Disc(-99, -99, 0),
             Columns = new[] { new Disc(-3.9f, -1.7f, 0.42f, 4.4f), new Disc(2.9f, 3, 0.42f, 0.8f), new Disc(6.4f, 1.4f, 0.42f, 0.9f), new Disc(-6.9f, -3.6f, 0.4f, 4.4f) },
             LampName = "la trappola di tronchi", LampFalls = "La trappola di tronchi crolla", LampMisses = "sull’erba vuota"
@@ -130,11 +130,30 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Steps = new Area(-4.6f, -3.85f, -3.7f, -2.1f),
             StepsHeight = 0.4f,
             Web = new Disc(-1.9f, -2.9f, 1.25f),
-            Lamp = new Disc(1.6f, -0.4f, 1.5f, 3.4f),
+            Lamp = new Disc(1.6f, -0.4f, 1.5f, 2.4f),
             Cocoon = new Disc(-99, -99, 0),
             Pit = new Area(98, 98, 98, 98),
             Columns = new[] { new Disc(1.2f, -4, 0.4f, 4.4f), new Disc(-1.9f, 2.7f, 0.42f, 0.8f), new Disc(3.9f, -2.2f, 0.42f, 0.9f), new Disc(5.2f, 3.3f, 0.42f, 0.75f) },
             LampName = "la rete di sassi", LampFalls = "La rete di sassi crolla", LampMisses = "sull’erba vuota"
+        };
+
+        /// <summary>
+        /// Il santuario vecchio, di notte: la pedana dell'altare a destra, la scala crollata che scende nel buio, le colonne spezzate, e una campana
+        /// appesa all'ultimo arco rimasto.
+        /// </summary>
+        public static readonly Arena Shrine = new Arena
+        {
+            Room = new Area(-9, 9, -5, 5),
+            Pit = new Area(-2.4f, 0.6f, -4.2f, -2.2f),
+            Dais = new Area(4, 9, -6.3f, -1.8f),
+            DaisHeight = 0.6f,
+            Steps = new Area(3.25f, 4, -3.8f, -2.2f),
+            StepsHeight = 0.3f,
+            Web = new Disc(-5.8f, -2.9f, 1.25f),
+            Lamp = new Disc(2.1f, 0.9f, 1.5f, 2.4f),
+            Cocoon = new Disc(-99, -99, 0),
+            Columns = new[] { new Disc(-3.6f, -1.1f, 0.45f, 4.4f), new Disc(1.4f, -1.5f, 0.45f, 1.2f), new Disc(5, 1.7f, 0.45f, 0.9f), new Disc(7.7f, 0.9f, 0.42f, 4.4f), new Disc(-2.4f, 3.9f, 0.42f, 0.8f), new Disc(7.1f, -4.3f, 0.6f, 0.9f) },
+            LampName = "la campana", LampFalls = "La campana crolla", LampMisses = "sulla pietra vuota"
         };
 
         /// <summary>Il sogno: un piano vuoto.</summary>
@@ -164,12 +183,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool InWeb(Spot p) => p.To(Web.At) < Web.R - 0.15f;
 
         /// <summary>C'è una colonna in mezzo tra i due.</summary>
-        public bool Covered(Spot a, Spot b)
+        /// <param name="peek">Chi sa tirare dal riparo: le colonne più vicine di così non gli danno fastidio.</param>
+        public bool Covered(Spot a, Spot b, float peek = 0)
         {
             float dx = b.X - a.X, dd = b.D - a.D, l = dx * dx + dd * dd;
             if (l <= 0) return false;
             foreach (var c in Columns)
             {
+                if (peek > 0 && a.To(c.At) < c.R + peek) continue;
                 var t = ((c.At.X - a.X) * dx + (c.At.D - a.D) * dd) / l;
                 if (t > 0.05f && t < 0.95f && a.Toward(b, t).To(c.At) < c.R) return true;
             }

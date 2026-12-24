@@ -10,8 +10,8 @@ using UnityEngine.UIElements;
 namespace FreeWarlockPacts.Game.PhaseOne
 {
     /// <summary>
-    /// La Fase 1 giocata, dal bozzolo alla bestia dei pascoli: manda avanti le tappe di <see cref="PhaseOneState"/> e mostra quello che succede.
-    /// Le regole stanno in Core. Qui c'è il giro generale; ogni capitolo ha il suo file (Crypt, Road, Town, Dream, Woods, Lesson, Pastures), e così gli scontri (Fight).
+    /// La Fase 1 giocata, dal bozzolo ai lavori della bacheca: manda avanti le tappe di <see cref="PhaseOneState"/> e mostra quello che succede.
+    /// Le regole stanno in Core. Qui c'è il giro generale; ogni capitolo ha il suo file (Crypt, Road, Town, Dream, Woods, Lesson, Pastures, Jobs), e così gli scontri (Fight).
     /// </summary>
     public sealed partial class PhaseOneGame : MonoBehaviour
     {
@@ -226,6 +226,22 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.ProvaRamo: return DoubleTrial();
                 case Steps.ScontroRamo: return DoubleBattle();
                 case Steps.DopoRamo: return AfterDouble();
+                case Steps.MattinaLavori: return JobsMorning();
+                case Steps.GiroLavori: return JobsWork();
+                case Steps.SeraLavori: return JobsEvening();
+                case Steps.SognoFogli: return SheetsNight();
+                case Steps.Bacheca: return NoticeBoard();
+                case Steps.VersoCarro: return StoryWalk();
+                case Steps.VersoTana: return StoryWalk();
+                case Steps.Lavoro: return ErrandTraces();
+                case Steps.Bivio: return ErrandChoice();
+                case Steps.AttesaLavoro: return BeforeErrandFight();
+                case Steps.ScontroLavoro: return ErrandBattle();
+                case Steps.DopoLavoro: return AfterErrand();
+                case Steps.RitornoLavoro: return ErrandHome();
+                case Steps.QuartaNotte: return FourthNight();
+                case Steps.Crescita: return ChooseGrowth();
+                case Steps.DopoCrescita: return AfterGrowth();
                 case Steps.Mondo: return World();
                 case Steps.SognoMondo: return WorldDream();
                 case Steps.VotoMondo: return WorldVote();
@@ -403,6 +419,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _view.SetImage(_rig.Output);
 
             foreach (var s in _shown.Values) _view.Pin(s.Sign.Root, _rig.Project(s.Figure.Feet + Vector3.up * (s.Figure.Height + 0.12f)));
+            // La scritta sta sotto il bordo del cerchio più vicino a chi guarda.
+            if (_fight != null && _rig.Arena != null) _view.PinDropNote(_rig.Project(new Vector3(_rig.Arena.Lamp.At.X, 0, -_rig.Arena.Lamp.At.D - _rig.Arena.Lamp.R - 0.75f)));
             for (var i = _rising.Count - 1; i >= 0; i--)
             {
                 var r = _rising[i];
@@ -494,15 +512,32 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void ShowEnd()
         {
             List<string> Titles(params SceneStatus[] which) => TownStories.Scenes.Where(s => which.Contains(State.town.Status(s.Id))).Select(s => s.Title).ToList();
+            // Finché ci sono fogli grandi in bacheca si può prenderne un altro.
+            var ends = new List<(string, Action)>();
+            if (Errands.Left(State).Count > 0 && State.gift.Length > 0) ends.Add(("Prendi un altro foglio", AnotherSheet));
+            ends.AddRange(new (string, Action)[]
+            {
+                ("Continua nel mondo", IntoTheWorld), ("Ricomincia dal bozzolo", () => _game.NewPhaseOne()), ("Carica una partita", () => ShowSlots(false, -1)), ("Torna al titolo", () => _game.QuitToTitle())
+            });
             _view.ShowEnd(
-                Beast.Outcome(State),
+                Errands.Of(State)?.Outcome(State) ?? Beast.Outcome(State),
                 new[]
                 {
-                    ("Livello di Fosco", State.level.ToString()), ("Ramo di Fosco", Lesson.Path(State)), ("Poteri di Fosco", Lesson.Known(State)), ("Fili di Gormash", $"{State.threads.Count} su 5"), ("Fosco verso di te", State.DevotionText), ("Fosco e Ottavia", State.BondText), ("Fosco e Nello", State.NelloText), ("Potere rimasto", State.power.ToString()), ("Volte che Fosco è morto", State.deaths.ToString()),
+                    ("Livello di Fosco", State.level.ToString()), ("Ramo di Fosco", Lesson.Path(State)), ("Dono di Fosco", Gifts.Find(State.gift)?.Name ?? "Nessuno, ancora"), ("Poteri di Fosco", Lesson.Known(State)), ("Fili di Gormash", $"{State.threads.Count} su 5"), ("Fosco verso di te", State.DevotionText), ("Fosco e Ottavia", State.BondText), ("Fosco e Nello", State.NelloText), ("Potere rimasto", State.power.ToString()), ("Volte che Fosco è morto", State.deaths.ToString()),
                     ("Scene viste a Gormash", $"{Titles(SceneStatus.Seen).Count} su {TownStories.Scenes.Length}")
                 },
                 State.notes, Titles(SceneStatus.Missed, SceneStatus.Never),
-                ("Continua nel mondo", IntoTheWorld), ("Ricomincia dal bozzolo", () => _game.NewPhaseOne()), ("Carica una partita", () => ShowSlots(false, -1)), ("Torna al titolo", () => _game.QuitToTitle()));
+                ends.ToArray());
+            void AnotherSheet()
+            {
+                _view.HideEnd();
+                _view.Curtain = 1;
+                Errands.Clear(State);
+                // Con un foglio solo non c'è niente da scegliere, e la notte passa senza sogni.
+                if (Errands.Left(State).Count == 1) State.day++;
+                State.GoTo(Errands.Left(State).Count == 1 ? Steps.Bacheca : Steps.SognoFogli);
+                StartCoroutine(Run());
+            }
         }
     }
 #endif
