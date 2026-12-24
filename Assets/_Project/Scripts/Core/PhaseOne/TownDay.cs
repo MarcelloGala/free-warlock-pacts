@@ -510,6 +510,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (TalkPlace == null || p.inside || !Actors.Contains(p.id) && !Wanderers.Contains(p.id)) return false;
             var s = Watching;
             if (s != null && s.Cast.Contains(p.id) || p.id == "fosco" && (s == null || S.overheard)) return false;
+            if (p.id == "ottavia" && S.talk.StartsWith(Homecoming)) return false;
             var door = TalkPlace.Door;
             return Math.Abs(p.x - door.X) <= 3 && p.d >= door.D - 0.6f && p.d <= door.D + 11;
         }
@@ -557,6 +558,22 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Home("musica");
             Home("p1");
         }
+
+        /// <summary>Il tramonto in cui tornano dal bosco: Fosco, Ottavia e il mugnaio davanti al mulino. Rende dove sta Dagna, se è con loro.</summary>
+        public Spot AtTheMill()
+        {
+            S.hour = 17.8f;
+            S.mine = S.stopped = false;
+            S.talk = Homecoming + "mulino";
+            foreach (var h in Homes) Home(h.id);
+            var door = TalkPlace.Door;
+            Put("mugnaio", door.X + 1.1f, door.D - 0.1f, false, true);
+            Put("fosco", door.X - 1.7f, door.D + 0.3f, false, false);
+            Put("ottavia", door.X - 2.9f, door.D - 0.1f, false, false);
+            return new Spot(door.X - 0.4f, door.D + 0.1f);
+        }
+
+        private const string Homecoming = "ritorno:";
 
         private void AtTheTable()
         {

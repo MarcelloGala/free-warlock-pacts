@@ -38,6 +38,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ["mercante"] = new Body("popolano-nani-m", 17, 11, 49, 57),
             ["viandante"] = new Body("popolano-tiefling-f", 18, 11, 46, 57),
             ["ortolana"] = new Body("popolano-orchi-f", 16, 11, 52, 57),
+            // Come gli altri di Gormash, un disegno preso in prestito finché non ha il suo.
+            [Cast.Dagna] = new Body("avv-ranger-orchi-f", 17, 11, 57, 56),
             ["goblin"] = new Body("srd-goblin", 11, 6, 32, 34),
             ["lupo"] = new Body("srd-wolf", 10, 14, 57, 56),
             // Questi si vedono in paese ma non parlano.

@@ -6,6 +6,8 @@ Shader "FWP/Segno"
         [MainTexture] _BaseMap ("Texture", 2D) = "white" {}
         [HDR] _Tint ("Tinta", Color) = (1, 1, 1, 1)
         _Fogged ("Sbiadisce nella foschia", Float) = 0
+        // Always (8) = si disegna ovunque; NotEqual (6) = mai sopra un personaggio.
+        [Enum(UnityEngine.Rendering.CompareFunction)] _OverFigures ("Sopra i personaggi", Float) = 8
     }
     SubShader
     {
@@ -18,6 +20,7 @@ Shader "FWP/Segno"
         {
             Name "Forward"
             Tags { "LightMode" = "UniversalForward" }
+            Stencil { Ref 1 ReadMask 1 WriteMask 0 Comp [_OverFigures] }
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag

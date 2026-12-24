@@ -53,7 +53,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return Talk(() => Dreams.Breakfast(State));
             yield return Curtain(true);
             LeaveTown();
-            State.GoTo(Steps.Fine);
+            State.GoTo(State.Has(Dagna.Late) ? Steps.Pentole : Steps.VersoBosco);
         }
     }
 }

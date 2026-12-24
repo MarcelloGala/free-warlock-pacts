@@ -271,6 +271,7 @@ namespace FreeWarlockPacts.Tests
             Assert.That((lie.power, Dreams.VotesForest(lie)), Is.EqualTo((0, true)));
             var scared = Dream(1, 0, 2);
             Assert.That((scared.power, scared.upset, scared.devotion), Is.EqualTo((0, true, -2)));
+            scared.GoTo(Steps.Colazione);
             Assert.That(Dreams.Breakfast(scared)[0].Text, Does.Contain("gallo"));
             var broke = Dream(0, 0, 2);
             Assert.That((broke.picks.Count, broke.upset), Is.EqualTo((0, false)), "senza Potere non si può spaventare");

@@ -13,10 +13,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
     {
         private const int W = 80, H = 72;
         private const float Delay = 0.5f, Travel = 3.2f;
-        /// <summary>Le tappe della strada, in pixel della mappa. La prima è la rovina, l'ultima Gormash.</summary>
+        /// <summary>Le tappe della strada, in pixel della mappa. La prima è la rovina, la nona Gormash, poi il bosco.</summary>
         private static readonly Vector2[] Stops =
         {
-            new Vector2(36, 12), new Vector2(36, 20), new Vector2(34, 28), new Vector2(31, 36), new Vector2(31, 43), new Vector2(28, 51), new Vector2(29, 58), new Vector2(35, 61), new Vector2(42, 62)
+            new Vector2(36, 12), new Vector2(36, 20), new Vector2(34, 28), new Vector2(31, 36), new Vector2(31, 43), new Vector2(28, 51), new Vector2(29, 58), new Vector2(35, 61), new Vector2(42, 62), new Vector2(37, 66), new Vector2(31, 69)
         };
 
         private readonly VisualElement _marks, _fogElement, _walker;
@@ -57,7 +57,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _fog = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
             (_from, _to, _at, _time) = (from, to, from, 0);
             Icon(_ruin, 0, Stops[0] - new Vector2(8, 13), true);
-            Icon(_town, 16, Stops[8] - new Vector2(8, 12), to == 8);
+            Icon(_town, 16, Stops[8] - new Vector2(8, 12), to >= 8);
             Fog();
         }
 

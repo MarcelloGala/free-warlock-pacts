@@ -56,7 +56,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             Id = id;
             Model = model;
             _layer = layer;
-            Arena = id == "cripta" ? Arena.Crypt : id == "strada" ? Arena.Road : id == "sogno" ? Arena.Dream : null;
+            Arena = id == "cripta" ? Arena.Crypt : id == "strada" ? Arena.Road : id == "bosco" ? Arena.Woods : id == "sogno" ? Arena.Dream : null;
             Root = Child(id, parent);
 
             var standing = new HashSet<int>();
@@ -182,7 +182,7 @@ namespace FreeWarlockPacts.Game.Scene3D
                     m.Uv.Add(1 - (d - a.Room.D0) / (a.Room.D1 - a.Room.D0));
                 }
             }
-            Plane(a.Room.X0, a.Dais.X1, a.Room.D0, a.Dais.D1, a.DaisHeight);
+            Plane(Mathf.Max(a.Room.X0, a.Dais.X0), a.Dais.X1, a.Room.D0, a.Dais.D1, a.DaisHeight);
             Plane(a.Steps.X0, a.Steps.X1, a.Steps.D0, a.Steps.D1, a.StepsHeight);
             Plane(a.Room.X0, a.Room.X1, a.Room.D0, a.Room.D1, 0);
             var mat = Own(new Material(shader) { hideFlags = HideFlags.DontSave });
