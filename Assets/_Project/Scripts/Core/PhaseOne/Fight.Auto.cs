@@ -25,6 +25,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (a.fleeing > 0) Flee(a);
             else if (a.pacted && !a.clumsy) Coward(a);
             else if (a.calls > 0 && Call(a)) return;
+            else if (a.stone > 0 && Lift(a)) return;
             else if (a.archer && !Crowded(a) && Archer(a)) return;
             else Brawler(a);
         });

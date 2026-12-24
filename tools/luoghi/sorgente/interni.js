@@ -72,6 +72,15 @@ export const INTERNI = {
     banco(k, -4.5, .5, 2.5, 1.2); cassa('foglio', -4.75, .94, .5, .55, .06, .7, [0, .12, 0]); cassa('foglio', -4.2, .94, .5, .55, .06, .7, [0, .12, 0]); cassa('pelle', -4.48, .91, .5, 1.25, .04, .8, [0, .12, 0]); for (let i = 0; i < 3; i++) cassa('carbone', -4.18, .98, .32 + i * .14, i === 2 ? 0.01 : .38, .01, .03, [0, .12, 0]); tondo('carbone', -3.55, .97, .3, .08, .08, .14, 7); cassa('zanna', -3.5, 1.15, .3, .03, .35, .03, [0, 0, -.4]); candela(k, -5.4, .91, .2, 6); sgabello(k, -4.5, -.65);
     for (const [x, y, z, s] of [[4.3, 0, -1, .52], [5.3, 0, -1.1, .55], [4.8, 0, 0, .55], [5.7, 0, .1, .5], [4.85, .95, -.7, .5], [5.6, .9, -.55, .46]]) sacco(k, 'pelle', x, y, z, s); cesta(4.9, 1.2, 0, .8, .2); for (let i = 0; i < 9; i++) tondo('radice', 4.65 + hash(i, 1) * .5, .9 + hash(i, 5) * .12, 1 + hash(i, 2) * .4, .07, .03, .55, 5, [hash(i, 3) * 2, hash(i, 4) * 3, 1.2]);
     for (const s of [-1, 1]) { fiamma(s * 6, 2.5, .8, .7, 4, 7, .8); cassa('ferro', s * 6.2, 2.2, .8, .3, .08, .08); }
+    // il lampadario di ossa, che si può far cadere (misure in Arena.Hall); la pietra e la culla compaiono solo quando la storia ci arriva
+    k.gira('lampadario', -1.6, 2.7, .6, () => { for (let i = 0; i < 3; i++) cassa('zanna', 0, 0, 0, 1.7, .1, .12, [0, i * Math.PI / 3, 0]); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; palla(k, 'zanna', Math.cos(a) * .85, .12, Math.sin(a) * .85, .13); fiamma(Math.cos(a) * .85, .36, Math.sin(a) * .85, .34, i ? 0 : 9, 8, .75); } palla(k, 'zanna', 0, .1, 0, .24); });
+    k.gira('catena', -1.6, 3.7, .6, () => cassa('ferro', 0, 0, 0, .05, 1.8, .05));
+    k.gira('reliquia', 0, 0, .3, () => { tondo('pietra', 0, .05, 0, .42, .5, .1, 9); palla(k, 'ambra', 0, .32, 0, .26); });
+    k.gira('culla', 0, 0, .3, () => {
+      for (const [y, r] of [[.35, .5], [.75, .62], [1.15, .58], [1.5, .42], [1.78, .24]]) palla(k, 'foglio', Math.sin(y * 5) * .05, y, 0, r);
+      for (let i = 0; i < 17; i++) { const a = i / 17 * 6.283, l = 1.3 + hash(i, 3) * 1.5; cassa('foglio', Math.cos(a) * l * .7, .022, Math.sin(a) * l * .7, l, .012, .035, [0, -a, 0]); }
+      for (let i = 0; i < 9; i++) { const x = (hash(i, 6) - .5) * 1.8; tondo('foglio', x / 2, 3.1, -.15, .014, .014, 2.9, 4, [0, 0, -x * .33]); } palla(k, 'brodo', 0, .8, .5, .13);
+    });
   },
 
   /** La macina che gira, i sacchi, il letto di Dagna e due occhi nel buio. */

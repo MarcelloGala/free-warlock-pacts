@@ -266,6 +266,17 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.DopoUltima: return AfterLast();
                 case Steps.ProvaUltima: return GorrokTrial();
                 case Steps.ScontroUltima: return GorrokBattle();
+                case Steps.Consiglio: return Council();
+                case Steps.Ingresso: return AtTheGate();
+                case Steps.ScontroIngresso: return GateBattle();
+                case Steps.Piazza: return InTheSquare();
+                case Steps.ScontroPiazza: return SquareBattle();
+                case Steps.Salone: return InTheHall();
+                case Steps.ScontroSalone: return HallBattle();
+                case Steps.DiNascosto: return InSecret();
+                case Steps.Culla: return Cradle();
+                case Steps.Saluto: return Greeting();
+                case Steps.Ritirata: return Retreat();
                 case Steps.Mondo: return World();
                 case Steps.SognoMondo: return WorldDream();
                 case Steps.VotoMondo: return WorldVote();
@@ -553,10 +564,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 ("Continua nel mondo", IntoTheWorld), ("Ricomincia dal bozzolo", () => _game.NewPhaseOne()), ("Carica una partita", () => ShowSlots(false, -1)), ("Torna al titolo", () => _game.QuitToTitle())
             };
             _view.ShowEnd(
-                Relic.Outcome(State),
+                Conquest.Outcome(State),
                 new[]
                 {
-                    ("Livello di Fosco", State.level.ToString()), ("Ramo di Fosco", Lesson.Path(State)), ("Dono di Fosco", Gifts.Find(State.gift)?.Name ?? "Nessuno, ancora"), ("Poteri di Fosco", Lesson.Known(State)), ("Fili di Gormash", $"{State.threads.Count} su 5"), ("Fosco verso di te", State.DevotionText), ("Segni degli ordini", Relic.Marks(State)), ("Fosco e Ottavia", State.BondText), ("Fosco e Nello", State.NelloText), ("Potere rimasto", State.power.ToString()), ("Volte che Fosco è morto", State.deaths.ToString()),
+                    ("Livello di Fosco", State.level.ToString()), ("Ramo di Fosco", Lesson.Path(State)), ("Dono di Fosco", Gifts.Find(State.gift)?.Name ?? "Nessuno, ancora"), ("Poteri di Fosco", Lesson.Known(State)), ("Fili di Gormash", $"{Conquest.Held(State)} su 5"), ("Fosco verso di te", State.DevotionText), ("Segni degli ordini", Relic.Marks(State)), ("Fosco e Ottavia", State.BondText), ("Fosco e Nello", State.NelloText), ("Potere rimasto", State.power.ToString()), ("Volte che Fosco è morto", State.deaths.ToString()),
                     ("Scene viste a Gormash", $"{Titles(SceneStatus.Seen).Count} su {TownStories.Scenes.Length}")
                 },
                 State.notes, Titles(SceneStatus.Missed, SceneStatus.Never),

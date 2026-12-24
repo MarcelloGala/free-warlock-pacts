@@ -27,6 +27,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>I due legati dal Nodo doppio, e per quanti turni di Fosco.</summary>
         public string knotOne = "", knotTwo = "";
         public int knotTurns;
+        /// <summary>Chi aspetta fuori, e arriva quando il capo è a metà.</summary>
+        public List<Fighter> reserves = new List<Fighter>();
     }
 
     public enum Act
@@ -78,6 +80,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         StessoIncubo,
         /// <summary>La magia di chi comanda i morti: ne rimette in piedi uno.</summary>
         Richiamo,
+        /// <summary>La pietra della Tessitrice, in mano a chi non dovrebbe averla.</summary>
+        Pietra,
         /// <summary>Una freccia: la tirano solo i nemici che stanno lontani.</summary>
         Tiro,
         /// <summary>Rimette in piedi un compagno a terra, da vicino.</summary>
@@ -205,6 +209,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             for (var guard = 0; guard < S.fighters.Count * 3 && !S.over; guard++)
             {
+                Rouse();
                 if (S.turn < 0) S.round = 1;
                 else
                 {
@@ -505,6 +510,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             var spines = b.shell > 0;
             Hurt(b, damage);
+            Snap(a);
             if (a.venom && b.Alive && !S.over) Poison(b);
             if (spines && !S.over)
             {

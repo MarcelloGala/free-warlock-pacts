@@ -41,7 +41,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             ["goblin"] = 50, ["goblin-elmo"] = 50, ["goblin-storto"] = 50, ["lupo"] = 50, ["lupa"] = 50, ["arciere"] = 50, ["balestriere"] = 50, ["balestriera"] = 50,
             ["bandita"] = 25, ["compare"] = 100, ["compare-zitto"] = 100, ["compratore"] = 100, ["compratore-zitto"] = 100, ["sgherro"] = 100, ["sgherro-2"] = 100, ["guardaspalle"] = 100,
-            [Cast.Poacher] = 200, ["orsa"] = 200, [Cast.Collector] = 200, ["scheletro"] = 50, [Cast.Gorrok] = 450
+            [Cast.Poacher] = 200, ["orsa"] = 200, [Cast.Collector] = 200, ["scheletro"] = 50, [Cast.Gorrok] = 450, ["capo"] = 450, ["guardia"] = 100, ["guardia-2"] = 100, ["guardia-balestriera"] = 100
         };
 
         public static int XpOf(Fighter f) => Worth.TryGetValue(f.kind, out var v) ? v : f.kind == "bandito" ? f.damageDie >= 8 ? 100 : 25 : Math.Max(10, f.maxHp * 3 / 5 * 5);
