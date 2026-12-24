@@ -50,6 +50,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
                             Background = Rgb(0x9fb39a), Fog = Rgb(0x9fb39a), FogDensity = 0.016f
                         };
                 case "bosco":
+                    // Di "sera" è il bosco che Fosco si ricorda in sogno.
+                    if (evening)
+                        return new PlaceMood
+                        {
+                            Sun = new Spot3(-8, 14, 9), SunColor = Rgb(0xb79cff, 1.9f), Sky = Rgb(0x7a68c0, 1.3f), Soil = Rgb(0x3a2a58, 1.3f),
+                            Background = Rgb(0x1c1236), Fog = Rgb(0x1c1236), FogDensity = 0.03f
+                        };
                     return new PlaceMood
                     {
                         Sun = new Spot3(-8, 14, 9), SunColor = Rgb(0xf4e4b4, 2.5f), Sky = Rgb(0x9cc4c8, 1.35f), Soil = Rgb(0x4c5a3a, 1.35f),
