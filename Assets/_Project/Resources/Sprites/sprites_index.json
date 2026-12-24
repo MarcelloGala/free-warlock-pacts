@@ -15720,6 +15720,46 @@
   "foot": 11
  },
  {
+  "file": "Personaggi/bolas/bolas_idle_80x72.png",
+  "anim": "idle",
+  "frames": 8,
+  "w": 80,
+  "h": 72,
+  "fps": 7,
+  "loop": true,
+  "foot": 4
+ },
+ {
+  "file": "Personaggi/bolas/bolas_scatto_80x72.png",
+  "anim": "scatto",
+  "frames": 9,
+  "w": 80,
+  "h": 72,
+  "fps": 12,
+  "loop": false,
+  "foot": 4
+ },
+ {
+  "file": "Personaggi/bolas/bolas_penne_80x72.png",
+  "anim": "penne",
+  "frames": 9,
+  "w": 80,
+  "h": 72,
+  "fps": 11,
+  "loop": false,
+  "foot": 4
+ },
+ {
+  "file": "Personaggi/bolas/albero-morto_idle_96x96.png",
+  "anim": "idle",
+  "frames": 1,
+  "w": 96,
+  "h": 96,
+  "fps": 1,
+  "loop": true,
+  "foot": 4
+ },
+ {
   "file": "Nemici/Fase1/balestriera/f1-balestriera_attack-lato_68x68.png",
   "anim": "attack-lato",
   "frames": 8,

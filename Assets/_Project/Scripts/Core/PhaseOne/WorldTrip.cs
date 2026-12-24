@@ -621,8 +621,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                         return Steps.Mondo;
                     }
                 }
+                var hour = S.Hour;
                 Camp(seconds);
-                return null;
+                return Leg == null && Bolas.Comes(S, hour) ? Steps.Gufo : null;
             }
             if (Leg != null) return WalkStory(seconds);
             var before = W.walked;
@@ -645,6 +646,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             W.walked = 0;
             W.trips++;
             W.arrived = S.Hour;
+            Bolas.Arrive(S);
             Plan();
             return Steps.Mondo;
         }

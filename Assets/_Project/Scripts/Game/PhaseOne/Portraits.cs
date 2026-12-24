@@ -46,6 +46,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             [Cast.Trader] = new Body("popolano-nani-f", 17, 11, 50, 57), [Cast.Carter] = new Body("popolano-gnomi-m", 14, 9, 39, 47), [Cast.Boy] = new Body("popolano-halfling-m", 19, 11, 49, 56),
             [Cast.Deserter] = new Body("f1-disertore", 17, 11, 55, 57), [Cast.Collector] = new Body("f1-esattore", 21, 12, 59, 65),
             [Cast.Double] = new Body("popolano-umani-m", 19, 11, 49, 57),
+            // Il disegno è già suo: grande nei dialoghi, a terra è alto come un gufo vero.
+            [Cast.Bolas] = new Body("bolas", 10, 11, 66, 68), ["albero-morto"] = new Body("albero-morto"),
             ["goblin"] = new Body("srd-goblin", 11, 6, 32, 34),
             ["lupo"] = new Body("srd-wolf", 10, 14, 57, 56),
             // I nemici con un disegno tutto loro (tools/srd/sprite/prompt_fase1.csv).
@@ -83,6 +85,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public static (Color tint, float size) Look(string who) => who switch
         {
             Cast.Double => (new Color(0.6f, 0.68f, 0.85f), 1f),
+            Cast.Bolas => (Color.white, 0.34f),
+            "albero-morto" => (new Color(0.62f, 0.55f, 0.55f), 1.6f),
             _ => (Color.white, 1f)
         };
 
