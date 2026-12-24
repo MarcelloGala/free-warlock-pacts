@@ -89,6 +89,5 @@ server.listen(0, async () => {
       console.log(l, Math.round(x.length / 1024) + ' KB', 'pezzi', d.pezzi.length, 'triangoli', d.pezzi.reduce((s, q) => s + q.p.length / 9, 0), 'piante', d.piante.length, 'luci', d.luci.length, 'fiamme', d.fiamme.length, 'nodi', d.nodi.map(n => n.nome).join(' '), 'materiali', d.materiali.map(m => m.nome + ':' + m.tipo).join(' '));
     }
     const ragno = await p.evaluate(async () => (await import('/dialoghi.js')).ombraDiRagno().toDataURL().split(',')[1]); fs.writeFileSync(path.join(fuori, 'tessitrice.bytes'), Buffer.from(ragno, 'base64'));
-    for (const n of ['mappa', 'mappa-luoghi']) fs.copyFileSync(path.join(demo, n + '.png'), path.join(fuori, n + '.bytes'));
   } finally { await b.close(); server.close(); }
 });
