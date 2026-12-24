@@ -15720,13 +15720,33 @@
   "foot": 11
  },
  {
-  "file": "Personaggi/bolas/bolas_idle_64x64.png",
+  "file": "Personaggi/bolas/bolas_idle_80x72.png",
   "anim": "idle",
-  "frames": 1,
-  "w": 64,
-  "h": 64,
-  "fps": 1,
+  "frames": 8,
+  "w": 80,
+  "h": 72,
+  "fps": 7,
   "loop": true,
+  "foot": 4
+ },
+ {
+  "file": "Personaggi/bolas/bolas_scatto_80x72.png",
+  "anim": "scatto",
+  "frames": 9,
+  "w": 80,
+  "h": 72,
+  "fps": 12,
+  "loop": false,
+  "foot": 4
+ },
+ {
+  "file": "Personaggi/bolas/bolas_penne_80x72.png",
+  "anim": "penne",
+  "frames": 9,
+  "w": 80,
+  "h": 72,
+  "fps": 11,
+  "loop": false,
   "foot": 4
  },
  {

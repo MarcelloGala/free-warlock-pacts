@@ -49,7 +49,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ["nidiata"] = new Body("srd-swarm-of-insects", 12, 10, 52, 54),
             [Cast.Double] = new Body("popolano-umani-m", 19, 11, 49, 57),
             // Il disegno è già suo: grande nei dialoghi, a terra è alto come un gufo vero.
-            [Cast.Bolas] = new Body("bolas", 2, 3, 58, 60), ["albero-morto"] = new Body("albero-morto"),
+            [Cast.Bolas] = new Body("bolas", 10, 11, 66, 68), ["albero-morto"] = new Body("albero-morto"),
             ["goblin"] = new Body("srd-goblin", 11, 6, 32, 34),
             ["lupo"] = new Body("srd-wolf", 10, 14, 57, 56),
             ["bandito"] = new Body("srd-thug", 13, 11, 55, 56),

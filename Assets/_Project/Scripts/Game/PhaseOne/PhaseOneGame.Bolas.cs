@@ -67,18 +67,16 @@ namespace FreeWarlockPacts.Game.PhaseOne
             return owl;
         }
 
-        /// <summary>Si guarda intorno di scatto, a intervalli irregolari, e ogni tanto fa un mezzo passo.</summary>
-        private Action<float> Twitch(Shown owl)
+        /// <summary>Ogni tanto, senza un ritmo, si volta di scatto a guardare dietro di sé o gonfia le penne in un brivido.</summary>
+        private static Action<float> Twitch(Shown owl)
         {
-            var home = owl.Figure.At;
-            var wait = 0.6f;
+            var wait = 1.2f;
             return dt =>
             {
                 wait -= dt;
                 if (wait > 0) return;
-                wait = UnityEngine.Random.value < 0.35f ? 0.14f : UnityEngine.Random.Range(0.5f, 2.2f);
-                owl.Figure.Left = !owl.Figure.Left;
-                if (UnityEngine.Random.value < 0.4f) _rig.Put(owl.Figure, new Spot(home.X + UnityEngine.Random.Range(-0.12f, 0.12f), home.D));
+                var length = UnityEngine.Random.value < 0.7f ? owl.Figure.Once("scatto", UnityEngine.Random.Range(9f, 14f)) : owl.Figure.Once("penne", 11);
+                wait = length + (UnityEngine.Random.value < 0.3f ? 0.1f : UnityEngine.Random.Range(1f, 3.5f));
             };
         }
     }
