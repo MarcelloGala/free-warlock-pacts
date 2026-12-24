@@ -477,7 +477,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (TalkPlace == null || p.inside || !Actors.Contains(p.id) && !Wanderers.Contains(p.id)) return false;
             var s = Watching;
             if (s != null && s.Cast.Contains(p.id) || p.id == "fosco" && (s == null || S.overheard)) return false;
-            if (p.id == "ottavia" && S.talk.StartsWith(Homecoming)) return false;
+            if ((p.id == "ottavia" || p.id == "nello") && S.talk.StartsWith(Homecoming)) return false;
             var door = TalkPlace.Door;
             return Math.Abs(p.x - door.X) <= 3 && p.d >= door.D - 0.6f && p.d <= door.D + 11;
         }
@@ -538,6 +538,30 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Put("fosco", door.X - 1.7f, door.D + 0.3f, false, false);
             Put("ottavia", door.X - 2.9f, door.D - 0.1f, false, false);
             return new Spot(door.X - 0.4f, door.D + 0.1f);
+        }
+
+        /// <summary>La colazione in cui arriva il pastore: Nello è già in sala. Rende dove sta il pastore.</summary>
+        public Spot ShepherdMorning()
+        {
+            Morning();
+            Put("nello", 4.3f, 0.3f, true, true);
+            return new Spot(-1, -0.1f);
+        }
+
+        /// <summary>Il pomeriggio in cui tornano dai pascoli: tutti davanti alla porta del capo. Rende dove stanno il pastore e chi portano legato.</summary>
+        public (Spot shepherd, Spot bound) AtTheChief()
+        {
+            S.hour = 16.8f;
+            S.mine = S.stopped = false;
+            S.talk = Homecoming + "capo";
+            foreach (var h in Homes) Home(h.id);
+            var door = TalkPlace.Door;
+            Put("capo", door.X + 0.5f, door.D - 0.1f, false, true);
+            Put("fosco", door.X - 1.2f, door.D + 0.5f, false, false);
+            Put("ottavia", door.X - 2.3f, door.D + 0.1f, false, false);
+            Put("nello", door.X - 3.3f, door.D + 0.5f, false, false);
+            Put("guardia", door.X + 5, door.D - 0.3f, false, true);
+            return (new Spot(door.X + 1.8f, door.D + 0.6f), new Spot(door.X + 3, door.D + 0.3f));
         }
 
         private const string Homecoming = "ritorno:";

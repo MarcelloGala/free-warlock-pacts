@@ -23,6 +23,10 @@ namespace FreeWarlockPacts.Game.Scene3D
         /// <summary>In paese i fili salgono dritti nel cielo, invece di raccogliersi sotto il soffitto.</summary>
         public bool OpenSky;
 
+        /// <summary>Ingrandimento e tinta di chi usa il disegno di un altro.</summary>
+        public float Size = 1f;
+        public Color Tint = Color.white;
+
         private readonly StandingSprite _sprite;
         private readonly string _key;
         private string _anim;
@@ -63,7 +67,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         }
 
         /// <summary>L'altezza della testa dai piedi, per appendere nome e vita.</summary>
-        public float Height => _strip == null ? 1.4f : Mathf.Min(1.55f, (_strip.Height - _strip.Foot) / 32f);
+        public float Height => _strip == null ? 1.4f : Mathf.Min(1.55f, (_strip.Height - _strip.Foot) / 32f) * Size;
 
         public Vector3 Feet => new Vector3(At.X, Ground - Sunk, -At.D);
 
@@ -114,7 +118,7 @@ namespace FreeWarlockPacts.Game.Scene3D
                 }
                 frame = _loop ? frame % _strip.Frames : Mathf.Min(frame, _strip.Frames - 1);
                 if (_reverse) frame = _strip.Frames - 1 - frame;
-                _sprite.Set(_strip, frame, Left, Color.white);
+                _sprite.Set(_strip, frame, Left, Tint, Size);
                 _sprite.Mat.SetFloat("_Glow", 0.28f + Flash * 1.6f);
                 var push = Mathf.Sin(_lunge * Mathf.PI) * (Left ? -1 : 1);
                 _sprite.Go.transform.localPosition = Feet + new Vector3(push * 0.42f, 0, 0);

@@ -310,7 +310,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Tell(FightEventKind.Lampadario, Current).Text = under.Count > 0
                 ? $"{Arena.LampFalls} su {string.Join(" e ", under.Select(f => f.name))}."
                 : $"{Arena.LampFalls} {Arena.LampMisses}.";
-            foreach (var f in under) Hurt(f, Dice.Die(6) + Dice.Die(6));
+            foreach (var f in under)
+                if (!S.over) Hurt(f, Dice.Die(6) + Dice.Die(6));
         }
 
         // ---------------------------------------------------------------- effetti
@@ -398,12 +399,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private void Drink(Fighter a)
         {
             a.potions--;
-            var n = Math.Min(a.maxHp - a.hp, Dice.Die(4) + Dice.Die(4) + 2);
+            Heal(a, Dice.Die(4) + Dice.Die(4) + 2, n => $"{a.name} beve una pozione: +{n}.");
+        }
+
+        private void Heal(Fighter a, int amount, Func<int, string> text)
+        {
+            var n = Math.Min(a.maxHp - a.hp, amount);
             a.hp += n;
             var e = Tell(FightEventKind.Cura, a, a);
             e.Amount = n;
             e.Hp = a.hp;
-            e.Text = $"{a.name} beve una pozione: +{n}.";
+            e.Text = text(n);
         }
 
         private void Hurt(Fighter b, int amount)
@@ -413,10 +419,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
             amount -= kept;
             if (kept > 0) Mark(b, "-" + kept + " spine");
             if (amount <= 0) return;
-            b.hp = Math.Max(0, b.hp - amount);
+            b.hp = Math.Max(b.yields > 0 ? 1 : 0, b.hp - amount);
             var e = Tell(FightEventKind.Danno, b, b);
             e.Amount = amount;
             e.Hp = b.hp;
+            if (b.yields > 0 && b.hp <= b.yields && !S.over)
+            {
+                Mark(b, "Si arrende");
+                End(true);
+            }
             if (b.Alive) return;
             Tell(FightEventKind.Cade, b);
             Fallen(b);

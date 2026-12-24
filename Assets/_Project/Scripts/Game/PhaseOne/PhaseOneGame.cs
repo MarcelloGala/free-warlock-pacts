@@ -10,8 +10,8 @@ using UnityEngine.UIElements;
 namespace FreeWarlockPacts.Game.PhaseOne
 {
     /// <summary>
-    /// La Fase 1 giocata, dal bozzolo alla seconda notte: manda avanti le tappe di <see cref="PhaseOneState"/> e mostra quello che succede.
-    /// Le regole stanno in Core. Qui c'è il giro generale; ogni capitolo ha il suo file (Crypt, Road, Town, Dream, Woods, Lesson), e così gli scontri (Fight).
+    /// La Fase 1 giocata, dal bozzolo alla bestia dei pascoli: manda avanti le tappe di <see cref="PhaseOneState"/> e mostra quello che succede.
+    /// Le regole stanno in Core. Qui c'è il giro generale; ogni capitolo ha il suo file (Crypt, Road, Town, Dream, Woods, Lesson, Pastures), e così gli scontri (Fight).
     /// </summary>
     public sealed partial class PhaseOneGame : MonoBehaviour
     {
@@ -187,6 +187,14 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.Prova: return Trial();
                 case Steps.ScontroProva: return TrialBattle();
                 case Steps.DopoProva: return AfterTrial();
+                case Steps.Mattina: return ShepherdAsks();
+                case Steps.VersoPascoli: return Journey(12, 14, "I pascoli alti", "Salgono in tre. Nello saluta tutte le pecore. Nessuna risponde, e lui dice che è abituato.", Steps.Pascoli);
+                case Steps.Pascoli: return Pastures();
+                case Steps.Tana: return Den();
+                case Steps.Attesa: return BeforeTheDen();
+                case Steps.ScontroPascoli: return PastureBattle();
+                case Steps.Cuccioli: return AfterTheDen();
+                case Steps.RitornoPascoli: return ChiefsDoor();
                 default: throw new InvalidOperationException("Tappa sconosciuta: " + step);
             }
         }
@@ -276,6 +284,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private Shown Add(string id, string kind, Spot at, string label = null, bool mine = true, int hp = 1, int maxHp = 1)
         {
             var s = new Shown { Figure = _rig.AddFigure(Portraits.Sprite(kind), at), Sign = _view.AddSign(label ?? "", mine), Kind = kind, MaxHp = maxHp };
+            (s.Figure.Tint, s.Figure.Size) = Portraits.Look(kind);
             _shown[id] = s;
             SetHp(s, hp);
             s.Sign.ShowLife(label != null);
@@ -454,10 +463,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             List<string> Titles(params SceneStatus[] which) => TownStories.Scenes.Where(s => which.Contains(State.town.Status(s.Id))).Select(s => s.Title).ToList();
             _view.ShowEnd(
-                Dagna.Outcome(State),
+                Beast.Outcome(State),
                 new[]
                 {
-                    ("Livello di Fosco", State.level.ToString()), ("Poteri di Fosco", Lesson.Known(State)), ("Fili di Gormash", $"{State.threads.Count} su 5"), ("Fosco verso di te", State.DevotionText), ("Fosco e Ottavia", State.BondText), ("Potere rimasto", State.power.ToString()), ("Volte che Fosco è morto", State.deaths.ToString()),
+                    ("Livello di Fosco", State.level.ToString()), ("Poteri di Fosco", Lesson.Known(State)), ("Fili di Gormash", $"{State.threads.Count} su 5"), ("Fosco verso di te", State.DevotionText), ("Fosco e Ottavia", State.BondText), ("Fosco e Nello", State.NelloText), ("Potere rimasto", State.power.ToString()), ("Volte che Fosco è morto", State.deaths.ToString()),
                     ("Scene viste a Gormash", $"{Titles(SceneStatus.Seen).Count} su {TownStories.Scenes.Length}")
                 },
                 State.notes, Titles(SceneStatus.Missed, SceneStatus.Never),

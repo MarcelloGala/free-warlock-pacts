@@ -41,11 +41,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
     public static class Cast
     {
         public const string Fosco = "fosco", Ottavia = "ottavia", Tessitrice = "tessitrice", Dagna = "dagna";
+        /// <summary>Nello da quando si è presentato: prima, in paese, è solo <c>"nello"</c>, un ragazzo che prega.</summary>
+        public const string Nello = "chierico";
+        public const string Shepherd = "pastore", Poacher = "bracconiere";
 
         private static readonly Dictionary<string, string> Names = new Dictionary<string, string>
         {
             [Fosco] = "Fosco", [Ottavia] = "Ottavia", [Tessitrice] = "Tessitrice", ["nello"] = "Un ragazzo", ["oste"] = "Oste", ["fabbro"] = "Fabbro",
-            ["erborista"] = "Erborista", ["capo"] = "Capo del paese", ["mugnaio"] = "Mugnaio", ["mercante"] = "Mercante", ["viandante"] = "Viandante", [Dagna] = "Dagna"
+            ["erborista"] = "Erborista", ["capo"] = "Capo del paese", ["mugnaio"] = "Mugnaio", ["mercante"] = "Mercante", ["viandante"] = "Viandante", [Dagna] = "Dagna",
+            [Nello] = "Nello", [Shepherd] = "Pastore", [Poacher] = "Bracconiere"
         };
 
         public static string Name(string id) => Names.TryGetValue(id ?? "", out var n) ? n : "";

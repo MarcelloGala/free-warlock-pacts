@@ -56,7 +56,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             Id = id;
             Model = model;
             _layer = layer;
-            Arena = id == "cripta" ? Arena.Crypt : id == "strada" ? Arena.Road : id == "bosco" ? Arena.Woods : id == "sogno" ? Arena.Dream : null;
+            Arena = id == "cripta" ? Arena.Crypt : id == "strada" ? Arena.Road : id == "bosco" ? Arena.Woods : id == "pascoli" ? Arena.Pastures : id == "sogno" ? Arena.Dream : null;
             Root = Child(id, parent);
 
             var standing = new HashSet<int>();

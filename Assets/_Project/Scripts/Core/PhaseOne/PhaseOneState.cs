@@ -16,9 +16,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string Sogno = "sogno", Colazione = "colazione";
         public const string Pentole = "pentole", VersoBosco = "verso-bosco", Bosco = "bosco", ScontroBosco = "scontro-bosco", Capanna = "capanna", Ritorno = "ritorno";
         public const string Notte = "seconda-notte", Poteri = "poteri", Prova = "prova", ScontroProva = "scontro-prova", DopoProva = "dopo-prova";
-        public const string Fine = "fine-poteri";
-        /// <summary>Dove finivano le partite salvate prima che ci fosse la ricerca di Dagna, e prima della seconda notte.</summary>
-        public const string OldEnd = "fine", DagnaEnd = "fine-dagna";
+        public const string Mattina = "mattina-pastore", VersoPascoli = "verso-pascoli", Pascoli = "pascoli", Tana = "tana", Attesa = "attesa", ScontroPascoli = "scontro-pascoli", Cuccioli = "cuccioli", RitornoPascoli = "ritorno-pascoli";
+        public const string Fine = "fine-bestia";
+        /// <summary>Dove finivano le partite salvate prima che ci fosse la ricerca di Dagna, e prima della seconda notte, e prima della bestia dei pascoli.</summary>
+        public const string OldEnd = "fine", DagnaEnd = "fine-dagna", PowersEnd = "fine-poteri";
     }
 
     /// <summary>
@@ -46,6 +47,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public int devotion;
         /// <summary>Tra Fosco e Ottavia.</summary>
         public int bond;
+        /// <summary>Tra Fosco e Nello, da quando si è unito.</summary>
+        public int nello;
         /// <summary>Quante volte si è disfatto ed è rinato dal bozzolo.</summary>
         public int deaths;
         /// <summary>Le scelte fatte, da rileggere alla fine.</summary>
@@ -78,7 +81,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static PhaseOneState New(int seed) => new PhaseOneState { dice = new SavedDice(seed) };
 
         public string DevotionText => devotion >= 4 ? "Pende verso Devoto" : devotion <= -2 ? "Pende verso Obbligato" : "A metà tra Devoto e Obbligato";
-        public string BondText => bond >= 3 ? "Amicizia" : bond <= -3 ? "Rancore" : "Compagni";
+        public string BondText => Between(bond);
+        public string NelloText => Between(nello);
+        private static string Between(int bond) => bond >= 3 ? "Amicizia" : bond <= -3 ? "Rancore" : "Compagni";
 
         public bool Has(string fact) => facts.Contains(fact);
 
@@ -93,6 +98,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             if (step == Steps.OldEnd) GoTo(Dreams.VotesForest(this) ? Steps.VersoBosco : Steps.Colazione);
             else if (step == Steps.DagnaEnd) GoTo(Steps.Notte);
+            else if (step == Steps.PowersEnd) GoTo(Steps.Mattina);
         }
 
         /// <summary>Passa alla tappa dopo, con il dialogo da capo.</summary>
@@ -119,6 +125,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             Remember(c.Fact);
             if (step == Steps.Capanna) Dagna.Settle(this);
+            if (step == Steps.Tana) Beast.Settle(this);
             if (!string.IsNullOrEmpty(c.Note)) notes.Add(c.Note);
             picks.Add(index);
             line++;
@@ -127,29 +134,31 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         // ---------------------------------------------------------------- scontri
 
-        /// <summary>Lo scontro in corso, o quello nuovo della tappa: il goblin alla porta, la strada con Ottavia, i lupi attorno alla capanna.</summary>
+        /// <summary>Lo scontro in corso, o quello nuovo della tappa: il goblin alla porta, la strada con Ottavia, i lupi attorno alla capanna, l'orsa o il bracconiere.</summary>
         /// <param name="foscoAt">Da dove parte Fosco nella cripta (dove l'ha portato il giocatore).</param>
         public Fight OpenFight(Spot? foscoAt = null)
         {
             var road = step == Steps.Strada || step == Steps.ScontroStrada;
             var trial = step == Steps.Prova || step == Steps.ScontroProva;
             var woods = trial || step == Steps.Bosco || step == Steps.ScontroBosco;
-            var arena = road ? Arena.Road : woods ? Arena.Woods : Arena.Crypt;
+            var pastures = step == Steps.Attesa || step == Steps.ScontroPascoli;
+            var arena = road ? Arena.Road : woods ? Arena.Woods : pastures ? Arena.Pastures : Arena.Crypt;
             if (fighting) return new Fight(fight, arena, dice);
             // In questi scontri i nemici hanno meno vita del normale: da solo Fosco deve vincere circa sette volte su dieci.
-            var fighters = trial ? WoodsFight.Nightmare(this) : woods ? WoodsFight.Fighters(this) : road
+            var fighters = trial ? WoodsFight.Nightmare(this) : pastures ? PastureFight.Fighters(this) : woods ? WoodsFight.Fighters(this) : road
                 ? new List<Fighter>
                 {
                     Put(Fosco(), RoadFight.FoscoAt), Put(Bestiary.Ottavia(), RoadFight.OttaviaAt), Put(Bestiary.Goblin("goblin1", "Goblin", 7), RoadFight.GoblinAt),
                     Put(Bestiary.Goblin("goblin2", "Goblin storto", 7), RoadFight.OtherGoblinAt), Put(Bestiary.Wolf("lupo", "Lupo", 11), RoadFight.WolfAt)
                 }
                 : new List<Fighter> { Put(Fosco(), foscoAt ?? FirstFight.FoscoAt), Put(Bestiary.Goblin("goblin", "Goblin", 7), FirstFight.GoblinAt) };
-            if (!road && !woods && goblinHp > 0) fighters[1].hp = goblinHp;
+            var crypt = !road && !woods && !pastures;
+            if (crypt && goblinHp > 0) fighters[1].hp = goblinHp;
             var f = Fight.Start(arena, dice, fighters, Cast.Fosco);
-            f.S.lessons = !road && !woods && deaths == 0;
+            f.S.lessons = crypt && deaths == 0;
             fight = f.S;
             fighting = true;
-            GoTo(road ? Steps.ScontroStrada : trial ? Steps.ScontroProva : woods ? Steps.ScontroBosco : Steps.Scontro);
+            GoTo(road ? Steps.ScontroStrada : trial ? Steps.ScontroProva : woods ? Steps.ScontroBosco : pastures ? Steps.ScontroPascoli : Steps.Scontro);
             return f;
         }
 
@@ -177,6 +186,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (!fighting) return;
             var road = step == Steps.ScontroStrada;
             var woods = step == Steps.ScontroBosco;
+            var pastures = step == Steps.ScontroPascoli;
             var won = fight.won;
             if (step == Steps.ScontroProva)
             {
@@ -199,6 +209,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     notes.Add("I lupi hanno disfatto Fosco davanti alla capanna");
                 }
             }
+            else if (pastures)
+            {
+                if (won) nello++;
+                else
+                {
+                    Remember(Beast.Lost);
+                    day += 2;
+                    notes.Add(Beast.Result(this) == Beast.Ending.Hunt ? "Il bracconiere ha disfatto Fosco davanti alla tana" : "L’orsa ha disfatto Fosco davanti alla tana");
+                }
+            }
             else if (road)
             {
                 roadWon = won;
@@ -211,7 +231,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             else deaths++;
             fighting = false;
             fight = new FightState();
-            GoTo(woods ? Steps.Capanna : road ? Steps.Fuoco : won ? Steps.Vittoria : Steps.Rinascita);
+            GoTo(woods ? Steps.Capanna : pastures ? Steps.Cuccioli : road ? Steps.Fuoco : won ? Steps.Vittoria : Steps.Rinascita);
         }
     }
 
@@ -267,6 +287,47 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), FoscoAt), PhaseOneState.Put(Bestiary.Ottavia(), OttaviaAt) };
             all.AddRange(Wolves(s));
+            return all;
+        }
+    }
+
+    /// <summary>I pascoli: dove sono le tracce, la tana, e chi si combatte.</summary>
+    public static class PastureFight
+    {
+        public static readonly Spot TraceAt = new Spot(-18, 1.5f);
+        public static readonly Spot FoscoAt = new Spot(-5, 0.6f), OttaviaAt = new Spot(-2.6f, 1.2f), NelloAt = new Spot(-4.4f, 2.7f);
+        /// <summary>Sulla roccia, se gli hai fatto preparare l'agguato.</summary>
+        public static readonly Spot LedgeAt = new Spot(-5.3f, -2.6f);
+        public static readonly Spot DenAt = new Spot(7, -4.2f), BearAt = new Spot(5.6f, -0.6f);
+        public static readonly Spot[] CubsAt = { new Spot(6.6f, -3.9f), new Spot(7.7f, -3.6f) };
+        private static readonly Spot[] PoachersAt = { new Spot(5.8f, 0.2f), new Spot(7.2f, 2.4f), new Spot(7.8f, -1.4f) };
+        /// <summary>Sotto questa parte della sua vita l'orsa smette, se la vogliono curare.</summary>
+        private const float Tired = 0.35f;
+
+        public static Spot FoscoFrom(PhaseOneState s) => s.Has(Beast.Ambush) ? LedgeAt : FoscoAt;
+
+        public static List<Fighter> Foes(PhaseOneState s)
+        {
+            if (Beast.Result(s) == Beast.Ending.Hunt)
+            {
+                var alone = s.Has(Beast.Arrow);
+                var boss = Bestiary.Poacher(27);
+                boss.yields = 4;
+                var all = new List<Fighter> { PhaseOneState.Put(boss, PoachersAt[0]), PhaseOneState.Put(Bestiary.Thug("compare1", "Compare", alone ? 30 : 16), PoachersAt[1]) };
+                if (!alone) all.Add(PhaseOneState.Put(Bestiary.Thug("compare2", "Compare zitto", 16), PoachersAt[2]));
+                return all;
+            }
+            var bear = Bestiary.Bear(47);
+            // Con l'agguato il primo sasso è già andato a segno.
+            if (s.Has(Beast.Ambush)) bear.hp -= 3;
+            if (Beast.Result(s) == Beast.Ending.Heal) bear.yields = (int)(bear.maxHp * Tired);
+            return new List<Fighter> { PhaseOneState.Put(bear, BearAt) };
+        }
+
+        public static List<Fighter> Fighters(PhaseOneState s)
+        {
+            var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), FoscoFrom(s)), PhaseOneState.Put(Bestiary.Ottavia(), OttaviaAt), PhaseOneState.Put(Bestiary.Nello(), NelloAt) };
+            all.AddRange(Foes(s));
             return all;
         }
     }
