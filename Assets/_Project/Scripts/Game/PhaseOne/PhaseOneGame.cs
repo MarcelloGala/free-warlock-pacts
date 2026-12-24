@@ -291,7 +291,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             {
                 var line = lines[State.line];
                 bool next = false, skip = false;
-                var choice = -1;
+                int choice = -1, from = State.line;
                 bool Other(Line l) => l.Who.Length > 0 && l.Who != main;
                 var other = lines.Take(State.line + 1).LastOrDefault(Other) ?? lines.Skip(State.line).FirstOrDefault(Other);
                 _view.Say(line, lines.Any(l => l.Who == main) ? main : null, other?.Who, State.power, () => next = true, () => skip = true, i => choice = i);
@@ -303,6 +303,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 // Saltando si arriva alla prossima scelta, o alla fine.
                 else if (skip) State.line = lines[lines.Count - 1].Choices.Length > 0 ? lines.Count - 1 : lines.Count;
                 else State.line++;
+                Clock.Talk(State, State.line - from);
             }
             State.line = 0;
             _view.HideTalk();

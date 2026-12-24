@@ -71,6 +71,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public float X => _party.X;
         public float Y => _party.Y;
 
+        public string DangerText(Region r) => Danger.Text(Trip.DangerOf(r));
         public void ShowInn(string regionId) => PlaceTapped?.Invoke(regionId);
         public void FocusParty(string partyId) => PartyTapped?.Invoke();
     }

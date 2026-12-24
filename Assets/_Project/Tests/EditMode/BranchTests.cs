@@ -499,6 +499,7 @@ namespace FreeWarlockPacts.Tests
             const int n = 100;
             var bare = Rate(Steps.ProvaRamo, n, null, seed => AtLevel3(seed, null));
             TestContext.WriteLine($"Con i soli poteri del livello 2: {bare}%");
+            // Su cento scontri cinque punti in più o in meno sono fortuna.
             var odd = new List<string>();
             foreach (var b in Spells.Branches)
             {
@@ -511,7 +512,7 @@ namespace FreeWarlockPacts.Tests
                     return s;
                 }))).ToList();
                 TestContext.WriteLine($"{b.Name} (in media {rates.Average(r => r.rate):0}%): " + string.Join(", ", rates.Select(r => $"{r.Name} {r.rate}%")));
-                odd.AddRange(rates.Where(r => r.rate < bare || r.rate > 95).Select(r => $"{b.Name}, {r.Name}: {r.rate}%"));
+                odd.AddRange(rates.Where(r => r.rate < bare - 5 || r.rate > 95).Select(r => $"{b.Name}, {r.Name}: {r.rate}%"));
             }
             Assert.That(odd, Is.Empty);
         }
@@ -551,6 +552,7 @@ namespace FreeWarlockPacts.Tests
                         var s = AtLevel3(seed, b.Id, choices[seed % choices.Count].Act, choices[(seed + 1 + seed / choices.Count % (choices.Count - 1)) % choices.Count].Act);
                         s.threads.Add(Beast.PoacherThread);
                         s.world.ambushes = ambush;
+                        s.world.threat = 25;
                         return s;
                     });
                     TestContext.WriteLine($"{b.Name}, agguato {kind}: {rate}%");

@@ -42,6 +42,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public List<int> picks = new List<int>();
         public SavedDice dice = new SavedDice();
         public int day = 1;
+        /// <summary>Che ora è, da 0 a 24. È anche l'ora del paese: ce n'è una sola (vedi <see cref="Clock"/>).</summary>
+        public float Hour
+        {
+            get => town.hour;
+            set => town.hour = value;
+        }
 
         public int level = 1;
         public int MaxHp => 8 + 6 * level;
@@ -87,7 +93,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool taut = true;
         public bool doubleSpeed;
 
-        public static PhaseOneState New(int seed) => new PhaseOneState { dice = new SavedDice(seed) };
+        public static PhaseOneState New(int seed) => new PhaseOneState { dice = new SavedDice(seed), Hour = 10 };
 
         public string DevotionText => devotion >= 4 ? "Pende verso Devoto" : devotion <= -2 ? "Pende verso Obbligato" : "A metà tra Devoto e Obbligato";
         /// <summary>Nello viaggia con loro (dopo la bestia dei pascoli).</summary>
@@ -105,7 +111,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (!string.IsNullOrEmpty(fact) && !Has(fact)) facts.Add(fact);
         }
 
-        /// <summary>Una partita finita quando il gioco era più corto riparte da lì: dal voto, se la moneta era rimasta in piedi.</summary>
+        /// <summary>Una partita finita quando il gioco era più corto riparte da lì: dal voto, se era rimasto in sospeso.</summary>
         public void CatchUp()
         {
             if (step == Steps.OldEnd) GoTo(Dreams.VotesForest(this) ? Steps.VersoBosco : Steps.Colazione);
@@ -216,6 +222,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 GoTo(step == Steps.ScontroRamo ? Steps.DopoRamo : Steps.DopoProva);
                 return;
             }
+            Clock.Pass(this, Clock.Fight);
             var afterAmbush = ambush ? Ambush.Close(this, won) : null;
             if (woods)
             {

@@ -38,7 +38,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             fosco.Figure.Flash = 1;
             yield return new WaitForSeconds(0.5f);
             yield return Curtain(true);
-            State.day++;
+            Clock.Sleep(State);
             State.GoTo(Steps.Colazione);
         }
 
@@ -53,6 +53,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return Talk(() => Dreams.Breakfast(State));
             yield return Curtain(true);
             LeaveTown();
+            Dreams.CloseVote(State);
             State.GoTo(State.Has(Dagna.Late) ? Steps.Pentole : Steps.VersoBosco);
         }
     }

@@ -86,7 +86,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>La mattina è finita: chi c'è, e in che rapporti.</summary>
         public static void Leave(PhaseOneState s)
         {
-            if (s.Has(Late)) s.day++;
+            if (s.Has(Late)) Clock.Sleep(s);
             s.nello += s.Has(Welcome) ? 1 : s.Has(Unwelcome) ? -1 : 0;
         }
 

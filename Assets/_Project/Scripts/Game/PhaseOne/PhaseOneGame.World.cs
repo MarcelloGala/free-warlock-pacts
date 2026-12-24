@@ -31,7 +31,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private WorldTrip Trip => Board.Trip;
         private int RoadSpeed => Mathf.Max(1, Trip.W.speed);
         /// <summary>Da vicino i passi accelerano meno della strada, o sembrerebbero correre sul posto.</summary>
-        private float NearSpeed => _paused ? 0 : Mathf.Sqrt(RoadSpeed);
+        private float NearSpeed => _paused || Trip.Camping ? 0 : Mathf.Sqrt(RoadSpeed);
 
         private void ListenWorld()
         {
@@ -149,9 +149,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _mapRefresh = 0.2f;
                 Board.Sync();
                 _view.WorldMap.Refresh();
-                _view.WorldTitle(Trip.Walking ? Trip.Title : Trip.Here.Name, Trip.Walking ? $"Giorno {State.day}" : $"Giorno {State.day}, {WorldTrip.KindName(Trip.Here)}");
+                _view.WorldTitle(Trip.Walking ? Trip.Title : Trip.Here.Name, $"Giorno {State.day} · {Clock.Text(State.Hour)}");
             }
             _view.WorldMap.Animate();
+            _view.WorldDark(Clock.Dark(State.Hour));
             if (_near) NearFrame();
             return true;
         }
@@ -184,7 +185,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var i = 0;
             foreach (var who in Journal.Party(State).OrderBy(w => w != Cast.Ottavia))
             {
-                var strip = SpriteLibrary.Get(Portraits.Sprite(who), "walk");
+                var strip = SpriteLibrary.Get(Portraits.Sprite(who), Trip.Camping ? "idle" : "walk");
                 if (strip == null) continue;
                 _pair.Add(new DioramaRig.Figure
                 {
@@ -205,10 +206,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return Curtain(true);
             OpenMap();
             var next = "";
-            var sleep = ("Entra nel sogno di Fosco", true, (Action)(() => next = Steps.SognoMondo));
+            // Il sogno è di notte: se è ancora giorno, si salta fino ad allora.
+            var sleep = (State.Hour < 19 ? "Aspetta la notte ed entra nel sogno" : "Entra nel sogno di Fosco", true, (Action)(() => next = Steps.SognoMondo));
             if (Trip.CanStroll) _view.WorldButtons(("Scendi a Gormash", false, () => next = Steps.Giro), sleep);
             else _view.WorldButtons(sleep);
             _view.WorldVoice(Trip.W.fell ? "Fosco si è rifatto nella rovina e ha raggiunto Ottavia. Lei non ha fatto domande."
+                : Trip.W.stayedOn == State.day ? "Per oggi restano a Gormash."
+                : Trip.W.trips > 0 && Trip.StayChance > 0.4f ? "Sono arrivati tardi: in paese resta poco da sentire, e domani è facile che vogliano fermarsi."
                 : Trip.W.trips == 0 ? "Fuori da Gormash è quasi tutto nebbia. Dove andare lo votano loro: tu puoi parlargli stanotte." : null);
             yield return Curtain(false);
             while (next.Length == 0) yield return null;
@@ -268,8 +272,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (State.line == 0) yield return new WaitForSeconds(0.9f);
             yield return Talk(() => Trip.Morning());
             yield return Curtain(true);
-            Trip.Depart();
-            State.GoTo(Steps.Cammino);
+            State.GoTo(Trip.Depart());
         }
 
         /// <summary>Un viaggio del racconto: la strada è decisa, e chi ha fretta la può saltare.</summary>
@@ -288,10 +291,16 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _view.WorldButtons(buttons);
             _view.WorldVoice(voice);
             string next = null;
+            var camping = false;
             yield return Curtain(false);
             while (next == null)
             {
                 yield return null;
+                if (Trip.Camping != camping)
+                {
+                    camping = !camping;
+                    _view.WorldVoice(camping ? "È notte. Si accampano lungo la strada." : voice);
+                }
                 if (skipped()) next = Trip.Skip();
                 else if (!_paused) next = Trip.Walk(Mathf.Min(0.1f, Time.deltaTime) * RoadSpeed);
             }
