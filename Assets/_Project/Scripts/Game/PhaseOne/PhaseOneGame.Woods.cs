@@ -13,7 +13,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             yield return Curtain(true);
             yield return Tell(Dagna.Pots);
-            State.day++;
+            Clock.Sleep(State);
             State.GoTo(Steps.VersoBosco);
         }
 
@@ -81,7 +81,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 if (c.Fact == Dagna.Dreaming) _rig.Sparks(_shown[Cast.Dagna].Figure.Feet + Vector3.up * 0.8f, Violet, 14);
             });
             yield return Curtain(true);
-            State.day++;
+            Clock.Pass(State, 5);
             State.GoTo(Steps.Ritorno);
         }
 
@@ -89,6 +89,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator Homecoming()
         {
             yield return Curtain(true);
+            if (State.line == 0) Clock.Until(State, TownDay.MillHour);
             OpenDay();
             var beside = _day.AtTheMill();
             ShowTown();

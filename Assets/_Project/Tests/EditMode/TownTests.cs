@@ -244,5 +244,24 @@ namespace FreeWarlockPacts.Tests
             }
             throw new DirectoryNotFoundException("Resources/Luoghi");
         }
+
+        [Test]
+        public void LaterScenes_CanAllHappen_AndEverySpeakerHasAName()
+        {
+            foreach (var s in TownStories.Later)
+            {
+                var day = NewDay();
+                day.S.hour = s.From - 0.3f;
+                day.Again();
+                Pass(day, 0.4f * 18);
+                Assert.That(day.ActiveAt(s.Place), Is.SameAs(s), s.Id);
+                day.Watch(s);
+                foreach (var l in day.TalkLines().Where(l => l.Who.Length > 0)) Assert.That(Cast.Name(l.Who), Is.Not.Empty, l.Who);
+                day.EndTalk();
+                Assert.That(day.S.Status("spada"), Is.EqualTo(SceneStatus.Missed), "il primo giorno resta com'era");
+                day.Again();
+                Assert.That(day.ActiveAt(s.Place), Is.Null, "già vista");
+            }
+        }
     }
 }

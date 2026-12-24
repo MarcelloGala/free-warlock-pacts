@@ -410,7 +410,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                         if (!a.Alive || S.over) return;
                     }
                     // La tela è della patrona: chi ha un patto ci passa.
-                    if (a.pacted || !InWeb(a.At)) continue;
+                    // Girando un angolo si sfiora l'ostacolo: ci si impiglia un passo più in là, non dentro.
+                    if (a.pacted || !InWeb(a.At) || Arena.Blocked(a.At)) continue;
                     shown.Add(a.At);
                     Tell(FightEventKind.Cammina, a).Path = shown;
                     Catch(a);
