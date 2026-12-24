@@ -48,6 +48,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Per gli oggetti che non si indossano: a cosa servono.</summary>
         public string Use = "";
 
+        /// <summary>Serve a una storia: non si butta.</summary>
+        public bool Story;
+
         public bool Wearable => Slot != Slot.Nessuno;
         public bool Stacks => !Wearable;
         public string DamageText(bool twoHands) => $"{Dice}d{(twoHands && DieTwoHands > 0 ? DieTwoHands : Die)}";
@@ -72,6 +75,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static Item Armor(string id, string name, int armor, int dex, Training needs, string quote) =>
             new Item { Id = id, Name = name, Icon = id, Slot = Slot.Corpo, Base = armor, DexMax = dex, Needs = needs, Quote = quote };
 
+        private static Item Tale(string id, string name, string use) => new Item { Id = id, Name = name, Icon = id, Use = use, Story = true };
         private static Item Thing(string id, string name, string use) => new Item { Id = id, Name = name, Icon = id, Use = use };
 
         private static void Two(Item i) => i.TwoHanded = true;
@@ -185,7 +189,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Thing("lettera", "Lettera sigillata", "Non è indirizzata a voi."),
             Thing("fibbia", "Fibbia d’ottone", "Teneva su i pantaloni di qualcuno."),
             Thing("dado-osso", "Dadi d’osso", "Uno dei due ha sei volte il sei."),
-            Thing("campanella", "Campanella", "Suona stonata.")
+            Thing("campanella", "Campanella", "Suona stonata."),
+            Tale("fiaschetta", "Fiaschetta d’argento", "Di Bolas, il gufo. Ci sta una pozione in più a scontro."),
+            Tale("stuzzicadenti", "Stuzzicadenti", "È tornato indietro."),
+            Tale("spazzolino", "Spazzolino", "È tornato indietro. Le setole sono state contate."),
+            Tale("moneta-falsa", "Moneta che non vale niente", "È tornata indietro."),
+            Tale("lampada", "Lampada", "Fa luce, quando ne ha voglia."),
+            Tale("pietra-segno", "Pietra con un segno", "Non serve a niente."),
+            Tale("borsa-conservante", "Borsa Conservante", "Dentro ci sta tutto: l’inventario non finisce più.")
         };
 
         private static Item Give(Item i, string perk, string name, string text)

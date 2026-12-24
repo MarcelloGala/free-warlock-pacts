@@ -140,6 +140,7 @@
    "pietra-segno": "smooth grey stone with a strange carved sign",
    "fibbia": "tarnished brass belt buckle",
    "dado-osso": "pair of carved bone dice",
-   "campanella": "small dented silver bell"}}
+   "campanella": "small dented silver bell"}},
+  {"id": "cose-4", "stile": "cose", "voci": {"fiaschetta": "small engraved silver hip flask with a screw cap"}}
  ]
 }

@@ -100,6 +100,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void ShowBag()
         {
             var s = State;
+            Bolas.Pack(s);
             var party = Journal.Party(s);
             var page = new PhaseOneView.BagPage { Coins = null };
             foreach (var w in party) page.Tabs.Add(("tab:" + w, Cast.Name(w), _bagTab == "tab:" + w));
@@ -176,6 +177,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 page.Buttons.Add(("Indossa", s.WhyNotWear(index) == null, true, () => Then(() => Wear(index))));
                 foreach (var w in party.Where(w => w != Cast.Fosco))
                     page.Buttons.Add(("Dai a " + Cast.Name(w), s.WhyNotHand(index, w) == null, false, () => Then(() => Hand(index, w))));
+            }
+            if (held.Story)
+            {
+                page.Note = "Questa Fosco non la butta: ha una storia.";
+                return;
             }
             page.Buttons.Add((_dropping == index ? "Sicuro? Butta" : "Butta via", !s.fighting, false, () =>
             {

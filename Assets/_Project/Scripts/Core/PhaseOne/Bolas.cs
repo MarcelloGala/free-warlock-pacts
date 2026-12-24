@@ -74,9 +74,28 @@ namespace FreeWarlockPacts.Core.PhaseOne
             else if (s.bolas.met == 2 && !Has(s, Stone)) Find(s, Stone, "Fosco ha raccolto una pietra con un segno sopra. Non serve a niente");
         }
 
+        private static readonly string[] TrinketItems = { "stuzzicadenti", "spazzolino", "moneta-falsa" };
+
+        /// <summary>
+        /// Mette nell'inventario le cose di Bolas che Fosco ha, e toglie quelle che ha dato via. La storia si regge su <see cref="BolasState.things"/>:
+        /// così vale anche per le partite salvate prima, e se l'inventario era pieno la cosa compare appena c'è posto.
+        /// </summary>
+        public static void Pack(PhaseOneState s)
+        {
+            string Item(string thing) => thing == Trinket ? TrinketItems[s.bolas.trinket] : thing == Stone ? "pietra-segno" : thing;
+            var mine = s.bolas.things.ConvertAll(Item);
+            foreach (var i in Items.All)
+            {
+                if (!i.Story) continue;
+                if (!mine.Contains(i.Id)) s.Take(i.Id);
+                else if (s.Count(i.Id) == 0) s.Give(i.Id);
+            }
+        }
+
         private static void Find(PhaseOneState s, string thing, string note)
         {
             s.bolas.things.Add(thing);
+            Pack(s);
             s.notes.Add(note);
         }
 
@@ -110,10 +129,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     s.notes.Add("Bolas ha perso la pietra. Al suo posto ha dato una Borsa Conservante");
                     break;
             }
+            Pack(s);
         }
 
         /// <summary>
-        /// Fosco ha la Borsa Conservante: il suo inventario non ha limiti. Oggi nessun inventario ne ha uno; quando ci sarà, chi lo conta guardi qui.
+        /// Fosco ha la Borsa Conservante: il suo inventario non ha limiti (vedi <see cref="PhaseOneState.Bag"/>).
         /// </summary>
         public static bool EndlessInventory(PhaseOneState s) => Has(s, Holding);
 

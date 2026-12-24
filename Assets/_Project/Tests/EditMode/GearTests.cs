@@ -63,7 +63,7 @@ namespace FreeWarlockPacts.Tests
             while (s.Give("pugnale")) { }
             Assert.That(s.Bag.Count, Is.EqualTo(PhaseOneState.BagSize));
             Assert.That(s.Give("pugnale"), Is.False);
-            s.bottomless = true;
+            s.bolas.things.Add(Bolas.Holding);
             Assert.That(s.Give("pugnale"), Is.True);
             Assert.That(s.Take("campanella"), Is.False);
             Assert.That(s.Take("corda"), Is.True);
@@ -280,6 +280,26 @@ namespace FreeWarlockPacts.Tests
             s.SwapPowers(all, "A", "C");
             Assert.That(s.InOrder(all), Is.EqualTo(new[] { "C", "B", "A" }));
             Assert.That(s.InOrder(new[] { "A", "B", "C", "D" }).Last(), Is.EqualTo("D"));
+        }
+
+        [Test]
+        public void LeCoseDiBolasStannoNellInventarioENonSiButtano()
+        {
+            var s = PhaseOneState.New(1);
+            // Come una partita salvata prima che ci fosse l'inventario.
+            s.bolas.met = 1;
+            s.bolas.things.Add(Bolas.Flask);
+            s.bolas.things.Add(Bolas.Lamp);
+            Bolas.Pack(s);
+            Bolas.Pack(s);
+            Assert.AreEqual(1, s.Count("lampada"));
+            s.Drop(s.Bag.FindIndex(c => c.item == "lampada"));
+            Assert.AreEqual(1, s.Count("lampada"));
+            s.bolas.trinket = 1;
+            Bolas.Close(s);
+            Assert.AreEqual(0, s.Count("lampada"));
+            Assert.AreEqual(1, s.Count("spazzolino"));
+            Assert.AreEqual(1, s.Count("fiaschetta"));
         }
     }
 }

@@ -12,8 +12,6 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>Le caselle dell'inventario di Fosco, vuote comprese.</summary>
         public List<Stack> bag = new List<Stack>();
-        /// <summary>Ha la borsa che non finisce mai: l'inventario cresce da solo.</summary>
-        public bool bottomless;
         public List<Kit> kits = new List<Kit>();
         /// <summary>L'esperienza raccolta combattendo. Usa <see cref="Experience"/>: conta anche i livelli presi con le missioni.</summary>
         public int xp;
@@ -31,7 +29,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             get
             {
                 while (bag.Count < BagSize) bag.Add(new Stack());
-                if (bottomless)
+                if (Bolas.EndlessInventory(this))
                 {
                     // Sempre una riga libera in fondo.
                     var last = bag.FindLastIndex(s => !s.Empty);
@@ -84,7 +82,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Butta via tutta la casella.</summary>
         public void Drop(int at)
         {
-            if (at >= 0 && at < Bag.Count) bag[at] = new Stack();
+            if (at >= 0 && at < Bag.Count && Items.Find(bag[at].item)?.Story != true) bag[at] = new Stack();
         }
 
         // ---------------------------------------------------------------- vestirsi
