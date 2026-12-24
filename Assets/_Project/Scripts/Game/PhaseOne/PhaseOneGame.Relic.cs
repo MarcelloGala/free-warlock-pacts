@@ -196,7 +196,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Relic.Finish(State);
             yield return Curtain(true);
             _rig.Evening = false;
-            yield return Tell($"Fosco è al livello 5: {State.MaxHp} punti vita. Anche Ottavia e Nello sono diventati più forti. A te tornano {Relic.Reward} di Potere.",
+            yield return Tell($"+{Relic.Xp} esperienza. A te tornano {Relic.Reward} di Potere.",
                 "Fuori dal paese, sotto gli alberi, Fosco si addormenta per ultimo. Tu hai una cosa da dirgli.");
             State.GoTo(Steps.QuintaNotte);
         }
@@ -221,10 +221,22 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 Clock.Sleep(State);
                 Clock.Until(State, TownDay.EveningHour);
                 State.power += Relic.Patience;
-                yield return Tell($"Passa un giorno. Restano lontani dal paese, e Fosco fa pratica con i suoi poteri. A te torna {Relic.Patience} di Potere.");
+                State.Learn(PhaseOneState.Practice);
+                yield return Tell($"Passa un giorno. Restano lontani dal paese, e Fosco fa pratica con i suoi poteri. +{PhaseOneState.Practice} esperienza, e a te torna {Relic.Patience} di Potere.");
                 State.GoTo(Steps.QuintaNotte);
                 yield break;
             }
+            yield return Curtain(true);
+            State.Sleep(Steps.Consiglio);
+        }
+
+        /// <summary>Il sogno del livello 5.</summary>
+        private IEnumerator LastLevel()
+        {
+            yield return Curtain(true);
+            if (State.line == 0) yield return Tell(Rises + Friends);
+            yield return DreamPlace();
+            yield return Talk(() => Lesson.FifthNight(State));
             State.GoTo(Steps.UltimaCrescita);
         }
 
@@ -290,8 +302,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 State.GoTo(Steps.ProvaUltima);
                 yield break;
             }
-            Clock.Sleep(State);
-            Conquest.Begin(State);
+            State.AfterLevel();
         }
 
         private IEnumerator GorrokTrial()

@@ -4,9 +4,9 @@ using System.Linq;
 namespace FreeWarlockPacts.Core.PhaseOne
 {
     /// <summary>
-    /// Le notti in cui Fosco impara. La seconda: sogna com'è finita con Dagna, riceve i poteri del livello 2 e li prova contro i lupi che ricorda.
-    /// La terza, dopo la bestia dei pascoli: sceglie un ramo e si trova davanti uno con la sua faccia. La quarta, dopo il primo lavoro della bacheca:
-    /// un dono, un altro trucchetto e una magia in più, senza prova.
+    /// Le notti in cui Fosco impara, una per livello, quando ha abbastanza esperienza (vedi <see cref="PhaseOneState.Sleep"/>). Possono arrivare dopo
+    /// qualsiasi giornata: se una missione è già alle spalle la sogna, altrimenti sogna altro. Livello 2: i primi poteri, provati contro i lupi che ricorda.
+    /// Livello 3: un ramo, e uno con la sua faccia. Livello 4: un dono, un altro trucchetto e una magia in più, senza prova. Livello 5: le magie più forti.
     /// </summary>
     public static class Lesson
     {
@@ -18,8 +18,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         public static List<Line> Night(PhaseOneState s)
         {
+            var dagna = s.threads.Contains(Dagna.MillThread);
             var end = Dagna.Result(s);
-            var vision = end == Dagna.Ending.Back
+            var vision = !dagna
+                ? new[]
+                {
+                    new Line(Tale, "Fosco sogna la strada della rovina. È più corta, e finisce sempre nello stesso punto."), new Line(F, "Continuo ad arrivare qui. È un posto, almeno?"),
+                    new Line(M, "È casa, caro. Si riconosce perché non puoi uscire.")
+                }
+                : end == Dagna.Ending.Back
                 ? new[]
                 {
                     new Line(Tale, "Fosco sogna una porta aperta. Dentro qualcuno conta, poi si ferma."), new Line(F, "Lei è tornata a casa. Io dove tornerei?"),
@@ -38,7 +45,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     };
             return Dialogues.Chain(s, vision, new[]
             {
-                new Line(F, s.Has(Dagna.Lost) ? "Quei lupi mi hanno disfatto. Me lo ricordo tutto, anche il rumore." : "I lupi però erano veri. Uno mi ha guardato come si guarda la cena.",
+                new Line(F, s.Has(Dagna.Lost) ? "Quei lupi mi hanno disfatto. Me lo ricordo tutto, anche il rumore." : dagna ? "I lupi però erano veri. Uno mi ha guardato come si guarda la cena." : "Sulla strada c’era un lupo. Mi ha guardato come si guarda la cena.",
                     new Choice
                     {
                         Text = "«La prossima volta avranno paura loro.»", Kind = "Consola", Devotion = 1, Note = "Gli hai promesso che i lupi avranno paura di lui",
@@ -46,7 +53,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     },
                     new Choice
                     {
-                        Text = "«Te la sei cavata. Ti sei guadagnato un regalo.»", Kind = "Loda", Devotion = 1, Note = "Lo hai lodato per la ricerca di Dagna",
+                        Text = "«Te la sei cavata. Ti sei guadagnato un regalo.»", Kind = "Loda", Devotion = 1, Note = dagna ? "Lo hai lodato per la ricerca di Dagna" : "Lo hai lodato per la strada fatta",
                         Then = new[] { new Line(F, "L’ultimo regalo era un patto."), new Line(M, "E ti dona moltissimo.") }
                     },
                     new Choice
@@ -61,9 +68,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             });
         }
 
-        public static readonly Line[] Before =
+        public static Line[] Before(PhaseOneState s) => new[]
         {
-            new Line(Tale, "Il sogno cambia forma. Alberi, una veranda, e gli stessi lupi, ma più grossi. Fosco se li ricorda così."),
+            new Line(Tale, s.threads.Contains(Dagna.MillThread) ? "Il sogno cambia forma. Alberi, una veranda, e gli stessi lupi, ma più grossi. Fosco se li ricorda così." : "Il sogno cambia forma. Alberi, una veranda, e tre lupi. Quello della strada ha portato la famiglia."),
             new Line(F, "Ancora loro? E perché quello ha tutti quei denti?"), new Line(M, "Perché ce li hai messi tu, caro. Prova quello che ti ho dato. Qui se muori ti svegli e basta. Di solito.")
         };
 
@@ -82,7 +89,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static List<Line> ThirdNight(PhaseOneState s)
         {
             var end = Beast.Result(s);
-            var vision = end == Beast.Ending.Kill
+            var vision = !s.threads.Contains(Beast.PoacherThread)
+                ? new[]
+                {
+                    new Line(Tale, "Fosco sogna tre strade che partono dai suoi piedi. Si muovono quando si muove lui."), new Line(F, "Se resto fermo non devo scegliere."),
+                    new Line(M, "Se resti fermo, tesoro, scelgo io.")
+                }
+                : end == Beast.Ending.Kill
                 ? new[]
                 {
                     new Line(Tale, "Fosco sogna due cuccioli seduti ai piedi del letto. Non fanno niente. Aspettano."), new Line(F, "Io ho solo aiutato. Era grossa, e aveva cominciato lei."),
@@ -149,10 +162,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 ? new[] { new Line(Tale, "Fosco sogna un carro senza cavallo. Va da solo, e sa dove andare."), new Line(F, "Chi lo tira?"), new Line(M, "Guarda meglio, tesoro. C’è sempre un filo.") }
                 : s.errand == ShrineLights.Name
                     ? new[] { new Line(Tale, "Fosco sogna il santuario com’era: intero, pieno di candele, e tutti in ginocchio."), new Line(F, "C’ero anch’io. In prima fila."), new Line(M, "Nei sogni uno si siede dove capita, caro. Vieni via da lì.") }
+                    : s.errand != MissingBoy.Name
+                    ? new[] { new Line(Tale, "Fosco sogna di provarsi un vestito. È cucito benissimo, e dentro c’è già qualcuno."), new Line(F, "Mi va largo di spalle."), new Line(M, "Ci crescerai, tesoro. O lui stringerà.") }
                     : new[] { new Line(Tale, "Fosco sogna un ragazzo che tira un mantice. Il mantice respira da solo."), new Line(F, "Lui aveva un debito e gliel’hanno tolto. Il mio dov’è?"), new Line(M, "Te lo tengo io, piccolo mio. Al caldo.") };
             return Dialogues.Chain(s, vision, new[]
             {
-                new Line(F, "Oggi in piazza tre persone mi hanno salutato. Per nome. Non mi era mai successo da sveglio.",
+                new Line(F, "Oggi tre persone mi hanno salutato. Per nome. Non mi era mai successo da sveglio.",
                     new Choice
                     {
                         Text = "«Ti salutano perché ci sono io dietro.»", Kind = "Sincera", Devotion = -1, Note = "Gli hai detto che salutano te, non lui",
@@ -182,14 +197,23 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 : s.gift == Gifts.Constitution ? "Respiro meglio. Non sapevo di respirare male." : s.gift == Gifts.Shields ? "Uno scudo. Quindi posso nascondermi anche in mezzo alla strada."
                 : "Una spada lunga. È più lunga di quanto sono coraggioso."),
             new Line(M, "Ti vedo comodo, piccolo mio. Lo tieni addosso così, o disfo l’orlo?",
-                new Choice { Text = "Tieni tutto così e sveglialo.", Then = new[] { new Line(M, "Allora resta così. Il capo del paese sta sognando te, stanotte. Prima però guarda una cosa.") } },
+                new Choice { Text = "Tieni tutto così e sveglialo.", Then = new[] { new Line(M, s.afterLevel != Steps.SognoFogli && s.afterLevel.Length > 0 ? "Allora resta così. Adesso svegliati, prima che si scucia." : s.threads.Count >= 3 ? "Allora resta così. Il capo del paese sta sognando te, stanotte. Prima però guarda una cosa." : "Allora resta così. Prima di svegliarti, però, guarda una cosa.") } },
                 new Choice { Text = "Scegli di nuovo.", Then = new[] { new Line(F, "Piano, che mi ero appena abituato.") } })
         });
 
         // ---------------------------------------------------------------- la quinta notte
 
-        /// <summary>Dopo l'ordine: cosa riceve al livello 5.</summary>
-        public static readonly Line[] Fifth =
+        /// <summary>Il sogno del livello 5. Se arriva la notte del primo ordine, ne è il seguito.</summary>
+        public static List<Line> FifthNight(PhaseOneState s) => Dialogues.Chain(s, s.Has(Relic.Ordered)
+            ? new[] { new Line(M, "Un’altra cosa, piccolo mio. Non ti mando in giro a mani vuote."), new Line(F, "Le mani le ho piene di lei.") }
+            : new[]
+            {
+                new Line(Tale, "Fosco sogna le sue mani posate su un tavolo. Lui è dall’altra parte della stanza."), new Line(F, "Stanno bene anche senza di me."),
+                new Line(M, "Per questo, caro, stanotte lavoro su di loro.")
+            }, Fifth);
+
+        /// <summary>Cosa riceve al livello 5.</summary>
+        private static readonly Line[] Fifth =
         {
             new Line(Tale, "Al livello 5 la Deflagrazione diventa doppia: due colpi con una sola azione, anche su due nemici diversi."),
             new Line(Tale, "In più Fosco conosce una quarta magia, e si aprono le più forti. Le altre, se vuoi, le cambi. Le cariche adesso sono 4."),
@@ -201,10 +225,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
             s.Has(Tried) ? s.Has(Won) ? new Line(Tale, "Gorrok, nel sogno, saluta con l’ascia e torna al suo turno.") : new Line(Tale, "Gorrok, nel sogno, gli chiede la parola d’ordine. Fosco non la sa nemmeno qui.")
                 : new Line(Tale, "Due luci viola gli girano intorno ai polsi, una per mano. Non vanno mai a tempo."),
             new Line(F, s.Has(Tried) ? s.Has(Won) ? "Due alla volta. Non so più da che parte guardare quando vinco." : "Ho due colpi, e li ho sbagliati tutti e due. È un progresso." : "Sono in due. Le mani, intendo. Adesso me ne accorgo."),
-            new Line(M, "Allora, piccolo mio? Pronto per Gormash?",
-                new Choice { Text = "Tieni questi poteri e sveglialo.", Then = new[] { new Line(M, "In piedi. Abbiamo una casa da arredare.") } },
+            new Line(M, s.Has(Relic.Ordered) ? "Allora, piccolo mio? Pronto per Gormash?" : "Allora, piccolo mio? Te li lascio addosso?",
+                new Choice { Text = "Tieni questi poteri e sveglialo.", Then = new[] { new Line(M, s.Has(Relic.Ordered) ? "In piedi. Abbiamo una casa da arredare." : "In piedi. E tieni le mani dove le vedo.") } },
                 new Choice { Text = "Scegli di nuovo.", Then = new[] { new Line(F, "Di nuovo? Mi sento una bozza.") } },
-                new Choice { Text = "Provali contro Gorrok, in sogno.", Then = new[] { new Line(F, "Ma l’abbiamo già... va bene. Buonasera, di nuovo.") } })
+                new Choice { Text = Relic.Met(s) ? "Provali contro Gorrok, in sogno." : "Provali contro il vecchio padrone della rovina, in sogno.", Then = new[] { new Line(F, Relic.Met(s) ? "Ma l’abbiamo già... va bene. Buonasera, di nuovo." : "La rovina aveva un padrone? E dov’era, quando mi sono svegliato?") } })
         });
 
         /// <summary>Ha già provato in sogno i poteri del livello 5.</summary>

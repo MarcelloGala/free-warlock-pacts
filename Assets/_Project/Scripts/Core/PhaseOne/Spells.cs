@@ -199,6 +199,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>Al livello 5 le magie a scelta sono quattro.</summary>
         public const int ChosenLast = 4;
+        /// <summary>Quanti poteri ha in tutto al livello 5: Ragnatela, due trucchetti, la prima del ramo e le quattro scelte.</summary>
+        public const int Known5 = 4 + ChosenLast;
 
         /// <summary>Le magie tra cui scegliere al livello 5: prima le nuove.</summary>
         public static IEnumerable<Spell> LastChoices(Branch branch) => branch.Strongest.Concat(Fifth).Concat(Choices(branch));

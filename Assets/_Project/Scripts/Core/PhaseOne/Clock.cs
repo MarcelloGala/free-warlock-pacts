@@ -15,8 +15,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static readonly string[] Dreaming =
         {
             Steps.Sogno, Steps.Notte, Steps.Poteri, Steps.Prova, Steps.ScontroProva, Steps.DopoProva, Steps.TerzaNotte, Steps.Ramo, Steps.ProvaRamo, Steps.ScontroRamo, Steps.DopoRamo,
-            Steps.SognoFogli, Steps.QuartaNotte, Steps.Crescita, Steps.DopoCrescita, Steps.QuintaNotte, Steps.UltimaCrescita, Steps.DopoUltima, Steps.ProvaUltima, Steps.ScontroUltima, Steps.SognoMondo
+            Steps.SognoFogli, Steps.QuartaNotte, Steps.Crescita, Steps.DopoCrescita, Steps.QuintaNotte, Steps.SognoQuinto, Steps.UltimaCrescita, Steps.DopoUltima, Steps.ProvaUltima, Steps.ScontroUltima, Steps.SognoMondo
         };
+
+        /// <summary>La tappa si svolge in un sogno.</summary>
+        public static bool Dreams(string step) => Dreaming.Contains(step);
 
         /// <summary>Passano delle ore.</summary>
         public static void Pass(PhaseOneState s, float hours)
@@ -48,7 +51,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Si sono dette delle battute. In sogno il tempo non passa, e le scene del paese hanno già la loro durata.</summary>
         public static void Talk(PhaseOneState s, int lines)
         {
-            if (s.step != Steps.Gormash && s.step != Steps.Giro && !Dreaming.Contains(s.step)) Pass(s, lines * Line);
+            if (s.step != Steps.Gormash && s.step != Steps.Giro && !Dreams(s.step)) Pass(s, lines * Line);
         }
 
         public static string Text(float hour)

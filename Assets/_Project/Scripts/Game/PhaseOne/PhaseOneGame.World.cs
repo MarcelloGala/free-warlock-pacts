@@ -20,7 +20,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
     {
         private WorldBoard _board;
         private DioramaRig _road;
-        private bool _roadTried, _near, _onMap, _paused;
+        private bool _gathered, _roadTried, _near, _onMap, _paused;
         /// <summary>Strada fatta nella vista da vicino, in unità del diorama.</summary>
         private float _nearX, _nearFrame;
         private float _mapRefresh;
@@ -85,7 +85,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void DropWorld()
         {
             _board = null;
-            _near = _onMap = _roadTried = _paused = false;
+            _gathered = _near = _onMap = _roadTried = _paused = false;
             if (_road != null) Destroy(_road.gameObject);
             _road = null;
         }
@@ -232,14 +232,22 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator WorldDream()
         {
             yield return Curtain(true);
-            if (State.line == 0 && State.picks.Count == 0)
+            if (State.line == 0 && State.picks.Count == 0 && !_gathered)
             {
                 Gather(true);
                 yield return Curtain(false);
                 yield return Linger("Falli dormire");
                 yield return Curtain(true);
                 _rig.Evening = false;
+                if (State.LevelReady)
+                {
+                    // Prima il sogno del livello, poi si torna qui per quello sulla strada: la serata insieme l'hanno già fatta.
+                    _gathered = true;
+                    State.Sleep(Steps.SognoMondo);
+                    yield break;
+                }
             }
+            _gathered = false;
             Enter("sogno");
             ClearFigures();
             var fosco = AddFosco(new Spot(0, 0.6f), 1);

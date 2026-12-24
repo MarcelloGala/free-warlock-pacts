@@ -59,8 +59,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             OddJobs.Finish(State);
             yield return Curtain(true);
             LeaveTown();
-            yield return Tell($"Fosco adesso porta {OddJobs.Potions} pozioni in ogni scontro. A te torna {OddJobs.Reward} di Potere.");
-            State.GoTo(Steps.SognoFogli);
+            yield return Tell($"Fosco adesso porta {OddJobs.Potions} pozioni in ogni scontro. +{OddJobs.Xp} esperienza, e a te torna {OddJobs.Reward} di Potere.");
+            State.Sleep(Steps.SognoFogli);
         }
 
         /// <summary>La notte prima della bacheca: l'unico momento in cui il giocatore può dire la sua.</summary>
@@ -274,16 +274,14 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return Curtain(true);
             _day.S.talk = "";
             LeaveTown();
-            var grows = State.gift.Length == 0;
-            yield return Tell(grows ? $"Fosco è al livello 4: {State.MaxHp} punti vita. Anche Ottavia e Nello sono diventati più forti. A te tornano {Errand.Reward} di Potere." : $"A te tornano {Errand.Reward} di Potere.");
-            if (!grows && Errands.Left(State).Count == 0)
+            yield return Tell($"+{Errand.Xp} esperienza. A te tornano {Errand.Reward} di Potere.");
+            if (Errands.Left(State).Count == 0)
             {
-                // Resta solo la chiamata del capo: non c'è niente da scegliere, e la notte passa senza sogni.
+                // Resta solo la chiamata del capo: non c'è niente da scegliere.
                 Errands.Clear(State);
-                Clock.Sleep(State);
-                State.GoTo(Steps.Bacheca);
+                State.Sleep(Steps.Bacheca);
             }
-            else State.GoTo(grows ? Steps.QuartaNotte : Steps.SognoFogli);
+            else State.Sleep(Steps.SognoFogli);
         }
     }
 }

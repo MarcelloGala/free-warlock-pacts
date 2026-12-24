@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace FreeWarlockPacts.Core.PhaseOne
 {
-    /// <summary>L'inventario di Fosco, quello che ha addosso ognuno, le monete e l'esperienza.</summary>
+    /// <summary>L'inventario di Fosco, quello che ha addosso ognuno e le monete.</summary>
     public sealed partial class PhaseOneState
     {
         public const int BagSize = 24, MaxStack = 20;
@@ -13,13 +13,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Le caselle dell'inventario di Fosco, vuote comprese.</summary>
         public List<Stack> bag = new List<Stack>();
         public List<Kit> kits = new List<Kit>();
-        /// <summary>L'esperienza raccolta combattendo. Usa <see cref="Experience"/>: conta anche i livelli presi con le missioni.</summary>
-        public int xp;
         /// <summary>L'ordine dei poteri nella barra dello scontro, per nome. Quelli che mancano vanno in fondo.</summary>
         public List<string> bar = new List<string>();
-
-        /// <summary>Quanta esperienza serve per ogni livello (SRD 5.2).</summary>
-        private static readonly int[] Steps5 = { 0, 300, 900, 2700, 6500, 14000 };
 
         // ---------------------------------------------------------------- caselle
 
@@ -198,26 +193,6 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>Le pozioni che porta in uno scontro: quelle di sempre, più quelle trovate.</summary>
         public int PotionsForFight => potions + KitOf(Cast.Fosco).Worn.Sum(i => i.Potions) + Count(Items.Potion);
-
-        // ---------------------------------------------------------------- esperienza
-
-        /// <summary>L'esperienza che si vede: un livello preso con una missione vale almeno la sua soglia.</summary>
-        public int Experience => Math.Max(xp, Threshold(level));
-        public int NextLevelAt => Threshold(level + 1);
-        public float LevelProgress => Math.Min(1f, (Experience - Threshold(level)) / (float)Math.Max(1, NextLevelAt - Threshold(level)));
-
-        private static int Threshold(int level) => Steps5[Math.Max(0, Math.Min(Steps5.Length - 1, level - 1))];
-
-        /// <summary>
-        /// Nella Fase 1 i livelli arrivano nel sogno, dopo le missioni: combattere riempie la barra ma si ferma un passo prima,
-        /// così il racconto tiene il suo ritmo.
-        /// </summary>
-        public int Learn(int amount)
-        {
-            var before = Experience;
-            xp = Math.Min(before + amount, Math.Max(before, NextLevelAt - 1));
-            return xp - before;
-        }
 
         // ---------------------------------------------------------------- barra dei poteri
 

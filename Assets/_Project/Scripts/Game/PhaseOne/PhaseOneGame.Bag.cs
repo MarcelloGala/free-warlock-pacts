@@ -105,7 +105,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var page = new PhaseOneView.BagPage { Coins = null };
             foreach (var w in party) page.Tabs.Add(("tab:" + w, Cast.Name(w), _bagTab == "tab:" + w));
             page.Tabs.Add((SpellTab, "Magie", _bagTab == SpellTab));
-            page.Xp = $"Livello {s.level} · {s.Experience} / {s.NextLevelAt} esperienza";
+            page.Xp = s.LevelText;
             page.XpFraction = s.LevelProgress;
 
             var who = _bagTab == SpellTab ? Cast.Fosco : _bagTab.Substring(4);
@@ -303,7 +303,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
             _view.ShowSpoils(
                 spoils.Coins.Select(c => $"{Cast.Name(c.Who)} +{c.Coins}").ToList(),
-                $"+{spoils.Gained} esperienza · livello {State.level}, {State.Experience} / {State.NextLevelAt}", State.LevelProgress,
+                $"+{spoils.Gained} esperienza · {State.LevelText}", State.LevelProgress,
                 spoils.Items.Select(i => Found(i, false)).Concat(spoils.Left.Select(i => Found(i, true))).ToList(),
                 spoils.Left.Count > 0 ? "L’inventario è pieno: quello in ombra resta a terra." : null,
                 () => _view.AskBag(), () => done = true);

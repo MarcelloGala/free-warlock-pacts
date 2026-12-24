@@ -143,10 +143,10 @@ namespace FreeWarlockPacts.Tests
                 s.CloseFight();
                 Assert.That(s.step, Is.EqualTo(Steps.FuocoScorta));
                 Read(s, () => Relic.Camp(s), a);
-                var power = s.power;
+                var (power, xp) = (s.power, s.Experience);
                 Relic.Finish(s);
                 Relic.Finish(s);
-                Assert.That((s.level, s.power), Is.EqualTo((5, power + Relic.Reward)));
+                Assert.That((s.level, s.Experience, s.power), Is.EqualTo((4, xp + Relic.Xp, power + Relic.Reward)));
                 s.GoTo(Steps.QuintaNotte);
                 s.power = 8;
                 Read(s, () => Relic.FifthNight(s));

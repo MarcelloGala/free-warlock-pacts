@@ -87,7 +87,7 @@ namespace FreeWarlockPacts.Tests
                 var power = s.power;
                 Dagna.Finish(s);
                 Dagna.Finish(s);
-                Assert.That((s.level, s.MaxHp, s.power - power, s.threads.Count), Is.EqualTo((2, 20, Dagna.Reward, 1)));
+                Assert.That((s.level, s.xp, s.power - power, s.threads.Count), Is.EqualTo((1, Dagna.Xp, Dagna.Reward, 1)));
             }
         }
 

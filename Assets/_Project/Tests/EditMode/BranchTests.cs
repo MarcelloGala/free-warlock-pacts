@@ -72,6 +72,7 @@ namespace FreeWarlockPacts.Tests
             s.level = 2;
             Spells.Learn(s, Spells.Cantrips[seed % Spells.Cantrips.Length].Act, Spells.Common[seed / 5 % Spells.Common.Length].Act);
             s.level = 3;
+            s.threads.Add(Beast.PoacherThread);
             if (branch != null) Spells.Specialize(s, branch, acts);
             return s;
         }
@@ -519,6 +520,22 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
+        public void TheDoubleTrial_IsFair_EvenWithoutNello()
+        {
+            foreach (var b in Spells.Branches)
+            {
+                var rate = Rate(Steps.ProvaRamo, 200, null, seed =>
+                {
+                    var s = AtLevel3(seed, b.Id, Spells.Common[seed % 5].Act, b.Others[seed % 4].Act);
+                    s.threads.Clear();
+                    return s;
+                });
+                TestContext.WriteLine($"In due, {b.Name}: {rate}%");
+                Assert.That(rate, Is.InRange(40, 95), b.Name);
+            }
+        }
+
+        [Test]
         public void LeftAlone_HeCanUseEverySpell()
         {
             foreach (var b in Spells.Branches)
@@ -530,7 +547,6 @@ namespace FreeWarlockPacts.Tests
                     {
                         var other = Spells.Choices(b).First(o => o != spell);
                         var s = spell == b.First ? AtLevel3(seed, b.Id, Act.Marchio, Act.Bozzolo) : AtLevel3(seed, b.Id, spell.Act, other.Act);
-                        s.threads.Add(Beast.PoacherThread);
                         s.world.ambushes = seed;
                         // Le altre gliele vietiamo: deve cavarsela con questa. Ultima goccia da sola non fa niente.
                         s.never = s.spells.Where(i => i != spell.Act.ToString() && !Spells.Find(i).Cantrip && !(spell.Act == Act.UltimaGoccia && i == Act.MorsoVedova.ToString())).ToList();
@@ -552,7 +568,6 @@ namespace FreeWarlockPacts.Tests
                     {
                         var s = AtLevel3(seed, b.Id, Act.Marchio, Act.Bozzolo);
                         s.level = 5;
-                        s.threads.Add(Beast.PoacherThread);
                         Spells.Crown(s, Spells.LastChoices(b).Where(o => o != spell).Take(Spells.ChosenLast - 1).Prepend(spell).Select(o => o.Act).ToArray());
                         s.never = s.spells.Where(i => i != spell.Act.ToString() && !Spells.Find(i).Cantrip).ToList();
                         return s;
@@ -572,7 +587,6 @@ namespace FreeWarlockPacts.Tests
                     {
                         var choices = Spells.Choices(b).ToList();
                         var s = AtLevel3(seed, b.Id, choices[seed % choices.Count].Act, choices[(seed + 1 + seed / choices.Count % (choices.Count - 1)) % choices.Count].Act);
-                        s.threads.Add(Beast.PoacherThread);
                         s.world.ambushes = ambush;
                         s.world.threat = 34;
                         return s;

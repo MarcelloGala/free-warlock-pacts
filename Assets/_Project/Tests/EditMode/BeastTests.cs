@@ -87,10 +87,10 @@ namespace FreeWarlockPacts.Tests
                 Beast.Descend(s);
                 s.GoTo(Steps.RitornoPascoli);
                 Read(s, () => Beast.Home(s));
-                var power = s.power;
+                var (power, xp) = (s.power, s.Experience);
                 Beast.Finish(s);
                 Beast.Finish(s);
-                Assert.That((s.level, s.MaxHp, s.Fosco().charges, s.power - power, s.threads.Count), Is.EqualTo((3, 26, 3, Beast.Reward, 1)));
+                Assert.That((s.level, s.Experience - xp, s.power - power, s.threads.Count), Is.EqualTo((2, Beast.Xp, Beast.Reward, 1)));
                 Assert.That(Beast.Outcome(s), Is.Not.Empty);
             }
         }

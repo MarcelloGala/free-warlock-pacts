@@ -12,6 +12,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
     {
         protected const string M = Cast.Tessitrice, F = Cast.Fosco, O = Cast.Ottavia, N = Cast.Nello, Tale = "";
         public const int Reward = 2;
+        /// <summary>L'esperienza di chi la porta a termine.</summary>
+        public const int Xp = 800;
 
         /// <summary>Come si salva, e il nome che ha sul foglio.</summary>
         public abstract string Id { get; }
@@ -125,16 +127,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return l;
         }
 
-        /// <summary>Il lavoro è finito: filo, Potere, e con il primo anche il livello 4.</summary>
+        /// <summary>Il lavoro è finito: filo, Potere ed esperienza.</summary>
         public void Finish(PhaseOneState s)
         {
             if (s.threads.Contains(Id)) return;
             s.threads.Add(Id);
             s.power += Reward;
-            s.level = Math.Max(s.level, 4);
+            s.Learn(Xp);
         }
 
-        /// <summary>I nemici crescono con Fosco: il secondo e il terzo lavoro si fanno a un livello più alto.</summary>
+        /// <summary>I nemici crescono con Fosco: dal livello 4 sono più duri.</summary>
         protected static int Tougher(PhaseOneState s, int hp) => s.level >= 4 ? (int)(hp * 1.35f) : hp;
 
         protected static Fighter Foe(Fighter f, float x, float d)

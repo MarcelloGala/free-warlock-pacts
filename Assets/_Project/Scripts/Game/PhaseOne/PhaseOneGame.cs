@@ -262,6 +262,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.ScontroScorta: return EscortBattle();
                 case Steps.FuocoScorta: return CampAfterEscort();
                 case Steps.QuintaNotte: return FifthNight();
+                case Steps.SognoQuinto: return LastLevel();
                 case Steps.UltimaCrescita: return ChooseLast();
                 case Steps.DopoUltima: return AfterLast();
                 case Steps.ProvaUltima: return GorrokTrial();
