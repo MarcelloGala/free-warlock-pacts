@@ -41,6 +41,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Steps.VersoPascoli, Steps.Pascoli, Steps.Tana, Steps.Attesa, Steps.ScontroPascoli, Steps.Cuccioli, Steps.RitornoPascoli
         };
 
+        private static readonly string[] SmallJobs = { Steps.MattinaLavori, Steps.GiroLavori, Steps.SeraLavori };
+
         /// <summary>Chi viaggia adesso, Fosco per primo.</summary>
         public static List<string> Party(PhaseOneState s)
         {
@@ -59,7 +61,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var all = new List<JournalEntry>();
             foreach (var who in Party(s))
             {
-                var f = who == Cast.Fosco ? s.Fosco() : who == Cast.Ottavia ? Bestiary.Ottavia() : Bestiary.Nello();
+                var f = who == Cast.Fosco ? s.Fosco() : who == Cast.Ottavia ? s.Ottavia() : s.Nello();
                 var e = new JournalEntry(Cast.Name(who))
                 {
                     Who = who
@@ -67,6 +69,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 e.Lines.Add(who == Cast.Fosco ? $"Viandante, il tuo warlock. Livello {s.level}." : who == Cast.Ottavia ? "Guerriera, senza patto: in battaglia decide lei." : "Chierico, senza patto: in battaglia decide lui.");
                 e.Lines.Add($"{f.maxHp} punti vita, armatura {f.armor}.");
                 e.Lines.Add($"Con {f.weapon}: +{f.toHit} a colpire, 1d{f.damageDie}+{f.damageBonus} danni.");
+                if (who == Cast.Fosco && s.potions > 1) e.Lines.Add($"{s.potions} pozioni nella cintura.");
                 if (who == Cast.Fosco) e.Lines.Add("Verso di te: " + s.DevotionText + ".");
                 else e.Lines.Add("Con Fosco: " + (who == Cast.Ottavia ? s.BondText : s.NelloText) + ".");
                 all.Add(e);
@@ -81,6 +84,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 "Nel sogno parlargli è gratis. Spaventarlo costa 1 Potere, mentirgli 2.") { Who = Cast.Fosco };
             var all = new List<JournalEntry> { pact, new JournalEntry("Deflagrazione", "Il colpo che gli hai dato con il patto. Si usa quanto si vuole.") };
             var branch = Spells.BranchOf(s.branch);
+            var gift = Gifts.Find(s.gift);
+            if (gift != null) all.Add(new JournalEntry(gift.Name, "Il dono del livello 4.", gift.Text));
             if (branch != null) all.Add(new JournalEntry(branch.Name, "La strada che ha preso al livello 3.", branch.Passive));
             if (s.spells.Count > 0) pact.Lines.Add($"Cariche per le magie: {Spells.Charges(s.level)} a scontro.");
             foreach (var p in s.spells.Select(Spells.Find).Where(p => p != null)) all.Add(new JournalEntry(p.Name, p.Cost + ".", p.Text));
@@ -95,6 +100,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
             var before = Alone.Contains(s.step) || ToGormash.Contains(s.step);
             Add("Arrivare a Gormash", before ? open : done, before ? "Il primo posto con un tetto è a sud, in fondo alla strada." : "Fosco è entrato in paese. Qualcuno l’ha perfino salutato.");
+            if (SmallJobs.Contains(s.step)) Add("I lavoretti", open, "La borsa è vuota: ognuno dei tre ne prende uno.");
+            else if (s.step == Steps.SognoFogli) Add("I fogli in bacheca", open, "Sono lavori grossi. Domani mattina votano quale prendere: in sogno puoi dire la tua a Fosco.");
+            foreach (var e in Errands.All)
+                if (s.threads.Contains(e.Id)) Add(e.Title, done, e.Outcome(s));
+                else if (s.errand == e.Id) Add(e.Title, open, e.Sheet);
             if (s.threads.Contains(Beast.PoacherThread)) Add("La bestia dei pascoli", done, Beast.Outcome(s));
             else if (s.step == Steps.Mattina || BeastHunt.Contains(s.step)) Add("La bestia dei pascoli", open, "Qualcosa scende di notte tra le pecore del pastore.");
             if (s.threads.Contains(Dagna.MillThread)) Add("La ricerca di Dagna", done, Dagna.Outcome(s));

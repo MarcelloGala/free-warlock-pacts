@@ -92,7 +92,7 @@ function pecora(K, mat, x, z, giro, morta) {
 }
 
 async function costruisci(K) {
-  const { sc, L } = K, mat = { terra: L(trama(suolo())), roccia: L(trama(roccia(), true), { side: 2 }), legno: L(trama(legno(), true)), lana: L(trama(lana(), true)), morto: L(trama(legno(), true), { color: 0x8c8880 }), muso: new THREE.MeshLambertMaterial({ color: 0x3a302c }), nero: new THREE.MeshBasicMaterial({ color: 0x07040d }) };
+  const { sc, L } = K, mat = { terra: L(trama(suolo())), roccia: L(trama(roccia(), true), { side: 2 }), legno: L(trama(legno(), true)), lana: L(trama(lana(), true)), morto: L(trama(legno(), true), { color: 0x8c8880 }), tela: new THREE.MeshLambertMaterial({ color: 0xa08a62 }), muso: new THREE.MeshLambertMaterial({ color: 0x3a302c }), nero: new THREE.MeshBasicMaterial({ color: 0x07040d }) };
   const tronco = (x, y, z, r, h, giro, m = mat.legno) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(r * .75, r, h, 8), m); t.position.set(x, y, z); if (giro) t.rotation.set(...giro); t.castShadow = t.receiveShadow = true; sc.add(t); return t; };
   terreno(sc, mat); tana(K, mat);
   for (const [x, z, r, h] of COLONNE) if (h < 3) { K.scatola(mat.roccia, x, h / 2, z, r * 1.8, h, r * 1.6).rotation.y = .3; K.scatola(mat.roccia, x + .3, h * .3, z + .3, r * 1.3, h * .6, r).rotation.y = -.5; }
@@ -104,6 +104,10 @@ async function costruisci(K) {
   lamp.position.set(LAMPADARIO.x, LAMPADARIO.y, LAMPADARIO.z); sc.add(lamp);
   const catena = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 1.5), mat.legno); catena.name = 'catena'; catena.position.set(LAMPADARIO.x, LAMPADARIO.y + 2.1, LAMPADARIO.z); sc.add(catena);
   K.appendi(TELA.x, .04, TELA.z, TELA.r * 2, 0, -Math.PI / 2); K.appendi(-20.5, .8, 3.7, 1.2, .2);
+  // i sacchi e le casse che il garzone sorveglia, quando la tana è rimasta vuota
+  { const roba = new THREE.Group(); roba.name = 'refurtiva'; const cassa = (x, y, z, l, a) => { const o = K.scatola(mat.legno, x, y, z, l, l * .8, l * .9); K.gruppo.remove(o); o.rotation.y = a; roba.add(o); };
+    const sacco = (x, z, r) => { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), mat.tela); o.scale.set(1, 1.2, .9); o.position.set(x, r, z); o.castShadow = o.receiveShadow = true; roba.add(o); const n = new THREE.Mesh(new THREE.ConeGeometry(r * .4, r * .6, 6), mat.tela); n.position.set(x, r * 2.3, z); n.rotation.x = Math.PI; roba.add(n); };
+    cassa(4.85, .28, -4.5, .7, .2); cassa(4.95, .78, -4.5, .5, -.3); sacco(4.25, -4.35, .3); sacco(5.4, -4.25, .24); cassa(8.95, .3, -4.45, .75, -.2); sacco(8.5, -4.3, .27); sacco(9.2, -3.75, .3); sc.add(roba); }
   // la staccionata, rotta in due punti
   for (let i = 0; i < 17; i++) { const x = -27.5 + i * 1.15, rotto = i === 8 || i === 9 || i === 14; tronco(x, rotto ? .22 : .5, -2.4, .08, rotto ? .45 : 1, rotto ? [.3, 0, .35] : undefined); if (!rotto && i % 17 < 16 && i !== 7 && i !== 13) for (const y of [.42, .78]) K.scatola(mat.legno, x + .57, y, -2.4, 1.2, .09, .06); }
   for (const [x, z, a] of [[-19.4, -1.2, .5], [-19.9, -.9, 2.1]]) K.scatola(mat.legno, x, .05, z, 1.1, .08, .08).rotation.y = a;

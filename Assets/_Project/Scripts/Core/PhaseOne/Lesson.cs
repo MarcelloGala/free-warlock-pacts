@@ -5,7 +5,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
 {
     /// <summary>
     /// Le notti in cui Fosco impara. La seconda: sogna com'è finita con Dagna, riceve i poteri del livello 2 e li prova contro i lupi che ricorda.
-    /// La terza, dopo la bestia dei pascoli: sceglie un ramo e si trova davanti uno con la sua faccia.
+    /// La terza, dopo la bestia dei pascoli: sceglie un ramo e si trova davanti uno con la sua faccia. La quarta, dopo il primo lavoro della bacheca:
+    /// un dono, un altro trucchetto e una magia in più, senza prova.
     /// </summary>
     public static class Lesson
     {
@@ -138,6 +139,51 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 new Choice { Text = "Tieni questa strada e sveglialo.", Then = new[] { new Line(M, "Allora è tua. Cioè mia. Buongiorno, tesoro.") } },
                 new Choice { Text = "Scegline un’altra.", Then = new[] { new Line(F, "Si può? Allora perché nessuno me lo chiede mai da sveglio?") } },
                 new Choice { Text = "Rifai la prova con questa.", Then = new[] { new Line(F, "Devo rivederlo per forza?") } })
+        });
+
+        // ---------------------------------------------------------------- la quarta notte
+
+        public static List<Line> FourthNight(PhaseOneState s)
+        {
+            var vision = s.errand == StolenCart.Name
+                ? new[] { new Line(Tale, "Fosco sogna un carro senza cavallo. Va da solo, e sa dove andare."), new Line(F, "Chi lo tira?"), new Line(M, "Guarda meglio, tesoro. C’è sempre un filo.") }
+                : s.errand == ShrineLights.Name
+                    ? new[] { new Line(Tale, "Fosco sogna il santuario com’era: intero, pieno di candele, e tutti in ginocchio."), new Line(F, "C’ero anch’io. In prima fila."), new Line(M, "Nei sogni uno si siede dove capita, caro. Vieni via da lì.") }
+                    : new[] { new Line(Tale, "Fosco sogna un ragazzo che tira un mantice. Il mantice respira da solo."), new Line(F, "Lui aveva un debito e gliel’hanno tolto. Il mio dov’è?"), new Line(M, "Te lo tengo io, piccolo mio. Al caldo.") };
+            return Dialogues.Chain(s, vision, new[]
+            {
+                new Line(F, "Oggi in piazza tre persone mi hanno salutato. Per nome. Non mi era mai successo da sveglio.",
+                    new Choice
+                    {
+                        Text = "«Ti salutano perché ci sono io dietro.»", Kind = "Sincera", Devotion = -1, Note = "Gli hai detto che salutano te, non lui",
+                        Then = new[] { new Line(F, "Ah. Allora domani dico loro che ricambia.") }
+                    },
+                    new Choice
+                    {
+                        Text = "«Te lo sei guadagnato, tesoro.»", Kind = "Loda", Devotion = 1, Note = "Gli hai detto che si è guadagnato il paese",
+                        Then = new[] { new Line(F, "Davvero?"), new Line(M, "Quasi tutto."), new Line(F, "Quasi mi basta.") }
+                    },
+                    new Choice
+                    {
+                        Text = "«Impara i loro nomi. Tutti. Poi li dici a me.»", Kind = "Spaventa", Cost = 1, Devotion = -1, Note = "Gli hai chiesto i nomi di tutto il paese",
+                        Then = new[] { new Line(F, "Perché le servono i nomi?"), new Line(Tale, "Lei non risponde. Sulla tela si accendono tre goccioline, una per saluto.") }
+                    })
+            }, new[]
+            {
+                new Line(Tale, "Al livello 4 Fosco riceve un dono: diventa più bravo in qualcosa, oppure impara a usare un’arma o uno scudo."),
+                new Line(Tale, "In più impara un secondo trucchetto e una terza magia. Le altre due, se vuoi, le cambi. Le cariche restano 3."),
+                new Line(M, "Vieni qui, che ti allungo le maniche. Stai crescendo, tesoro. Non credevo che sapessi farlo.")
+            });
+        }
+
+        public static List<Line> AfterGrowth(PhaseOneState s) => Dialogues.Chain(s, new[]
+        {
+            new Line(F, s.gift == Gifts.Charisma ? "Mi sento più... convincente. Mi crede?" : s.gift == Gifts.Dexterity ? "Ho preso al volo una cosa. Non so cosa, ma l’ho presa."
+                : s.gift == Gifts.Constitution ? "Respiro meglio. Non sapevo di respirare male." : s.gift == Gifts.Shields ? "Uno scudo. Quindi posso nascondermi anche in mezzo alla strada."
+                : "Una spada lunga. È più lunga di quanto sono coraggioso."),
+            new Line(M, "Ti vedo comodo, piccolo mio. Lo tieni addosso così, o disfo l’orlo?",
+                new Choice { Text = "Tieni tutto così e sveglialo.", Then = new[] { new Line(M, "Allora in piedi. Il capo del paese sta sognando te, stanotte. Non è un bel sogno.") } },
+                new Choice { Text = "Scegli di nuovo.", Then = new[] { new Line(F, "Piano, che mi ero appena abituato.") } })
         });
 
         /// <summary>Dove finisce la sua strada finora, per il riassunto.</summary>

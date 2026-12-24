@@ -614,6 +614,66 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return (new Spot(door.X + 1.8f, door.D + 0.6f), new Spot(door.X + 3, door.D + 0.3f));
         }
 
+        /// <summary>La mattina davanti alla bacheca, tutti e tre.</summary>
+        public void AtTheBoard()
+        {
+            S.hour = 8.8f;
+            S.mine = S.stopped = false;
+            S.talk = Homecoming + "bacheca";
+            foreach (var h in Homes) Home(h.id);
+            var door = TalkPlace.Door;
+            Put("fosco", door.X - 0.7f, door.D + 0.2f, false, false);
+            Put("ottavia", door.X + 0.8f, door.D + 0.1f, false, true);
+            Put("nello", door.X + 1.9f, door.D + 0.5f, false, true);
+            MillerAway();
+        }
+
+        /// <summary>Il ritorno da un lavoro, davanti alla porta di chi l'ha chiesto. Rende dove stanno chi l'ha chiesto, se non è uno del paese, e chi hanno riportato.</summary>
+        public (Spot giver, Spot found) BackAt(string place, string giver)
+        {
+            S.hour = 17.2f;
+            S.mine = S.stopped = false;
+            S.talk = Homecoming + place;
+            foreach (var h in Homes) Home(h.id);
+            var door = TalkPlace.Door;
+            var at = new Spot(door.X + 0.9f, door.D + 0.1f);
+            if (S.Find(giver) != null) Put(giver, at.X, at.D, false, true);
+            Put("fosco", door.X - 0.9f, door.D + 0.4f, false, false);
+            Put("ottavia", door.X - 2, door.D + 0.1f, false, false);
+            Put("nello", door.X - 2.9f, door.D + 0.6f, false, false);
+            if (place == "bacheca") MillerAway();
+            return (at, new Spot(door.X + 2.4f, door.D + 0.6f));
+        }
+
+        /// <summary>Il mulino è accanto alla bacheca: se sta sulla porta, il mugnaio finisce dietro a chi parla.</summary>
+        private void MillerAway()
+        {
+            var mill = TownRooms.Of("mugnaio");
+            Put("mugnaio", mill.HostAt.X, mill.HostAt.D, mill.Id);
+        }
+
+        /// <summary>Uno dei tre a lavorare in una casa del paese, con chi ci abita.</summary>
+        public void AtWork(string room, string who)
+        {
+            S.hour = 11.5f;
+            S.mine = S.stopped = false;
+            S.talk = "";
+            foreach (var h in Homes) Home(h.id);
+            var r = TownRooms.Find(room);
+            Put(who, r.Spots[0].Door.X, r.Spots[0].Door.D, room);
+            var host = Put(r.Host, r.HostAt.X, r.HostAt.D, room);
+            host.left = true;
+            S.Find(who).left = false;
+        }
+
+        /// <summary>Il tavolo della locanda con tutti e tre, la mattina o la sera.</summary>
+        public void AllAtTheTable(bool evening)
+        {
+            Morning();
+            if (evening) S.hour = EveningHour;
+            Put("nello", 4.3f, 0.3f, true, true);
+        }
+
         private const string Homecoming = "ritorno:";
 
         private void AtTheTable()

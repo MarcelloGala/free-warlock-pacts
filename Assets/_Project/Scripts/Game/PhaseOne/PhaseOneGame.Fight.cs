@@ -100,8 +100,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _rig.SetLamp(fight.S.lampUp);
             foreach (var f in fight.S.fighters)
             {
-                if (!f.Alive) continue;
+                if (!f.Alive && !Fight.CanRise(f)) continue;
                 var s = Add(f.id, f.kind, f.At, f.name, f.mine, f.hp, f.maxHp);
+                if (!f.Alive) s.Figure.Once("death", 1000);
                 s.Figure.Left = !f.mine;
                 s.Figure.Pull = f.pacted ? State.taut ? 1 : 0 : -1;
             }
@@ -205,6 +206,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 : act == Act.PassoSogno ? "Tocca a terra dove vuoi ricomparire."
                 : act == Act.NodoDoppio ? "Scegli il primo: il filo prende anche il nemico più vicino a lui."
                 : act == Act.Strattone ? "Scegli chi vuoi spostare."
+                : act == Act.Rialza ? "Tocca il compagno da rimettere in piedi."
                 : act == Act.CambioPosto ? "Scegli con chi scambiarlo: un compagno o un nemico."
                 : act != null && Fight.OnGround(act.Value) ? "Tocca a terra dove la vuoi."
                 : act != null && Fight.TakesAll(act.Value) ? "Prende tutti quelli segnati. Tocca uno di loro per lanciarla."
@@ -230,7 +232,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             {
                 if (_fight.Unlocked(act)) items.Add(Item(act, name, info));
             }
-            Offer(Act.Deflagrazione, "Deflagrazione", "1d10, da lontano");
+            Offer(Act.Deflagrazione, "Deflagrazione", (a.art > 0 ? $"1d10+{a.art}" : "1d10") + ", da lontano");
             Offer(Act.Lama, "Lama", $"1d{a.damageDie}+{a.damageBonus}, da vicino");
             foreach (var id in a.spells)
             {
@@ -239,6 +241,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
             if (a.tied.Length > 0) Offer(Act.Strappo, "Strappo al filo", "1d8 sicuro");
             Offer(Act.Spinta, "Spinta", "sposta di 3 metri");
+            if (_fight.Downed(a).Any()) Offer(Act.Rialza, "Rialza", "un compagno a terra");
             Offer(Act.Pozione, "Pozione", "cura 2d4+2");
             items.Add(("Fine turno", $"{Meters(_fight.S.moveLeft)} m rimasti", true, false, () => _endTurn = _waiting));
             _view.Bar(items.ToArray());
@@ -376,7 +379,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
             if (_select.HasValue && Fight.TakesAll(_select.Value))
                 foreach (var b in _fight.TargetsOf(_select.Value)) m.Ring(b.x, b.d, 0.5f, gold);
-            if (_select == Act.Lama || _select == Act.Spinta || _select == Act.MorsoAffamato || _select == Act.OttoZampe || _select == Act.MorsoVedova) m.Ring(a.x, a.d, Fight.Reach, gold);
+            if (_select == Act.Lama || _select == Act.Rialza || _select == Act.Spinta || _select == Act.MorsoAffamato || _select == Act.OttoZampe || _select == Act.MorsoVedova) m.Ring(a.x, a.d, Fight.Reach, gold);
             if (_select == Act.Deflagrazione && _fight.S.lampUp)
             {
                 var lamp = _rig.Arena.Lamp;
@@ -476,8 +479,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             foreach (var f in _fight.S.fighters)
             {
-                if (!_shown.TryGetValue(f.id, out var s) || !f.Alive) continue;
+                if (!_shown.TryGetValue(f.id, out var s)) continue;
                 PhaseOneView.SetStates(s.Sign, string.Join(" · ", _fight.StatesOf(f)));
+                if (!f.Alive) continue;
                 s.Figure.Sunk = f.climbing > 0 ? -1.1f : 0;
                 var (tint, _) = Portraits.Look(f.kind);
                 s.Figure.Tint = f.hidden ? new Color(0.35f, 0.3f, 0.5f) : f.poison > 0 ? tint * new Color(0.7f, 1f, 0.6f) : f.asleep > 0 ? tint * new Color(0.55f, 0.6f, 0.95f) : tint;
@@ -522,6 +526,18 @@ namespace FreeWarlockPacts.Game.PhaseOne
                         yield return Wait(0.42f);
                         bolt = e.Hit;
                         yield return Bolt(who, target.Figure.Feet + (e.Hit ? new Vector3(0, 0.9f, -0.1f) : new Vector3(0.5f, 0.9f, 0.5f)));
+                        _view.Voice(e.Text);
+                        if (!e.Hit)
+                        {
+                            Rise(target, "Mancato", CalmColor);
+                            yield return Wait(0.6f);
+                        }
+                        break;
+                    case FightEventKind.Tiro:
+                        who.Figure.Face(target.Figure.At);
+                        who.Figure.Once("attack");
+                        yield return Wait(0.32f);
+                        yield return Bolt(who, target.Figure.Feet + (e.Hit ? new Vector3(0, 0.9f, -0.1f) : new Vector3(0.5f, 0.9f, 0.5f)), true);
                         _view.Voice(e.Text);
                         if (!e.Hit)
                         {
@@ -611,8 +627,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
                         if (e.Hp > 0) yield return Wait(who.Figure.Once("hit") + 0.25f);
                         break;
                     case FightEventKind.Cade:
-                        Gone(who);
-                        if (!_fight.Find(e.Who).pacted)
+                        var fallen = _fight.Find(e.Who);
+                        // Chi si può rialzare tiene il nome sopra la testa: si deve vedere dov'è.
+                        if (Fight.CanRise(fallen)) _view.Voice($"{fallen.name} è a terra. Da vicino, con un’azione, si può rialzare.");
+                        else Gone(who);
+                        if (!fallen.pacted)
                         {
                             yield return Wait(who.Figure.Once("death", 11) + 0.3f);
                             break;
@@ -636,6 +655,18 @@ namespace FreeWarlockPacts.Game.PhaseOne
                         _rig.Sparks(who.Figure.Feet + Vector3.up, new Color(0.2f, 1f, 0.4f), 10);
                         _view.Voice(e.Text);
                         yield return Wait(0.7f);
+                        break;
+                    case FightEventKind.Rialza:
+                        who.Figure.Face(e.Path[0]);
+                        _view.Voice(e.Text);
+                        _rig.Put(target.Figure, e.Path[0]);
+                        yield return Wait(target.Figure.Once("death", 11, true) + 0.15f);
+                        target.Figure.Play("idle");
+                        SetHp(target, e.Hp);
+                        Rise(target, "In piedi", HealColor);
+                        _rig.Sparks(target.Figure.Feet + Vector3.up, new Color(0.2f, 1f, 0.4f), 14);
+                        ShowTurn();
+                        yield return Wait(0.6f);
                         break;
                     case FightEventKind.Bloccato:
                         Rise(who, "Bloccato", WebColor);
@@ -681,18 +712,19 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
         }
 
-        private IEnumerator Bolt(Shown from, Vector3 to)
+        /// <param name="arrow">Una freccia: più veloce, e senza la luce viola.</param>
+        private IEnumerator Bolt(Shown from, Vector3 to, bool arrow = false)
         {
             var start = from.Figure.Feet + Vector3.up;
             var length = Mathf.Max(0.1f, (to - start).magnitude);
             for (var d = 0f; d < length;)
             {
                 yield return null;
-                d += Time.deltaTime * 13 * Pace;
-                _rig.SetBolt(Vector3.Lerp(start, to, d / length));
+                d += Time.deltaTime * (arrow ? 20 : 13) * Pace;
+                _rig.SetBolt(Vector3.Lerp(start, to, d / length), arrow);
             }
             _rig.SetBolt(null);
-            _rig.Sparks(to, Violet, 18);
+            if (!arrow) _rig.Sparks(to, Violet, 18);
         }
     }
 }

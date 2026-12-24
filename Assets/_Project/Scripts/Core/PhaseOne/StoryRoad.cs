@@ -41,6 +41,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 Step = Steps.VersoPascoli, Next = Steps.Pascoli, A = WorldTrip.Home, B = "accampamento_del_crocevia_2", To = 0.5f, Title = "Verso i pascoli alti",
                 Text = "Salgono in tre. Nello saluta tutte le pecore. Nessuna risponde, e lui dice che è abituato."
+            },
+            new StoryLeg
+            {
+                Step = Steps.VersoCarro, Next = Steps.Lavoro, A = WorldTrip.Home, B = WorldTrip.Ruin, To = 0.4f, Title = "Verso il carro rubato",
+                Text = "La stessa strada dell’andata, al contrario. Fosco riconosce un sasso. Dice che è cresciuto."
+            },
+            new StoryLeg
+            {
+                Step = Steps.VersoTana, Next = Steps.Lavoro, A = WorldTrip.Home, B = "accampamento_del_crocevia_2", To = 0.5f, Title = "Di nuovo ai pascoli alti",
+                Text = "Risalgono verso la tana. Nello saluta le pecore. Questa volta una risponde."
             }
         };
 

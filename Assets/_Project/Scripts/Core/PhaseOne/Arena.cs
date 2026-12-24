@@ -137,6 +137,25 @@ namespace FreeWarlockPacts.Core.PhaseOne
             LampName = "la rete di sassi", LampFalls = "La rete di sassi crolla", LampMisses = "sull’erba vuota"
         };
 
+        /// <summary>
+        /// Il santuario vecchio, di notte: la pedana dell'altare a destra, la scala crollata che scende nel buio, le colonne spezzate, e una campana
+        /// appesa all'ultimo arco rimasto.
+        /// </summary>
+        public static readonly Arena Shrine = new Arena
+        {
+            Room = new Area(-9, 9, -5, 5),
+            Pit = new Area(-2.4f, 0.6f, -4.2f, -2.2f),
+            Dais = new Area(4, 9, -6.3f, -1.8f),
+            DaisHeight = 0.6f,
+            Steps = new Area(3.25f, 4, -3.8f, -2.2f),
+            StepsHeight = 0.3f,
+            Web = new Disc(-5.8f, -2.9f, 1.25f),
+            Lamp = new Disc(2.1f, 0.9f, 1.5f, 2.4f),
+            Cocoon = new Disc(-99, -99, 0),
+            Columns = new[] { new Disc(-3.6f, -1.1f, 0.45f, 4.4f), new Disc(1.4f, -1.5f, 0.45f, 1.2f), new Disc(5, 1.7f, 0.45f, 0.9f), new Disc(7.7f, 0.9f, 0.42f, 4.4f), new Disc(-2.4f, 3.9f, 0.42f, 0.8f), new Disc(7.1f, -4.3f, 0.6f, 0.9f) },
+            LampName = "la campana", LampFalls = "La campana crolla", LampMisses = "sulla pietra vuota"
+        };
+
         /// <summary>Il sogno: un piano vuoto.</summary>
         public static readonly Arena Dream = new Arena
         {
@@ -164,12 +183,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool InWeb(Spot p) => p.To(Web.At) < Web.R - 0.15f;
 
         /// <summary>C'è una colonna in mezzo tra i due.</summary>
-        public bool Covered(Spot a, Spot b)
+        /// <param name="peek">Chi sa tirare dal riparo: le colonne più vicine di così non gli danno fastidio.</param>
+        public bool Covered(Spot a, Spot b, float peek = 0)
         {
             float dx = b.X - a.X, dd = b.D - a.D, l = dx * dx + dd * dd;
             if (l <= 0) return false;
             foreach (var c in Columns)
             {
+                if (peek > 0 && a.To(c.At) < c.R + peek) continue;
                 var t = ((c.At.X - a.X) * dx + (c.At.D - a.D) * dd) / l;
                 if (t > 0.05f && t < 0.95f && a.Toward(b, t).To(c.At) < c.R) return true;
             }

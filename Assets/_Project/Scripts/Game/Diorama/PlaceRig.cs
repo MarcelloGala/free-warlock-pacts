@@ -115,6 +115,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         private GameObject _dropLines;
         private Mesh _dropMesh;
         private Vector3? _boltAt;
+        private bool _boltIsArrow;
 
         // ---------------------------------------------------------------- nascita
 
@@ -278,6 +279,8 @@ namespace FreeWarlockPacts.Game.Scene3D
             Pace = 0.06f;
             BuildFlames();
             if (Arena != null) SetLamp(true);
+            foreach (var e in Errands.All)
+                if (e.Prop != null) ShowProp(e.Prop, false);
             SetCocoon(true);
             _dust.SetActive(id == "gormash");
             Goal(null);
@@ -421,7 +424,14 @@ namespace FreeWarlockPacts.Game.Scene3D
         public Vector3 LampAt => new Vector3(Arena.Lamp.At.X, _lampY, -Arena.Lamp.At.D);
 
         /// <summary>Il proiettile della Deflagrazione: dove si vede adesso, o null per spegnerlo.</summary>
-        public void SetBolt(Vector3? at) => _boltAt = at;
+        public void SetBolt(Vector3? at, bool arrow = false) => (_boltAt, _boltIsArrow) = (at, arrow);
+
+        /// <summary>Mostra o nasconde un oggetto che nel luogo c'è solo ogni tanto (vedi <see cref="Errand.Prop"/>).</summary>
+        public void ShowProp(string name, bool on)
+        {
+            var prop = Place.Find(name);
+            if (prop != null) prop.gameObject.SetActive(on);
+        }
 
         /// <summary>Il filo che vibra sopra un luogo di Gormash; null lo toglie.</summary>
         public void Thread(string id, Vector3? from)
@@ -482,8 +492,8 @@ namespace FreeWarlockPacts.Game.Scene3D
             if (_boltAt.HasValue)
             {
                 _bolt.transform.localPosition = _boltAt.Value;
-                _bolt.transform.localScale = Vector3.one * 0.9f;
-                Glow(_bolt, new Vector4(2.2f, 1f, 3.2f, 0));
+                _bolt.transform.localScale = Vector3.one * (_boltIsArrow ? 0.45f : 0.9f);
+                Glow(_bolt, _boltIsArrow ? new Vector4(1.7f, 1.4f, 0.9f, 0) : new Vector4(2.2f, 1f, 3.2f, 0));
             }
             SetLights();
             Marks?.Upload();
@@ -708,7 +718,7 @@ namespace FreeWarlockPacts.Game.Scene3D
                 var power = l.Power * (l.Flicker ? Flicker(i * 2f) * Mathf.Max(l.Always, m.Night) : Place.Id == "sogno" ? 1 + Mathf.Sin(Time.time * 1.9f) * 0.22f : 1);
                 if (power > 0.01f) Add(node.TransformPoint(new Vector3(l.X, l.Y, -l.D)), new Vector4(l.R, l.G, l.B, 0) * power, l.Range);
             }
-            if (_boltAt.HasValue) Add(_boltAt.Value, V(PlaceMood.Rgb(0xb070ff, 22)), 7);
+            if (_boltAt.HasValue && !_boltIsArrow) Add(_boltAt.Value, V(PlaceMood.Rgb(0xb070ff, 22)), 7);
             Shader.SetGlobalFloat("_FwpLampCount", n);
             Shader.SetGlobalVectorArray("_FwpLampPos", _lampPos);
             Shader.SetGlobalVectorArray("_FwpLampColor", _lampColor);

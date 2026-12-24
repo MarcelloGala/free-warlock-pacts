@@ -25,7 +25,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool InWeb(Spot p) => Arena.InWeb(p) || InWoven(p);
         private bool InWoven(Spot p) => S.webs.Any(w => p.To(new Spot(w.x, w.d)) < WebRadius);
 
-        private static bool NearOnly(Act act) => act == Act.Lama || act == Act.Spinta || act == Act.MorsoAffamato || act == Act.OttoZampe || act == Act.MorsoVedova;
+        private static bool NearOnly(Act act) => act == Act.Lama || act == Act.Rialza || act == Act.Spinta || act == Act.MorsoAffamato || act == Act.OttoZampe || act == Act.MorsoVedova;
         /// <summary>Non è un colpo: è il bersaglio a tirare per evitarla.</summary>
         private static bool Resisted(Act act) => act == Act.Ronzio || act == Act.Voce || act == Act.OttoZampe || act == Act.TreNodi
             || act == Act.Strattone || act == Act.ColpisciLui || act == Act.CambioPosto || act == Act.InPosa || act == Act.SanguePesante || act == Act.NinnaNanna || act == Act.GuardaDietro || act == Act.CosaStriscia || act == Act.FacciaAmica;
@@ -41,7 +41,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (act == Act.SanguePesante && b.poison > 0) return new Odds(1, "avvelenato");
             var why = new List<string>();
             // Con un ramo Fosco è più bravo, e resistergli è più difficile.
-            var need = Difficulty - 1 - b.will + (S.fighters.Any(f => f.pacted && f.branch.Length > 0) ? 1 : 0);
+            var need = Difficulty - 1 - b.will + (S.fighters.Any(f => f.pacted && f.branch.Length > 0) ? 1 : 0) + S.fighters.Where(f => f.pacted).Sum(f => f.art);
             var p = need / 20.0;
             if (b.knots > 0) { p += Hindrance / 20; why.Add("annodato"); }
             if (b.dazed) { p = 1 - (1 - p) * (1 - p); why.Add("confuso"); }
@@ -230,6 +230,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (falls)
             {
                 b.hp = 0;
+                b.lost = true;
                 Tell(FightEventKind.Precipita, b);
                 Fallen(b);
             }

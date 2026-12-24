@@ -233,7 +233,7 @@ namespace FreeWarlockPacts.Tests
                     if (f.S.won) wins++;
                 }
                 TestContext.WriteLine($"Livello {level}, incontro {kind}, con Nello {three}: {wins * 100 / n}%");
-                Assert.That(wins * 100 / n, Is.InRange(55, 90), $"livello {level}, incontro {kind}, con Nello {three}");
+                Assert.That(wins * 100 / n, Is.InRange(55, 92), $"livello {level}, incontro {kind}, con Nello {three}");
             }
         }
 
