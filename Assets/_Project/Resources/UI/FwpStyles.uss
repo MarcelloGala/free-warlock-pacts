@@ -331,6 +331,8 @@
 .f1-bar { flex-direction: row; flex-wrap: wrap; justify-content: center; margin-top: 8px; background-color: rgba(26, 19, 41, 0.93); border-width: 1px; border-color: #5c4a86; border-radius: 6px; padding: 6px; }
 .f1 .f1-act { align-items: center; justify-content: flex-start; margin: 3px 0; padding: 0; min-height: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); }
 .f1 .f1-act:hover { background-color: rgba(0, 0, 0, 0); }
+.f1-tip { position: absolute; bottom: 100%; left: 50%; translate: -50% 0; width: 340px; margin-bottom: 10px; padding: 20px 24px 18px 24px; }
+.f1 .f1-tip-name { font-size: 22px; color: #ffd890; -unity-font-definition: resource("Fonts/Cinzel-Bold"); white-space: normal; }
 .f1 .f1-act:hover .f1-cell-glow { border-color: #ffd890; }
 .f1 .f1-act:disabled { opacity: 1; }
 .f1-act--off .f1-cell { opacity: 0.4; }

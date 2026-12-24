@@ -93,6 +93,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public sealed class Command
         {
             public string Label, Info, Icon, Badge;
+            /// <summary>Per il riquadro: quanto costa, cosa fa per intero, e perché adesso non si può.</summary>
+            public string Cost, Why;
+            public IReadOnlyList<string> Lines = Array.Empty<string>();
             public bool Enabled = true, On, Bonus, Spell;
             /// <summary>Se va detto col colore che spende l'azione o l'azione bonus.</summary>
             public bool Kind = true;
@@ -110,21 +113,39 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (items.Length == 0) return;
             var side = PixelIcon.Snap(Root, CellPixels, MostAct);
             var now = Array.Find(items, i => i.On);
-            void Read(Command c) => _barInfo.text = c == null ? "Passa sopra un’icona per sapere cosa fa" : $"<color=#ffd890><b>{c.Label}</b></color>   {c.Info}";
-            Read(now);
+            _barInfo.text = now == null ? "Passa col mouse su un’icona per leggere cosa fa" : $"<color=#ffd890><b>{now.Label}</b></color>   {now.Info}";
             foreach (var c in items)
             {
-                var b = Ui.Btn("", c.Go, "f1-btn f1-act" + (c.Enabled ? "" : " f1-act--off"), _bar);
+                // Il riquadro lo apre il posto e non il pulsante: i pulsanti spenti non sentono il mouse, e anche quelli si devono poter leggere.
+                var place = Ui.El("f1-act-place", _bar);
+                var b = Ui.Btn("", c.Go, "f1-btn f1-act" + (c.Enabled ? "" : " f1-act--off"), place);
                 b.focusable = false;
                 b.style.width = side + 32;
                 AddCell(new Cell { Icon = c.Icon, Frame = c.Spell ? "casella-magia" : "casella", On = c.On, Badge = c.Badge }, side, b).pickingMode = PickingMode.Ignore;
                 if (c.Kind) Ignored(Ui.El("f1-act-kind" + (c.Bonus ? " f1-act-kind--bonus" : ""), b));
                 Ignored(Ui.Text(c.Label, "f1-act-name", b));
-                // Anche quello che adesso non si può fare si può leggere: perché no.
-                b.RegisterCallback<PointerEnterEvent>(_ => Read(c));
-                b.RegisterCallback<PointerLeaveEvent>(_ => Read(now));
                 b.SetEnabled(c.Enabled);
+                VisualElement tip = null;
+                place.RegisterCallback<PointerEnterEvent>(_ => tip = tip ?? Tip(c, place));
+                place.RegisterCallback<PointerLeaveEvent>(_ =>
+                {
+                    tip?.RemoveFromHierarchy();
+                    tip = null;
+                });
             }
+        }
+
+        /// <summary>Il riquadro sopra l'icona, con la spiegazione intera e, se adesso non si può usare, il perché.</summary>
+        private static VisualElement Tip(Command c, VisualElement place)
+        {
+            var tip = new PixelFrame("scheda", 2, "f1-tip", place);
+            Ui.Text(c.Label, "f1-tip-name", tip);
+            if (c.Cost != null) Ui.Text(c.Cost, "f1-small", tip);
+            foreach (var line in c.Lines) Ui.Text(line, "f1-item f1-bag-line", tip);
+            if (c.Why != null) Ui.Text("Adesso no: " + c.Why + ".", "f1-item f1-bag-line f1-bag-bad", tip);
+            tip.pickingMode = PickingMode.Ignore;
+            tip.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);
+            return tip;
         }
 
         public void Order(IEnumerable<(string who, bool mine, bool now)> turns)

@@ -226,13 +226,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             var a = _fight.Current;
             var items = new List<PhaseOneView.Command>();
-            void Offer(Act act, string name, string info, string icon = null, string badge = null)
+            void Offer(Act act, string name, string info, string icon = null, string badge = null, string cost = null, params string[] lines)
             {
                 if (!_fight.Unlocked(act)) return;
                 var no = _fight.WhyNot(act);
                 items.Add(new PhaseOneView.Command
                 {
-                    Label = name, Info = (act == Act.Deflagrazione && _fight.S.bolts > 0 ? "ancora un colpo · " : Fight.IsBonus(act) ? "azione bonus · " : "azione · ") + info + (no == null ? "" : $" <color=#ff8f7d>({no})</color>"), Icon = icon ?? Icons.Of(act), Badge = badge,
+                    Label = name, Cost = cost ?? (Fight.IsBonus(act) ? "Azione bonus" : "Azione"), Why = no, Lines = lines, Info = (act == Act.Deflagrazione && _fight.S.bolts > 0 ? "ancora un colpo · " : Fight.IsBonus(act) ? "azione bonus · " : "azione · ") + info, Icon = icon ?? Icons.Of(act), Badge = badge,
                     Enabled = no == null, On = _select == act, Bonus = Fight.IsBonus(act), Spell = act == Act.Deflagrazione || Spells.Find(act) != null, Go = () =>
                     {
                         if (!_waiting) return;
@@ -244,20 +244,23 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var weapon = State.KitOf(Cast.Fosco).At(Slot.Arma);
             var icon = weapon?.Icon ?? Icons.Of(Act.Spinta);
             var name = weapon?.Name ?? "Pugni";
-            if (a.archer) Offer(Act.Tiro, name, a.DamageText + ", da lontano", icon);
-            else Offer(Act.Lama, name, a.DamageText + ", da vicino", icon);
-            if (a.nimble) Offer(Act.Rapida, "Secondo colpo", $"1d{a.damageDie}, da vicino", icon, "x2");
+            // Dell'arma in mano si legge tutto, con i danni veri di Fosco al posto di quelli scritti sull'oggetto.
+            string[] About(string blow) => (weapon == null ? new string[0] : ItemText.Lines(weapon).Skip(1)).Prepend(blow).ToArray();
+            if (a.archer) Offer(Act.Tiro, name, a.DamageText + ", da lontano", icon, lines: About($"{a.DamageText} danni da lontano, +{a.toHit} a colpire."));
+            else Offer(Act.Lama, name, a.DamageText + ", da vicino", icon, lines: About($"{a.DamageText} danni da vicino, +{a.toHit} a colpire."));
+            if (a.nimble) Offer(Act.Rapida, "Secondo colpo", $"1d{a.damageDie}, da vicino", icon, "x2", lines: $"Un altro colpo con la stessa arma: 1d{a.damageDie} danni da vicino, senza altri bonus.");
             foreach (var id in State.InOrder(a.spells.Prepend(nameof(Act.Deflagrazione))))
             {
                 var s = Spells.Find(id);
-                if (s != null) Offer(s.Act, s.Name, s.Info + (s.Cantrip ? "" : $" · cariche rimaste {a.charges}"), null, s.Cantrip ? null : a.charges.ToString());
-                else if (id == nameof(Act.Deflagrazione)) Offer(Act.Deflagrazione, "Deflagrazione", (a.art > 0 ? $"1d10+{a.art}" : "1d10") + (a.blasts > 1 && _fight.S.bolts == 0 ? $", {a.blasts} colpi" : ", da lontano"), null, a.blasts > 1 ? "x" + (_fight.S.bolts > 0 ? _fight.S.bolts : a.blasts) : null);
+                if (s != null) Offer(s.Act, s.Name, s.Info + (s.Cantrip ? "" : $" · cariche rimaste {a.charges}"), null, s.Cantrip ? null : a.charges.ToString(), s.Cost + (s.Cantrip ? "" : $" (ne restano {a.charges})"), s.Text);
+                else if (id == nameof(Act.Deflagrazione)) Offer(Act.Deflagrazione, "Deflagrazione", (a.art > 0 ? $"1d10+{a.art}" : "1d10") + (a.blasts > 1 && _fight.S.bolts == 0 ? $", {a.blasts} colpi" : ", da lontano"), null, a.blasts > 1 ? "x" + (_fight.S.bolts > 0 ? _fight.S.bolts : a.blasts) : null, "Azione, gratis",
+                    $"Il colpo del patto: {(a.art > 0 ? $"1d10+{a.art}" : "1d10")} danni da lontano.", a.blasts > 1 ? $"Con una sola azione ne partono {a.blasts}, anche su bersagli diversi." : "Può far cadere anche quello che sta appeso.");
             }
-            if (a.tied.Length > 0) Offer(Act.Strappo, "Strappo al filo", "1d8 sicuro");
-            Offer(Act.Spinta, "Spinta", "sposta di 3 metri");
-            if (_fight.Downed(a).Any()) Offer(Act.Rialza, "Rialza", "rimette in piedi un compagno");
-            Offer(Act.Pozione, "Pozione", "cura 2d4+2", null, a.potions > 0 ? a.potions.ToString() : null);
-            items.Add(new PhaseOneView.Command { Label = "Fine turno", Info = $"{Meters(_fight.S.moveLeft)} m rimasti", Icon = Icons.EndTurn, Kind = false, Go = () => _endTurn = _waiting });
+            if (a.tied.Length > 0) Offer(Act.Strappo, "Strappo al filo", "1d8 sicuro", lines: "Tira il Filo vivo già legato al nemico: 1d8 danni, senza dover colpire.");
+            Offer(Act.Spinta, "Spinta", "sposta di 3 metri", lines: "Spinge un nemico vicino di 3 metri. Verso una fossa è un’ottima idea.");
+            if (_fight.Downed(a).Any()) Offer(Act.Rialza, "Rialza", "rimette in piedi un compagno", lines: "Rimette in piedi un compagno a terra, da vicino, con un quarto della vita.");
+            Offer(Act.Pozione, "Pozione", "cura 2d4+2", null, a.potions > 0 ? a.potions.ToString() : null, lines: $"Fosco recupera 2d4+2 punti vita. Ne restano {a.potions}.");
+            items.Add(new PhaseOneView.Command { Label = "Fine turno", Info = $"{Meters(_fight.S.moveLeft)} m rimasti", Lines = new[] { $"Tocca agli altri. Fosco può ancora camminare per {Meters(_fight.S.moveLeft)} metri." }, Icon = Icons.EndTurn, Kind = false, Go = () => _endTurn = _waiting });
             _view.Bar(items.ToArray());
         }
 
