@@ -49,6 +49,7 @@ namespace FreeWarlockPacts.Game.Narration
             public long Seq;
             public string Prompt;
             public int Tokens;
+            public float Temperature;
             public TaskCompletionSource<string> Done;
         }
 
@@ -109,7 +110,7 @@ namespace FreeWarlockPacts.Game.Narration
                 var agent = _agent = host.AddComponent<LLMAgent>();
                 agent.llm = llm;
                 agent.systemPrompt = Prompts.LocalSystem;
-                agent.temperature = 0.8f;
+                agent.temperature = Temperature;
                 agent.numPredict = 160;
                 host.SetActive(true);
 
@@ -173,12 +174,19 @@ namespace FreeWarlockPacts.Game.Narration
         public Task<string> DescribeAsync(Dictionary<string, object> packet) =>
             Waiting(PriorityScreen) >= MaxWaitingDescriptions ? Task.FromResult<string>(null) : Ask(Prompts.ForDescription(packet), 70, PriorityScreen);
 
+        /// <summary>Quanto improvvisa il modello. Nelle chiacchiere meno: provato con Qwen 3.5 4B, sopra diventa poetico e perde il filo.</summary>
+        private const float Temperature = 0.8f, ChatTemperature = 0.6f;
+
+        /// <summary>Una chiacchiera per volta: se la precedente non è finita, si resta su quelle già scritte.</summary>
+        public Task<string> ChatAsync(Dictionary<string, object> packet) =>
+            Waiting(PriorityChronicle) >= MaxPendingEvents ? Task.FromResult<string>(null) : Ask(Prompts.ForChat(packet), 110, PriorityChronicle, ChatTemperature);
+
         /// <summary>Un testo alla volta; tra quelli in attesa passa prima quello con la precedenza più alta.</summary>
-        private Task<string> Ask(string prompt, int maxTokens, int priority)
+        private Task<string> Ask(string prompt, int maxTokens, int priority, float temperature = Temperature)
         {
             if (!Generative) return Task.FromResult<string>(null);
             _pending++;
-            var request = new Request { Priority = priority, Seq = _seq++, Prompt = prompt, Tokens = maxTokens, Done = new TaskCompletionSource<string>() };
+            var request = new Request { Priority = priority, Seq = _seq++, Prompt = prompt, Tokens = maxTokens, Temperature = temperature, Done = new TaskCompletionSource<string>() };
             _waiting.Add(request);
             if (!_running) RunQueue();
             return request.Done.Task;
@@ -193,7 +201,7 @@ namespace FreeWarlockPacts.Game.Narration
                 {
                     var next = _waiting.OrderBy(r => r.Priority).ThenBy(r => r.Seq).First();
                     _waiting.Remove(next);
-                    try { next.Done.TrySetResult(Clean(await Generate(next.Prompt, next.Tokens))); }
+                    try { next.Done.TrySetResult(Clean(await Generate(next.Prompt, next.Tokens, next.Temperature))); }
                     catch (Exception ex)
                     {
                         Debug.LogWarning("[FWP] Narratore integrato: " + ex.Message);
@@ -205,11 +213,12 @@ namespace FreeWarlockPacts.Game.Narration
             finally { _running = false; }
         }
 
-        private async Task<string> Generate(string prompt, int maxTokens)
+        private async Task<string> Generate(string prompt, int maxTokens, float temperature)
         {
 #if FWP_LLMUNITY
             if (_agent == null) return null;
             _agent.numPredict = maxTokens;
+            _agent.temperature = temperature;
             // Ogni testo è a sé: niente cronologia, così il modello non si confonde e non rallenta.
             return await _agent.Chat(prompt, null, null, false);
 #else
@@ -250,5 +259,12 @@ namespace FreeWarlockPacts.Game.Narration
         public Task<string> NarratePrayerAsync(Dictionary<string, object> p) => Current.NarratePrayerAsync(p);
         public Task<string> NarrateSignAsync(Dictionary<string, object> p) => Current.NarrateSignAsync(p);
         public Task<string> DescribeAsync(Dictionary<string, object> p) => Current.DescribeAsync(p);
+        public Task<string> ChatAsync(Dictionary<string, object> p) => Current.ChatAsync(p);
+
+        /// <summary>Cosa scrivere sul bottone che lo accende e lo spegne.</summary>
+        public string Label => !UseLocal ? "Narratore: template"
+            : Local.State == LocalNarrator.Status.Pronto ? (Local.Pending > 0 ? "Narratore: scrive…" : "Narratore: integrato")
+            : Local.State == LocalNarrator.Status.Caricamento ? "Narratore: si sveglia…"
+            : "Narratore: template (" + Local.StatusText + ")";
     }
 }

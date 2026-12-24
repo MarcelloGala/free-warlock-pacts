@@ -16,18 +16,18 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public readonly VisualElement Root;
         /// <summary>L'immagine della telecamera 3D: riceve anche i clic sul pavimento.</summary>
         public readonly VisualElement Stage;
-        private readonly VisualElement _talk, _choices, _curtain, _dark, _end, _powers, _menu, _slots;
+        private readonly VisualElement _talk, _choices, _curtain, _dark, _end, _powers, _menu, _slots, _start;
         private readonly Label _hint, _darkText, _talkName, _talkText, _toast, _power;
         private readonly PixelCrop _left, _right;
-        private readonly Button _next, _skip, _quality, _skipTutorial;
+        private readonly Button _next, _skip, _quality, _skipTutorial, _startButton, _narrator;
         private readonly HashSet<KeyCode> _held = new HashSet<KeyCode>();
         private RenderTexture _shown;
-        private Action _onNext, _onSkip;
+        private Action _onNext, _onSkip, _onStart;
         private Action<int> _onPick;
         private float _toastUntil, _powerGlow, _darkSince;
         private int _powerShown = -1;
 
-        public event Action SaveClicked, ReloadClicked, QuitClicked, QualityClicked, SkipTutorialClicked;
+        public event Action SaveClicked, ReloadClicked, QuitClicked, QualityClicked, SkipTutorialClicked, NarratorClicked;
         /// <summary>Il menu si apre o si chiude: la partita sta ferma finché è aperto.</summary>
         public event Action<bool> MenuToggled;
         /// <summary>Premuto E fuori dai dialoghi.</summary>
@@ -67,6 +67,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
             _end = Ui.El("f1-fill f1-veil f1-center", Root);
             _powers = Ui.El("f1-fill f1-center", Root);
+            _start = Ignored(Ui.El("f1-start", Root));
+            _startButton = Ui.Btn("", Begin, "f1-btn f1-strong", _start);
+            Ignored(Ui.Text("Trascina o usa le frecce per guardarti intorno, rotella per avvicinarti.", "f1-voice", _start));
             _power = Ignored(Ui.Text("", "f1-power", Root));
 
             var corner = Ui.El("f1-corner", Root);
@@ -91,6 +94,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 else SkipTutorialClicked?.Invoke();
             }, "f1-btn", panel);
             _quality = Ui.Btn("", () => QualityClicked?.Invoke(), "f1-btn", panel);
+            _narrator = Ui.Btn("", () => NarratorClicked?.Invoke(), "f1-btn", panel);
             Ui.Btn("Torna al titolo", () => QuitClicked?.Invoke(), "f1-btn", panel);
 
             _slots = Ui.El("f1-fill f1-veil f1-center", Root);
@@ -125,6 +129,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ResetTown();
             ShowWorld(false);
             HideTalk();
+            HideStart();
             HideDark();
             Hint(null);
             HideBook();
@@ -198,6 +203,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
             {
                 if (e.keyCode == KeyCode.Space || e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter || e.keyCode == KeyCode.E || e.keyCode == KeyCode.RightArrow) Next();
             }
+            else if (_onStart != null)
+            {
+                if (e.keyCode == KeyCode.Space || e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter || e.keyCode == KeyCode.E) Begin();
+            }
             else if (e.keyCode == KeyCode.E) UsePressed?.Invoke();
         }
 
@@ -205,6 +214,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             var go = _onNext;
             _onNext = null;
+            go?.Invoke();
+        }
+
+        private void Begin()
+        {
+            var go = _onStart;
+            _onStart = null;
             go?.Invoke();
         }
 
@@ -302,6 +318,20 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Ui.SetVisible(_skip, !choosing);
         }
 
+        /// <summary>Il giocatore si guarda intorno: il dialogo comincia quando preme qui (o spazio, invio, E).</summary>
+        public void ShowStart(string label, Action start)
+        {
+            _onStart = start;
+            _startButton.text = label;
+            Ui.SetVisible(_start, true);
+        }
+
+        public void HideStart()
+        {
+            _onStart = null;
+            Ui.SetVisible(_start, false);
+        }
+
         public void HideTalk()
         {
             _onNext = _onSkip = null;
@@ -340,6 +370,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
         }
 
         public void Quality(string name) => _quality.text = "Qualità delle scene: " + name;
+
+        /// <summary>Lo stato del narratore, sulla mappa e nel menu di pausa.</summary>
+        public void Narrator(string label)
+        {
+            foreach (var b in new[] { _narrator, _worldNarrator })
+                if (b.text != label) b.text = label;
+        }
 
         public void ShowSlots(string title, IReadOnlyList<(string label, string info, bool enabled, Action go)> slots)
         {
