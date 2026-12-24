@@ -16,7 +16,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public readonly VisualElement Root;
         /// <summary>L'immagine della telecamera 3D: riceve anche i clic sul pavimento.</summary>
         public readonly VisualElement Stage;
-        private readonly VisualElement _talk, _choices, _curtain, _dark, _map, _end, _menu, _slots;
+        private readonly VisualElement _talk, _choices, _curtain, _dark, _map, _end, _powers, _menu, _slots;
         private readonly Label _hint, _darkText, _talkName, _talkText, _toast, _power, _mapTitle, _mapText;
         private readonly PixelCrop _left, _right;
         private readonly Button _next, _skip;
@@ -73,6 +73,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _map.RegisterCallback<ClickEvent>(_ => Next());
 
             _end = Ui.El("f1-fill f1-veil f1-center", Root);
+            _powers = Ui.El("f1-fill f1-center", Root);
             _power = Ignored(Ui.Text("", "f1-power", Root));
 
             var corner = Ui.El("f1-corner", Root);
@@ -127,6 +128,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ShowMenu(false);
             HideSlots();
             Ui.SetVisible(_end, false);
+            HidePowers();
             Ui.SetVisible(_toast, false);
             Curtain = 1;
             _powerShown = -1;
@@ -389,6 +391,46 @@ namespace FreeWarlockPacts.Game.PhaseOne
             foreach (var (label, go) in buttons) Ui.Btn(label, go, "f1-btn", last).focusable = false;
             Ui.SetVisible(_end, true);
         }
+
+        /// <summary>Un potere che si può scegliere.</summary>
+        public sealed class PowerCard
+        {
+            public string Name, Cost, Text;
+            public bool On;
+            public Action Go;
+        }
+
+        /// <summary>I poteri da insegnare, in due colonne: se ne tiene uno per colonna, poi si conferma.</summary>
+        public void ShowPowers(string title, string always, (string name, IEnumerable<PowerCard> cards) left, (string name, IEnumerable<PowerCard> cards) right, string confirm, bool ready, Action go)
+        {
+            _powers.Clear();
+            var box = Ui.El("f1-panel f1-panel--wide", _powers);
+            Ui.Text(title, "f1-title", box);
+            Ui.Text(always, "f1-always", box);
+            var scroll = new ScrollView();
+            box.Add(scroll);
+            var columns = Ui.El("f1-columns", scroll);
+            foreach (var (name, cards) in new[] { left, right })
+            {
+                var column = Ui.El("f1-column", columns);
+                Ui.Text(name, "f1-subtitle", column);
+                foreach (var c in cards)
+                {
+                    var b = Ui.Btn("", c.Go, "f1-btn f1-card" + (c.On ? " f1-btn--on" : ""), column);
+                    b.focusable = false;
+                    var top = Ignored(Ui.El("f1-card-top", b));
+                    Ignored(Ui.Text(c.Name, "f1-btn-name", top));
+                    Ignored(Ui.Text(c.Cost, "f1-small f1-gold", top));
+                    Ignored(Ui.Text(c.Text, "f1-card-text", b));
+                }
+            }
+            var last = Ui.Btn(confirm, go, "f1-btn f1-strong", box);
+            last.focusable = false;
+            last.SetEnabled(ready);
+            Ui.SetVisible(_powers, true);
+        }
+
+        public void HidePowers() => Ui.SetVisible(_powers, false);
 
         public void Toast(string text)
         {
