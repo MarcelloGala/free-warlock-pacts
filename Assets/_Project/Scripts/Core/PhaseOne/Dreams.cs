@@ -163,8 +163,18 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (forest) Add(new Line(Tale, "Due voti su due. Escono dalla locanda che il sole è appena sopra i tetti."));
             else
                 Add(new Line(O, "Uno a uno. Moneta: testa il bosco, croce le pentole."), new Line(Tale, "La moneta gira, cade sul tavolo e resta in piedi. Un filo sottile la tiene ferma."),
-                    new Line(Tale, "Lo vedi solo tu."));
-            return l;
+                    new Line(Tale, "Lo vedi solo tu. Da che parte la fai cadere?",
+                        new Choice
+                        {
+                            Text = "Falla cadere su testa: il bosco.", Note = "Hai fatto cadere la moneta sul bosco",
+                            Then = new[] { new Line(O, "Testa. Il bosco."), new Line(F, "Era in piedi. L’hai vista anche tu, che era in piedi."), new Line(O, "Io ho visto testa.") }
+                        },
+                        new Choice
+                        {
+                            Text = "Falla cadere su croce: le pentole.", Fact = Dagna.Late, Note = "Hai fatto cadere la moneta sulle pentole, e Dagna ha aspettato un giorno",
+                            Then = new[] { new Line(F, "Croce! Le pentole!"), new Line(O, "Un giorno solo. Domani il bosco, senza monete."), new Line(F, "Domani è lontanissimo.") }
+                        }));
+            return Dialogues.Chain(s, l.ToArray());
         }
     }
 }

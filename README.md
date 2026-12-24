@@ -12,18 +12,19 @@ Non serve configurare scene, prefab o asset: la UI è costruita da codice (UI To
 
 ## Fase 1 (il gioco nuovo)
 
-"Nuova partita" apre la Fase 1: la demo HTML "Dal bozzolo alla prima notte" portata in Unity, con gli stessi luoghi, battute, regole e tempi. Serve URP (menu **FWP > Grafica > Configura URP**). Il gioco di prima non gira insieme alla Fase 1, ma si apre ancora dal pulsante piccolo "Gioco vecchio".
+"Nuova partita" apre la Fase 1: la demo HTML "Dal bozzolo alla prima notte" portata in Unity, con gli stessi luoghi, battute, regole e tempi, più i pezzi nuovi del tutorial. Serve URP (menu **FWP > Grafica > Configura URP**). Il gioco di prima non gira insieme alla Fase 1, ma si apre ancora dal pulsante piccolo "Gioco vecchio".
 
 1. **Cripta**: il risveglio dal bozzolo, il patto, il primo goblin (con le azioni che si sbloccano un giro alla volta).
 2. **Strada**: l'incontro con Ottavia, due goblin e un lupo, la sera attorno al fuoco.
 3. **Gormash**: il primo giorno visto dai tetti. Dove un filo vibra succede qualcosa; "Prendi Fosco" per muoverlo con clic o frecce e farlo entrare nei luoghi (E). Quello che ti perdi lo raccontano la sera in locanda.
-4. **Sogno**: tre scambi con Fosco, poi il voto della mattina e il riassunto.
+4. **Sogno**: tre scambi con Fosco, poi il voto della mattina. Se finisce pari, la moneta la fai cadere tu.
+5. **La ricerca di Dagna**: le tracce nel bosco, i lupi, la capanna, il ritorno al mulino. Tre finali, che dipendono da cosa sussurri a Fosco, da quanto si fida e da quanto piace a Ottavia. Dà il primo filo di Gormash, 2 Potere e il livello 2.
 
 - **Scontro**: movimento libero, un'azione e un'azione bonus, probabilità di colpire in vista, reazioni, fossa, ragnatela, altezza e coperture. Clic a terra per muoversi, clic destro per annullare la scelta, trascina per spostare la vista. "Filo teso" = giochi tu Fosco, "Filo molle" = fa da solo. Chi non ha un patto gioca sempre da solo.
 - **Dialoghi**: clic, Spazio o Invio per andare avanti, 1-4 per scegliere, Esc per il menu.
 - **Salvataggi**: una fotografia dello stato, non un registro da rigiocare. Negli slot salva solo il giocatore, in qualsiasi momento (anche a metà scontro o dialogo). La partita in corso si ricorda a parte (`fwp_fase1_auto.json`): "Riprendi da dove eri".
-- **Dove sta**: regole, tappe, battute e giornata in paese in `Scripts/Core/PhaseOne` (senza Unity, test in `PhaseOneTests` e `TownTests`); regia e schermate in `Scripts/Game/PhaseOne`, un file per capitolo; scena 3D in `PlaceRig` e `PlaceScene`.
-- **I luoghi** (`Resources/Luoghi/*.bytes`) nascono dal codice della demo HTML: si cambia `tools/luoghi/sorgente` e si rifanno con `node tools/luoghi/esporta.js <cartella della demo HTML>`. L'aria e le luci stanno in `PlaceMood.cs`.
+- **Dove sta**: regole, tappe, battute e giornata in paese in `Scripts/Core/PhaseOne` (senza Unity, test in `PhaseOneTests`, `TownTests` e `DagnaTests`); regia e schermate in `Scripts/Game/PhaseOne`, un file per capitolo; scena 3D in `PlaceRig` e `PlaceScene`.
+- **I luoghi** (`Resources/Luoghi/*.bytes`) nascono dal codice della demo HTML (il bosco è nuovo, scritto allo stesso modo): si cambia `tools/luoghi/sorgente` e si rifanno con `node tools/luoghi/esporta.js <cartella della demo HTML>`. L'aria e le luci stanno in `PlaceMood.cs`.
 
 ## Cosa c'è nel gioco vecchio (milestone 2)
 

@@ -16,6 +16,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public string Forest;
         /// <summary>Si sveglia sconvolto.</summary>
         public bool Upset;
+        /// <summary>Un fatto da ricordare in <see cref="PhaseOneState.facts"/>; vuoto = niente.</summary>
+        public string Fact;
         /// <summary>Come si ricorda nel riassunto finale.</summary>
         public string Note;
         public Line[] Then = Array.Empty<Line>();
@@ -38,12 +40,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
     /// <summary>I nomi di chi parla.</summary>
     public static class Cast
     {
-        public const string Fosco = "fosco", Ottavia = "ottavia", Tessitrice = "tessitrice";
+        public const string Fosco = "fosco", Ottavia = "ottavia", Tessitrice = "tessitrice", Dagna = "dagna";
 
         private static readonly Dictionary<string, string> Names = new Dictionary<string, string>
         {
             [Fosco] = "Fosco", [Ottavia] = "Ottavia", [Tessitrice] = "Tessitrice", ["nello"] = "Un ragazzo", ["oste"] = "Oste", ["fabbro"] = "Fabbro",
-            ["erborista"] = "Erborista", ["capo"] = "Capo del paese", ["mugnaio"] = "Mugnaio", ["mercante"] = "Mercante", ["viandante"] = "Viandante"
+            ["erborista"] = "Erborista", ["capo"] = "Capo del paese", ["mugnaio"] = "Mugnaio", ["mercante"] = "Mercante", ["viandante"] = "Viandante", [Dagna] = "Dagna"
         };
 
         public static string Name(string id) => Names.TryGetValue(id ?? "", out var n) ? n : "";
