@@ -33,7 +33,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             {
                 var next = false;
                 bool? away = null;
-                for (var left = Timing.Reading(text) + 1; !next && (Still || left > 0); left -= Time.deltaTime * Haste)
+                for (var left = Timing.Reading(text) + 1; !next && (Still || left > 0); left -= Time.deltaTime)
                 {
                     if (away != _away)
                     {
@@ -117,7 +117,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
                         _view.TimeLeft(!still && offered.Length > 0 && _joined ? left / limit : -1);
                         yield return null;
                         if (seat == Seat.Above) FlyWithKeys();
-                        left -= Time.deltaTime * Haste;
+                        // Per scegliere c'è sempre lo stesso tempo vero.
+                        left -= offered.Length > 0 && _joined ? Real : Time.deltaTime;
                     }
                     if (!_joined) SayAloud(line.Who, null);
                     if (_left) break;
@@ -220,7 +221,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var go = false;
             bool? away = null;
             var spot = Chatter.Before(State, _rig.Place.Id, _rig.Evening, new string[0]);
-            for (; !go && seconds > 0; seconds -= Time.deltaTime * Haste)
+            for (; !go && seconds > 0; seconds -= Time.deltaTime)
             {
                 if (away != _away)
                 {
@@ -254,7 +255,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             var keys = _view.Arrows;
             if (keys == Vector2.zero || !_flying) return;
-            FlyTo(_rig.Pan + keys * (9 * _rig.Zoom * Time.deltaTime));
+            FlyTo(_rig.Pan + keys * (9 * _rig.Zoom * Real));
             _rig.Pace = 0.12f;
         }
 

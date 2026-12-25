@@ -18,7 +18,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private VisualElement _world, _worldNear, _worldNight, _worldButtons, _placeCard;
         private Label _worldTitle, _worldInfo, _worldVoice, _worldPower, _lordStats;
         private Label _roadBubble;
-        private Button _tip, _roadSpeed, _worldNarrator;
+        private Button _tip, _roadSpeed, _sceneSpeed, _worldNarrator;
         private readonly List<Button> _newsTabs = new List<Button>();
         private ScrollView _news;
         private bool _chronicle;
@@ -128,6 +128,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public void ShowWorld(bool on)
         {
             Ui.SetVisible(_world, on);
+            // Sulla mappa la velocità è nella barra in alto.
+            Ui.SetVisible(_sceneSpeed, !on);
             Ui.SetVisible(_peek, false);
             // Sotto la mappa la scena può andare avanti, ma i fumetti si leggono solo guardandola.
             Ui.SetVisible(_signs, !on);
@@ -151,7 +153,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (_worldInfo.text != info) _worldInfo.text = info;
         }
 
-        public void WorldTime(int speed) => _roadSpeed.text = speed + "x";
+        public void WorldTime(int speed)
+        {
+            _roadSpeed.text = _sceneSpeed.text = speed + "x";
+            _sceneSpeed.EnableInClassList("f1-btn--on", speed > 1);
+        }
 
         /// <summary>Il fumetto di chi parla in cammino: <paramref name="at"/> è la punta, in pixel della mappa. Null lo toglie.</summary>
         public void RoadBubble(string text, Vector2 at)
