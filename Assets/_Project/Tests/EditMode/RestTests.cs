@@ -80,16 +80,16 @@ namespace FreeWarlockPacts.Tests
         public void TwoShortRests_ThenALongOne_WhereTheyDream()
         {
             var s = World().S;
-            Wound(s, Cast.Ottavia, 0.1f);
-            var (max, day) = (Rest.MaxHp(s, Cast.Ottavia), s.day);
-            var before = Rest.Hp(s, Cast.Ottavia);
+            var day = s.day;
             var hour = s.Hour;
             for (var i = 0; i < Rest.Shorts; i++)
             {
+                Wound(s, Cast.Ottavia, 0.1f);
                 Assert.That(Rest.Stop(s, Steps.Mondo), Is.EqualTo(Steps.Riposo));
                 Rest.Short(s);
+                Assert.That(Rest.Hp(s, Cast.Ottavia), Is.EqualTo(Rest.MaxHp(s, Cast.Ottavia)), "anche quello breve rende tutta la vita");
             }
-            Assert.That(Rest.Hp(s, Cast.Ottavia) - before, Is.EqualTo(2 * (int)Math.Ceiling(max * Rest.Healing)));
+            Wound(s, Cast.Ottavia, 0.1f);
             Assert.That(s.Hour, Is.EqualTo(hour + Rest.Shorts * Rest.Hours).Within(0.01f));
             Assert.That(Rest.Stop(s, Steps.Mondo), Is.EqualTo(Steps.RiposoLungo));
             s.GoTo(Rest.FallAsleep(s));
@@ -108,10 +108,8 @@ namespace FreeWarlockPacts.Tests
             Assert.That(s.InWorld, Is.False);
             s.GoTo(Rest.Stop(s, Steps.Bacheca, Steps.SognoFogli));
             Assert.That(s.step, Is.EqualTo(Steps.Riposo));
-            s.GoTo(Rest.Again(s));
-            Assert.That(s.step, Is.EqualTo(Steps.Riposo), "un quarto non basta");
             Assert.That(Rest.Again(s), Is.EqualTo(Steps.Bacheca));
-            Assert.That((s.naps, s.wounds.Count), Is.EqualTo((2, 0)));
+            Assert.That((s.naps, s.wounds.Count), Is.EqualTo((1, 0)));
         }
 
         [Test]

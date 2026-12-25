@@ -14,13 +14,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
     /// <summary>
     /// Ferite e riposi. Le ferite restano finché non si riposano, e si riposano solo in un luogo di riposo, mai per strada: due riposi brevi, e il
-    /// terzo è lungo. In quello lungo dormono fino al mattino, ed è l'unico momento in cui sognano. I numeri da ritoccare sono tutti qui.
+    /// terzo è lungo. Tutti ridanno la vita intera. In quello lungo dormono fino al mattino, ed è l'unico momento in cui sognano. I numeri da ritoccare sono tutti qui.
     /// </summary>
     public static class Rest
     {
-        /// <summary>Quanti riposi brevi prima di uno lungo, quante ore dura uno breve, e quanta parte della vita rende.</summary>
+        /// <summary>Quanti riposi brevi prima di uno lungo, e quante ore dura uno breve.</summary>
         public const int Shorts = 2;
-        public const float Hours = 1, Healing = 0.25f;
+        public const float Hours = 1;
         /// <summary>Se qualcuno ha meno di questa parte della sua vita non comincia nessuno scontro.</summary>
         public const float Fit = 0.5f;
 
@@ -34,7 +34,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>Possono ancora combattere.</summary>
         public static bool CanFight(PhaseOneState s) => !Needed(s) || Party(s).All(who => Hp(s, who) >= MaxHp(s, who) * Fit);
-        /// <summary>Al primo luogo di riposo si fermano, e ci restano finché hanno ferite da curare.</summary>
+        /// <summary>Al primo luogo di riposo si fermano, e si curano.</summary>
         public static bool Needed(PhaseOneState s) => s.wounds.Count > 0;
         /// <summary>Il prossimo riposo è quello lungo.</summary>
         public static bool LongIsNext(PhaseOneState s) => s.naps >= Shorts;
@@ -88,23 +88,19 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return LongIsNext(s) ? Steps.RiposoLungo : Steps.Riposo;
         }
 
-        /// <summary>È passato un riposo breve.</summary>
+        /// <summary>È passato un riposo breve: hanno di nuovo tutta la vita.</summary>
         public static void Short(PhaseOneState s)
         {
             Clock.Pass(s, Hours);
             s.naps++;
-            foreach (var who in Party(s))
-            {
-                var max = MaxHp(s, who);
-                Set(s, who, max - Math.Min(max, Hp(s, who) + (int)Math.Ceiling(max * Healing)));
-            }
+            s.wounds.Clear();
         }
 
-        /// <summary>Un riposo breve è finito, durante il racconto: se stanno ancora male ne fanno un altro, se no riprendono da dove erano.</summary>
+        /// <summary>Un riposo breve è finito, durante il racconto: riprendono da dove erano.</summary>
         public static string Again(PhaseOneState s)
         {
             Short(s);
-            return Stop(s, s.afterRest, s.afterDream);
+            return s.afterRest;
         }
 
         /// <summary>

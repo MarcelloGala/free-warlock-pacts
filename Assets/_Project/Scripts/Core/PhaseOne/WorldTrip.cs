@@ -846,7 +846,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return Rest.Stop(S, next, Deciding ? Steps.SognoMondo : Steps.SognoRiposo);
         }
 
-        /// <summary>Un riposo breve è finito. Rende la tappa che comincia: se stanno ancora male ne fanno un altro.</summary>
+        /// <summary>Un riposo breve è finito. Rende la tappa che comincia.</summary>
         public string Rested()
         {
             Rest.Short(S);

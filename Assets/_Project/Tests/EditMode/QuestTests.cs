@@ -388,6 +388,8 @@ namespace FreeWarlockPacts.Tests
             List<int> before = new List<int>(), first = new List<int>();
             var reached = Enumerable.Range(0, 5).Select(_ => new Dictionary<int, int>()).ToArray();
             int won = 0, fought = 0;
+            var span = 0;
+            var waits = new List<int>();
             int bought = 0, drunk = 0, dry = 0;
             var grades = new (int won, int all)[4];
             for (var seed = 1; seed <= 40; seed++)
@@ -419,6 +421,7 @@ namespace FreeWarlockPacts.Tests
                 Dagna.Finish(s);
                 Night();
                 var order = new List<string>();
+                var readyOn = int.MaxValue;
                 for (var turn = 0; turn < 120; turn++)
                 {
                     if (s.step == Steps.MattinaLavori)
@@ -460,13 +463,21 @@ namespace FreeWarlockPacts.Tests
                         order.Add(silk ? "filo" : "lavoro");
                     }
                     drunk += Math.Max(0, had - s.Count(Items.Potion));
+                    var ready = s.LevelReady ? readyOn = Math.Min(readyOn, s.day) : int.MaxValue;
+                    var level = s.level;
                     Night();
+                    if (s.level > level && ready < int.MaxValue)
+                    {
+                        waits.Add(s.day - ready);
+                        readyOn = int.MaxValue;
+                    }
                     for (var l = 2; l <= 4; l++) if (s.level == l && !reached[l].ContainsKey(seed)) reached[l][seed] = order.Count;
                 }
                 Assert.That(s.errand, Is.EqualTo(Relic.Name), "prima o poi il capo li chiama, e ci vanno");
                 Assert.That(s.threads.Count, Is.GreaterThanOrEqualTo(3));
                 for (var i = 1; i < order.Count; i++) Assert.That(order[i] == "filo" && order[i - 1] == "filo", Is.False, "mai due fili di seguito");
                 Note("capo");
+                span += s.day;
                 (shorts, longs, evenings) = (shorts + rests.Short, longs + rests.Long, evenings + order.Count);
                 Story(Steps.Cripta);
                 Rest.Mend(s);
@@ -482,6 +493,7 @@ namespace FreeWarlockPacts.Tests
             foreach (var l in levels) TestContext.WriteLine($"{l.Key}: " + string.Join(", ", l.Value.GroupBy(x => x).OrderBy(g => g.Key).Select(g => $"livello {g.Key} {g.Count()}")));
             TestContext.WriteLine($"{evenings / 40f:0.0} sere, {shorts / 40f:0.0} riposi brevi, {longs / 40f:0.0} lunghi, {dreams / 40f:0.0} sogni oltre ai fogli");
             TestContext.WriteLine($"altri lavori {others.Min()}-{others.Max()} (media {others.Average():0.0}), giorni {days.Min()}-{days.Max()} (media {days.Average():0}), fili dal capo: {string.Join(", ", threads.GroupBy(x => x).OrderBy(g => g.Key).Select(g => $"{g.Key}×{g.Count()}"))}; scontri vinti {won} su {fought}: {string.Join(", ", grades.Select((g, i) => $"{Danger.Name((Danger.Grade)i)} {g.won}/{g.all}"))}");
+            TestContext.WriteLine($"un riposo lungo ogni {span / (float)longs:0.0} giorni; un livello pronto aspetta il sogno {waits.DefaultIfEmpty().Average():0.0} giorni, al massimo {waits.DefaultIfEmpty().Max()}");
             TestContext.WriteLine($"pozioni: {bought / 40f:0.0} comprate, almeno {drunk / 40f:0.0} bevute, {dry / 40f:0.0} partenze senza; monete di Fosco alla fine {purse.Average():0}");
             TestContext.WriteLine($"lavori prima della bestia {before.Average():0.0} (giorno {first.Average():0}); lavori fatti al livello " + string.Join(", ", Enumerable.Range(2, 3).Select(l => $"{l}: {reached[l].Values.DefaultIfEmpty().Average():0.0}")));
             foreach (var (when, level) in new[] { ("bestia", 2), ("filo 4", 3), ("ordine", 5) })
