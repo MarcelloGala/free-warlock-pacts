@@ -43,6 +43,8 @@ ANIMAZIONI = [girata(IDLE), girata(ATTACK), girata(HIT), girata(DEATH)]  # mostr
 ANIM_GRUPPO = {
     # Nemici della Fase 1: le pose girate più la camminata, che negli scontri si vede.
     "nemico": ANIMAZIONI + [("walk", 8, 9, True, "walking to the right at a steady pace, ready to fight", "east")],
+    # Le creature che la patrona manda in giro: si vedono solo sulla mappa.
+    "evocazione": [girata(IDLE), ("walk", 8, 9, True, "scurrying to the right on its eight legs, steady quick pace", "east")],
     "avventuriero": [IDLE, WALK, ATTACK, CAST, HIT, DEATH, SIT],
     "warlock": [IDLE, WALK, ATTACK, CAST, HIT, DEATH, SIT],
     "popolano": [IDLE, WALK, HIT, DEATH, SIT],
@@ -72,10 +74,11 @@ def cartella(r):
     g = r.get("gruppo", "")
     if g == "manufatto": return "Manufatti"
     if g == "nemico": return "Nemici/Fase1"
+    if g == "evocazione": return "Evocazioni"
     return "Personaggi" if g else "Nemici/Srd"
 
 def chiave(r):
-    if r.get("gruppo") == "nemico": return "f1-" + r["id"]
+    if r.get("gruppo") in ("nemico", "evocazione"): return "f1-" + r["id"]
     return r["id"] if r.get("gruppo") else "srd-" + r["id"]
 
 def token():

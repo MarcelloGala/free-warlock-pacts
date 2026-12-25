@@ -44,6 +44,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string Paesino = "paesino", Vigilia = "vigilia", Assalto = "assalto", ScontroPaesino = "scontro-paesino", CullaPaesino = "culla-paesino", RitirataPaesino = "ritirata-paesino";
         /// <summary>Il secondo patto (vedi <see cref="Rite"/>): l'incontro in locanda, la sera della lettera, e il sogno in cui si firma.</summary>
         public const string Incontro = "incontro", Lettera = "lettera", SognoPatto = "sogno-patto";
+        /// <summary>I momenti del secondo gruppo (vedi <see cref="Bands"/>): stanno solo nella partita piccola che li contiene, mai in quella vera.</summary>
+        public const string SognoBanda = "sogno-banda", SceltaBanda = "scelta-banda", ScontroBanda = "scontro-banda";
     }
 
     /// <summary>
@@ -115,6 +117,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public RiteState rite = new RiteState();
         public List<PactedState> pacted = new List<PactedState>();
         public BroodState brood = new BroodState();
+        /// <summary>Quale warlock si sta guardando: vuoto = Fosco, se no il nome di uno in <see cref="pacted"/>.</summary>
+        public string follow = "";
+        /// <summary>Questa non è la partita, ma un momento di un altro warlock (vedi <see cref="Bands.Stage"/>): chi è, e il Potere che c'era all'inizio.</summary>
+        public string guest = "";
+        public int lent;
         /// <summary>Le chiacchiere dei fumetti già sentite (vedi <see cref="Chatter"/>), per non ripeterle.</summary>
         public List<string> said = new List<string>();
         /// <summary>Il lavoro della bacheca in corso, o l'ultimo fatto (<see cref="Errand.Id"/>).</summary>
@@ -260,6 +267,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var escort = step == Steps.Scorta || step == Steps.ScontroScorta;
             var siege = Besieging;
             var village = step == Steps.Assalto || step == Steps.ScontroPaesino;
+            if (guest.Length > 0) return new Fight(fight, Bands.ArenaOf(errand), dice);
             var arena = village ? Arena.Village : siege ? ConquestFight.ArenaOf(step) : job != null ? job.Arena : road || ambush || escort ? Arena.Road : woods ? Arena.Woods : pastures ? Arena.Pastures : Arena.Crypt;
             if (fighting) return new Fight(fight, arena, dice);
             // In questi scontri i nemici hanno meno vita del normale: da solo Fosco deve vincere circa sette volte su dieci.
@@ -330,6 +338,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public Spoils CloseFight()
         {
             if (!fighting) return null;
+            if (guest.Length > 0)
+            {
+                // Quello che è successo lo legge Bands.Finish, dallo scontro finito.
+                fighting = false;
+                return null;
+            }
             var road = step == Steps.ScontroStrada;
             var woods = step == Steps.ScontroBosco;
             var pastures = step == Steps.ScontroPascoli;

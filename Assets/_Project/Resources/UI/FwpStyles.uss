@@ -326,6 +326,14 @@
 .f1-box .f1-time { width: 100%; }
 .f1 .f1-tip-note { position: absolute; right: 14px; bottom: 14px; width: 330px; flex-direction: row; align-items: center; justify-content: flex-start; padding: 8px 14px 8px 8px; border-color: #ffd890; }
 .f1-tip-text { white-space: normal; }
+.f1-watch { position: absolute; top: 74px; right: 14px; align-items: flex-end; }
+.f1-watch--map { top: auto; bottom: 14px; }
+.f1-watch--up { bottom: 104px; }
+.f1 .f1-watch-chip { width: 232px; flex-direction: row; align-items: center; justify-content: flex-start; padding: 4px 10px 4px 4px; margin-top: 6px; }
+.f1 .f1-watch-chip--calls { border-color: #ffd890; border-width: 2px; }
+.f1-watch-says { flex-grow: 1; flex-shrink: 1; }
+.f1 .f1-watch-time { width: 100%; height: 4px; margin-top: 3px; }
+.f1 .f1-watch-save { min-height: 38px; padding: 4px 14px; margin-top: 4px; font-size: 17px; }
 .f1-drop { position: absolute; translate: -50% -100%; font-size: 17px; color: #ffc46e; text-shadow: 0 1px 4px #000000; }
 .f1-number { position: absolute; translate: -50% -100%; font-size: 31px; text-shadow: 0 2px 4px #000000; -unity-font-definition: resource("Fonts/Cinzel-Bold"); }
 .f1-order { position: absolute; top: 12px; left: 0; right: 0; flex-direction: row; justify-content: center; }
@@ -397,6 +405,8 @@
 .f1 .lord-head { align-items: flex-start; }
 .f1 .lord-name { font-size: 19px; color: #8e6bd1; }
 .f1-shrink { flex-shrink: 1; }
+.f1-scout-face { width: 32px; height: 28px; flex-shrink: 0; margin-right: 8px; }
+.f1-scout-doing { flex-grow: 1; flex-shrink: 1; }
 .f1-lord-later { flex-direction: row; flex-wrap: wrap; margin-top: 10px; }
 .f1 .f1-lord-later .btn { padding: 4px 12px; margin: 2px; }
 .f1 .btn.f1-locked { color: #8b8fa3; padding-right: 32px; -unity-background-image-tint-color: #8a8794; }

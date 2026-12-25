@@ -59,7 +59,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>Quello che sa di sé la Tessitrice.</summary>
         public static string Lord(PhaseOneState s) =>
-            $"{(s.pacted.Count > 0 ? "I tuoi warlock" : "Un warlock")}: Fosco, livello {s.level}{string.Concat(s.pacted.Select(p => $"; {Cast.Name(p.who)}, livello {p.level}"))}.\nVerso di te: {s.DevotionText}.\nFili di Gormash: {Conquest.Held(s)} su 5." + (s.deaths > 0 ? $"\nVolte che lo hai rifatto: {s.deaths}." : "") + (s.Has(Conquest.Planted) ? $"\nIl nido di Gormash rende {Nest.PerDay(s)} di Potere al giorno." : "") + (s.villages.Any(v => v.taken) ? $"\nPaesini presi: {s.villages.Count(v => v.taken)} su {s.villages.Count}. I loro nidi ne rendono {s.villages.Count(v => v.taken) * Villages.PerDay}." : "");
+            $"{(s.pacted.Count > 0 ? "I tuoi warlock" : "Un warlock")}: Fosco, livello {s.level}{string.Concat(Bands.Living(s).Select(p => $"; {Cast.Name(p.who)}, livello {p.level}"))}.\nVerso di te: {s.DevotionText}.\nFili di Gormash: {Conquest.Held(s)} su 5." + (s.deaths > 0 ? $"\nVolte che lo hai rifatto: {s.deaths}." : "") + (s.Has(Conquest.Planted) ? $"\nIl nido di Gormash rende {Nest.PerDay(s)} di Potere al giorno." : "") + (s.villages.Any(v => v.taken) ? $"\nPaesini presi: {s.villages.Count(v => v.taken)} su {s.villages.Count}. I loro nidi ne rendono {s.villages.Count(v => v.taken) * Villages.PerDay}." : "");
 
         public static List<JournalEntry> Company(PhaseOneState s)
         {
@@ -99,7 +99,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (s.corruption > 0) pact.Lines.Add("Segni degli ordini: " + Relic.Marks(s).ToLowerInvariant() + ".");
             if (s.spells.Count > 0) pact.Lines.Add($"Cariche per le magie: {Spells.Charges(s.level)} a scontro.");
             foreach (var p in s.spells.Select(Spells.Find).Where(p => p != null)) all.Add(new JournalEntry(p.Name, p.Cost + ".", p.Text));
-            all.AddRange(s.pacted.Select(p => new JournalEntry("Il patto di " + Cast.Name(p.who), Rite.About(p).Split('\n').Append("Ha firmato il giorno " + p.signedOn + ".").ToArray()) { Who = p.who }));
+            all.AddRange(s.pacted.Select(p => new JournalEntry("Il patto di " + Cast.Name(p.who), Rite.About(p).Split('\n').Append("Ha firmato il giorno " + p.signedOn + ".").Concat(p.dead ? new[] { "Nessuno ha risposto alla sua supplica." } : Bands.Report(p)).ToArray()) { Who = p.who }));
             return all;
         }
 

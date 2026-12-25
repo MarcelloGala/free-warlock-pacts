@@ -18,6 +18,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _view.BagAsked += () =>
             {
                 if (!Playing) return;
+#if FWP_URP
+                if (_guest != null)
+                {
+                    _view.Toast($"{Cast.Name(_guest.guest)} la sua roba se la guarda da sé. L’inventario è quello di Fosco.", 3.5f);
+                    return;
+                }
+#endif
                 if (!Journal.Party(State).Any(w => _bagTab == "tab:" + w)) _bagTab = "tab:" + Cast.Fosco;
                 _held = null;
                 ShowBag();

@@ -109,17 +109,18 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 s.Figure.Left = !f.mine;
                 s.Figure.Pull = f.pacted ? State.taut ? 1 : 0 : -1;
             }
-            _rig.Focus = Find(Cast.Fosco)?.Figure;
+            _rig.Focus = Find(Lead)?.Figure;
             _rig.Pan = Vector2.zero;
             Look(Scene3D.Shot.Low, cut: _view.Curtain >= 1);
             _view.SetView(false);
+            _view.Leader(Cast.Name(Lead));
             _view.SetThread(State.taut);
-            _view.ShowFight(true, State.spells.Count > 0);
+            _view.ShowFight(true, State.spells.Count > 0 && Lead == Cast.Fosco);
             yield return Curtain(false);
             _fight = fight;
             if (_fight.Current == null)
             {
-                yield return Bubble(Find(Cast.Fosco), opening, 2.2f);
+                yield return Bubble(Find(Lead), opening, 2.2f);
                 yield return Play(_fight.NextTurn());
             }
             else
@@ -147,7 +148,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             {
                 _view.Voice($"Vittoria in {_fight.S.round} giri.");
                 State.taut = true;
-                yield return Bubble(Find(Cast.Fosco), ending, 2.6f);
+                yield return Bubble(Find(Lead), ending, 2.6f);
             }
             else yield return Wait(0.5f);
             _view.Voice(null);
@@ -169,7 +170,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (_fight.S.lessons && _fight.S.round <= Lessons.Length)
             {
                 _view.Advice(Lessons[_fight.S.round - 1]);
-                if (_fight.S.round == 1) StartCoroutine(Bubble(Find(Cast.Fosco), "Perché le mie gambe si muovono da sole?", 2.2f));
+                if (_fight.S.round == 1) StartCoroutine(Bubble(Find(Lead), "Perché le mie gambe si muovono da sole?", 2.2f));
             }
             else if (State.step == Steps.ScontroProva && _fight.S.round == 1)
                 _view.Advice($"I poteri nuovi sono in basso. Le magie costano una carica: ne hai {_fight.Current.charges} per tutto lo scontro. Prova la Ragnatela sui lupi, prima che si muovano.");
@@ -247,7 +248,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 var no = _fight.WhyNot(act);
                 items.Add(new PhaseOneView.Command
                 {
-                    Label = name, Cost = cost ?? (Fight.IsBonus(act) ? "Azione bonus" : "Azione"), Why = no, Lines = lines, Info = (act == Act.Deflagrazione && _fight.S.bolts > 0 ? "ancora un colpo · " : Fight.IsBonus(act) ? "azione bonus · " : "azione · ") + info, Icon = icon ?? Icons.Of(act), Badge = badge,
+                    Label = name, Cost = cost ?? (Fight.IsBonus(act) ? "Azione bonus" : "Azione"), Why = no, Lines = lines.Select(Named).ToArray(), Info = (act == Act.Deflagrazione && _fight.S.bolts > 0 ? "ancora un colpo · " : Fight.IsBonus(act) ? "azione bonus · " : "azione · ") + Named(info), Icon = icon ?? Icons.Of(act), Badge = badge,
                     Enabled = no == null, On = _select == act, Bonus = Fight.IsBonus(act), Spell = act == Act.Deflagrazione || Spells.Find(act) != null, Go = () =>
                     {
                         if (!_waiting) return;
@@ -256,7 +257,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                     }
                 });
             }
-            var weapon = State.KitOf(Cast.Fosco).At(Slot.Arma);
+            var weapon = State.KitOf(Lead).At(Slot.Arma);
             var icon = weapon?.Icon ?? Icons.Of(Act.Spinta);
             var name = weapon?.Name ?? "Pugni";
             // Dell'arma in mano si legge tutto, con i danni veri di Fosco al posto di quelli scritti sull'oggetto.
@@ -275,7 +276,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Offer(Act.Spinta, "Spinta", "sposta di 3 metri", lines: "Spinge un nemico vicino di 3 metri. Verso una fossa è un’ottima idea.");
             if (_fight.Downed(a).Any()) Offer(Act.Rialza, "Rialza", "rimette in piedi un compagno", lines: "Rimette in piedi un compagno a terra, da vicino, con un quarto della vita.");
             Offer(Act.Pozione, "Pozione", "cura 2d4+2", null, a.potions > 0 ? a.potions.ToString() : null, lines: $"Fosco recupera 2d4+2 punti vita. Ne restano {a.potions}.");
-            items.Add(new PhaseOneView.Command { Label = "Fine turno", Info = $"{Meters(_fight.S.moveLeft)} m rimasti", Lines = new[] { $"Tocca agli altri. Fosco può ancora camminare per {Meters(_fight.S.moveLeft)} metri." }, Icon = Icons.EndTurn, Kind = false, Go = () => _endTurn = _waiting });
+            items.Add(new PhaseOneView.Command { Label = "Fine turno", Info = $"{Meters(_fight.S.moveLeft)} m rimasti", Lines = new[] { $"Tocca agli altri. {Cast.Name(Lead)} può ancora camminare per {Meters(_fight.S.moveLeft)} metri." }, Icon = Icons.EndTurn, Kind = false, Go = () => _endTurn = _waiting });
             _view.Bar(items.ToArray());
         }
 
@@ -682,7 +683,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                             break;
                         }
                         // Fosco non lascia un corpo: si disfa.
-                        _view.Voice("Fosco cade. E poi, piano, si disfa in fili.");
+                        _view.Voice(Named("Fosco cade. E poi, piano, si disfa in fili."));
                         who.Figure.Pull = -1;
                         who.Figure.Once("death", 10);
                         yield return Wait(0.7f);

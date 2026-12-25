@@ -42,7 +42,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public int refused;
     }
 
-    /// <summary>Un warlock dopo Fosco. Per ora abita la sua città, e si sa come la pensa della patrona.</summary>
+    /// <summary>Un warlock dopo Fosco. Comincia da una città maggiore, con un gruppo suo.</summary>
     [Serializable]
     public sealed class PactedState
     {
@@ -53,6 +53,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Ha firmato per una bugia; e quando la scoprirà, in ore dall'inizio della partita (0 = l'ha già scoperta, o non ce ne sono).</summary>
         public bool lied;
         public float findsOut;
+        /// <summary>Il suo gruppo (vedi <see cref="Bands"/>).</summary>
+        public BandState band = new BandState();
+        /// <summary>Nessuno ha risposto alla sua supplica: non torna più.</summary>
+        public bool dead;
     }
 
     /// <summary>
@@ -81,7 +85,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             : s.rite.phase == Running ? "Il rito è in corso."
             : s.rite.phase == Choosing ? "Il rito è pronto: manca il nome sulla lettera."
             : s.rite.phase.Length > 0 ? "C’è già una lettera in viaggio."
-            : s.pacted.Count + 1 >= MostPacts ? "Due fili da tenere, per ora, bastano."
+            : s.pacted.Count(p => !p.dead) + 1 >= MostPacts ? "Due fili da tenere, per ora, bastano."
             : Met(s).Count == 0 ? "Il gruppo non ha ancora incontrato nessuno a cui scrivere. Nelle città, tra i fogli in bacheca, ce n’è uno appeso a un filo."
             : s.power < Cost ? City.Short(Cost - s.power)
             : null;

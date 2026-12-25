@@ -15,8 +15,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
     /// </summary>
     public sealed partial class PhaseOneGame : MonoBehaviour
     {
-        public PhaseOneState State { get; private set; }
-        public bool Playing => State != null;
+        /// <summary>La partita vera, quella che si salva; e il momento di un altro warlock che si sta giocando, se c'è (vedi <see cref="Bands.Stage"/>).</summary>
+        private PhaseOneState _main, _guest;
+        public PhaseOneState Main => _main;
+        /// <summary>Quello che è a schermo adesso.</summary>
+        public PhaseOneState State => _guest ?? _main;
+        public bool Playing => _main != null;
 
         private GameController _game;
         private PhaseOneView _view;
@@ -44,7 +48,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             };
             _view.SkipTutorialClicked += () =>
             {
-                var state = State;
+                var state = _main;
                 Tutorial.Skip(state);
                 Open(state);
             };
@@ -59,6 +63,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
 #if FWP_URP
             Listen();
             ListenWorld();
+            ListenBand();
 #endif
         }
 
@@ -73,7 +78,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private void Book(string tab)
         {
-            if (Playing) _view.ShowBook(tab, BookTabs, tab == "patti" ? Journal.Pacts(State) : tab == "missioni" ? Journal.Quests(State) : tab == "cronaca" ? Journal.Chronicle(State) : Journal.Company(State));
+            if (Playing) _view.ShowBook(tab, BookTabs, tab == "patti" ? Journal.Pacts(_main) : tab == "missioni" ? Journal.Quests(_main) : tab == "cronaca" ? Journal.Chronicle(_main) : Journal.Company(_main));
         }
 
         /// <summary>I 3 slot, per salvare o caricare. Per sovrascrivere serve un secondo clic (<paramref name="sure"/>).</summary>
@@ -107,7 +112,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             StopAllCoroutines();
             if (Playing) Time.timeScale = 1;
-            State = null;
+            _main = _guest = null;
             _view.Reset();
             _view.Show(false);
 #if FWP_URP
@@ -151,12 +156,16 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private Action<float> _eachFrame;
 
         /// <summary>Apre la partita sulla tappa in cui era. Falso se la scena 3D non si può mostrare.</summary>
-        public bool Open(PhaseOneState state)
+        public bool Open(PhaseOneState state) => Launch(state, null);
+
+        /// <param name="map">Il mondo già letto, se c'è: leggerlo da capo è lento.</param>
+        private bool Launch(PhaseOneState state, Core.World.WorldMap map)
         {
             Close();
             _rig = Scene3D.PlaceRig.Create();
             if (_rig == null) return false;
-            State = state;
+            _main = state;
+            _map = map;
             State.CatchUp();
             OpenChatter();
             _view.Show(true);
@@ -190,6 +199,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             while (State.step != Steps.Fine)
             {
+                if (Watched is { } other)
+                {
+                    _game.SavePhaseOne();
+                    yield return Accompany(other);
+                    continue;
+                }
                 // Se stanno per dormire, prima si va a vedere chi legge la lettera: i sogni si visitano uno dopo l’altro.
                 if (State.step == Steps.RiposoLungo && LetterCalls() is { } letter) State.GoTo(letter);
                 _game.SavePhaseOne();
@@ -438,6 +453,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _view.Tick();
             _view.Power(State.power, (State.power > 0 || Started) && State.step != Steps.Fine);
             _view.Diary(Started);
+            BandFrame();
+            if (!Playing) return;
             if (WorldFrame()) return;
             if (_rig == null || _rig.Place == null) return;
             var size = _view.Stage.contentRect.size;

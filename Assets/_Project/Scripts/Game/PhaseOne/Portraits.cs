@@ -58,6 +58,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
             [Cast.Ringer] = new Body("avv-barbaro-orchi-m", 13, 11, 54, 57), [Cast.TurnChief] = new Body("avv-ranger-orchi-m"), [Cast.Protector] = new Body("f1-guardaspalle", 20, 11, 48, 57),
             // I candidati per il secondo patto: disegni del gioco vecchio, finché non hanno il loro.
             [Candidates.Isotta] = new Body("avv-mago-umani-f", 15, 11, 52, 57), [Candidates.Grumo] = new Body("avv-paladino-orchi-m", 12, 12, 55, 57), [Candidates.Pepita] = new Body("avv-bardo-halfling-f", 17, 11, 51, 56), [Candidates.Corvino] = new Body("avv-ladro-tiefling-m", 15, 11, 50, 57),
+            // Gli avventurieri della gilda, anche loro dal gioco vecchio.
+            ["brunilde"] = new Body("avv-guerriero-nani-f", 14, 10, 50, 54), ["teofilo"] = new Body("avv-chierico-gnomi-m", 12, 11, 56, 56), ["zanna"] = new Body("avv-barbaro-orchi-f", 11, 12, 56, 57), ["silvano"] = new Body("avv-ranger-elfi-m", 19, 11, 53, 57),
+            ["ardesia"] = new Body("avv-chierico-dragonidi-f", 12, 11, 57, 57), ["baldo"] = new Body("avv-guerriero-halfling-m", 14, 10, 49, 53), ["ombretta"] = new Body("avv-ranger-tiefling-f", 15, 11, 55, 57),
+            // Le evocazioni: disegni loro.
+            ["ragno"] = new Body("f1-ragno-ricognitore", 9, 12, 39, 38),
             // I nemici con un disegno tutto loro (tools/srd/sprite/prompt_fase1.csv).
             ["orsa"] = new Body("f1-orsa", 17, 19, 96, 92),
             ["cucciolo"] = new Body("f1-cucciolo", 8, 9, 38, 39),
@@ -115,6 +120,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
             var b = Bodies[who];
             Show(e, b, new Rect(b.X0 - 1, b.Y0 - 1, b.X1 - b.X0 + 2, Mathf.Round((b.Y1 - b.Y0 - 1) * 0.8f) + 1), flip, tint * Look(who).tint);
+        }
+
+        /// <summary>Tutto intero, zampe comprese.</summary>
+        public static void Whole(PixelCrop e, string who)
+        {
+            var b = Bodies[who];
+            Show(e, b, new Rect(b.X0 - 1, b.Y0 - 1, b.X1 - b.X0 + 2, b.Y1 - b.Y0 + 2), false, Look(who).tint);
         }
 
         /// <summary>Solo la faccia, per i quadratini.</summary>
