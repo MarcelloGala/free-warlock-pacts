@@ -168,7 +168,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>Il giocatore ha parlato: qui si decide una volta sola. Ottavia vuole consegnarla, Nello no: passa quello che dice Fosco.</summary>
-        internal static void Settle(PhaseOneState s)
+        public static void Settle(PhaseOneState s)
         {
             if (Settled(s)) return;
             var end = Ending.Give;

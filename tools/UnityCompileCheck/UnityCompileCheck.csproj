@@ -14,7 +14,7 @@
   <ItemGroup>
     <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" />
     <Compile Include="../UnityCompileCheck/UrpStubs.cs" />
-    <Compile Include="../../Assets/_Project/Scripts/Core/**/*.cs" />
+    <ProjectReference Include="../Core/Core.csproj" />
     <Compile Include="../../Assets/_Project/Scripts/Game/**/*.cs" />
   </ItemGroup>
 </Project>
