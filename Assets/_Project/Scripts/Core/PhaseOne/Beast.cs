@@ -300,7 +300,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     {
                         Text = "Tira il filo. Via quella mano.", Kind = "Spaventa", Cost = 1, Devotion = -1, Fact = Burned, Note = "Hai scottato la mano a Nello",
                         Then = new[] { new Line(Tale, "Il filo si tende. La mano di Nello vola via come da una stufa."), new Line(F, "Scusa. Non ero io."), new Line(N, "Lo so. È questo che mi preoccupa.") }
-                    }));
+                    }).OnTheirOwn());
             return Dialogues.Chain(s, l.ToArray());
         }
 

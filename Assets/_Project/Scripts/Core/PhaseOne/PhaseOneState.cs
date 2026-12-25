@@ -178,12 +178,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>Il giocatore ha scelto: gli effetti contano subito. Falso se non ha abbastanza Potere.</summary>
-        public bool Pick(Line from, int index)
+        /// <param name="alone">Il giocatore non ha detto niente e hanno deciso loro: succede lo stesso, ma non costa Potere e non cambia niente tra lui e Fosco.</param>
+        public bool Pick(Line from, int index, bool alone = false)
         {
             var c = from.Choices[index];
-            if (c.Cost > power) return false;
-            power -= c.Cost;
-            devotion = Math.Max(-10, Math.Min(10, devotion + c.Devotion));
+            if (!alone)
+            {
+                if (c.Cost > power) return false;
+                power -= c.Cost;
+                devotion = Math.Max(-10, Math.Min(10, devotion + c.Devotion));
+            }
             bond += c.Bond;
             if (step == Steps.Sogno)
             {
@@ -197,7 +201,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (step == Steps.Bivio) Errands.Of(this).Settle(this);
             if (step == Steps.Reliquia) Relic.Settle(this);
             if (step == Steps.QuintaNotte) Relic.Obey(this);
-            if (!string.IsNullOrEmpty(c.Note)) notes.Add(c.Note);
+            if (!alone && !string.IsNullOrEmpty(c.Note)) notes.Add(c.Note);
             picks.Add(index);
             line++;
             return true;

@@ -174,7 +174,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             new Line(F, "Dal ramo scende un cestino legato a uno spago. Una fiaschetta d’argento, per una cosa inutile?",
                 Offer(0, "Il cestino risale. Annusa lo stuzzicadenti, poi lo appoggia al ramo per vedere se affonda."),
                 Offer(1, "Il cestino risale. Conta le setole dello spazzolino. Le riconta. Il numero è lo stesso, e la cosa lo commuove quasi."),
-                Offer(2, "Il cestino risale. Batte la moneta sul ramo, ascolta il rumore, la batte un’altra volta. Lo stesso rumore."))
+                Offer(2, "Il cestino risale. Batte la moneta sul ramo, ascolta il rumore, la batte un’altra volta. Lo stesso rumore.")).OnTheirOwn()
         }, new[]
         {
             new Line(B, "Questa c’è. Si sente che c’è. La fiaschetta è nel cestino, è stato un piacere, non guardate l’albero a sinistra."),
@@ -203,7 +203,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 {
                     Text = "Prima chiedigli che cosa ci deve illuminare.", Kind = "Chiedi",
                     Then = new[] { new Line(B, "Gli angoli. Fuori non ce ne sono, dicono. Appunto."), new Line(Tale, "La lampada sale piano nel cestino. Lui la aspetta con tutte e due le ali aperte, come si aspetta un neonato.") }
-                })
+                }).OnTheirOwn()
         }, new[]
         {
             new Line(B, $"Ecco {Trinkets[s.bolas.trinket].his}. È lo stesso, l’ho segnato. Ho cancellato il segno, per non rovinarlo."),
@@ -226,7 +226,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 {
                     Text = "Chiedigli che cosa vuol dire il segno.", Kind = "Chiedi",
                     Then = new[] { new Line(B, "Vuol dire che qualcuno era qui e aveva una punta. È moltissimo. Lei lo sa quante cose non hanno nemmeno quello?"), new Line(Tale, "Tira su la pietra con lo spago e la pesa, prima su un’ala e poi sull’altra.") }
-                })
+                }).OnTheirOwn()
         }, new[]
         {
             new Line(B, "Pesa uguale da tutte e due le parti. Grazie. Riprendete la lampada, e se vi mostra una porta in mezzo al bosco non è mia."),
@@ -248,7 +248,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 {
                     Text = "Digli che non gli hai dato niente in cambio.", Kind = "Accetta",
                     Then = new[] { new Line(B, "Mi avete dato una pietra. Che io l’abbia persa è un problema tra me e la pietra.") }
-                })
+                }).OnTheirOwn()
         }, new[]
         {
             new Line(Tale, "Si liscia le penne che ha, bussa sul ramo due volte. Aspetta la risposta più a lungo del solito."),
