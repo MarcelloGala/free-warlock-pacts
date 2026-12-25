@@ -58,6 +58,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var e = Get(s, id);
             var g = e.Grade(s);
             points += Math.Sign(Quests.RegardOf(s, e.Giver));
+            // Un foglio appeso a un filo attira lo sguardo, e nessuno sa dire perché.
+            if (Quests.Find(s, id) is { } silk && silk.meets.Length > 0) points++;
             if (who == F) return points + (g == Danger.Grade.Easy ? 1 : g == Danger.Grade.Medium ? 0 : g == Danger.Grade.Hard ? -1 : -3) - e.Fear;
             if (who == N) return points + e.Heart + (e.Holy ? 1 : 0) - (g == Danger.Grade.Impossible ? 2 : 0);
             return points + e.Pay - 1 + (g == Danger.Grade.Easy ? 0 : g == Danger.Grade.Impossible ? -2 : 1) + (e.Pay >= 2 && s.KitOf(O).coins < Poor ? 1 : 0);
@@ -107,7 +109,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             foreach (var id in sheets)
             {
                 var e = Get(s, id);
-                l.Add(new Line(Tale, $"«{e.Title}». {e.Sheet} Per loro è {Danger.Text(e.Grade(s))}."));
+                l.Add(new Line(Tale, $"«{e.Title}». {e.Sheet} Per loro è {Danger.Text(e.Grade(s))}.{(Quests.Find(s, id)?.meets.Length > 0 ? " È appeso a un filo, e il filo porta a qualcuno." : "")}"));
             }
             l.Add(new Line(F, s.quests.Count(q => q.done) == 0 ? "È la bacheca. Perché la bacheca è qui?" : "Ancora la bacheca. Sogno il lavoro."));
             l.Add(new Line(M, "Da svegli votate voi, caro. Io posso solo parlarti adesso.", dreams.ToArray()));

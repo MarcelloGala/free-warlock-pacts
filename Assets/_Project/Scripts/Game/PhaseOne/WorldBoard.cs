@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using FreeWarlockPacts.Core.Heroes;
 using FreeWarlockPacts.Core.Lords;
@@ -24,6 +25,22 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private readonly Party _caravan = new Party("carovana") { Label = "Carovana" };
         private readonly Hero[] _drivers;
 
+        /// <summary>Tutto il resto che si muove o sta sulla mappa per conto della patrona: la lettera, i ragni, gli altri warlock.</summary>
+        private sealed class Extra
+        {
+            public Party Party;
+            public Hero Hero;
+            /// <summary>La strada, dalla partenza all'arrivo; e dov'è adesso.</summary>
+            public Func<List<string>> Route;
+            public Func<(float x, float y, int stop)> At;
+            public Func<bool> Still;
+            public Func<string> About;
+        }
+
+        private readonly Dictionary<string, Extra> _extras = new Dictionary<string, Extra>();
+
+        /// <summary>Toccata una di queste cose: come si chiama, e cosa sta facendo.</summary>
+        public event Action<string, string> OtherTapped;
         /// <summary>Toccato un luogo della mappa.</summary>
         public event Action<string> PlaceTapped;
         /// <summary>Toccato il gruppo.</summary>
@@ -61,7 +78,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 S.Discovered.Add(id);
                 foreach (var n in S.Map.Neighbors(id)) S.Discovered.Add(n);
             }
-            foreach (var id in Trip.Told.Concat(Trip.S.city.reached).Concat(Trip.S.villages.Select(v => v.id))) S.Discovered.Add(id);
+            foreach (var id in Trip.Told.Concat(Trip.S.city.reached).Concat(Trip.S.villages.Select(v => v.id)).Concat(Trip.Known())) S.Discovered.Add(id);
             _party.MemberIds.Clear();
             _party.MemberIds.AddRange(Journal.Party(Trip.S));
             _party.Path = Trip.Path().ToList();
@@ -70,6 +87,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var goes = City.Travelling(Trip.S);
             if (!goes) S.Parties.Remove(_caravan);
             else if (!S.Parties.Contains(_caravan)) S.Parties.Add(_caravan);
+            SyncExtras();
             Move();
         }
 
@@ -80,6 +98,60 @@ namespace FreeWarlockPacts.Game.PhaseOne
             (_party.X, _party.Y, _party.Segment) = (x, y, stop);
             foreach (var h in _heroes) h.RegionId = _party.Path[stop];
             if (City.Travelling(Trip.S)) MoveCaravan();
+            foreach (var e in _extras.Values) Move(e);
+        }
+
+        /// <summary>Fa comparire e sparire la lettera, i ragni e gli altri warlock come dice la partita.</summary>
+        private void SyncExtras()
+        {
+            var s = Trip.S;
+            var here = new HashSet<string>();
+            void Show(string id, string label, string kind, Func<Extra> make)
+            {
+                here.Add(id);
+                if (_extras.ContainsKey(id)) return;
+                var e = _extras[id] = make();
+                e.Party = new Party(id) { Label = label, LordId = S.Player.Id };
+                e.Hero = new Hero(id, label, HeroClass.All.First(c => c.Name == "Guerriero"), "", new Trait[0], WorldTrip.Home) { Look = Portraits.Sprite(kind), PartyId = id };
+                e.Party.MemberIds.Add(id);
+                S.Heroes.Add(e.Hero);
+                S.Parties.Add(e.Party);
+            }
+            if (Rite.Travelling(s))
+                Show("lettera", "Lettera", Cast.Carter, () => new Extra
+                {
+                    Route = () => s.rite.route, At = () => Rite.Position(s, Trip.Map), Still = () => false, About = () => Rite.Status(s, Trip.Map)
+                });
+            // Il disegno è quello della Nidiata, finché i ragni ricognitori non hanno il loro.
+            foreach (var x in s.brood.scouts.Where(Scouts.Outside))
+                Show("ragno-" + x.name, x.name, "nidiata", () => new Extra
+                {
+                    Route = () => x.phase == Scouts.Back ? Enumerable.Reverse(x.route).ToList() : x.route, At = () => Scouts.Position(s, Trip.Map, x), Still = () => x.phase == Scouts.Listening, About = () => Scouts.Doing(s, Trip.Map, x)
+                });
+            foreach (var p in s.pacted)
+                Show("warlock-" + p.who, Cast.Name(p.who), p.who, () => new Extra
+                {
+                    Route = () => new List<string> { p.city }, At = () => (Trip.Map.Get(p.city).X, Trip.Map.Get(p.city).Y, 0), Still = () => true, About = () => Rite.About(p)
+                });
+            foreach (var id in _extras.Keys.Where(id => !here.Contains(id)).ToList())
+            {
+                S.Parties.Remove(_extras[id].Party);
+                S.Heroes.Remove(_extras[id].Hero);
+                _extras.Remove(id);
+            }
+        }
+
+        private static void Move(Extra e)
+        {
+            var route = e.Route();
+            // Nello stesso frame può essere già arrivato a casa: sparisce al prossimo aggiornamento.
+            if (route.Count == 0) return;
+            var (x, y, stop) = e.At();
+            e.Party.Path = route.ToList();
+            e.Party.TargetRegionId = route[route.Count - 1];
+            (e.Party.X, e.Party.Y, e.Party.Segment) = (x, y, Math.Min(stop, route.Count - 1));
+            e.Party.State = e.Still() ? PartyState.Presidio : PartyState.Viaggio;
+            e.Hero.RegionId = route[e.Party.Segment];
         }
 
         private void MoveCaravan()
@@ -99,6 +171,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         public string DangerText(Region r) => Danger.Text(Trip.DangerOf(r));
         public void ShowInn(string regionId) => PlaceTapped?.Invoke(regionId);
-        public void FocusParty(string partyId) => (partyId == _caravan.Id ? CaravanTapped : PartyTapped)?.Invoke();
+        public void FocusParty(string partyId)
+        {
+            if (_extras.TryGetValue(partyId, out var e)) OtherTapped?.Invoke(e.Party.Label, e.About());
+            else (partyId == _caravan.Id ? CaravanTapped : PartyTapped)?.Invoke();
+        }
     }
 }

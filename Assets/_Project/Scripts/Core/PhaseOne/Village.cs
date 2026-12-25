@@ -17,6 +17,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>I fili in mano alla patrona: chi hanno aiutato (<see cref="Folk.Id"/>). E l'ultimo che si è strappato.</summary>
         public List<string> threads = new List<string>();
         public string torn = "";
+        /// <summary>Un ragno ha già portato via un segreto da qui (<see cref="Scouts"/>): si può fare una volta sola.</summary>
+        public bool spied;
         /// <summary>L'ordine è già pagato: se l'assalto va male, riprovarci non costa altro.</summary>
         public bool paid;
         /// <summary>Fosco ha ubbidito controvoglia.</summary>
@@ -79,6 +81,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
             s.notes.Add($"A {v.name} {Folk.Find(giver).The} vi deve un favore. È un filo, e lo tieni tu");
         }
 
+        /// <summary>Un ragno ha ascoltato dietro a una porta: chi parlava nel sonno è un filo in più. Rende chi è, o null se non serve più.</summary>
+        internal static string Spy(PhaseOneState s, VillageState v)
+        {
+            var free = Folk.Of(v.id).Where(f => !v.threads.Contains(f.Id)).ToList();
+            if (!Unsettled(v) || free.Count == 0) return null;
+            var who = free[s.dice.Range(0, free.Count)].Id;
+            v.threads.Add(who);
+            v.spied = true;
+            return who;
+        }
+
         /// <summary>In che modo aiuta chi è legato a un filo, nel giorno dell'assalto.</summary>
         public enum Help
         {
@@ -128,7 +141,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (Ordered(s) is { } other) return $"Prima finiscono con {other.name}.";
             if (v.threads.Count < Needed) return $"Fili in mano tua: {v.threads.Count} su {Needed}.";
             var price = Price(s, v);
-            return s.power < price ? $"Ti mancano {price - s.power} di Potere." : null;
+            return s.power < price ? City.Short(price - s.power) : null;
         }
 
         /// <summary>Il giocatore dà l'ordine. Falso se non si può.</summary>

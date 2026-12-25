@@ -78,7 +78,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             [Trader] = "Carovaniera", [Carter] = "Carrettiere", [Deserter] = "Disertore", [Boy] = "Garzone", [Collector] = "Esattore", ["sgherro"] = "Uomo armato", ["compratore"] = "Uomo armato", ["guardia"] = "Guardia", ["bandito"] = "Bandito", ["ragazzo"] = "Ragazzo", ["ragazza"] = "Ragazza",
             ["affamata"] = "Donna affamata", ["ladro"] = "Ladro", ["complice"] = "Uomo con la pera", ["rivale"] = "Vecchio socio", ["fuggiasca"] = "Fuggiasca", ["scheletro"] = "Custode",
             ["contrabbandiere"] = "Contrabbandiere", ["sonnambulo"] = "Sonnambulo", ["domatore"] = "Signore gentile", [Gorrok] = "Gorrok", [Bolas] = "Bolas",
-            [Ringer] = "Campanaro", [TurnChief] = "Capo di turno", [Protector] = "Protettore"
+            [Ringer] = "Campanaro", [TurnChief] = "Capo di turno", [Protector] = "Protettore",
+            [Candidates.Isotta] = "Isotta", [Candidates.Grumo] = "Grumo", [Candidates.Pepita] = "Pepita", [Candidates.Corvino] = "Corvino"
         };
 
         public static string Name(string id) => Names.TryGetValue(id ?? "", out var n) ? n : "";

@@ -42,6 +42,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string Riposo = "riposo", RiposoLungo = "riposo-lungo", SognoRiposo = "sogno-riposo";
         /// <summary>I paesini (vedi <see cref="Villages"/>): la prima volta che ci entrano, la vigilia dell'assalto, l'assalto, la culla nel pozzo, e se va male.</summary>
         public const string Paesino = "paesino", Vigilia = "vigilia", Assalto = "assalto", ScontroPaesino = "scontro-paesino", CullaPaesino = "culla-paesino", RitirataPaesino = "ritirata-paesino";
+        /// <summary>Il secondo patto (vedi <see cref="Rite"/>): l'incontro in locanda, la sera della lettera, e il sogno in cui si firma.</summary>
+        public const string Incontro = "incontro", Lettera = "lettera", SognoPatto = "sogno-patto";
     }
 
     /// <summary>
@@ -109,6 +111,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public CityState city = new CityState();
         /// <summary>I paesini vicini, da quando Gormash è presa (vedi <see cref="Villages"/>).</summary>
         public List<VillageState> villages = new List<VillageState>();
+        /// <summary>Il rito del nuovo patto (vedi <see cref="Rite"/>), i warlock dopo Fosco, e i ragni ricognitori (vedi <see cref="Scouts"/>).</summary>
+        public RiteState rite = new RiteState();
+        public List<PactedState> pacted = new List<PactedState>();
+        public BroodState brood = new BroodState();
         /// <summary>Le chiacchiere dei fumetti già sentite (vedi <see cref="Chatter"/>), per non ripeterle.</summary>
         public List<string> said = new List<string>();
         /// <summary>Il lavoro della bacheca in corso, o l'ultimo fatto (<see cref="Errand.Id"/>).</summary>
@@ -214,6 +220,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 if (c.Cost > power) return false;
                 power -= c.Cost;
+                if (step == Steps.SognoPatto) rite.spent += c.Cost;
                 devotion = Math.Max(-10, Math.Min(10, devotion + c.Devotion));
             }
             bond += c.Bond;
