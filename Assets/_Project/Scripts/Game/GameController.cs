@@ -271,10 +271,26 @@ namespace FreeWarlockPacts.Game
             }
         }
 
+        private bool _leaveUnsaved;
+
+        /// <summary>Salva prima di uscire. Falso se non ci riesce: la Fase 1 resta aperta e lo dice; chi riprova esce lo stesso.</summary>
+        private bool SaveToLeave()
+        {
+            if (Phase != Phase.Fase1)
+            {
+                Save();
+                return true;
+            }
+            var leave = SavePhaseOne() || _leaveUnsaved;
+            _leaveUnsaved = !leave;
+            if (!leave) _phaseOne.Warn("Salvataggio non riuscito. Premi di nuovo per uscire senza salvare.");
+            return leave;
+        }
+
         /// <summary>Salva e torna alla schermata titolo.</summary>
         public void QuitToTitle()
         {
-            Save();
+            if (!SaveToLeave()) return;
             ManualPause = false;
             Session = null;
             _phaseOne.Close();
@@ -282,9 +298,10 @@ namespace FreeWarlockPacts.Game
             ShowTitle();
         }
 
+        /// <summary>Salva e chiude il gioco (nell'editor di Unity ferma Play).</summary>
         public void QuitGame()
         {
-            Save();
+            if (!SaveToLeave()) return;
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else
