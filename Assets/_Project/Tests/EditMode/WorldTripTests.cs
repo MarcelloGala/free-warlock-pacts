@@ -682,6 +682,7 @@ namespace FreeWarlockPacts.Tests
                     t.W.arrived = arrived;
                     t.W.jobs = 9;
                     t.W.since = -99;
+                    t.W.slept = true;
                     Assert.That(t.Stay(0), Is.EqualTo(Steps.VotoMondo));
                     if (t.W.stay) n++;
                 }
