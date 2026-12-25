@@ -35,10 +35,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
         private static readonly string[] ToGormash = { Steps.ScontroStrada, Steps.Fuoco, Steps.VersoGormash, Steps.Arrivo };
         private static readonly string[] DagnaTalk = { Steps.Sera, Steps.Sogno, Steps.Colazione, Steps.Pentole };
-        private static readonly string[] DagnaHunt = { Steps.VersoBosco, Steps.Bosco, Steps.ScontroBosco, Steps.Capanna, Steps.Ritorno };
+        private static readonly string[] DagnaHunt = { Steps.VersoBosco, Steps.Bosco, Steps.ScontroBosco, Steps.Capanna, Steps.DalBosco, Steps.Ritorno };
         private static readonly string[] BeastHunt =
         {
-            Steps.VersoPascoli, Steps.Pascoli, Steps.Tana, Steps.Attesa, Steps.ScontroPascoli, Steps.Cuccioli, Steps.RitornoPascoli
+            Steps.VersoPascoli, Steps.Pascoli, Steps.Tana, Steps.Attesa, Steps.ScontroPascoli, Steps.Cuccioli, Steps.DaiPascoli, Steps.RitornoPascoli
         };
 
         private static readonly string[] SmallJobs = { Steps.MattinaLavori, Steps.GiroLavori, Steps.SeraLavori };

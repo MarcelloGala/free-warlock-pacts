@@ -86,15 +86,14 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 if (c.Fact == Dagna.Dreaming) _rig.Sparks(_shown[Cast.Dagna].Figure.Feet + Vector3.up * 0.8f, Violet, 14);
             });
             yield return Curtain(true);
-            Clock.Pass(State, 5);
-            State.GoTo(Steps.Ritorno);
+            State.GoTo(Steps.DalBosco);
         }
 
         /// <summary>Al tramonto, davanti al mulino.</summary>
         private IEnumerator Homecoming()
         {
             yield return Curtain(true);
-            if (State.line == 0) Clock.Until(State, TownDay.MillHour);
+            if (State.line == 0) Clock.NotBefore(State, TownDay.MillHour);
             OpenDay();
             var beside = _day.AtTheMill(State.WithNello);
             ShowTown();

@@ -30,8 +30,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Ci si va di notte; oppure ci si va di giorno, ma chi si mette in mezzo arriva al tramonto.</summary>
         public virtual bool ByNight => false;
         public virtual bool Dusk => false;
-        /// <summary>La tappa in cui si cammina sulla mappa per arrivarci; null se è a due passi dal paese.</summary>
-        public virtual string Walk => null;
+        /// <summary>La tappa in cui si cammina sulla mappa per arrivarci, e cosa si legge intanto.</summary>
+        public virtual string Walk => Steps.VersoLavoro;
+        public virtual string OnTheWay(PhaseOneState s) => "";
         /// <summary>Un oggetto del luogo che si vede solo in questo lavoro.</summary>
         public virtual string Prop => null;
 

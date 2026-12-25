@@ -54,6 +54,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private const int Memory = 7;
         /// <summary>Quanta strada si fa al massimo per un lavoro, in unità di mappa.</summary>
         private const float Reach = 0.8f * WorldTrip.DayWalk;
+        /// <summary>E quello che si fa se è a due passi.</summary>
+        private const float CloseBy = 0.25f * WorldTrip.DayWalk;
+        /// <summary>Quando comincia un lavoro che si fa di notte.</summary>
+        private const float NightFalls = 21;
 
         /// <summary>Dove si trovano: a Gormash finché dura il racconto, poi dove li porta la strada.</summary>
         public static string Town(PhaseOneState s) => s.InWorld ? s.world.at : WorldTrip.Home;
@@ -164,15 +168,42 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return good.Count == 0 ? null : good[dice.Range(0, good.Count)];
         }
 
-        /// <summary>La strada per arrivare al lavoro in corso, sulla mappa del mondo; null se è a due passi.</summary>
+        /// <summary>
+        /// La strada del lavoro in corso, all'andata o al ritorno, sulla mappa del mondo. Se il posto non è verso nessun luogo è a due passi: si fa un
+        /// pezzetto della strada più vicina (su un'isola, quella del porto).
+        /// </summary>
         public static StoryLeg Leg(PhaseOneState s, WorldMap map)
         {
-            var q = Find(s, s.errand);
-            if (q == null) return null;
-            var length = q.toward.Length > 0 && map.Get(q.toward) != null ? map.PathLength(map.Path(q.town, q.toward)) : 0;
-            if (length <= 0) return null;
-            var story = Story.Of(q);
-            return new StoryLeg { Step = Steps.VersoLavoro, Next = Steps.Lavoro, A = q.town, B = q.toward, To = Math.Min(0.9f, Reach / length), Title = story.Title, Text = story.OnTheWay(s) };
+            var errand = Errands.Of(s);
+            if (errand == null) return null;
+            var back = s.step == Steps.DalLavoro;
+            var home = Town(s);
+            var leg = StoryRoad.For(errand.Walk);
+            string b;
+            float far;
+            if (leg != null) (b, far) = (leg.B, leg.To);
+            else
+            {
+                var q = Find(s, s.errand);
+                b = q?.toward ?? "";
+                var near = b.Length == 0 || map.Get(b) == null;
+                if (near) b = map.Neighbors(home).OrderBy(id => map.IsSeaRoad(home, id)).ThenBy(id => WorldMap.Distance(map.Get(home), map.Get(id))).ThenBy(id => id, StringComparer.Ordinal).FirstOrDefault();
+                if (b == null) return null;
+                far = Math.Min(0.9f, (near ? CloseBy : Reach) / map.PathLength(map.Path(home, b)));
+            }
+            var town = map.Get(home).Name;
+            return back
+                ? new StoryLeg
+                {
+                    Step = s.step, Next = Steps.RitornoLavoro, A = home, B = b, From = far, To = 0, Arrive = TownDay.HomeHour, Title = $"Ritorno a {town}",
+                    Text = "Tornano a raccontare com’è andata. Fosco prova le parole ad alta voce, e a ogni curva le cambia.",
+                    Waiting = $"{town} è già in vista. Si fermano fuori, a mettersi d’accordo su cosa dire."
+                }
+                : new StoryLeg
+                {
+                    Step = s.step, Next = Steps.Lavoro, A = home, B = b, To = far, Arrive = errand.ByNight ? NightFalls : 0, Title = errand.Title, Text = errand.OnTheWay(s),
+                    Waiting = "Aspettano che faccia buio. Fosco propone di aspettare anche che faccia di nuovo giorno."
+                };
         }
     }
 

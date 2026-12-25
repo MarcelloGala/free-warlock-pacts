@@ -137,13 +137,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 State.GoTo(State.errand == Relic.Name ? Steps.DalCapo : Steps.Mattina);
                 yield break;
             }
-            var errand = Errands.Of(State);
-            if (errand.ByNight)
-            {
-                Clock.Until(State, 21);
-                yield return Tell("Aspettano che faccia buio. Fosco propone di aspettare anche che faccia di nuovo giorno.");
-            }
-            State.GoTo(errand.Walk ?? Steps.Lavoro);
+            State.GoTo(Errands.Of(State).Walk);
         }
 
         // ---------------------------------------------------------------- sul posto
@@ -238,7 +232,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             yield return Curtain(true);
             var errand = Errands.Of(State);
-            if (errand.Dusk && State.line == 0) Clock.Until(State, 18.8f);
+            if (errand.Dusk && State.line == 0) Clock.NotBefore(State, 18.8f);
             EnterErrand(errand, errand.Dusk);
             ClearFigures();
             AddErrandParty(errand);
@@ -281,8 +275,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             });
             yield return Curtain(true);
             _rig.Evening = false;
-            Clock.Sleep(State);
-            State.GoTo(Steps.RitornoLavoro);
+            State.GoTo(Steps.DalLavoro);
         }
 
         // ---------------------------------------------------------------- il ritorno
@@ -291,7 +284,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             yield return Curtain(true);
             var errand = Errands.Of(State);
-            if (State.line == 0) Clock.Until(State, TownDay.HomeHour);
+            if (State.line == 0) Clock.NotBefore(State, TownDay.HomeHour);
             var home = Quests.Town(State) == WorldTrip.Home;
             if (home) BackInTown(errand);
             else BackAtTheInn(errand);

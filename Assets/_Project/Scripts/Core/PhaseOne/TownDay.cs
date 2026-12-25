@@ -641,7 +641,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public int StillToHear => Marks.Count(m => m <= (int)SceneStatus.Active);
 
         /// <summary>
-        /// Le scene del racconto vogliono la loro luce. L'ora giusta la prepara chi racconta con <see cref="Clock.Until"/>; qui si rimette solo se è
+        /// Le scene del racconto vogliono la loro luce. L'ora giusta la prepara chi racconta con <see cref="Clock.NotBefore"/>; qui si rimette solo se è
         /// lontana, come in una partita salvata quando il tempo ripartiva da capo a ogni scena.
         /// </summary>
         private void Around(float hour)

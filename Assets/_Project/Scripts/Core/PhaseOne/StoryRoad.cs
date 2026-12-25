@@ -8,12 +8,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
     {
         /// <summary>La tappa in cui si cammina, e quella che comincia all'arrivo.</summary>
         public string Step, Next;
-        /// <summary>I due luoghi della strada, e il tratto che si fa (0 = al primo, 1 = al secondo).</summary>
+        /// <summary>I due luoghi della strada, e il tratto che si fa (0 = al primo, 1 = al secondo). Al ritorno si va dal secondo verso il primo.</summary>
         public string A, B;
         public float From, To = 1;
         /// <summary>Se arrivano prima di quest'ora aspettano fuori; 0 = entrano quando arrivano.</summary>
         public float Arrive;
         public string Title, Text;
+        /// <summary>Quello che si legge mentre aspettano fuori.</summary>
+        public string Waiting;
     }
 
     public static class StoryRoad
@@ -41,8 +43,20 @@ namespace FreeWarlockPacts.Core.PhaseOne
             },
             new StoryLeg
             {
+                Step = Steps.DalBosco, Next = Steps.Ritorno, A = WorldTrip.Home, B = "urthar", From = 0.45f, To = 0, Arrive = TownDay.MillHour, Title = "Ritorno al mulino",
+                Text = "La stessa strada, al contrario. Fosco dice che al ritorno è più corta. Ottavia dice che è lunga uguale.",
+                Waiting = "Si vede già il mulino. Fosco chiede una sosta. Vuole pensare bene a cosa dire."
+            },
+            new StoryLeg
+            {
                 Step = Steps.VersoPascoli, Next = Steps.Pascoli, A = WorldTrip.Home, B = "accampamento_del_crocevia_2", To = 0.5f, Title = "Verso i pascoli alti",
                 Text = "Salgono in tre. Nello saluta tutte le pecore. Nessuna risponde, e lui dice che è abituato."
+            },
+            new StoryLeg
+            {
+                Step = Steps.DaiPascoli, Next = Steps.RitornoPascoli, A = WorldTrip.Home, B = "accampamento_del_crocevia_2", From = 0.5f, To = 0, Arrive = TownDay.ChiefHour, Title = "Giù dai pascoli",
+                Text = "Scendono piano. Nello si volta a ogni curva, per vedere se i pascoli sono ancora lì.",
+                Waiting = "Il capo riceve solo nel pomeriggio. Si siedono fuori dal paese, sullo stesso sasso."
             },
             new StoryLeg
             {
@@ -61,8 +75,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             },
             new StoryLeg
             {
-                Step = Steps.VersoCapo, Next = Steps.Tradimento, A = WorldTrip.Ruin, B = WorldTrip.Home, Title = "Verso la casa del capo",
-                Text = "Lo zaino batte piano contro la schiena di Fosco. Lui cerca di camminare a tempo, così non si sente."
+                Step = Steps.VersoCapo, Next = Steps.Tradimento, A = WorldTrip.Ruin, B = WorldTrip.Home, Arrive = TownDay.HomeHour, Title = "Verso la casa del capo",
+                Text = "Lo zaino batte piano contro la schiena di Fosco. Lui cerca di camminare a tempo, così non si sente.",
+                Waiting = "Il capo ha detto di passare verso sera. Fosco tiene lo zaino in braccio, come un gatto."
             }
         };
 

@@ -168,7 +168,6 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public sealed override string Door => Who.Door;
         public sealed override string Place => Q.place;
         public sealed override Arena Arena => Here.Arena;
-        public sealed override string Walk => Q.toward.Length > 0 ? Steps.VersoLavoro : null;
         public sealed override bool ByNight => Q.place == "santuario";
         public override int Heart => Fact == Fact.Missing ? 2 : Fact == Fact.Beast ? 1 : 0;
         public override int Fear => Fact == Fact.Haunted ? 1 : 0;
@@ -183,7 +182,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         public sealed override (string, string) Words(PhaseOneState s) => FightWords;
         /// <summary>Cosa si legge mentre camminano sulla mappa.</summary>
-        public virtual string OnTheWay(PhaseOneState s) => $"Li ha mandati {Who.The}. Dice che è {Where}.";
+        public override string OnTheWay(PhaseOneState s) => $"Li ha mandati {Who.The}. Dice che è {Where}.";
 
         // Seguire le tracce in tre modi: piano (li colgono di sorpresa), con attenzione (capiscono la verità), facendo rumore (uno scappa).
         private string Quiet => Id + "-piano";
