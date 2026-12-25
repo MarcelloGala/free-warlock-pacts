@@ -18,8 +18,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Dove si va quando finisce il sogno del livello in corso.</summary>
         public string afterLevel = "";
 
-        /// <summary>Quanta esperienza serve per ogni livello. I primi passi sono quelli di D&amp;D, poi la salita è più dolce: qui gli scontri sono pochi.</summary>
-        private static readonly int[] Thresholds = { 0, 300, 900, 1800, 3000 };
+        /// <summary>Quanta esperienza serve per ogni livello. Il ritmo è lungo apposta: chi ha fretta ha il 2x e il 4x.</summary>
+        private static readonly int[] Thresholds = { 0, 600, 1800, 3600, 6000 };
 
         /// <summary>L'esperienza di un giorno passato ad allenarsi.</summary>
         public const int Practice = 100;

@@ -105,6 +105,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
         }
 
+        /// <summary>Quanti lavori qualunque fanno prima che arrivi il pastore, e poi tra un filo di Gormash e il successivo.</summary>
+        public const int BeforeBeast = 5, Between = 3;
+        private static bool BeastDone(PhaseOneState s) => s.threads.Contains(Beast.PoacherThread);
+
         /// <summary>I fogli della seta appesi e non ancora presi. Dopo il capo non li prende più nessuno.</summary>
         internal static IEnumerable<string> Waiting(PhaseOneState s) => s.InWorld ? Enumerable.Empty<string>() : s.posted.Where(id => !s.threads.Contains(id));
 
@@ -112,12 +116,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         internal static int Enough(Region r) => r.SiteType == "capitale" ? 3 : WorldTrip.IsCity(r) ? 2 : 1;
 
         /// <summary>
-        /// Le missioni scritte a mano non arrivano una dietro l'altra: tra l'una e l'altra c'è sempre almeno un lavoro qualunque, e se ne appende
+        /// Le missioni scritte a mano non arrivano una dietro l'altra: tra l'una e l'altra ci sono sempre <see cref="Between"/> lavori qualunque, e se ne appende
         /// una alla volta. Una volta appesa resta lì finché non la prendono.
         /// </summary>
         private static void Post(PhaseOneState s)
         {
-            if (s.InWorld || !s.WithNello || s.sinceSilk < 1 || Waiting(s).Any()) return;
+            if (s.InWorld || !BeastDone(s) || s.sinceSilk < Between || Waiting(s).Any()) return;
             var next = Errands.All.Where(e => !s.threads.Contains(e.Id)).ToList();
             if (next.Count == 0) return;
             var one = next[s.dice.Range(0, next.Count)];
@@ -129,7 +133,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static string Next(PhaseOneState s)
         {
             if (s.InWorld) return Steps.Mondo;
-            if (!s.WithNello) return s.sinceSilk < 1 ? Steps.SognoFogli : Steps.Mattina;
+            if (!BeastDone(s)) return s.sinceSilk < BeforeBeast ? Steps.SognoFogli : Steps.Mattina;
             return s.potions < OddJobs.Potions ? Steps.MattinaLavori : Steps.SognoFogli;
         }
 
@@ -173,7 +177,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static string Blame(PhaseOneState s, Story t)
         {
             var all = t.Blames.ToList();
-            if (!s.InWorld && s.WithNello && Beast.Result(s) == Beast.Ending.Heal && t.Fact != Fact.Haunted) all.Add("orsa");
+            if (!s.InWorld && BeastDone(s) && Beast.Result(s) == Beast.Ending.Heal && t.Fact != Fact.Haunted) all.Add("orsa");
             return all[s.dice.Range(0, all.Count)];
         }
 

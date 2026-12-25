@@ -138,8 +138,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static PhaseOneState New(int seed) => new PhaseOneState { dice = new SavedDice(seed), Hour = 10 };
 
         public string DevotionText => devotion >= 4 ? "Pende verso Devoto" : devotion <= -2 ? "Pende verso Obbligato" : "A metà tra Devoto e Obbligato";
-        /// <summary>Nello viaggia con loro (dopo la bestia dei pascoli).</summary>
-        public bool WithNello => threads.Contains(Beast.PoacherThread);
+        /// <summary>Nello viaggia con loro: dalla prima missione, e in ogni caso dopo la bestia dei pascoli.</summary>
+        public bool WithNello => Has(Beast.Joined) || threads.Contains(Beast.PoacherThread);
 
         public string BondText => Between(bond);
         public string NelloText => Between(nello);
@@ -414,7 +414,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
     public static class WoodsFight
     {
         public static readonly Spot TraceAt = new Spot(-18, 1.5f);
-        public static readonly Spot FoscoAt = new Spot(-6.6f, 0.4f), OttaviaAt = new Spot(-4.2f, 0.8f);
+        public static readonly Spot FoscoAt = new Spot(-6.6f, 0.4f), OttaviaAt = new Spot(-4.2f, 0.8f), NelloAt = new Spot(-5.6f, -1);
         /// <summary>Nel sogno parte un passo più avanti: il primo lupo è già a tiro di ragnatela.</summary>
         public static readonly Spot DreamerAt = new Spot(-5.5f, 0.2f);
         /// <summary>Davanti alla porta, sulla veranda.</summary>
@@ -427,7 +427,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var names = new[] { "Lupo", "Lupa", "Lupo zoppo" };
             var all = new List<Fighter>();
-            for (var i = 0; i < (s.Has(Dagna.Quiet) ? 2 : 3); i++) all.Add(PhaseOneState.Put(Bestiary.Wolf("lupo" + (i + 1), names[i], s.Has(Dagna.Quiet) ? 13 : 8, Looks[i]), WolvesAt[i]));
+            for (var i = 0; i < (s.Has(Dagna.Quiet) ? 2 : 3); i++) all.Add(PhaseOneState.Put(Bestiary.Wolf("lupo" + (i + 1), names[i], (s.Has(Dagna.Quiet) ? 13 : 8) + (s.WithNello ? 5 : 0), Looks[i]), WolvesAt[i]));
             return all;
         }
 
@@ -436,13 +436,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var names = new[] { "Lupo sognato", "Lupa sognata", "Lupo con troppi denti" };
             var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), DreamerAt), PhaseOneState.Put(s.Ottavia(), OttaviaAt) };
-            for (var i = 0; i < 3; i++) all.Add(PhaseOneState.Put(Bestiary.Wolf("lupo" + (i + 1), names[i], 11, Looks[i]), WolvesAt[i]));
+            if (s.WithNello) all.Add(PhaseOneState.Put(s.Nello(), NelloAt));
+            for (var i = 0; i < 3; i++) all.Add(PhaseOneState.Put(Bestiary.Wolf("lupo" + (i + 1), names[i], s.WithNello ? 17 : 11, Looks[i]), WolvesAt[i]));
             return all;
         }
 
         public static List<Fighter> Fighters(PhaseOneState s)
         {
             var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), FoscoAt), PhaseOneState.Put(s.Ottavia(), OttaviaAt) };
+            if (s.WithNello) all.Add(PhaseOneState.Put(s.Nello(), NelloAt));
             all.AddRange(Wolves(s));
             return all;
         }
