@@ -191,8 +191,29 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return kit.worn.Contains(item);
         }
 
-        /// <summary>Le pozioni che porta in uno scontro: quelle di sempre, più quelle trovate.</summary>
-        public int PotionsForFight => potions + KitOf(Cast.Fosco).Worn.Sum(i => i.Potions) + Count(Items.Potion);
+        /// <summary>Le pozioni che porta in uno scontro: quelle che ha, e quelle che beve sono finite. In sogno ne ha sempre almeno quante le tasche.</summary>
+        public int PotionsForFight => Clock.Dreams(step) ? Math.Max(potions, Count(Items.Potion)) : Count(Items.Potion);
+
+        /// <summary>Quante ne vuole avere di scorta: al mercato compra quelle che mancano.</summary>
+        public int PotionsWanted => 1 + potions + KitOf(Cast.Fosco).Worn.Sum(i => i.Potions) + (Bolas.Has(this, Bolas.Flask) ? 1 : 0);
+
+        private void PackPotions()
+        {
+            if (potionsPacked) return;
+            potionsPacked = true;
+            for (var i = 0; i < potions; i++) Give(Items.Potion);
+        }
+
+        /// <summary>Perché qualcuno non può bere adesso una pozione, o null se può. Negli scontri si beve dalla barra.</summary>
+        public string WhyNotDrink(string who) =>
+            Count(Items.Potion) == 0 ? "Sono finite." : fighting ? "Nello scontro si beve dalla barra." : Clock.Dreams(step) ? "In sogno non serve." : Rest.Hp(this, who) >= Rest.MaxHp(this, who) ? $"{Cast.Name(who)} sta già bene." : null;
+
+        /// <summary>Qualcuno del gruppo beve una pozione fuori da uno scontro. Rende quanta vita ha ripreso.</summary>
+        public int Drink(string who)
+        {
+            if (WhyNotDrink(who) != null || !Take(Items.Potion)) return 0;
+            return Rest.Heal(this, who, dice.Die(4) + dice.Die(4) + 2);
+        }
 
         // ---------------------------------------------------------------- barra dei poteri
 

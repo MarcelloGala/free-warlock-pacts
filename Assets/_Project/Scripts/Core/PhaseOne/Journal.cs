@@ -74,7 +74,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 e.Lines.Add(who == Cast.Fosco ? $"Viandante, il tuo warlock. Livello {s.level}." : who == Cast.Ottavia ? "Guerriera, senza patto: in battaglia decide lei." : "Chierico, senza patto: in battaglia decide lui.");
                 e.Lines.Add($"{Rest.Hp(s, who)} / {f.maxHp} punti vita, armatura {f.armor}.");
                 e.Lines.Add($"Con {f.weapon}: +{f.toHit} a colpire, {f.DamageText} danni.");
-                if (who == Cast.Fosco && s.potions > 1) e.Lines.Add($"{s.potions} pozioni nella cintura.");
+                if (who == Cast.Fosco) e.Lines.Add(s.Count(Items.Potion) switch { 0 => "Le pozioni sono finite.", 1 => "Una pozione nella borsa.", var n => $"{n} pozioni nella borsa." });
                 if (who == Cast.Fosco)
                 {
                     e.Lines.Add("Verso di te: " + s.DevotionText + ".");

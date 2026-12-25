@@ -95,6 +95,6 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>L'esperienza in una riga, per l'inventario e per il bottino.</summary>
         public string LevelText => level >= MaxLevel && !LevelReady ? $"Livello {level} · {Experience} esperienza"
-            : $"Livello {level} · {Experience} / {Threshold(Math.Min(MaxLevel, Taught + 1))} esperienza{(LevelReady ? " · sale di livello nel sogno, al prossimo riposo lungo" : "")}";
+            : $"Livello {level} · {Experience} / {Threshold(Math.Min(MaxLevel, Taught + 1))} {(LevelReady ? "· sale al riposo lungo" : "esperienza")}";
     }
 }

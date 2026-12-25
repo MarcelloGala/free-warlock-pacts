@@ -100,6 +100,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             if (s.potions >= Potions) return;
             s.potions = Potions;
+            for (var i = 0; i < Potions; i++) s.Give(Items.Potion);
             s.power += Reward;
             s.sinceSilk++;
             s.Learn(Xp);

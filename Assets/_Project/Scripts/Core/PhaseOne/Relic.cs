@@ -85,7 +85,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Usciti dalla casa del capo.</summary>
         public static void Leave(PhaseOneState s)
         {
-            if (s.Has(Advance)) s.potions = System.Math.Max(s.potions, OddJobs.Potions + 1);
+            if (s.Has(Advance)) s.Give(Items.Potion);
         }
 
         // ---------------------------------------------------------------- di nuovo nella cripta

@@ -16,6 +16,7 @@ namespace FreeWarlockPacts.Tests
             var s = PhaseOneState.New(seed);
             s.power = 9;
             s.potions = OddJobs.Potions;
+            s.Give(Items.Potion);
             s.threads.AddRange(new[] { Dagna.MillThread, Beast.PoacherThread });
             s.threads.AddRange(jobs);
             var b = Spells.Branches[seed % Spells.Branches.Length];

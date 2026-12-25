@@ -18,6 +18,7 @@ namespace FreeWarlockPacts.Tests
             var s = PhaseOneState.New(3);
             s.level = level;
             s.potions = OddJobs.Potions;
+            s.Give(Items.Potion);
             s.threads.Add(Dagna.MillThread);
             s.threads.AddRange(threads);
             s.sinceSilk = 9;

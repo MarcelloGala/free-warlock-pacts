@@ -53,6 +53,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 if (f.mine && Party(s).Contains(f.id)) Set(s, f.id, Math.Min(f.maxHp - 1, f.maxHp - f.hp));
         }
 
+        /// <summary>Qualcuno riprende un po' di vita, senza passare quella intera. Rende quanta.</summary>
+        public static int Heal(PhaseOneState s, string who, int life)
+        {
+            int max = MaxHp(s, who), before = Hp(s, who), after = Math.Min(max, before + life);
+            Set(s, who, max - after);
+            return after - before;
+        }
+
         private static void Set(PhaseOneState s, string who, int lost)
         {
             s.wounds.RemoveAll(w => w.who == who);

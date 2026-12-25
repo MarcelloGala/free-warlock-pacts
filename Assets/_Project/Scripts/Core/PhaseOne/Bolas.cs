@@ -127,19 +127,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// </summary>
         public static bool EndlessInventory(PhaseOneState s) => Has(s, Holding);
 
-        /// <summary>Quello che le sue cose cambiano in battaglia: nella fiaschetta ci sta una pozione in più.</summary>
-        public static void Equip(PhaseOneState s, Fighter f)
-        {
-            if (Has(s, Flask)) f.potions++;
-        }
-
         /// <summary>Le righe per il diario, una per cosa.</summary>
         public static IEnumerable<string> Pockets(PhaseOneState s)
         {
             foreach (var thing in s.bolas.things)
                 yield return thing switch
                 {
-                    Flask => "La fiaschetta d’argento di Bolas: ci sta una pozione in più a scontro.",
+                    Flask => "La fiaschetta d’argento di Bolas: ci sta una pozione di scorta in più.",
                     Lamp => "Una lampada. Fa luce, quando ne ha voglia.",
                     Stone => "Una pietra con un segno sopra. Non serve a niente.",
                     Holding => "Una Borsa Conservante. Dentro ci sta tutto: il suo inventario è infinito.",

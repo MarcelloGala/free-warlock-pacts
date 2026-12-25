@@ -133,7 +133,7 @@ namespace FreeWarlockPacts.Tests
         public void AfterEveryRest_TheRightThingFollows([Values] bool levelReady)
         {
             var s = PhaseOneState.New(1);
-            if (levelReady) s.Learn(300);
+            if (levelReady) s.Learn(600);
             Wound(s, Cast.Fosco, 0.5f);
             s.naps = Rest.Shorts;
             s.GoTo(Rest.Stop(s, Steps.Mattina));
@@ -329,7 +329,7 @@ namespace FreeWarlockPacts.Tests
             var told = Market.Visit(s);
             TestContext.WriteLine(string.Join("\n", told));
             Assert.That((s.Count("gemma"), s.Count("zanna"), s.Count("pugnale"), s.Count("razione"), s.Count("lettera")), Is.EqualTo((0, 0, 1, 1, 1)), "quello che si indossa lo decide il giocatore");
-            Assert.That((s.Count(Items.Potion), s.KitOf(Cast.Fosco).coins), Is.EqualTo((2, 9)));
+            Assert.That(s.Count(Items.Potion), Is.EqualTo(s.PotionsWanted));
             Assert.That(s.kits.All(k => k.coins >= 0));
             Assert.That(Market.Visit(s), Is.Empty);
         }

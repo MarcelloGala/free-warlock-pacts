@@ -12,8 +12,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
     {
         /// <summary>Quando sono aperte le botteghe.</summary>
         public const float Opens = 8, Closes = 20;
-        /// <summary>Quanto costa una pozione, e quante Fosco ne vuole nello zaino.</summary>
-        public const int PotionPrice = 10, PotionsWanted = 2;
+        /// <summary>Quanto costa una pozione. Fosco ne compra finché ne ha <see cref="PhaseOneState.PotionsWanted"/>.</summary>
+        public const int PotionPrice = 25;
         /// <summary>Quanti oggetti per un compagno ci sono sul banco in un giorno.</summary>
         private const int Wares = 6;
 
@@ -79,7 +79,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var kit = s.KitOf(Cast.Fosco);
             var potions = 0;
-            while (kit.coins >= PotionPrice && s.Count(Items.Potion) < PotionsWanted && s.Give(Items.Potion))
+            while (kit.coins >= PotionPrice && s.Count(Items.Potion) < s.PotionsWanted && s.Give(Items.Potion))
             {
                 kit.coins -= PotionPrice;
                 potions++;

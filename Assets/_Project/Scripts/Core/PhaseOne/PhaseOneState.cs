@@ -120,8 +120,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>L'ultima volta che la bacheca è stata aggiornata: giorno e luogo.</summary>
         public int boardDay;
         public string boardTown = "";
-        /// <summary>Quante pozioni porta Fosco in uno scontro.</summary>
+        /// <summary>Le tasche della cintura: quante pozioni Fosco tiene di scorta, oltre a una (vedi <see cref="PotionsWanted"/>). Quelle vere stanno nell'inventario.</summary>
         public int potions = 1;
+        /// <summary>Le pozioni sono già nell'inventario: nelle partite di prima erano a parte, e non finivano mai.</summary>
+        public bool potionsPacked;
         /// <summary>Il dono scelto al livello 4 (<see cref="Gift.Id"/>), vuoto finché non sceglie.</summary>
         public string gift = "";
         /// <summary>Quante volte ha obbedito a un ordine controvoglia. I segni restano.</summary>
@@ -149,7 +151,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool taut = true;
         public bool doubleSpeed;
 
-        public static PhaseOneState New(int seed) => new PhaseOneState { dice = new SavedDice(seed), Hour = 10 };
+        public static PhaseOneState New(int seed)
+        {
+            var s = new PhaseOneState { dice = new SavedDice(seed), Hour = 10 };
+            s.PackPotions();
+            return s;
+        }
 
         public string DevotionText => devotion >= 4 ? "Pende verso Devoto" : devotion <= -2 ? "Pende verso Obbligato" : "A metà tra Devoto e Obbligato";
         /// <summary>Nello viaggia con loro: dalla prima missione, e in ogni caso dopo la bestia dei pascoli.</summary>
@@ -173,6 +180,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Una partita finita quando il gioco era più corto riparte da lì: dal voto, se era rimasto in sospeso.</summary>
         public void CatchUp()
         {
+            PackPotions();
             if (step == Steps.OldEnd) GoTo(Dreams.VotesForest(this) ? Steps.VersoBosco : Steps.Colazione);
             else if (step == Steps.DagnaEnd) GoTo(Steps.Notte);
             else if (step == Steps.PowersEnd) GoTo(Steps.Mattina);
@@ -273,7 +281,6 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (level >= 5) f.blasts = 2;
             f.TakeHabits(this);
             Gifts.Find(gift)?.Apply(f);
-            Bolas.Equip(this, f);
             return f;
         }
 
@@ -329,8 +336,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 return null;
             }
             var fosco = fight.fighters.Find(f => f.id == Cast.Fosco);
-            if (fosco != null)
-                // Prima si finiscono quelle di sempre, poi quelle trovate.
+            // Al primo scontro si impara: se Fosco si disfa, al secondo tentativo la pozione c'è di nuovo.
+            if (fosco != null && (won || step != Steps.Scontro))
                 for (var left = Count(Items.Potion) - fosco.potions; left > 0; left--) Take(Items.Potion);
             Clock.Pass(this, Clock.Fight);
             var afterAmbush = ambush ? Ambush.Close(this, won) : null;

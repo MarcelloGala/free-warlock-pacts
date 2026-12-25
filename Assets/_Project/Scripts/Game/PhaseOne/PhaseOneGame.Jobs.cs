@@ -60,7 +60,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             OddJobs.Finish(State);
             yield return Curtain(true);
             LeaveTown();
-            yield return Tell($"Fosco adesso porta {OddJobs.Potions} pozioni in ogni scontro. +{OddJobs.Xp} esperienza, e a te torna {OddJobs.Reward} di Potere.");
+            yield return Tell($"Fosco ha due pozioni nuove, e una tasca in più per tenerle di scorta. +{OddJobs.Xp} esperienza, e a te torna {OddJobs.Reward} di Potere.");
             EndDay();
         }
 
