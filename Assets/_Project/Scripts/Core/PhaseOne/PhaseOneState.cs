@@ -425,25 +425,27 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static readonly Spot DreamerAt = new Spot(-5.5f, 0.2f);
         /// <summary>Davanti alla porta, sulla veranda.</summary>
         public static readonly Spot DoorAt = new Spot(6.6f, -3.6f);
-        private static readonly Spot[] WolvesAt = { new Spot(4, 0.6f), new Spot(5.4f, 3.2f), new Spot(7.6f, 0.2f) };
-        private static readonly string[] Looks = { "lupo", "lupa", "lupo" };
+        private static readonly Spot[] WolvesAt = { new Spot(4, 0.6f), new Spot(5.4f, 3.2f), new Spot(7.6f, 0.2f), new Spot(7.5f, 3.6f) };
+        private static readonly string[] Looks = { "lupo", "lupa", "lupo", "lupa" };
 
-        /// <summary>I lupi che ci sono: due se sono arrivati in silenzio, tre se li hanno sentiti.</summary>
+        /// <summary>I lupi che ci sono: due se sono arrivati in silenzio, tre se li hanno sentiti. Con Nello, uno in più.</summary>
         public static List<Fighter> Wolves(PhaseOneState s)
         {
-            var names = new[] { "Lupo", "Lupa", "Lupo zoppo" };
+            var names = new[] { "Lupo", "Lupa", "Lupo zoppo", "Lupa vecchia" };
             var all = new List<Fighter>();
-            for (var i = 0; i < (s.Has(Dagna.Quiet) ? 2 : 3); i++) all.Add(PhaseOneState.Put(Bestiary.Wolf("lupo" + (i + 1), names[i], (s.Has(Dagna.Quiet) ? 13 : 8) + (s.WithNello ? 5 : 0), Looks[i]), WolvesAt[i]));
+            var quiet = s.Has(Dagna.Quiet);
+            var hp = s.WithNello ? quiet ? 22 : 13 : quiet ? 13 : 8;
+            for (var i = 0; i < (quiet ? 2 : 3) + (s.WithNello ? 1 : 0); i++) all.Add(PhaseOneState.Put(Bestiary.Wolf("lupo" + (i + 1), names[i], hp, Looks[i]), WolvesAt[i]));
             return all;
         }
 
         /// <summary>Gli stessi lupi come li ricorda Fosco nel sogno: tre, e più grossi.</summary>
         public static List<Fighter> Nightmare(PhaseOneState s)
         {
-            var names = new[] { "Lupo sognato", "Lupa sognata", "Lupo con troppi denti" };
+            var names = new[] { "Lupo sognato", "Lupa sognata", "Lupo con troppi denti", "Lupa con la voce di Ottavia" };
             var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), DreamerAt), PhaseOneState.Put(s.Ottavia(), OttaviaAt) };
             if (s.WithNello) all.Add(PhaseOneState.Put(s.Nello(), NelloAt));
-            for (var i = 0; i < 3; i++) all.Add(PhaseOneState.Put(Bestiary.Wolf("lupo" + (i + 1), names[i], s.WithNello ? 17 : 11, Looks[i]), WolvesAt[i]));
+            for (var i = 0; i < (s.WithNello ? 4 : 3); i++) all.Add(PhaseOneState.Put(Bestiary.Wolf("lupo" + (i + 1), names[i], s.WithNello ? 19 : 11, Looks[i]), WolvesAt[i]));
             return all;
         }
 

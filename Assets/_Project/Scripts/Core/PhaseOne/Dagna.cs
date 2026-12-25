@@ -73,7 +73,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         public static Line[] Wolves(PhaseOneState s) => new[]
         {
-            new Line(Tale, $"Una capanna da cacciatori. {(s.Has(Quiet) ? "Due" : "Tre")} lupi ci girano intorno senza fretta."),
+            new Line(Tale, $"Una capanna da cacciatori. {new[] { "Due", "Tre", "Quattro" }[(s.Has(Quiet) ? 0 : 1) + (s.WithNello ? 1 : 0)]} lupi ci girano intorno senza fretta."),
             new Line(F, "Forse aspettano che apra."),
             new Line(D, "Se siete amici dei lupi, andate via! Se siete amici di mio padre, pure!"),
             s.WithNello ? new Line(N, "Io suo padre l’ho visto una volta sola. Conta?") : new Line(F, "Noi il padre lo conosciamo appena."),
