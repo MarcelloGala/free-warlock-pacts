@@ -38,8 +38,12 @@ namespace FreeWarlockPacts.Game.Scene3D
         public float Web { get; private set; }
         public bool Realms { get; set; }
         public float Hour { get; set; } = 10;
+        /// <summary>Per le prove: la luce di quest'ora, qualunque ora sia nella partita.</summary>
+        public float? ForcedHour { get; set; }
         public float Farthest => Land == null ? 900 : 1.06f * Mathf.Max(Land.Depth, Land.Width / Aspect) / (2 * Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad) * Back);
-        public float ViewHeight => 2 * Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad) * Back * Now * Roomy;
+        public float ViewHeight => ViewHeightAt(Now);
+        public float ViewHeightAt(float distance) => 2 * Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad) * Back * distance * Roomy;
+        public bool Failed { get; private set; }
 
         private Shader _solid, _water, _clouds, _strand, _glow, _standing;
         private readonly List<Object> _owned = new List<Object>();
@@ -61,7 +65,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         private UniversalRenderPipelineAsset _urp;
         private float _shadowsBefore = -1;
 
-        private float Aspect => _cam != null && _cam.aspect > 0 ? _cam.aspect : 1.6f;
+        private float Aspect => Output != null ? Output.width / (float)Output.height : 1.6f;
         /// <summary>Su uno schermo stretto ci si allontana un po'.</summary>
         private float Roomy => Mathf.Max(1, 1.15f / Aspect);
 
@@ -171,10 +175,14 @@ namespace FreeWarlockPacts.Game.Scene3D
         /// <summary>Da chiamare a ogni frame finché la mappa è a schermo.</summary>
         public void Tick(int width, int height, bool high, IReadOnlyCollection<string> known, IReadOnlyCollection<string> owned, IReadOnlyList<MapUnit> units)
         {
-            if (!Ready && !Finish()) return;
+            if (!Ready)
+            {
+                Resize(width, height);
+                if (!Finish()) return;
+            }
             _lastUsed = Time.frameCount;
             var dt = Mathf.Min(0.1f, Time.unscaledDeltaTime);
-            _mood = PlaceMood.For("gormash", Hour, false);
+            _mood = PlaceMood.For("gormash", ForcedHour ?? Hour, false);
             SetQuality(high);
             Resize(width, height);
             MoveCamera(dt);

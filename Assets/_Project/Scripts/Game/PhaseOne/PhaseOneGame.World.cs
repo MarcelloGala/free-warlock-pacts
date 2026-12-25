@@ -19,6 +19,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
     public sealed partial class PhaseOneGame
     {
         private WorldBoard _board;
+        private MapRig _land;
+        private bool _landTried;
         private DioramaRig _road;
         private bool _roadTried, _near, _onMap;
         /// <summary>Strada fatta nella vista da vicino, in unità del diorama.</summary>
@@ -97,6 +99,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
                     OpenVillage(null);
                     _view.PlaceCard(name, about);
                 };
+                if (!_landTried)
+                {
+                    _landTried = true;
+                    _land = MapRig.Create(WorldMap);
+                    _view.WorldMap.Stage = _land;
+                }
                 _view.WorldMap.Bind(_board);
                 return _board;
             }
@@ -113,6 +121,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _cityNews.Clear();
             if (_road != null) Destroy(_road.gameObject);
             _road = null;
+            _view.WorldMap.Stage = null;
+            if (_land != null) Destroy(_land.gameObject);
+            _land = null;
+            _landTried = false;
             _auto = null;
             _bandWait = 0;
         }
@@ -161,7 +173,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void FrameParty()
         {
             var (x, y) = PartyAt;
-            _view.WorldMap.Frame(new Rect(x - 30, y - 30, 60, 60));
+            _view.WorldMap.Close(Watched is { } p ? WorldBoard.BandId(p.who) : WorldBoard.GroupId, x, y);
         }
 
         /// <summary>Dov'è sulla mappa il gruppo che si guarda.</summary>
@@ -244,8 +256,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
                     _view.WorldTitle(_away ? AwayTitle : Trip.Walking ? Trip.Title : Trip.Stop?.Name ?? Trip.Title, $"Giorno {State.day + (hour >= 24 ? 1 : 0)} · {Clock.Text(hour % 24)}");
                 }
             }
-            _view.WorldMap.Animate();
-            _view.WorldDark(Clock.Dark(Watched is { } seen && seen.band.phase.Length > 0 ? seen.band.clock % 24 : State.Hour));
+            var now = Watched is { } seen && seen.band.phase.Length > 0 ? seen.band.clock % 24 : State.Hour;
+            // Sulla mappa in 3D è la luce stessa a cambiare con l'ora. Mentre li si guarda camminare da vicino, è coperta.
+            if (_land != null) _land.Hour = now;
+            _view.WorldMap.HighQuality = _game.OptScenes != SceneQuality.Bassa;
+            if (!_near || !_view.WorldMap.In3D) _view.WorldMap.Animate();
+            _view.WorldDark(_view.WorldMap.In3D && !_near ? 0 : Clock.Dark(now));
             // Arrivati, si torna alla mappa.
             if (_near && Watched is { } walker && !Bands.Walking(walker)) SetNear(false);
             if (_near) NearFrame();

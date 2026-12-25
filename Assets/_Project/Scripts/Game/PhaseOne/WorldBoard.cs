@@ -7,6 +7,7 @@ using FreeWarlockPacts.Core.PhaseOne;
 using FreeWarlockPacts.Core.Simulation;
 using FreeWarlockPacts.Core.World;
 using FreeWarlockPacts.Game.UI;
+using UnityEngine;
 
 namespace FreeWarlockPacts.Game.PhaseOne
 {
@@ -19,7 +20,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public GameState S { get; }
         public Simulation Sim { get; }
         public WorldTrip Trip { get; }
-        private readonly Party _party = new Party("gruppo");
+        /// <summary>I nomi delle compagnie sulla mappa: quella di Fosco e quelle degli altri warlock.</summary>
+        public const string GroupId = "gruppo";
+        public static string BandId(string who) => "warlock-" + who;
+        private readonly Party _party = new Party(GroupId);
         private readonly Hero[] _heroes;
         /// <summary>La carovana di Gormash: c'è solo mentre viaggia (<see cref="City"/>).</summary>
         private readonly Party _caravan = new Party("carovana") { Label = "Carovana" };
@@ -130,7 +134,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                     Route = () => x.phase == Scouts.Back ? Enumerable.Reverse(x.route).ToList() : x.route, At = () => Scouts.Position(s, Trip.Map, x), Still = () => x.phase == Scouts.Listening, About = () => Scouts.Doing(s, Trip.Map, x)
                 });
             foreach (var p in Bands.Living(s))
-                Show("warlock-" + p.who, Cast.Name(p.who), p.who, () => new Extra
+                Show(BandId(p.who), Cast.Name(p.who), p.who, () => new Extra
                 {
                     Route = () => Bands.Route(p), At = () => Bands.Position(p, Trip.Map), Still = () => !Bands.Walking(p), About = () => Bands.Doing(p, Trip.Map) + "\n" + Rite.About(p)
                 });
@@ -169,6 +173,14 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         public float X => _party.X;
         public float Y => _party.Y;
+
+        public IEnumerable<string> Owned => City.Open(Trip.S) ? Trip.S.villages.Where(v => v.taken).Select(v => v.id).Prepend(WorldTrip.Home) : Enumerable.Empty<string>();
+
+        private static readonly Color Gold = new Color(1.9f, 1.15f, 0.35f), Teal = new Color(0.35f, 1.35f, 1.5f), Violet = new Color(1.5f, 0.6f, 1.9f);
+
+        /// <summary>Fosco, gli altri warlock e i ragni sono legati alla patrona; la carovana e la lettera no.</summary>
+        public Color? ThreadOf(string partyId) =>
+            partyId == _party.Id ? Gold : partyId.StartsWith(BandId(""), StringComparison.Ordinal) ? Teal : partyId.StartsWith("ragno-", StringComparison.Ordinal) ? Violet : (Color?)null;
 
         public string DangerText(Region r) => Danger.Text(Trip.DangerOf(r));
         public void ShowInn(string regionId) => PlaceTapped?.Invoke(regionId);

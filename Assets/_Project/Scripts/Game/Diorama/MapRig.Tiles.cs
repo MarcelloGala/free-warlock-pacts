@@ -77,6 +77,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             _making = null;
             if (made.IsFaulted)
             {
+                Failed = true;
                 Debug.LogError("[FWP] La mappa 3D non si è costruita: " + made.Exception?.GetBaseException());
                 return false;
             }

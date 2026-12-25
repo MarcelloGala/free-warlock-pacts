@@ -27,6 +27,8 @@ namespace FreeWarlockPacts.Game.Scene3D
     {
         /// <summary>La terra è pronta e si può mostrare.</summary>
         bool Ready { get; }
+        /// <summary>Non si è potuta costruire: va mostrata la mappa disegnata.</summary>
+        bool Failed { get; }
         MapLand Land { get; }
         RenderTexture Output { get; }
         /// <summary>Dove si vuole guardare e da quanto lontano: ci arriva scivolando.</summary>
@@ -50,6 +52,8 @@ namespace FreeWarlockPacts.Game.Scene3D
         MapLand.Point? Ground(Vector2 screen);
         /// <summary>Unità del plastico per ogni altezza di schermo, al centro.</summary>
         float ViewHeight { get; }
+        /// <summary>Lo stesso, da un'altra distanza.</summary>
+        float ViewHeightAt(float distance);
         /// <summary>Va subito dove deve, senza scivolare.</summary>
         void Cut();
     }

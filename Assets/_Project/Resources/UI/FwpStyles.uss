@@ -522,3 +522,8 @@
 .f1-spoil { align-items: center; margin: 4px; }
 .f1 .f1-spoil-name { font-size: 18px; white-space: normal; -unity-text-align: upper-center; margin-top: 4px; }
 .f1-spoils .f1-btn { margin: 0 6px; -unity-text-align: middle-center; }
+
+/* La mappa in 3D: l'immagine sotto, nomi e aree da toccare sopra. */
+.map-picture { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: #06040b; -unity-background-scale-mode: stretch-to-fill; }
+.party-marker--stage { translate: -50% -50%; padding: 0; min-width: 0; }
+.party-marker--stage > .party-label { position: absolute; left: 50%; translate: -50% 0; }
