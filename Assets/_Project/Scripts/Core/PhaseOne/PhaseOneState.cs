@@ -278,6 +278,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     Put(Bestiary.Goblin("goblin2", "Goblin storto", 7, "goblin-storto"), RoadFight.OtherGoblinAt), Put(Bestiary.Wolf("lupo", "Lupo", 11), RoadFight.WolfAt)
                 }
                 : new List<Fighter> { Put(Fosco(), foscoAt ?? FirstFight.FoscoAt), Put(Bestiary.Goblin("goblin", "Goblin", 7), FirstFight.GoblinAt) };
+            // Nessuno comincia dentro una roccia, o dentro un altro.
+            for (var i = 0; i < fighters.Count; i++)
+                if (!fighters[i].Absent) Put(fighters[i], arena.Stand(fighters[i].At, fighters.Take(i).Select(f => f.At)));
             var crypt = !road && !woods && !pastures && !ambush && !mirror && !dead && !last && !escort && !siege && !village && job == null;
             if (crypt && goblinHp > 0) fighters[1].hp = goblinHp;
             if (road || woods && !trial || pastures || ambush || job != null || dead || escort || village) Rest.Carry(this, fighters);

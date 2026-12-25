@@ -61,7 +61,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 ClearFigures();
                 foreach (var w in _day.S.people)
                 {
-                    var s = Add(w.id, w.id, w.At);
+                    var s = Add(w.id, w.id, w.At, exact: true);
                     s.Figure.OpenSky = true;
                     s.Figure.Ground = Floor(w);
                     s.Figure.Shuffle();
@@ -84,7 +84,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 f.Visible = Here(w) && !_day.InTheWay(w) && !(_arriving && w.id == "cacciatore");
                 // Su scalini e ponte sale e scende piano, non a scatti.
                 f.Ground = jumped ? Floor(w) : Mathf.Lerp(f.Ground, Floor(w), Mathf.Min(1, dt * 12));
-                f.Play(w.Walking && (_open || _arriving) ? "walk" : w.sitting && SpriteLibrary.Has(Portraits.Sprite(w.id), "sit") ? "sit" : "idle");
+                f.Play(w.Walking && !_day.Held(w.id) && (_open || _arriving) ? "walk" : w.sitting && SpriteLibrary.Has(Portraits.Sprite(w.id), "sit") ? "sit" : "idle");
             }
             _shown[Cast.Fosco].Figure.Pull = _arriving ? -1 : 0;
         }
@@ -262,7 +262,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var scene = _day.Watching;
             var door = _day.TalkPlace;
             var spot = _day.TalkInside;
-            var hidden = _view.Curtain > 0;
+            var hidden = Veil > 0;
             if (door != null)
             {
                 ShowTown();
@@ -321,7 +321,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ShowTown(Followed);
             Aim();
             _view.ShowTown(true, true);
-            if (_view.Curtain >= 1) _rig.Cut();
+            if (Veil >= 1) _rig.Cut();
             if (fresh)
             {
                 _rig.Pace = 0.03f;

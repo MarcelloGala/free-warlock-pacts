@@ -5,14 +5,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
 {
     /// <summary>
     /// I tempi del gioco, tutti qui per poterli ritoccare. Da svegli il tempo non aspetta mai: le battute vanno avanti da sole, e se il giocatore non
-    /// sceglie in tempo decidono loro (<see cref="Silence"/>). Solo nei sogni è tutto fermo finché non sceglie lui.
+    /// sceglie in tempo decidono loro (<see cref="Silence"/>). La linea che si accorcia c'è solo se ha aperto la conversazione: altrimenti decidono subito. Solo nei sogni è tutto fermo finché non sceglie lui.
     /// </summary>
     public static class Timing
     {
         /// <summary>Quanto resta una battuta, in secondi: un minimo, più un tanto a lettera.</summary>
         private const float Line = 1.7f, Letter = 0.06f;
         /// <summary>Quanto c'è per decidere una frase da sussurrare, oltre al tempo per leggere le scelte.</summary>
-        private const float Choice = 8, ChoiceLetter = 0.045f;
+        private const float Choice = 4, ChoiceLetter = 0.0225f;
         /// <summary>Quanto c'è per ogni mossa in uno scontro, e per quelle con un consiglio da leggere.</summary>
         public const float Move = 15, MoveWithAdvice = 30;
         /// <summary>Quanto resta a schermo il bottino, e quanto aspetta il bozzolo prima di aprirsi da solo.</summary>
@@ -34,7 +34,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return Waits(s.step) ? all.ToArray() : line.Theirs ? Array.Empty<int>() : all.Where(i => !line.Choices[i].SaysNothing).ToArray();
         }
 
-        public static float Choosing(Line line) => Reading(line.Text) + Choice + line.Choices.Where(c => !c.SaysNothing).Sum(c => c.Text.Length + (c.Kind?.Length ?? 0)) * ChoiceLetter;
+        public static float Choosing(Line line) => Reading(line.Text) / 2 + Choice + line.Choices.Where(c => !c.SaysNothing).Sum(c => c.Text.Length + (c.Kind?.Length ?? 0)) * ChoiceLetter;
 
         /// <summary>Cosa succede se il giocatore non dice niente: decidono loro, o nessuno dice niente; se no una frase gratis, di quelle che pesano meno.</summary>
         public static int Silence(Line line, SavedDice dice)

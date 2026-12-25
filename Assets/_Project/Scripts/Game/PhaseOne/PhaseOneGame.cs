@@ -64,6 +64,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Listen();
             ListenWorld();
             ListenBand();
+            ListenAway();
 #endif
         }
 
@@ -135,6 +136,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             public PhaseOneView.HeadSign Sign;
             public string Kind;
             public int MaxHp;
+            /// <summary>Dove sta, o dove sta andando.</summary>
+            public Spot To;
         }
 
         private struct Rising
@@ -156,7 +159,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private Action<float> _eachFrame;
 
         /// <summary>Apre la partita sulla tappa in cui era. Falso se la scena 3D non si può mostrare.</summary>
-        public bool Open(PhaseOneState state) => Launch(state, null);
+        public bool Open(PhaseOneState state)
+        {
+            return Launch(state, null);
+        }
 
         /// <param name="map">Il mondo già letto, se c'è: leggerlo da capo è lento.</param>
         private bool Launch(PhaseOneState state, Core.World.WorldMap map)
@@ -185,7 +191,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ForgetTurn();
             _day = null;
             _outing = null;
-            _free = _open = _arriving = _flying = false;
+            _free = _open = _arriving = _flying = _away = _wanted = false;
             _join = null;
             DropWorld();
             _view.SetImage(null);
@@ -208,6 +214,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 // Se stanno per dormire, prima si va a vedere chi legge la lettera: i sogni si visitano uno dopo l’altro.
                 if (State.step == Steps.RiposoLungo && LetterCalls() is { } letter) State.GoTo(letter);
                 _game.SavePhaseOne();
+                yield return Stand(State.step);
                 yield return Chapter(State.step);
             }
             _game.SavePhaseOne();
@@ -345,10 +352,28 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator Curtain(bool closed, float seconds = 0.8f)
         {
             var to = closed ? 1f : 0f;
+            if (_away)
+            {
+                _veil = to;
+                if (!closed && _wanted) GoSee();
+                yield break;
+            }
+            // Finita una scena niente nero, e non si salta in quella dopo: si torna a vederli dall'alto. Per rivederli da vicino si toccano.
+            if (closed && CanStepAway)
+            {
+                StepOut();
+                _veil = 1;
+                yield break;
+            }
             if (Mathf.Approximately(_view.Curtain, to)) yield break;
             while (!Mathf.Approximately(_view.Curtain, to))
             {
                 yield return null;
+                if (_away)
+                {
+                    _veil = to;
+                    yield break;
+                }
                 _view.Curtain = Mathf.MoveTowards(_view.Curtain, to, Time.deltaTime / seconds);
             }
             // Giusto giusto: un avanzo minuscolo sembrerebbe un sipario ancora chiuso.
@@ -372,9 +397,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
         // ---------------------------------------------------------------- figure
 
         /// <param name="id">Il nome con cui lo si ritrova; <paramref name="kind"/> dice che aspetto ha.</param>
-        private Shown Add(string id, string kind, Spot at, string label = null, bool mine = true, int hp = 1, int maxHp = 1)
+        private Shown Add(string id, string kind, Spot at, string label = null, bool mine = true, int hp = 1, int maxHp = 1, bool exact = false)
         {
-            var s = new Shown { Figure = _rig.AddFigure(Portraits.Sprite(kind), at), Sign = _view.AddSign(label ?? "", mine), Kind = kind, MaxHp = maxHp };
+            // Negli scontri il posto lo decidono le regole; nelle scene, dove si sta comodi più vicino a quello voluto.
+            if (label == null && !exact) at = Settle(at);
+            var s = new Shown { To = at, Figure = _rig.AddFigure(Portraits.Sprite(kind), at), Sign = _view.AddSign(label ?? "", mine), Kind = kind, MaxHp = maxHp };
             (s.Figure.Tint, s.Figure.Size) = Portraits.Look(kind);
             _shown[id] = s;
             SetHp(s, hp);
@@ -404,7 +431,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private static void SetHp(Shown s, int hp) => s.Sign.Fill.style.width = Length.Percent(Mathf.Clamp01(hp / (float)s.MaxHp) * 100);
 
-        private float Pace => State != null && State.doubleSpeed ? 2f : 1f;
+        private float Pace => _away ? RoadSpeed : State != null && State.doubleSpeed ? 2f : 1f;
 
         /// <summary>Aspetta, dimezzando a 2x (anche se si cambia velocità a metà).</summary>
         private IEnumerator Wait(float seconds)
@@ -414,9 +441,24 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private IEnumerator Walk(Shown s, params Spot[] path) => Walk(s, (IReadOnlyList<Spot>)path.Prepend(s.Figure.At).ToList());
 
+        /// <summary>Un posto dove non si finisce dentro niente e nessuno, vicino a quello voluto.</summary>
+        private Spot Settle(Spot want, Shown me = null)
+        {
+            var others = _shown.Values.Where(s => s != me && s.Figure.Visible).Select(s => s.To).ToList();
+            var place = _rig.Place.Id;
+            return _rig.Arena != null ? _rig.Arena.Stand(want, others) : (place == "gormash" ? TownMap.Town : TownRooms.Find(place)?.Map)?.Stand(want, others) ?? want;
+        }
+
         private IEnumerator Walk(Shown s, IReadOnlyList<Spot> path)
         {
-            if (path == null) yield break;
+            if (path == null || path.Count == 0) yield break;
+            if (_fight == null)
+            {
+                var stops = path.ToList();
+                s.To = stops[stops.Count - 1] = Settle(stops[stops.Count - 1], s);
+                if (_rig.Arena != null) stops = stops.Take(1).Concat(Enumerable.Range(1, stops.Count - 1).SelectMany(i => _rig.Arena.Route(stops[i - 1], stops[i]).Skip(1))).ToList();
+                path = stops;
+            }
             s.Figure.Play("walk", 11);
             for (var i = 1; i < path.Count; i++)
             {
@@ -455,6 +497,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _view.Diary(Started);
             BandFrame();
             if (!Playing) return;
+            _view.CanMap(CanStepAway);
             if (WorldFrame()) return;
             if (_rig == null || _rig.Place == null) return;
             var size = _view.Stage.contentRect.size;

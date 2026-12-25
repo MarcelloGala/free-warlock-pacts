@@ -75,7 +75,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Enter("cripta");
             var fosco = Find(Cast.Fosco) ?? AddFosco(FirstFight.CocoonAt, 0);
             fosco.Figure.Pull = 1;
-            Look(Shot.Eyes, -6.2f, -3, 0.8f, _view.Curtain >= 1);
+            Look(Shot.Eyes, -6.2f, -3, 0.8f, Veil >= 1);
             yield return Curtain(false);
             if (State.line == 0)
             {
@@ -100,7 +100,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var fosco = Find(Cast.Fosco) ?? AddFosco(FirstFight.CocoonAt, 1);
             fosco.Figure.Pull = 0;
             _rig.Focus = fosco.Figure;
-            Look(Shot.Low, cut: _view.Curtain >= 1);
+            Look(Shot.Low, cut: Veil >= 1);
             yield return Curtain(false);
             _view.Hint("Il filo è molle: cammina da solo. Lo tiri tu solo quando combatte.");
             yield return Walk(fosco, new MoveField(_rig.Arena, fosco.Figure.At, new Spot[0], 60).PathTo(FirstFight.FoscoAt));
@@ -143,7 +143,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             Enter("cripta");
             var fosco = Find(Cast.Fosco) ?? AddFosco(FirstFight.FoscoAt, 1);
-            Look(Shot.Low, cut: _view.Curtain >= 1);
+            Look(Shot.Low, cut: Veil >= 1);
             yield return Curtain(false);
             yield return Talk(() => Dialogues.AfterGoblin(State));
             _rig.Focus = fosco.Figure;

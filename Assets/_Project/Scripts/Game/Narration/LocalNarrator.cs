@@ -179,7 +179,7 @@ namespace FreeWarlockPacts.Game.Narration
 
         /// <summary>Una chiacchiera per volta: se la precedente non è finita, si resta su quelle già scritte.</summary>
         public Task<string> ChatAsync(Dictionary<string, object> packet) =>
-            Waiting(PriorityChronicle) >= MaxPendingEvents ? Task.FromResult<string>(null) : Ask(Prompts.ForChat(packet), 110, PriorityChronicle, ChatTemperature);
+            Waiting(PriorityChronicle) >= MaxPendingEvents ? Task.FromResult<string>(null) : Ask(Prompts.ForChat(packet), 320, PriorityChronicle, ChatTemperature);
 
         /// <summary>Un testo alla volta; tra quelli in attesa passa prima quello con la precedenza più alta.</summary>
         private Task<string> Ask(string prompt, int maxTokens, int priority, float temperature = Temperature)

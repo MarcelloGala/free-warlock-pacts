@@ -17,7 +17,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             yield return Curtain(true);
             Gather(Clock.Dark(State.Hour) > 0.5f);
-            ShowLife(false);
             yield return Curtain(false);
             if (State.line == 0) yield return new WaitForSeconds(0.9f);
             yield return Talk(() => Rest.Talk(State));
@@ -27,9 +26,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
             foreach (var p in before)
             {
                 var gained = Rest.Hp(State, p.Key) - p.Value;
-                if (gained > 0) Rise(_shown[p.Key], "+" + gained, HealColor);
+                if (gained <= 0) continue;
+                Rise(_shown[p.Key], "+" + gained, HealColor);
+                _rig.Sparks(_shown[p.Key].Figure.Feet + Vector3.up * 0.8f, HealColor, 10);
             }
-            ShowLife(true);
             yield return Linger("Riparti", Timing.Nap);
             yield return Curtain(true);
             _rig.Evening = false;
@@ -40,7 +40,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             yield return Curtain(true);
             Gather(true);
-            ShowLife(false);
             yield return Curtain(false);
             yield return Linger("Falli dormire", Timing.Evening);
             yield return Curtain(true);
@@ -70,18 +69,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
             fosco.Figure.Flash = 1;
             yield return new WaitForSeconds(0.5f);
             yield return Curtain(true);
-        }
-
-        /// <summary>La vita di ognuno sopra la testa.</summary>
-        private void ShowLife(bool healed)
-        {
-            foreach (var s in _shown)
-            {
-                s.Value.MaxHp = Rest.MaxHp(State, s.Key);
-                SetHp(s.Value, Rest.Hp(State, s.Key));
-                s.Value.Sign.ShowLife(true);
-                if (healed) _rig.Sparks(s.Value.Figure.Feet + Vector3.up * 0.8f, HealColor, 10);
-            }
         }
     }
 }

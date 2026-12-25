@@ -19,7 +19,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private readonly VisualElement _talk, _choices, _curtain, _dark, _end, _powers, _menu, _slots, _start;
         private readonly Label _hint, _darkText, _talkName, _talkText, _toast, _power, _startHint, _startLine;
         private readonly PixelCrop _left, _right;
-        private readonly Button _next, _skip, _leave, _quality, _skipTutorial, _startButton, _narrator;
+        private readonly Button _next, _skip, _leave, _toMap, _quality, _skipTutorial, _startButton, _narrator;
         private readonly HashSet<KeyCode> _held = new HashSet<KeyCode>();
         private RenderTexture _shown;
         private Action _onNext, _onSkip, _onStart, _onLeave;
@@ -31,6 +31,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private int _powerShown = -1;
 
         public event Action SaveClicked, ReloadClicked, TitleClicked, QuitClicked, QualityClicked, SkipTutorialClicked, NarratorClicked;
+        /// <summary>Si torna alla mappa, e loro vanno avanti da soli.</summary>
+        public event Action AwayAsked;
         /// <summary>Il menu si apre o si chiude.</summary>
         public event Action<bool> MenuToggled;
         /// <summary>Premuto E fuori dai dialoghi.</summary>
@@ -85,6 +87,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             BuildTownCorner(corner);
             _leave = Ui.Btn("Torna a guardare", () => _onLeave?.Invoke(), "f1-btn", corner);
             _skip = Ui.Btn("Salta", () => _onSkip?.Invoke(), "f1-btn", corner);
+            _toMap = Ui.Btn("Mappa", () => AwayAsked?.Invoke(), "f1-btn", corner);
             _bagButton = Ui.Btn("Inventario", AskBag, "f1-btn", corner);
             _diary = Ui.Btn("Diario", () => BookAsked?.Invoke("compagnia"), "f1-btn", corner);
             Ui.Btn("Menu", () => ShowMenu(true), "f1-btn", corner);
@@ -353,6 +356,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _onLeave = leave;
             Ui.SetVisible(_leave, leave != null);
         }
+
+        public void CanMap(bool can) => Ui.SetVisible(_toMap, can);
 
         public void CanSkip(Action skip)
         {

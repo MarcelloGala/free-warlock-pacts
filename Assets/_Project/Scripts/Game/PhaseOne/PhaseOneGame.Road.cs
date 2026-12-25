@@ -42,7 +42,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ottavia.Figure.Left = true;
             foreach (var (id, kind, at) in new[] { ("goblin1", "goblin", RoadFight.GoblinAt), ("goblin2", "goblin-storto", RoadFight.OtherGoblinAt), ("lupo", "lupo", RoadFight.WolfAt) })
                 Add(id, kind, at).Figure.Left = true;
-            Look(Shot.Scene, -4, 0.8f, 0, _view.Curtain >= 1);
+            Look(Shot.Scene, -4, 0.8f, 0, Veil >= 1);
             yield return Curtain(false);
             yield return new WaitForSeconds(0.9f);
             yield return Talk(() => Dialogues.MeetOttavia);

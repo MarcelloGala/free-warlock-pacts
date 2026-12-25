@@ -300,6 +300,8 @@
 .f1-corner { position: absolute; top: 14px; right: 14px; flex-direction: row; }
 .f1-corner .f1-btn { margin-left: 8px; }
 .f1 .f1-toast { position: absolute; top: 90px; left: 50%; translate: -50% 0; background-color: #1d1a29; border-width: 1px; border-color: #ffd890; border-radius: 4px; padding: 8px 18px; }
+.f1 .f1-toast--map { top: auto; bottom: 190px; }
+.f1 .f1-note { background-color: #1d1a29; border-width: 1px; border-color: #ffd890; padding: 10px 20px; }
 .f1-panel { width: 460px; max-height: 92%; background-color: #17111f; border-width: 2px; border-color: #c9a35c; border-radius: 6px; padding: 26px 30px; }
 .f1-panel > .f1-btn { margin-top: 9px; }
 .f1-panel > .f1-strong { margin-top: 14px; }

@@ -21,14 +21,22 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool Free = true;
     }
 
+    /// <summary>Una chiacchiera pronta da dire: di cosa parlano, e le battute. Chi borbotta da solo non ha un argomento.</summary>
+    public sealed class Chitchat
+    {
+        public string Topic = "";
+        public IReadOnlyList<Line> Lines;
+        public IReadOnlyList<string> Who => Lines.Select(l => l.Who).Distinct().ToList();
+    }
+
     /// <summary>
     /// Le chiacchiere dei fumetti: quelle già scritte (<see cref="ChatterLines"/>) e quelle del narratore integrato. Non cambiano niente nella partita.
     /// Al narratore si dicono i fatti veri; quello che risponde si controlla riga per riga, e se non va bene si usa una battuta già scritta.
     /// </summary>
     public sealed class Chatter
     {
-        /// <summary>Battute al massimo in una chiacchiera, e lettere in una battuta.</summary>
-        public const int MaxLines = 3, MaxLength = 130;
+        /// <summary>Quante battute dura un discorso tra due o più; quante al massimo se uno parla da solo; e lettere in una battuta.</summary>
+        public const int MinLines = 7, MaxLines = 10, MaxAlone = 3, MaxLength = 130;
 
         private readonly PhaseOneState _s;
         private readonly IRandom _random;
@@ -43,10 +51,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         // ---------------------------------------------------------------- battute già scritte
 
         /// <summary>Una chiacchiera già scritta adatta a chi c'è, o null. Finché può non si ripete.</summary>
-        public IReadOnlyList<Line> Next(ChatSpot spot)
+        public Chitchat Next(ChatSpot spot)
         {
             var all = ChatterLines.All.Where(c => c.Where == spot.Where && c.Fits(_s)).Select(c => (chat: c, lines: c.For(spot.Present))).Where(o => o.lines != null).ToList();
             if (all.Count == 0) return null;
+            // Chi è in compagnia parla con qualcuno: borbotta solo se non ha niente da dirgli.
+            if (all.Any(o => o.chat.Together)) all.RemoveAll(o => !o.chat.Together);
             var fresh = all.Where(o => !_s.said.Contains(o.chat.Id)).ToList();
             if (fresh.Count == 0)
             {
@@ -56,13 +66,40 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 fresh = all.Where(o => !recent.Contains(o.chat.Id)).ToList();
                 if (fresh.Count == 0) fresh = all;
             }
-            // Meglio uno scambio che uno che parla da solo.
-            var together = fresh.Where(o => o.lines.Count > 1).ToList();
-            var (chat, lines) = _random.Pick(together.Count > 0 && _random.Chance(0.75) ? together : fresh);
+            var (chat, lines) = _random.Pick(fresh);
             _s.said.Remove(chat.Id);
             _s.said.Add(chat.Id);
-            return lines;
+            return new Chitchat { Topic = chat.Topic, Lines = lines };
         }
+
+        // ---------------------------------------------------------------- si cambia discorso
+
+        private static readonly string[] Turns = { "Ah, un’altra cosa.", "Cambiamo discorso.", "Senti, piuttosto.", "Tutt’altra cosa." };
+        private static readonly Dictionary<string, string[]> OwnTurns = new Dictionary<string, string[]>
+        {
+            [Cast.Fosco] = new[] { "Intanto pensavo a un’altra cosa.", "Questo non c’entra niente.", "Ah, un’altra cosa." },
+            [Cast.Ottavia] = new[] { "Cambio discorso.", "Basta così. Altra cosa.", "Senti, piuttosto." },
+            [Cast.Nello] = new[] { "Posso cambiare argomento?", "Ah! Tutt’altra cosa.", "Questo non c’entra, però lo dico." }
+        };
+        private IReadOnlyList<string> _last = new string[0];
+        private string _turn;
+
+        /// <summary>
+        /// Comincia questa chiacchiera. Se qualcuno di loro parlava d'altro poco fa, la prima battuta dice che si cambia discorso.
+        /// </summary>
+        public Chitchat Start(Chitchat chat)
+        {
+            var who = chat.Who;
+            var turns = who.Count > 1 && who.Any(_last.Contains);
+            _last = who.Count > 1 ? who : _last;
+            if (!turns) return chat;
+            var first = chat.Lines[0];
+            _turn = _random.Pick((OwnTurns.TryGetValue(first.Who, out var own) ? own : Turns).Where(t => t != _turn).ToList());
+            return new Chitchat { Topic = chat.Topic, Lines = chat.Lines.Skip(1).Prepend(new Line(first.Who, _turn + " " + first.Text)).ToList() };
+        }
+
+        /// <summary>È cambiata la scena, o si è parlato di cose serie: il discorso di prima non conta più.</summary>
+        public void Forget() => _last = new string[0];
 
         // ---------------------------------------------------------------- battute del narratore integrato
 
@@ -92,13 +129,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
             };
             if (facts.Count > 0) packet["regole_fisse"] = facts.ToArray();
             // Qualche chiacchiera già scritta dà il tono meglio di qualunque spiegazione: con una sola il modello divaga.
-            var tone = ChatterLines.All.Where(c => c.Where == spot.Where && c.Fits(_s)).Select(c => c.For(who)).Where(l => l != null && l.Count > 1 == who.Count > 1).ToList();
+            var tone = ChatterLines.All.Where(c => c.Where == spot.Where && c.Fits(_s)).Select(c => c.For(who)).Where(l => l != null && l.Select(x => x.Who).Distinct().Count() > 1 == who.Count > 1).ToList();
             var examples = new List<string>();
-            while (tone.Count > 0 && examples.Count < 5)
+            while (tone.Count > 0 && examples.Count < (who.Count > 1 ? 3 : 5))
             {
                 var one = _random.Pick(tone);
                 tone.Remove(one);
-                examples.Add(string.Join(" / ", one.Select(l => $"{ChatterLines.Voices[l.Who].name}: {l.Text}")));
+                examples.Add(string.Join("\n", one.Select(l => $"{ChatterLines.Voices[l.Who].name}: {l.Text}")));
             }
             if (examples.Count > 0) packet["esempi"] = examples.ToArray();
             return packet;
@@ -114,11 +151,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>
         /// Legge quello che ha scritto il narratore ("Nome: battuta", una per riga). Null se non si può usare: parla chi non c'è, è troppo lungo, non è italiano,
-        /// racconta azioni, o ripete.
+        /// racconta azioni, ripete, non si chiamano mai per nome, o in compagnia sono meno di <see cref="MinLines"/> battute.
         /// </summary>
-        public IReadOnlyList<Line> Read(string text, ChatSpot spot)
+        /// <param name="topic">Di cosa gli si era chiesto di parlare.</param>
+        public Chitchat Read(string text, ChatSpot spot, string topic = "")
         {
             if (string.IsNullOrWhiteSpace(text)) return null;
+            var together = spot.Present.Count > 1;
             var lines = new List<Line>();
             foreach (var row in text.Split('\n').Where(r => r.Trim().Length > 0))
             {
@@ -134,17 +173,43 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 if (!spot.Present.Contains(Cast.Nello) && said.Contains("Nello")) return null;
                 // Due battute sulla stessa riga; o Fosco che si lascia scappare la voce davanti agli altri.
                 if (SecondSpeaker.IsMatch(said) || who == Cast.Fosco && spot.Present.Count > 1 && Secret.IsMatch(said)) return null;
+                // I modelli piccoli a volte si incantano su una frase: fin lì può andare bene, da lì in poi no.
+                if (together && lines.Any(l => Alike(l.Text, said))) break;
                 lines.Add(new Line(who, said));
-                if (lines.Count == MaxLines) break;
+                if (lines.Count == (together ? MaxLines : MaxAlone)) break;
             }
             if (lines.Count == 0 || lines.Select(l => l.Text).Distinct().Count() < lines.Count) return null;
-            if (lines.Any(l => _written.Contains(l.Text) || ChatterLines.IsWritten(l.Text))) return null;
+            // Un "Sì, Ottavia" può tornare; un discorso intero no.
+            var old = lines.Count(l => _written.Contains(l.Text) || ChatterLines.IsWritten(l.Text));
+            if (old > 1 || old > 0 && (!together || _written.Contains(lines[0].Text) || ChatterLines.IsWritten(lines[0].Text))) return null;
+            if (together)
+            {
+                if (lines.Count < MinLines || lines.Select(l => l.Who).Distinct().Count() < 2) return null;
+                if (!lines.Any(l => spot.Present.Any(p => p != l.Who && Named(l.Text, ChatterLines.Voices[p].name)))) return null;
+            }
             foreach (var l in lines)
             {
                 _written.Enqueue(l.Text);
-                if (_written.Count > 40) _written.Dequeue();
+                if (_written.Count > 120) _written.Dequeue();
             }
-            return lines;
+            return new Chitchat { Topic = topic.Length == 0 ? "" : char.ToUpper(topic[0]) + topic.Substring(1), Lines = lines };
+        }
+
+        /// <summary>Dicono la stessa cosa con quasi le stesse parole. Due risposte cortissime uguali ci possono stare.</summary>
+        private static bool Alike(string a, string b)
+        {
+            HashSet<string> Words(string t) => new HashSet<string>(Regex.Split(t.ToLowerInvariant(), @"\P{L}+").Where(w => w.Length > 1 && !ChatterLines.Voices.Values.Any(v => v.name.ToLowerInvariant() == w)));
+            HashSet<string> x = Words(a), y = Words(b);
+            if (Math.Min(x.Count, y.Count) < 2) return a == b;
+            return x.Intersect(y).Count() >= 0.6f * x.Union(y).Count();
+        }
+
+        /// <summary>In questa frase c'è questo nome, intero.</summary>
+        internal static bool Named(string text, string name)
+        {
+            for (var at = 0; (at = text.IndexOf(name, at, StringComparison.OrdinalIgnoreCase)) >= 0; at++)
+                if ((at == 0 || !char.IsLetter(text[at - 1])) && (at + name.Length == text.Length || !char.IsLetter(text[at + name.Length]))) return true;
+            return false;
         }
 
         // ---------------------------------------------------------------- posti
@@ -204,24 +269,35 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const float Earshot = 4;
 
         /// <summary>
-        /// Chi, tra quelli che si vedono in paese, può scambiare due parole adesso: due vicini nello stesso posto, oppure uno da solo.
+        /// Chi, tra quelli che si vedono in paese, può parlare adesso: due vicini nello stesso posto che hanno qualcosa da dirsi, oppure uno da solo.
         /// </summary>
         /// <param name="free">Chi si vede e non sta già parlando.</param>
-        public ChatSpot InTown(TownState town, Func<Walker, bool> free)
+        /// <param name="stays">Può fermarsi per tutto il discorso.</param>
+        public ChatSpot InTown(TownState town, Func<Walker, bool> free, Func<Walker, bool> stays = null)
         {
             var people = town.people.Where(p => ChatterLines.Voices.ContainsKey(Voice(p.id)) && free(p)).ToList();
             if (people.Count == 0) return null;
             var pairs = new List<Walker[]>();
-            for (var i = 0; i < people.Count; i++)
-            for (var j = i + 1; j < people.Count; j++)
-                if (people[i].room == people[j].room && people[i].At.To(people[j].At) < Earshot) pairs.Add(new[] { people[i], people[j] });
-            var who = pairs.Count > 0 && _random.Chance(0.75) ? _random.Pick(pairs) : new[] { _random.Pick(people) };
+            var chatty = people.Where(p => stays == null || stays(p)).ToList();
+            for (var i = 0; i < chatty.Count; i++)
+            for (var j = i + 1; j < chatty.Count; j++)
+                if (chatty[i].room == chatty[j].room && chatty[i].At.To(chatty[j].At) < Earshot) pairs.Add(_random.Chance(0.5) ? new[] { chatty[i], chatty[j] } : new[] { chatty[j], chatty[i] });
+            // Prima chi ha ancora qualcosa di nuovo da dirsi.
+            pairs.RemoveAll(p => !CanTalk(p, false));
+            if (pairs.Any(p => CanTalk(p, true))) pairs.RemoveAll(p => !CanTalk(p, true));
+            var who = pairs.Count > 0 && _random.Chance(0.85) ? _random.Pick(pairs) : new[] { _random.Pick(people) };
             var room = who[0].room;
             return new ChatSpot
             {
                 Where = ChatSpot.Town, Present = who.Select(p => Voice(p.id)).ToList(),
                 Place = (room.Length > 0 ? $"A Gormash, un paese di orchi, {TownRooms.Find(room).Where}" : "Per le strade di Gormash, un paese di orchi") + (town.hour >= 17.4f ? ", verso sera" : town.hour < 12 ? ", di mattina" : ", di giorno")
             };
+        }
+
+        private bool CanTalk(Walker[] pair, bool fresh)
+        {
+            var who = pair.Select(p => Voice(p.id)).ToList();
+            return ChatterLines.All.Any(c => c.Where == ChatSpot.Town && c.Together && c.Fits(_s) && !(fresh && _s.said.Contains(c.Id)) && c.For(who) != null);
         }
 
         /// <summary>Nello in paese ha due nomi: quello da sconosciuto, e quello da compagno.</summary>
@@ -231,24 +307,40 @@ namespace FreeWarlockPacts.Core.PhaseOne
     /// <summary>Una chiacchiera già scritta.</summary>
     public sealed class Chat
     {
-        public string Id, Where;
+        public string Id, Where, Topic = "";
         public Line[] Lines;
         public Func<PhaseOneState, bool> If;
 
         public bool Fits(PhaseOneState s) => If == null || If(s);
+        /// <summary>Parlano in due o più.</summary>
+        public bool Together => Lines.Any(l => l.Who != Lines[0].Who);
 
         /// <summary>Le battute dette da chi c'è, con i passanti al posto dei segnaposto; null se manca qualcuno.</summary>
         public IReadOnlyList<Line> For(IReadOnlyList<string> present)
         {
             var roles = new Dictionary<string, string>();
-            foreach (var l in Lines)
+            // Prima chi ha un nome, poi i passanti con chi resta.
+            foreach (var role in Lines.Select(l => l.Who).Distinct().OrderBy(ChatterLines.IsAnyone))
             {
-                if (roles.ContainsKey(l.Who)) continue;
-                var who = ChatterLines.IsAnyone(l.Who) ? present.FirstOrDefault(p => ChatterLines.Passersby.Contains(p) && !roles.ContainsValue(p)) : present.Contains(l.Who) ? l.Who : null;
+                var who = ChatterLines.IsAnyone(role) ? present.FirstOrDefault(p => ChatterLines.Passersby.Contains(p) && !roles.ContainsValue(p) && !Mentions(p)) : present.Contains(role) ? role : null;
                 if (who == null) return null;
-                roles[l.Who] = who;
+                roles[role] = who;
             }
-            return Lines.Select(l => new Line(roles[l.Who], l.Text)).ToList();
+            return Lines.Select(l => new Line(roles[l.Who], Called(l.Text, roles))).ToList();
+
+            // Nessuno parla di sé come se fosse un altro.
+            bool Mentions(string who) => Lines.Any(l => Chatter.Named(l.Text, ChatterLines.Voices[who].name));
+        }
+
+        /// <summary>I passanti si chiamano con il loro mestiere: {uno}, o {uno+} a inizio frase.</summary>
+        private static string Called(string text, Dictionary<string, string> roles)
+        {
+            foreach (var r in roles.Where(r => ChatterLines.IsAnyone(r.Key)))
+            {
+                var name = ChatterLines.Voices[r.Value].name;
+                text = text.Replace("{" + r.Key + "}", name.ToLowerInvariant()).Replace("{" + r.Key + "+}", name);
+            }
+            return text;
         }
     }
 }

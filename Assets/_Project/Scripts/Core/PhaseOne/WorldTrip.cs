@@ -60,6 +60,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool fell;
         /// <summary>Hanno perso un agguato, e vanno piano fino al luogo più vicino.</summary>
         public bool limping;
+        /// <summary>Dove si fa la missione a cui sono arrivati, che di solito non è un luogo della mappa: a che punto (0-1) della strada tra questi due. Vuoto = nessuna.</summary>
+        public string siteFrom = "", siteTo = "";
+        public float site;
     }
 
     /// <summary>
@@ -645,13 +648,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool Walking => Leg != null || W.target.Length > 0 && !Deciding;
         /// <summary>Dove vanno, per le scritte.</summary>
         public string Title => Leg != null ? Leg.Title : W.limping ? "Feriti, verso " + NameOf(W.target) : "Verso " + NameOf(W.target);
-        public List<string> Path() => Leg != null ? Map.Path(Leg.A, Leg.B) : W.target.Length > 0 ? W.route : new List<string> { W.at };
+        public List<string> Path() => Leg != null ? Map.Path(Leg.A, Leg.B) : W.target.Length > 0 ? W.route : AtSite ? Map.Path(W.siteFrom, W.siteTo) : new List<string> { W.at.Length > 0 ? W.at : Home };
+
+        /// <summary>Sono sul posto di una missione, fuori dai luoghi della mappa.</summary>
+        private bool AtSite => W.siteFrom.Length > 0 && !Away.OnMap(S.step);
 
         /// <summary>Dove sono adesso: posizione sulla mappa e ultima tappa superata della strada.</summary>
         public (float x, float y, int stop) Position()
         {
             var path = Path();
-            return Along(Map, path, Leg == null ? W.walked : Leg.From * Map.PathLength(path) + (Leg.To < Leg.From ? -W.walked : W.walked));
+            return Along(Map, path, Leg == null ? W.target.Length == 0 && AtSite ? W.site * Map.PathLength(path) : W.walked : Leg.From * Map.PathLength(path) + (Leg.To < Leg.From ? -W.walked : W.walked));
         }
 
         /// <summary>Il pezzo di strada di questo viaggio, per inquadrarlo.</summary>
@@ -714,6 +720,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var rest = W.goal.Length > 0 ? W.route.Skip(W.route.IndexOf(city)).ToList() : new List<string>();
             W.at = W.last = city;
+            W.siteFrom = W.siteTo = "";
             W.target = W.decided = "";
             W.route = rest;
             W.walked = 0;
@@ -936,6 +943,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 return null;
             }
             W.walked = 0;
+            // Tornati in un posto del mondo si sta lì; altrimenti si resta dov'è la missione.
+            if (S.InWorld && leg.To <= 0) W.siteFrom = W.siteTo = "";
+            else (W.siteFrom, W.siteTo, W.site) = (leg.A, leg.B, leg.To);
             return leg.Next;
         }
 

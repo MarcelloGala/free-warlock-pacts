@@ -204,11 +204,11 @@ namespace FreeWarlockPacts.Tests
             Assert.That(down, Is.InRange(40, 90));
             Assert.That(clung, Is.InRange(20, 80));
 
-            var (f, _) = Until(seed => NewFight(seed, Mage(Spells.Puppeteer, Act.Strattone), Man(0, 2.6f), Man(-3, 3.4f, "altro")), g => g.Tug("uomo", new Spot(-3, 3.4f)));
+            var (f, _) = Until(seed => NewFight(seed, Mage(Spells.Puppeteer, Act.Strattone), Man(0, 2.6f), Man(-3, 2.2f, "altro")), g => g.Tug("uomo", new Spot(-3, 2.2f)));
             Assert.That(f.Find("uomo").hp, Is.InRange(194, 199));
             Assert.That(f.Find("altro").hp, Is.InRange(194, 199));
 
-            (f, _) = Until(seed => NewFight(seed, Mage("", Act.Strattone), Man(0, 2.6f), Man(-3, 3.4f, "altro")), g => g.Tug("uomo", new Spot(-3, 3.4f)));
+            (f, _) = Until(seed => NewFight(seed, Mage("", Act.Strattone), Man(0, 2.6f), Man(-3, 2.2f, "altro")), g => g.Tug("uomo", new Spot(-3, 2.2f)));
             Assert.That(f.Find("uomo").hp + f.Find("altro").hp, Is.EqualTo(400), "senza il ramo non si fanno male");
             Assert.That(f.Find("uomo").At.To(new Spot(0, 2.6f)), Is.LessThanOrEqualTo(Fight.TugLength + 0.01f));
         }

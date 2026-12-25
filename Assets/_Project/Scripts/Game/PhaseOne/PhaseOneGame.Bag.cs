@@ -312,6 +312,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator ShowSpoils(Spoils spoils)
         {
             if (spoils == null) yield break;
+            if (_away)
+            {
+                var coins = spoils.Coins.Sum(c => c.Coins);
+                var told = $"Hanno vinto: +{spoils.Gained} esperienza{(coins > 0 ? $", +{coins} monete" : "")}{(spoils.Items.Count > 0 ? ", " + string.Join(", ", spoils.Items.Select(i => Items.Find(i).Name)) : "")}.";
+                _view.Toast(told, Timing.Reading(told));
+                yield break;
+            }
             var done = false;
             PhaseOneView.Cell Found(string id, bool left)
             {
@@ -324,7 +331,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 spoils.Items.Select(i => Found(i, false)).Concat(spoils.Left.Select(i => Found(i, true))).ToList(),
                 spoils.Left.Count > 0 ? "L’inventario è pieno: quello in ombra resta a terra." : null,
                 () => _view.AskBag(), () => done = true);
-            for (var left = Timing.Spoils; !done && left > 0; left -= Time.deltaTime) yield return null;
+            for (var left = Timing.Spoils; !done && !_away && left > 0; left -= Time.deltaTime) yield return null;
             _view.HideSpoils();
         }
 #endif

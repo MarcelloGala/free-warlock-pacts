@@ -31,6 +31,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>L'ultima era generata: adesso tocca a una già scritta, che di solito fa più ridere.</summary>
         private bool _generated;
         private ChatSpot _writingFor;
+        private string _writingAbout = "";
+        /// <summary>Fino a quando sta zitto chi ha appena finito un discorso.</summary>
+        private readonly Dictionary<string, float> _quiet = new Dictionary<string, float>();
+        private const float Quiet = 10;
 
         private void OpenChatter()
         {
@@ -43,6 +47,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             _hush++;
             _chats = 0;
+            _chatter?.Forget();
+            _day?.Release(_day.S.people.Select(p => p.id));
+            _quiet.Clear();
             _speaking.Clear();
             foreach (var b in _bubbles) Ui.SetVisible(b.Bubble, false);
             _bubbles.Clear();
@@ -58,24 +65,26 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <param name="here">Questa persona si vede ancora e non è occupata.</param>
         /// <param name="say">Mostra la battuta, o la toglie se il testo è null.</param>
         /// <param name="atMost">Quante chiacchiere insieme.</param>
-        /// <param name="rest">Secondi di silenzio tra una e l'altra, circa.</param>
-        private void ChatFrame(Func<ChatSpot> where, Func<string, bool> here, Action<string, string> say, int atMost, float rest)
+        /// <param name="rest">Secondi di silenzio tra la fine di una e l'inizio dell'altra, circa: si deve capire che parlano d'altro.</param>
+        /// <param name="town">In paese: chi parla si ferma finché ha finito.</param>
+        private void ChatFrame(Func<ChatSpot> where, Func<string, bool> here, Action<string, string> say, int atMost, float rest, bool town = false)
         {
+            if (_chats >= atMost) return;
             _nextChat -= Time.deltaTime;
-            if (_nextChat > 0 || _chats >= atMost) return;
+            if (_nextChat > 0) return;
             _nextChat = rest * UnityEngine.Random.Range(0.7f, 1.4f);
             var spot = where();
-            IReadOnlyList<Line> lines = null;
+            Chitchat chat = null;
             if (!_generated && _writing != null && _writing.IsCompleted)
             {
-                if (_writing.Status == TaskStatus.RanToCompletion) lines = _chatter.Read(_writing.Result, _writingFor);
+                if (_writing.Status == TaskStatus.RanToCompletion) chat = _chatter.Read(_writing.Result, _writingFor, _writingAbout);
                 _writing = null;
                 // Intanto se ne può essere andato qualcuno.
-                if (lines != null && lines.Any(l => !here(l.Who) || _speaking.Contains(l.Who))) lines = null;
+                if (chat != null && (chat.Who.Any(w => !here(w) || _speaking.Contains(w)) || town && !Together(chat.Who))) chat = null;
             }
-            _generated = lines != null;
-            if (lines == null && spot != null) lines = _chatter.Next(spot);
-            if (lines != null) StartCoroutine(Converse(lines, say));
+            _generated = chat != null;
+            if (chat == null && spot != null) chat = _chatter.Next(spot);
+            if (chat != null) StartCoroutine(Converse(_chatter.Start(chat), say, rest, town));
             Ask(where());
         }
 
@@ -86,24 +95,47 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var packet = _chatter.Packet(spot);
             if (packet == null) return;
             _writingFor = spot;
+            _writingAbout = (string)packet["argomento"];
             _writing = _game.Narrator.ChatAsync(packet);
         }
 
-        private IEnumerator Converse(IReadOnlyList<Line> lines, Action<string, string> say)
+        private IEnumerator Converse(Chitchat chat, Action<string, string> say, float rest, bool town)
         {
             var run = _hush;
             _chats++;
-            var who = lines.Select(l => l.Who).Distinct().ToList();
+            var who = chat.Who;
+            var held = town && who.Count > 1 ? who.Select(WalkerOf).ToList() : new List<string>();
+            if (held.Count > 0) _day.Hold(held);
+            bool Staying() => held.Count == 0 || _day != null && held.All(_day.Held);
             foreach (var w in who) _speaking.Add(w);
-            foreach (var l in lines)
+            foreach (var l in chat.Lines)
             {
-                say(l.Who, l.Text);
-                for (var t = Chatter.Seconds(l.Text); t > 0 && run == _hush; t -= Time.deltaTime) yield return null;
+                // Sopra la prima battuta si legge di cosa parlano.
+                var title = chat.Topic.Length > 0 && l == chat.Lines[0];
+                say(l.Who, title ? $"<size=14><color=#96641a><b>{chat.Topic}</b></color></size>\n{l.Text}" : l.Text);
+                for (var t = Chatter.Seconds(l.Text) + (title ? 0.8f : 0); t > 0 && run == _hush && Staying(); t -= Time.deltaTime) yield return null;
                 if (run != _hush) yield break;
                 say(l.Who, null);
+                // L'ha chiamato una scena: il discorso finisce qui.
+                if (!Staying()) break;
             }
-            foreach (var w in who) _speaking.Remove(w);
+            _day?.Release(held);
+            foreach (var w in who)
+            {
+                _speaking.Remove(w);
+                _quiet[w] = Time.time + Quiet;
+            }
             _chats--;
+            _nextChat = Mathf.Max(_nextChat, rest * UnityEngine.Random.Range(0.8f, 1.3f));
+        }
+
+        private static string WalkerOf(string voice) => voice == Cast.Nello ? "nello" : voice;
+
+        /// <summary>Sono ancora abbastanza vicini per parlarsi, e nessuno ha fretta.</summary>
+        private bool Together(IReadOnlyList<string> who)
+        {
+            var people = who.Select(w => _day.S.Find(WalkerOf(w))).ToList();
+            return people.Count < 2 || people.All(p => _day.CanStay(p.id) && p.room == people[0].room && p.At.To(people[0].At) < Chatter.Earshot);
         }
 
         // ---------------------------------------------------------------- nelle scene
@@ -138,9 +170,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void TownChatter()
         {
             TownLines();
-            bool Free(Walker w) => OnScreen(Find(w.id)) && !_speaking.Contains(_chatter.Voice(w.id)) && !Busy(w.id);
-            ChatFrame(() => _chatter.InTown(_day.S, Free), who => OnScreen(Speaker(who)), (who, text) => SayAloud(who, text), _rig.View == Shot.Roofs ? 2 : 1, 2.5f);
+            bool Free(Walker w) => OnScreen(Find(w.id)) && !_speaking.Contains(_chatter.Voice(w.id)) && !Resting(_chatter.Voice(w.id)) && !Busy(w.id);
+            ChatFrame(() => _chatter.InTown(_day.S, Free, w => _day.CanStay(w.id)), who => OnScreen(Speaker(who)) && !Resting(who) && !Busy(WalkerOf(who)), (who, text) => SayAloud(who, text), _rig.View == Shot.Roofs ? 2 : 1, 4, true);
         }
+
+        /// <summary>Ha appena finito un discorso: prende fiato, prima di attaccarne un altro.</summary>
+        private bool Resting(string who) => _quiet.TryGetValue(who, out var until) && Time.time < until;
 
         /// <summary>È in una conversazione vera: niente chiacchiere.</summary>
         private bool Busy(string id) => _day.Chats().Any(c => InChat(c, id));
@@ -174,25 +209,26 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>Dov'è ognuno nella vista da vicino.</summary>
         private readonly Dictionary<string, Vector2> _nearAt = new Dictionary<string, Vector2>();
 
+        /// <summary>In viaggio parlano solo quando li si guarda camminare: dalla mappa si gestisce, non si osserva.</summary>
         private void RoadChatter()
         {
-            ChatFrame(() => Chatter.OnTheRoad(State, Land, Trip.Title), who => Journal.Party(State).Contains(who), (who, text) => (_roadSpeaker, _roadText) = (text == null ? null : who, text), 1, 9);
-        }
-
-        /// <summary>Il fumetto sulla strada: sopra la testa da vicino, sopra il gruppo e col nome sulla mappa.</summary>
-        private void PlaceRoadBubble()
-        {
-            if (_roadSpeaker == null)
+            if (!_near || Watched != null)
             {
-                _view.RoadBubble(null, default);
+                if (_chats > 0) Hush();
                 return;
             }
-            if (_near && _road.Ready && _nearAt.TryGetValue(_roadSpeaker, out var at))
+            ChatFrame(() => Chatter.OnTheRoad(State, Land, Trip.Title), who => Journal.Party(State).Contains(who), (who, text) => (_roadSpeaker, _roadText) = (text == null ? null : who, text), 1, 8);
+        }
+
+        /// <summary>Il fumetto sulla strada: sopra la testa di chi parla, nella vista da vicino.</summary>
+        private void PlaceRoadBubble()
+        {
+            if (_roadSpeaker != null && _near && _road.Ready && _nearAt.TryGetValue(_roadSpeaker, out var at))
             {
                 var p = _road.Project(_nearX, at.x, at.y, 1.75f);
                 _view.RoadBubble(_roadText, new Vector2(p.x * _view.NearSize.x, p.y * _view.NearSize.y));
             }
-            else _view.RoadBubble($"<b>{Cast.Name(_roadSpeaker)}</b>\n{_roadText}", _view.WorldMap.Above(Board.X, Board.Y));
+            else _view.RoadBubble(null, default);
         }
 
         /// <summary>Che terra attraversano, a parole.</summary>

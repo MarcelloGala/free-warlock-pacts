@@ -95,6 +95,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public void Move()
         {
             var (x, y, stop) = Trip.Position();
+            // La tappa può essere cambiata dall'ultima volta, e con lei la strada.
+            if (stop >= _party.Path.Count) _party.Path = Trip.Path().ToList();
             (_party.X, _party.Y, _party.Segment) = (x, y, stop);
             foreach (var h in _heroes) h.RegionId = _party.Path[stop];
             if (City.Travelling(Trip.S)) MoveCaravan();

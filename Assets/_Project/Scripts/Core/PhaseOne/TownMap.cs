@@ -77,6 +77,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (Math.Abs(p.X - Stream(p.D)) < 1.45f) return false;
             foreach (var b in Blocks)
                 if (b.Has(p, margin)) return false;
+            if (Standing.Inside("gormash", p)) return false;
             var h = Ground(p);
             return Math.Abs(Ground(new Spot(p.X + 0.3f, p.D)) - h) <= 0.45f && Math.Abs(Ground(new Spot(p.X - 0.3f, p.D)) - h) <= 0.45f
                 && Math.Abs(Ground(new Spot(p.X, p.D + 0.3f)) - h) <= 0.45f && Math.Abs(Ground(new Spot(p.X, p.D - 0.3f)) - h) <= 0.45f;
@@ -84,15 +85,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         // ---------------------------------------------------------------- strade
 
-        public static readonly TownMap Town = new TownMap(FreeInTown, Height, 0.25f);
+        public static readonly TownMap Town = new TownMap("gormash", FreeInTown, Height, 0.25f);
 
         /// <summary>Il pavimento di una casa: libero ovunque tranne dove ci sono i mobili.</summary>
-        internal static TownMap Indoors(Area floor, Area[] furniture) => new TownMap((p, margin) =>
+        internal static TownMap Indoors(string room, Area floor, Area[] furniture) => new TownMap(room, (p, margin) =>
         {
             if (!floor.Has(p)) return false;
             foreach (var f in furniture)
                 if (f.Has(p, margin)) return false;
-            return true;
+            return !Standing.Inside(room, p);
         }, _ => 0, 0.2f);
 
         private const float Cell = 0.4f, OriginX = -17, OriginD = -12;
@@ -102,8 +103,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private readonly Func<Spot, float> _height;
         private readonly bool[] _open = new bool[Width * Depth];
 
-        private TownMap(Func<Spot, float, bool> free, Func<Spot, float> height, float margin)
+        private readonly string _place;
+
+        private TownMap(string place, Func<Spot, float, bool> free, Func<Spot, float> height, float margin)
         {
+            _place = place;
             _free = free;
             _height = height;
             for (var k = 0; k < _open.Length; k++) _open[k] = free(At(k), margin);
@@ -113,6 +117,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>Si può fare un passo da un punto all'altro (per chi guida con le frecce).</summary>
         public bool CanStep(Spot from, Spot to) => _free(to, 0.2f) && Math.Abs(_height(to) - _height(from)) < 0.45f;
+
+        /// <summary>Il posto libero più vicino a quello voluto: fuori dalle cose e dagli altri.</summary>
+        public Spot Stand(Spot want, IEnumerable<Spot> others) =>
+            Standing.Clear(_place, want, others, p => _free(p, 0.1f) && Math.Abs(_height(p) - _height(want)) < 0.45f);
 
         private int Nearest(Spot p)
         {
@@ -131,7 +139,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return best;
         }
 
-        private bool Straight(Spot a, Spot b)
+        /// <summary>Ci si arriva in linea retta.</summary>
+        public bool Straight(Spot a, Spot b)
         {
             var n = (int)Math.Ceiling(a.To(b) / 0.15f);
             var h = _height(a);
