@@ -12,6 +12,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator ShepherdAsks()
         {
             yield return Curtain(true);
+            if (State.line == 0) Quests.Dawn(State);
             OpenDay();
             var beside = _day.ShepherdMorning();
             ShowTable();
