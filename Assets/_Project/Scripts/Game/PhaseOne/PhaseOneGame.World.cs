@@ -29,7 +29,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private const float NearPace = 1.1f, NearGap = 1.6f;
 
         private WorldTrip Trip => Board.Trip;
-        private int RoadSpeed => Mathf.Max(1, Trip.W.speed);
+        private int RoadSpeed => Mathf.Clamp(Trip.W.speed, 1, 4);
         /// <summary>Da vicino i passi accelerano meno della strada, o sembrerebbero correre sul posto.</summary>
         private float NearSpeed => Mathf.Sqrt(RoadSpeed);
 
@@ -48,7 +48,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _view.TipClicked += () => SetNear(true);
             _view.RoadSpeedClicked += () =>
             {
-                Trip.W.speed = RoadSpeed >= 8 ? 1 : RoadSpeed * 2;
+                Trip.W.speed = RoadSpeed >= 4 ? 1 : RoadSpeed * 2;
                 TellTime();
             };
         }
@@ -322,7 +322,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _view.WorldButtons();
             _view.WorldVoice(voice);
             string next = null;
-            var night = false;
+            bool night = false, waiting = false;
             yield return Curtain(false);
             var walked = 0f;
             while (next == null)
@@ -334,7 +334,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 if (Clock.Dark(State.Hour) >= 1 != night)
                 {
                     night = !night;
-                    _view.WorldVoice(night ? "È notte. Continuano a camminare." : voice);
+                    if (!waiting) _view.WorldVoice(night ? "È notte. Continuano a camminare." : voice);
+                }
+                if (Trip.Waiting && !waiting)
+                {
+                    waiting = true;
+                    _view.WorldVoice(Trip.Leg.Waiting ?? voice);
                 }
                 next = Trip.Walk(Mathf.Min(0.1f, Time.deltaTime) * RoadSpeed);
             }

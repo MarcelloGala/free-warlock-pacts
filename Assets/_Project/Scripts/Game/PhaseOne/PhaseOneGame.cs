@@ -220,6 +220,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.Bosco: return Woods();
                 case Steps.ScontroBosco: return WoodsBattle();
                 case Steps.Capanna: return Hut();
+                case Steps.DalBosco: return StoryWalk();
                 case Steps.Ritorno: return Homecoming();
                 case Steps.Notte: return SecondNight();
                 case Steps.Poteri: return ChoosePowers();
@@ -233,6 +234,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.Attesa: return BeforeTheDen();
                 case Steps.ScontroPascoli: return PastureBattle();
                 case Steps.Cuccioli: return AfterTheDen();
+                case Steps.DaiPascoli: return StoryWalk();
                 case Steps.RitornoPascoli: return ChiefsDoor();
                 case Steps.TerzaNotte: return ThirdNight();
                 case Steps.Ramo: return ChooseBranch();
@@ -252,6 +254,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.AttesaLavoro: return BeforeErrandFight();
                 case Steps.ScontroLavoro: return ErrandBattle();
                 case Steps.DopoLavoro: return AfterErrand();
+                case Steps.DalLavoro: return StoryWalk();
                 case Steps.RitornoLavoro: return ErrandHome();
                 case Steps.QuartaNotte: return FourthNight();
                 case Steps.Crescita: return ChooseGrowth();

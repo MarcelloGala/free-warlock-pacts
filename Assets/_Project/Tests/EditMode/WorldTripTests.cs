@@ -445,7 +445,7 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void StoryLegs_ReachTheNextChapter_AndSkippingEndsInTheSamePlace([Values(Steps.Partenza, Steps.VersoGormash, Steps.VersoBosco, Steps.VersoPascoli)] string step)
+        public void StoryLegs_ReachTheNextChapter_AndSkippingEndsInTheSamePlace([Values(Steps.Partenza, Steps.VersoGormash, Steps.VersoBosco, Steps.DalBosco, Steps.VersoPascoli, Steps.DaiPascoli)] string step)
         {
             WorldTrip walked = Story(step), skipped = Story(step);
             string next = null;
@@ -458,6 +458,44 @@ namespace FreeWarlockPacts.Tests
             Assert.That(walked.W.walked, Is.Zero);
             Assert.That(Now(walked.S), Is.GreaterThan(Now(PhaseOneState.New(3))));
             Assert.That(Now(skipped.S), Is.EqualTo(Now(walked.S)).Within(0.01f), "saltare non regala tempo");
+        }
+
+        [TestCase(Steps.VersoBosco, Steps.DalBosco, "")]
+        [TestCase(Steps.VersoPascoli, Steps.DaiPascoli, "")]
+        [TestCase(Steps.VersoRovina, Steps.VersoCapo, "")]
+        [TestCase(Steps.VersoCarro, Steps.DalLavoro, StolenCart.Name)]
+        [TestCase(Steps.VersoTana, Steps.DalLavoro, MissingBoy.Name)]
+        [TestCase(Steps.VersoLavoro, Steps.DalLavoro, ShrineLights.Name)]
+        public void TheWayBack_StartsWhereTheyAre_AndEndsInGormash(string going, string back, string errand)
+        {
+            var t = Story(going);
+            t.S.errand = errand;
+            var there = t.Stretch();
+            t.Skip();
+            t.S.GoTo(back);
+            var home = t.Stretch();
+            Assert.That(home[0].x, Is.EqualTo(there[10].x).Within(0.01f));
+            Assert.That(home[0].y, Is.EqualTo(there[10].y).Within(0.01f));
+            Assert.That(t.Position().x, Is.EqualTo(there[10].x).Within(0.01f));
+            var known = t.W.visited.Count;
+            var start = Now(t.S);
+            Assert.That(t.Skip(), Is.EqualTo(t.Leg.Next));
+            Assert.That(Now(t.S), Is.GreaterThan(start));
+            Assert.That(t.S.Hour, Is.InRange(t.Leg.Arrive, 20), "arrivano con la luce giusta");
+            Assert.That(t.W.visited.Count, Is.EqualTo(known), "la strada la conoscono già");
+            var gormash = Map().Get(WorldTrip.Home);
+            Assert.That(home[10].x, Is.EqualTo(gormash.X).Within(0.01f));
+        }
+
+        [Test]
+        public void ANightJob_IsReachedInTheDark_WithoutSleepingFirst([Values(9, 15, 19.5f)] float hour)
+        {
+            var t = Story(Steps.VersoLavoro);
+            t.S.errand = ShrineLights.Name;
+            t.S.Hour = hour;
+            var day = t.S.day;
+            Assert.That(t.Skip(), Is.EqualTo(Steps.Lavoro));
+            Assert.That((t.S.day, t.S.Hour >= 21), Is.EqualTo((day, true)));
         }
 
         [Test]

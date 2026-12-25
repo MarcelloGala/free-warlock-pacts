@@ -115,8 +115,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             get
             {
-                if (S.step != Steps.VersoLavoro) return StoryRoad.For(S.step);
-                if (_jobFor != S.errand) (_jobFor, _job) = (S.errand, Quests.Leg(S, Map));
+                if (S.step != Steps.VersoLavoro && S.step != Steps.DalLavoro) return StoryRoad.For(S.step);
+                var job = S.step + S.errand;
+                if (_jobFor != job) (_jobFor, _job) = (job, Quests.Leg(S, Map));
                 return _job;
             }
         }
@@ -628,7 +629,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public (float x, float y, int stop) Position()
         {
             var path = Path();
-            return At(path, W.walked + (Leg != null ? Leg.From * Map.PathLength(path) : 0));
+            return At(path, Leg == null ? W.walked : Leg.From * Map.PathLength(path) + (Leg.To < Leg.From ? -W.walked : W.walked));
         }
 
         /// <summary>Il pezzo di strada di questo viaggio, per inquadrarlo.</summary>
@@ -800,21 +801,42 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var leg = Leg;
             var path = Path();
-            var length = (leg.To - leg.From) * Map.PathLength(path);
+            var length = Math.Abs(leg.To - leg.From) * Map.PathLength(path);
             var before = W.walked;
             W.walked = Math.Min(length, W.walked + seconds * Speed);
             Clock.Pass(S, (W.walked - before) / UnitsPerHour);
             for (var i = 0; i <= Position().stop; i++) Visit(path[i]);
             if (W.walked < length) return null;
-            if (S.Hour < leg.Arrive)
+            if (Waiting)
             {
-                // Le porte sono ancora chiuse.
-                S.Hour = Math.Min(leg.Arrive, S.Hour + seconds);
+                // Con Until si arriva all'ora esatta, senza restare fuori per un soffio.
+                if (seconds < ToWait) Clock.Pass(S, seconds);
+                else Clock.Until(S, leg.Arrive);
                 return null;
             }
             W.walked = 0;
             return leg.Next;
         }
+
+        /// <summary>Da quest'ora le porte di Gormash sono chiuse fino alla mattina.</summary>
+        private const float GatesClose = 20;
+
+        /// <summary>Un viaggio che finisce di notte: dopo mezzanotte non aspettano la notte dopo.</summary>
+        private bool Nightly => Leg != null && Leg.Arrive >= GatesClose;
+
+        /// <summary>Quante ore devono aspettare fuori prima che cominci quello per cui sono venuti: sono arrivati presto, oppure di notte.</summary>
+        private float ToWait
+        {
+            get
+            {
+                if (Leg == null || Leg.Arrive <= 0) return 0;
+                if (S.Hour < Leg.Arrive) return Nightly && S.Hour < PeopleFrom ? 0 : Leg.Arrive - S.Hour;
+                return !Nightly && S.Hour >= GatesClose ? 24 - S.Hour + Leg.Arrive : 0;
+            }
+        }
+
+        /// <summary>Sono arrivati, ma non è ora: aspettano fuori.</summary>
+        public bool Waiting => ToWait > 0 && W.walked >= Math.Abs(Leg.To - Leg.From) * Map.PathLength(Path()) - 0.001f;
 
         /// <summary>Guardano i fogli in bacheca, non la strada: sono in un luogo abitato, o in una città lungo la strada, e di lavori ne hanno presi ancora pochi.</summary>
         public bool Offers => S.InWorld && !Walking && !Deciding && (W.goal.Length == 0 || IsCity(Here)) && Here != null && Here.Inhabited && W.jobs < Quests.Enough(Here);

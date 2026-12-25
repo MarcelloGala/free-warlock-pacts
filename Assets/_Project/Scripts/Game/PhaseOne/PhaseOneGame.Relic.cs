@@ -134,7 +134,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 State.GoTo(Rest.Stop(State, Steps.Tradimento));
                 yield break;
             }
-            if (State.line == 0) Clock.Until(State, TownDay.HomeHour);
+            if (State.line == 0) Clock.NotBefore(State, TownDay.HomeHour);
             ShowChief(true);
             Add("guardia2", "guardia-2", new Spot(3.8f, 1)).Figure.Left = true;
             yield return Curtain(false);
@@ -161,7 +161,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator EscortOut()
         {
             yield return Curtain(true);
-            if (State.line == 0) Clock.Until(State, 18.8f);
+            if (State.line == 0) Clock.NotBefore(State, 18.8f);
             EnterEscortRoad();
             ClearFigures();
             _rig.SetLamp(true);
@@ -185,7 +185,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator CampAfterEscort()
         {
             yield return Curtain(true);
-            if (State.line == 0) Clock.Until(State, 20.5f);
+            if (State.line == 0) Clock.NotBefore(State, 20.5f);
             EnterEscortRoad();
             ClearFigures();
             var at = RoadFight.CampAt;
