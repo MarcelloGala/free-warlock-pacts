@@ -100,6 +100,21 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
+        public void DuringTheStory_ShortRestsWork_BeforeTheWorldOpens()
+        {
+            var s = PhaseOneState.New(1);
+            s.GoTo(Steps.Sera);
+            Wound(s, Cast.Ottavia, 0.6f);
+            Assert.That(s.InWorld, Is.False);
+            s.GoTo(Rest.Stop(s, Steps.Bacheca, Steps.SognoFogli));
+            Assert.That(s.step, Is.EqualTo(Steps.Riposo));
+            s.GoTo(Rest.Again(s));
+            Assert.That(s.step, Is.EqualTo(Steps.Riposo), "un quarto non basta");
+            Assert.That(Rest.Again(s), Is.EqualTo(Steps.Bacheca));
+            Assert.That((s.naps, s.wounds.Count), Is.EqualTo((2, 0)));
+        }
+
+        [Test]
         public void ShortRests_AreSharedAmongFights()
         {
             var s = World().S;
