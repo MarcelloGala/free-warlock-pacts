@@ -490,7 +490,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         {
             if (Place == null) return;
             _lastUsed = Time.frameCount;
-            var dt = Mathf.Min(0.05f, Time.deltaTime);
+            var dt = Mathf.Min(0.05f * Mathf.Max(1, Time.timeScale), Time.deltaTime);
             _mood = PlaceMood.For(Place.Id, Hour, Evening);
             SetQuality(high);
             Resize(width, height);
@@ -513,7 +513,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             _cam.enabled = true;
         }
 
-        private static float Flicker(float phase) => 1 + Mathf.Sin(Time.time * 13 + phase) * 0.08f + Mathf.Sin(Time.time * 7.3f + phase / 2) * 0.07f;
+        private static float Flicker(float phase) => 1 + Mathf.Sin(Time.unscaledTime * 13 + phase) * 0.08f + Mathf.Sin(Time.unscaledTime * 7.3f + phase / 2) * 0.07f;
 
         /// <summary>Un alone: sempre girato verso chi guarda, del colore dato.</summary>
         private void Glow(MeshRenderer card, Vector4 color)

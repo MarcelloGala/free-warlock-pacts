@@ -23,8 +23,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private const float AwayRest = 8;
 
         private float Veil => _away ? _veil : _view.Curtain;
-        /// <summary>Sulla mappa anche le missioni vanno alla velocità della strada.</summary>
-        private float Haste => _away ? RoadSpeed : 1;
         /// <summary>Questa scena va avanti anche senza nessuno che guarda. Quelle di un altro warlock si aprono apposta per guardarle.</summary>
         private bool OnTheirOwn => _guest == null && Watched == null && Away.Goes(State.step);
         private bool CanStepAway => !_away && !_onMap && OnTheirOwn;

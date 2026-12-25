@@ -32,9 +32,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private VisualElement _signs, _fight, _order, _bar, _fightCorner;
         private Label _voice, _barInfo, _advice, _threadName, _threadInfo, _dropNote;
-        private Button _thread, _speed, _view, _habits;
+        private Button _thread, _view, _habits;
 
-        public event Action ThreadClicked, SpeedClicked, ViewClicked, HabitsClicked;
+        public event Action ThreadClicked, ViewClicked, HabitsClicked;
         public event Action<HeadSign> BubbleClicked;
 
         private void BuildFight()
@@ -58,7 +58,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             _fightCorner = Ignored(Ui.El("f1-row", corner));
             _habits = Ui.Btn("Automatico", () => HabitsClicked?.Invoke(), "f1-btn", _fightCorner);
-            _speed = Ui.Btn("2x", () => SpeedClicked?.Invoke(), "f1-btn", _fightCorner);
             _view = Ui.Btn("Dall'alto", () => ViewClicked?.Invoke(), "f1-btn", _fightCorner);
         }
 
@@ -99,7 +98,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _thread.EnableInClassList("f1-btn--on", taut);
         }
 
-        public void SetSpeed(bool fast) => _speed.EnableInClassList("f1-btn--on", fast);
         public void SetView(bool above) => _view.EnableInClassList("f1-btn--on", above);
 
         /// <summary>Un comando del turno: l'icona, e quello che si legge quando ci si passa sopra.</summary>

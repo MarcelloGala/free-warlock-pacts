@@ -168,7 +168,6 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>Il filo è teso: Fosco lo gioca il giocatore.</summary>
         public bool taut = true;
-        public bool doubleSpeed;
 
         public static PhaseOneState New(int seed)
         {

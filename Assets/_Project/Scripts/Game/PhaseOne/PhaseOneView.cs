@@ -88,6 +88,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _leave = Ui.Btn("Torna a guardare", () => _onLeave?.Invoke(), "f1-btn", corner);
             _skip = Ui.Btn("Salta", () => _onSkip?.Invoke(), "f1-btn", corner);
             _toMap = Ui.Btn("Mappa", () => AwayAsked?.Invoke(), "f1-btn", corner);
+            _sceneSpeed = Ui.Btn("1x", () => RoadSpeedClicked?.Invoke(), "f1-btn", corner);
             _bagButton = Ui.Btn("Inventario", AskBag, "f1-btn", corner);
             _diary = Ui.Btn("Diario", () => BookAsked?.Invoke("compagnia"), "f1-btn", corner);
             Ui.Btn("Menu", () => ShowMenu(true), "f1-btn", corner);

@@ -274,7 +274,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var g = new PhaseOneState
             {
                 guest = p.who, step = b.phase == Dream ? Steps.SognoBanda : b.phase == Ask ? Steps.SceltaBanda : Steps.ScontroBanda, power = s.power, lent = s.power, devotion = p.devotion, level = p.level,
-                branch = BandTales.Voice(p.who).Branch, doubleSpeed = s.doubleSpeed, dice = new SavedDice(s.dice.Range(1, int.MaxValue)), errand = b.job.ToString(), day = (int)(b.clock / 24), Hour = b.clock % 24, potionsPacked = true
+                branch = BandTales.Voice(p.who).Branch, dice = new SavedDice(s.dice.Range(1, int.MaxValue)), errand = b.job.ToString(), day = (int)(b.clock / 24), Hour = b.clock % 24, potionsPacked = true
             };
             g.spells.AddRange(SpellsOf(p));
             foreach (var (slot, item) in BandTales.Voice(p.who).Wears) g.KitOf(p.who)[slot] = item;

@@ -149,12 +149,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _rig.Pace = 0.05f;
             if (village != null) Look(Shot.Above, 0, -0.6f, 0, true);
             else Look(Shot.Roofs, cut: true);
-            _eachFrame = dt =>
+            _eachFrame = _ =>
             {
                 _rig.Hour = State.Hour;
                 var keys = _view.Arrows;
                 if (keys == Vector2.zero) return;
-                Slide(_rig.Pan + keys * (16 * _rig.Zoom * dt));
+                Slide(_rig.Pan + keys * (16 * _rig.Zoom * Real));
                 _rig.Pace = 0.12f;
             };
             CityFrame();

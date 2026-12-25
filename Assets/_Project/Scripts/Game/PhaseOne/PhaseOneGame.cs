@@ -55,8 +55,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _view.MenuToggled += open =>
             {
                 if (!Playing) return;
-                // Il tempo non si ferma nemmeno con un menu aperto, tranne nei sogni.
-                Time.timeScale = open && Still ? 0 : 1;
+                _menuOpen = open;
+                KeepTime();
                 _view.Narrator(_game.Narrator.Label);
                 _view.CanSkipTutorial(Tutorial.Running(State));
             };
@@ -72,6 +72,23 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         /// <summary>Si sogna: è tutto fermo, e si aspetta il giocatore.</summary>
         private bool Still => Timing.Waits(State.step);
+
+        private bool _menuOpen;
+
+        /// <summary>A che velocità va il gioco: la stessa sulla mappa e nelle scene.</summary>
+        private int GameSpeed => _main == null ? 1 : Mathf.Clamp(_main.world.speed, 1, 4);
+
+        /// <summary>
+        /// 1x, 2x e 4x valgono per tutto quello che si muove o si dice, perché corre il tempo intero. Non si ferma nemmeno con un menu aperto, tranne nei sogni.
+        /// Quello che serve al giocatore per decidere si conta con <see cref="Real"/>.
+        /// </summary>
+        private void KeepTime() => Time.timeScale = _menuOpen && Still ? 0 : GameSpeed;
+
+        /// <summary>I secondi veri di questo frame, a qualunque velocità.</summary>
+        private static float Real => Time.deltaTime / Mathf.Max(1, Time.timeScale);
+
+        /// <summary>I secondi di gioco di questo frame, senza salti se il PC si impunta.</summary>
+        private static float Step(float most) => Mathf.Min(most * Mathf.Max(1, Time.timeScale), Time.deltaTime);
 
         private void TellQuality() => _view.Quality(_game.OptScenes == SceneQuality.Bassa ? "bassa" : "alta");
 
@@ -113,6 +130,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             StopAllCoroutines();
             if (Playing) Time.timeScale = 1;
+            _menuOpen = false;
             _main = _guest = null;
             _view.Reset();
             _view.Show(false);
@@ -175,7 +193,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             State.CatchUp();
             OpenChatter();
             _view.Show(true);
-            _view.SetSpeed(state.doubleSpeed);
+            TellTime();
             _view.SetThread(state.taut);
             StartCoroutine(Run());
             return true;
@@ -431,12 +449,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private static void SetHp(Shown s, int hp) => s.Sign.Fill.style.width = Length.Percent(Mathf.Clamp01(hp / (float)s.MaxHp) * 100);
 
-        private float Pace => _away ? RoadSpeed : State != null && State.doubleSpeed ? 2f : 1f;
-
-        /// <summary>Aspetta, dimezzando a 2x (anche se si cambia velocità a metà).</summary>
+        /// <summary>Aspetta: a 2x la metà, a 4x un quarto, anche se si cambia velocità nel mezzo.</summary>
         private IEnumerator Wait(float seconds)
         {
-            for (var t = 0f; t < seconds; t += Time.deltaTime * Pace) yield return null;
+            for (var t = 0f; t < seconds; t += Time.deltaTime) yield return null;
         }
 
         private IEnumerator Walk(Shown s, params Spot[] path) => Walk(s, (IReadOnlyList<Spot>)path.Prepend(s.Figure.At).ToList());
@@ -468,7 +484,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 for (var d = 0f; d < length;)
                 {
                     yield return null;
-                    d = Mathf.Min(length, d + Time.deltaTime * 4.6f * Pace);
+                    d = Mathf.Min(length, d + Time.deltaTime * 4.6f);
                     _rig.Put(s.Figure, from.Toward(to, d / length));
                 }
             }
@@ -492,6 +508,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void Update()
         {
             if (_view == null || !Playing) return;
+            KeepTime();
             _view.Tick();
             _view.Power(State.power, (State.power > 0 || Started) && State.step != Steps.Fine);
             _view.Diary(Started);
@@ -503,7 +520,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var size = _view.Stage.contentRect.size;
             var root = _view.Stage.panel?.visualTree.layout.width ?? 0f;
             if (float.IsNaN(size.x) || size.x < 1 || size.y < 1 || root <= 0) return;
-            var dt = Mathf.Min(0.05f, Time.deltaTime);
+            var dt = Step(0.05f);
             _eachFrame?.Invoke(dt);
             var pixels = Screen.width / root;
             _rig.Tick(Mathf.RoundToInt(size.x * pixels), Mathf.RoundToInt(size.y * pixels), _game.OptScenes != SceneQuality.Bassa);
