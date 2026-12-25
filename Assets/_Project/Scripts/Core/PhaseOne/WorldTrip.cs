@@ -359,7 +359,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         // ---------------------------------------------------------------- la notte
 
         /// <summary>Dormono al chiuso, oppure attorno a un fuoco.</summary>
-        public bool Indoors => !S.InWorld || Stop != null && (Stop.Inhabited || Stop.SiteType == "locanda");
+        public bool Indoors => Stop != null && (Stop.Inhabited || Stop.SiteType == "locanda");
 
         private Line[] Vision()
         {

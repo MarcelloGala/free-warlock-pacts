@@ -23,7 +23,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return Talk(() => Rest.Talk(State));
             var before = _shown.Keys.ToDictionary(who => who, who => Rest.Hp(State, who));
             // Finché dura il racconto la mappa del mondo può non essere ancora aperta.
-            var next = State.InWorld ? Trip.Rested() : Rest.Again(State);
+            State.GoTo(State.InWorld ? Trip.Rested() : Rest.Again(State)); // subito: chi salva mentre si riposano non deve curarli due volte
             foreach (var p in before)
             {
                 var gained = Rest.Hp(State, p.Key) - p.Value;
@@ -33,7 +33,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return Linger("Riparti", Timing.Nap);
             yield return Curtain(true);
             _rig.Evening = false;
-            State.GoTo(next);
         }
 
         /// <summary>Un riposo lungo: la sera insieme, poi si addormentano e comincia il sogno.</summary>

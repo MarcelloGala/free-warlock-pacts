@@ -269,7 +269,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             _rig.Evening = evening;
             Shown fosco, ottavia;
-            if (Trip.Indoors)
+            if (!State.InWorld || Trip.Indoors)
             {
                 Enter("locanda");
                 ClearFigures();
