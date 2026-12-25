@@ -15,6 +15,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
             public VisualElement Root, Fill, Bar;
             public Label Odds, Why, Name, Bubble, States;
 
+            /// <summary>Il fumetto si può toccare, per entrare nella conversazione.</summary>
+            public bool Touchable
+            {
+                set => Bubble.pickingMode = value ? PickingMode.Position : PickingMode.Ignore;
+            }
+
             /// <summary>Nome e vita si vedono solo negli scontri; i fumetti sempre.</summary>
             public void ShowLife(bool on)
             {
@@ -29,6 +35,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private Button _thread, _speed, _view, _habits;
 
         public event Action ThreadClicked, SpeedClicked, ViewClicked, HabitsClicked;
+        public event Action<HeadSign> BubbleClicked;
 
         private void BuildFight()
         {
@@ -44,6 +51,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _threadInfo = (Label)_thread[1];
             _barInfo = Ignored(Ui.Text("", "f1-bar-info", bottom));
             _bar = Ui.El("f1-bar", bottom);
+            _times.Add(AddTime(bottom));
         }
 
         private void BuildFightCorner(VisualElement corner)
@@ -78,6 +86,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         /// <summary>Il consiglio dei primi turni.</summary>
         public void Advice(string text) => SetText(_advice, text);
+        public bool Advising => _advice.text.Length > 0;
 
         public void SetThread(bool taut)
         {
@@ -169,6 +178,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             s.Fill = s.Bar[0];
             s.States = Ui.Text("", "f1-states", s.Root);
             s.Root.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);
+            s.Bubble.RegisterCallback<ClickEvent>(_ => BubbleClicked?.Invoke(s));
             Ui.SetVisible(s.Bubble, false);
             SetOdds(s, null, null);
             SetStates(s, null);

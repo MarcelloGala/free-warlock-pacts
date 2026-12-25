@@ -320,7 +320,7 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void LosingAnAmbush_BringsThemBackToTheLastPlace_ButTheGoalStays()
+        public void LosingAnAmbush_TheyLimpToTheNearestPlace_ButTheGoalStays()
         {
             var t = New();
             Dream(t, 0);
@@ -332,10 +332,21 @@ namespace FreeWarlockPacts.Tests
             var f = t.S.OpenFight();
             Play(f);
             f.S.won = false;
-            var (deaths, day, goal, last) = (t.S.deaths, t.S.day, t.W.goal, t.W.last);
+            var (deaths, goal, from) = (t.S.deaths, t.W.goal, t.Position());
+            var path = t.W.route.ToList();
             t.S.CloseFight();
-            Assert.That((t.S.step, t.W.at, t.W.target, t.W.goal, t.W.fell), Is.EqualTo((Steps.Mondo, last, "", goal, true)));
-            Assert.That((t.S.deaths, t.S.day), Is.EqualTo((deaths + 1, day + 3)));
+            Assert.That((t.S.step, t.S.deaths, t.W.limping), Is.EqualTo((Steps.Cammino, deaths + 1, true)));
+            // Si salva e si ricarica mentre zoppicano: la strada non cambia.
+            t = new WorldTrip(t.S, Map());
+            t.Open();
+            var start = t.Position();
+            Assert.That((start.x, start.y), Is.EqualTo((from.x, from.y)).Within(0.01f), "nessun salto");
+            var refuge = t.W.target;
+            float Far(string id) => (Map().Get(id).X - from.x) * (Map().Get(id).X - from.x) + (Map().Get(id).Y - from.y) * (Map().Get(id).Y - from.y);
+            Assert.That(Far(refuge), Is.EqualTo(path.Min(Far)).Within(0.1f));
+            Assert.That(WalkOn(t), Is.EqualTo(Steps.Mondo));
+            Assert.That((t.W.at, t.W.target, t.W.goal, t.W.fell, t.W.limping), Is.EqualTo((refuge, "", goal, true, false)));
+            t.S.GoTo(Steps.Mondo);
             Assert.That(t.W.ideas, Is.EqualTo(new[] { goal }));
             t.S.GoTo(Steps.SognoMondo);
             Read(t.S, t.Night);
@@ -426,7 +437,7 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void StoryLegs_ReachTheNextChapter_AndSkippingEndsInTheSamePlace([Values(Steps.Partenza, Steps.VersoGormash, Steps.VersoBosco, Steps.VersoPascoli)] string step)
+        public void StoryLegs_ReachTheNextChapter_AndSkippingEndsInTheSamePlace([Values(Steps.Partenza, Steps.VersoGormash, Steps.VersoBosco, Steps.DalBosco, Steps.VersoPascoli, Steps.DaiPascoli)] string step)
         {
             WorldTrip walked = Story(step), skipped = Story(step);
             string next = null;
@@ -439,6 +450,44 @@ namespace FreeWarlockPacts.Tests
             Assert.That(walked.W.walked, Is.Zero);
             Assert.That(Now(walked.S), Is.GreaterThan(Now(PhaseOneState.New(3))));
             Assert.That(Now(skipped.S), Is.EqualTo(Now(walked.S)).Within(0.01f), "saltare non regala tempo");
+        }
+
+        [TestCase(Steps.VersoBosco, Steps.DalBosco, "")]
+        [TestCase(Steps.VersoPascoli, Steps.DaiPascoli, "")]
+        [TestCase(Steps.VersoRovina, Steps.VersoCapo, "")]
+        [TestCase(Steps.VersoCarro, Steps.DalLavoro, StolenCart.Name)]
+        [TestCase(Steps.VersoTana, Steps.DalLavoro, MissingBoy.Name)]
+        [TestCase(Steps.VersoLavoro, Steps.DalLavoro, ShrineLights.Name)]
+        public void TheWayBack_StartsWhereTheyAre_AndEndsInGormash(string going, string back, string errand)
+        {
+            var t = Story(going);
+            t.S.errand = errand;
+            var there = t.Stretch();
+            t.Skip();
+            t.S.GoTo(back);
+            var home = t.Stretch();
+            Assert.That(home[0].x, Is.EqualTo(there[10].x).Within(0.01f));
+            Assert.That(home[0].y, Is.EqualTo(there[10].y).Within(0.01f));
+            Assert.That(t.Position().x, Is.EqualTo(there[10].x).Within(0.01f));
+            var known = t.W.visited.Count;
+            var start = Now(t.S);
+            Assert.That(t.Skip(), Is.EqualTo(t.Leg.Next));
+            Assert.That(Now(t.S), Is.GreaterThan(start));
+            Assert.That(t.S.Hour, Is.InRange(t.Leg.Arrive, WorldTrip.Halt), "arrivano con la luce giusta");
+            Assert.That(t.W.visited.Count, Is.EqualTo(known), "la strada la conoscono già");
+            var gormash = Map().Get(WorldTrip.Home);
+            Assert.That(home[10].x, Is.EqualTo(gormash.X).Within(0.01f));
+        }
+
+        [Test]
+        public void ANightJob_IsReachedInTheDark_WithoutSleepingFirst([Values(9, 15, 19.5f)] float hour)
+        {
+            var t = Story(Steps.VersoLavoro);
+            t.S.errand = ShrineLights.Name;
+            t.S.Hour = hour;
+            var day = t.S.day;
+            Assert.That(t.Skip(), Is.EqualTo(Steps.Lavoro));
+            Assert.That((t.S.day, t.S.Hour >= 21), Is.EqualTo((day, true)));
         }
 
         [Test]
@@ -642,6 +691,17 @@ namespace FreeWarlockPacts.Tests
                 Assert.That(t.CanStroll, Is.True);
                 Assert.That(t.StayChance, Is.LessThan(0.2f), "restati un giorno, poi di solito si parte");
             }
+        }
+    }
+
+    internal static class Hurry
+    {
+        /// <summary>Cammina fino in fondo a un viaggio del racconto.</summary>
+        public static string Skip(this WorldTrip trip)
+        {
+            string next = null;
+            while (next == null) next = trip.Walk(1);
+            return next;
         }
     }
 }

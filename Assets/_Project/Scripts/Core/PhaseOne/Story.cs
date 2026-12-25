@@ -168,7 +168,6 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public sealed override string Door => Who.Door;
         public sealed override string Place => Q.place;
         public sealed override Arena Arena => Here.Arena;
-        public sealed override string Walk => Q.toward.Length > 0 ? Steps.VersoLavoro : null;
         public sealed override bool ByNight => Q.place == "santuario";
         public override int Heart => Fact == Fact.Missing ? 2 : Fact == Fact.Beast ? 1 : 0;
         public override int Fear => Fact == Fact.Haunted ? 1 : 0;
@@ -183,7 +182,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         public sealed override (string, string) Words(PhaseOneState s) => FightWords;
         /// <summary>Cosa si legge mentre camminano sulla mappa.</summary>
-        public virtual string OnTheWay(PhaseOneState s) => $"Li ha mandati {Who.The}. Dice che è {Where}.";
+        public override string OnTheWay(PhaseOneState s) => $"Li ha mandati {Who.The}. Dice che è {Where}.";
 
         // Seguire le tracce in tre modi: piano (li colgono di sorpresa), con attenzione (capiscono la verità), facendo rumore (uno scappa).
         private string Quiet => Id + "-piano";
@@ -199,7 +198,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var traces = Traces;
             var last = traces[traces.Length - 1];
             var ways = Clues.Select((c, i) => new Choice { Text = c.Text, Kind = "Sussurro", Fact = facts[i], Note = c.Note, Then = Heard(s, c.Then) }).ToArray();
-            return Dialogues.Chain(s, Heard(s, traces.Take(traces.Length - 1).ToArray()).Append(new Line(last.Who, last.Text, ways)).ToArray());
+            return Dialogues.Chain(s, Heard(s, traces.Take(traces.Length - 1).ToArray()).Append(new Line(last.Who, last.Text, ways).OnTheirOwn()).ToArray());
         }
 
         public sealed override List<Line> Decide(PhaseOneState s)
@@ -208,7 +207,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var closes = Closes(s);
             for (var i = 0; i < closes.Length; i++)
                 choices.Add(new Choice { Text = closes[i].Text, Kind = closes[i].Kind, Cost = closes[i].Cost, Devotion = closes[i].Devotion, Fact = closes[i].Cost > 0 ? Forced(i) : Said(i), Note = closes[i].Note, Then = Vote(s) });
-            return Dialogues.Chain(s, Heard(s, Meeting(s)).Append(new Line(Question.Who == N && !s.WithNello ? O : Question.Who, Question.Text, choices.ToArray())).ToArray());
+            return Dialogues.Chain(s, Heard(s, Meeting(s)).Append(new Line(Question.Who == N && !s.WithNello ? O : Question.Who, Question.Text, choices.ToArray()).OnTheirOwn()).ToArray());
         }
 
         private Line[] Vote(PhaseOneState s)

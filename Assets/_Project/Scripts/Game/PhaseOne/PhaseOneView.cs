@@ -17,18 +17,20 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>L'immagine della telecamera 3D: riceve anche i clic sul pavimento.</summary>
         public readonly VisualElement Stage;
         private readonly VisualElement _talk, _choices, _curtain, _dark, _end, _powers, _menu, _slots, _start;
-        private readonly Label _hint, _darkText, _talkName, _talkText, _toast, _power;
+        private readonly Label _hint, _darkText, _talkName, _talkText, _toast, _power, _startHint, _startLine;
         private readonly PixelCrop _left, _right;
-        private readonly Button _next, _skip, _quality, _skipTutorial, _startButton, _narrator;
+        private readonly Button _next, _skip, _leave, _quality, _skipTutorial, _startButton, _narrator;
         private readonly HashSet<KeyCode> _held = new HashSet<KeyCode>();
         private RenderTexture _shown;
-        private Action _onNext, _onSkip, _onStart;
+        private Action _onNext, _onSkip, _onStart, _onLeave;
+        /// <summary>Le linee che si accorciano: nello scontro, nel dialogo e quando lo si guarda da lontano. Se ne vede una alla volta.</summary>
+        private readonly List<VisualElement> _times = new List<VisualElement>();
         private Action<int> _onPick;
         private float _toastUntil, _powerGlow, _darkSince;
         private int _powerShown = -1;
 
         public event Action SaveClicked, ReloadClicked, QuitClicked, QualityClicked, SkipTutorialClicked, NarratorClicked;
-        /// <summary>Il menu si apre o si chiude: la partita sta ferma finché è aperto.</summary>
+        /// <summary>Il menu si apre o si chiude.</summary>
         public event Action<bool> MenuToggled;
         /// <summary>Premuto E fuori dai dialoghi.</summary>
         public event Action UsePressed;
@@ -52,6 +54,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Ignored(Ui.El("f1-box-rim", box));
             _talkName = Ui.Text("", "f1-name", box);
             _talkText = Ui.Text("", "f1-line", box);
+            _times.Add(AddTime(box));
             _choices = Ui.El("f1-choices", box);
             _next = Ui.Btn("", null, "f1-next", box);
             _next.generateVisualContent += DrawArrow;
@@ -62,20 +65,23 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
             _dark = Ui.El("f1-fill f1-black f1-center", Root);
             _darkText = Ui.Text("", "f1-dark-text", _dark);
-            Ui.Text("Tocca per continuare", "f1-dark-next", _dark);
+            Ui.Text("Tocca per andare avanti", "f1-dark-next", _dark);
             _dark.RegisterCallback<ClickEvent>(_ => Next());
 
             _end = Ui.El("f1-fill f1-veil f1-center", Root);
             _powers = Ui.El("f1-fill f1-center", Root);
             _start = Ignored(Ui.El("f1-start", Root));
-            _startButton = Ui.Btn("", Begin, "f1-btn f1-strong", _start);
-            Ignored(Ui.Text("Trascina o usa le frecce per guardarti intorno, rotella per avvicinarti.", "f1-voice", _start));
+            _startLine = Ignored(Ui.Text("", "f1-voice f1-overheard", _start));
+            _startHint = Ignored(Ui.Text("", "f1-voice f1-gold", _start));
+            _times.Add(AddTime(_start));
+            _startButton = Ui.Btn("", Begin, "f1-btn f1-strong f1-join", _start);
             _power = Ignored(Ui.Text("", "f1-power", Root));
 
             var corner = Ui.El("f1-corner", Root);
             corner.pickingMode = PickingMode.Ignore;
             BuildFightCorner(corner);
             BuildTownCorner(corner);
+            _leave = Ui.Btn("Torna a guardare", () => _onLeave?.Invoke(), "f1-btn", corner);
             _skip = Ui.Btn("Salta", () => _onSkip?.Invoke(), "f1-btn", corner);
             _bagButton = Ui.Btn("Inventario", AskBag, "f1-btn", corner);
             _diary = Ui.Btn("Diario", () => BookAsked?.Invoke("compagnia"), "f1-btn", corner);
@@ -85,8 +91,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             BuildBag();
             _menu = Ui.El("f1-fill f1-veil f1-center", Root);
             var panel = Ui.El("f1-panel", _menu);
-            Ui.Text("In pausa", "f1-title", panel);
-            Ui.Btn("Riprendi", () => ShowMenu(false), "f1-btn f1-strong", panel);
+            Ui.Text("Menu", "f1-title", panel);
+            Ui.Btn("Torna al gioco", () => ShowMenu(false), "f1-btn f1-strong", panel);
             Ui.Btn("Salva", () => SaveClicked?.Invoke(), "f1-btn", panel);
             Ui.Btn("Carica", () => ReloadClicked?.Invoke(), "f1-btn", panel);
             _skipTutorial = Ui.Btn("", () =>
@@ -295,11 +301,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         /// <summary>
         /// Una battuta: chi parla è illuminato, l'altro resta in ombra; il racconto (senza nome) li spegne tutti e due.
-        /// Se la battuta ha delle scelte si va avanti solo scegliendo.
+        /// Se la battuta ha delle scelte si va avanti scegliendo, o quando finisce il tempo.
         /// </summary>
         /// <param name="left">Chi sta a sinistra, o null.</param>
         /// <param name="right">Chi sta a destra, o null.</param>
-        public void Say(Line line, string left, string right, int power, Action next, Action skip, Action<int> pick)
+        /// <param name="offered">Le scelte da mostrare, tra quelle della battuta.</param>
+        public void Say(Line line, string left, string right, int power, int[] offered, Action next, Action skip, Action<int> pick)
         {
             Talking(true);
             void Figure(PixelCrop e, string who, bool flip)
@@ -314,10 +321,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _talkText.text = line.Text;
             _talkText.EnableInClassList("f1-line--tale", line.Who.Length == 0);
             _choices.Clear();
-            var choosing = line.Choices.Length > 0;
-            for (var i = 0; i < line.Choices.Length; i++)
+            var choosing = offered.Length > 0;
+            for (var i = 0; i < offered.Length; i++)
             {
-                var c = line.Choices[i];
+                var c = line.Choices[offered[i]];
                 var n = i;
                 var b = Ui.Btn("", () => Pick(n), "f1-btn f1-choice", _choices);
                 b.focusable = false;
@@ -325,7 +332,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 if (!string.IsNullOrEmpty(c.Kind)) Ignored(Ui.Text(c.Cost > 0 ? $"{c.Kind} · {c.Cost} Potere" : c.Kind, "f1-small" + (c.Cost > 0 ? " f1-gold" : ""), b));
                 b.SetEnabled(c.Cost <= power);
             }
-            _onPick = choosing ? pick : null;
+            _onPick = choosing ? i => pick(offered[i]) : (Action<int>)null;
             _onNext = choosing ? null : next;
             _onSkip = skip;
             Ui.SetVisible(_choices, choosing);
@@ -333,11 +340,28 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Ui.SetVisible(_skip, !choosing);
         }
 
-        /// <summary>Il giocatore si guarda intorno: il dialogo comincia quando preme qui (o spazio, invio, E).</summary>
-        public void ShowStart(string label, Action start)
+        /// <summary>Si può smettere di partecipare e tornare a guardare; null toglie il bottone.</summary>
+        public void CanLeave(Action leave)
+        {
+            _onLeave = leave;
+            Ui.SetVisible(_leave, leave != null);
+        }
+
+        public void CanSkip(Action skip)
+        {
+            _onSkip = skip;
+            Ui.SetVisible(_skip, skip != null);
+        }
+
+        /// <summary>Il giocatore si guarda intorno: il bottone (o spazio, invio, E) lo fa partecipare, o fa quello che dice.</summary>
+        /// <param name="hint">Un avviso sopra il bottone, o null.</param>
+        /// <param name="line">Quello che dice chi non si vede, o null.</param>
+        public void ShowStart(string label, Action start, string hint, string line)
         {
             _onStart = start;
             _startButton.text = label;
+            SetText(_startHint, hint);
+            SetText(_startLine, line);
             Ui.SetVisible(_start, true);
         }
 
@@ -347,11 +371,33 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Ui.SetVisible(_start, false);
         }
 
+        private static VisualElement AddTime(VisualElement parent)
+        {
+            var bar = Ignored(Ui.El("f1-time", parent));
+            Ignored(Ui.El("f1-time-fill", bar));
+            Ui.SetVisible(bar, false);
+            return bar;
+        }
+
+        /// <summary>Quanto tempo resta per scegliere, da 1 a 0: la linea si accorcia, e alla fine diventa rossa. Negativo = non c'è fretta.</summary>
+        public void TimeLeft(float left)
+        {
+            foreach (var bar in _times)
+            {
+                Ui.SetVisible(bar, left >= 0);
+                if (left < 0) continue;
+                bar[0].style.width = Length.Percent(Mathf.Clamp01(left) * 100);
+                bar.EnableInClassList("f1-time--last", left < 0.25f);
+            }
+        }
+
         public void HideTalk()
         {
             _onNext = _onSkip = null;
             _onPick = null;
             Ui.SetVisible(_skip, false);
+            CanLeave(null);
+            TimeLeft(-1);
             Talking(false);
         }
 

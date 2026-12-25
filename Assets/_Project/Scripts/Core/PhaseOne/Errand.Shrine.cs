@@ -20,6 +20,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public override string Place => "santuario";
         public override Arena Arena => Arena.Shrine;
         public override bool ByNight => true;
+        public override string OnTheWay(PhaseOneState s) => "Il santuario vecchio non è lontano. Nello lo dice due volte, e la seconda sembra una lamentela.";
         public override (string, string, string) Arriving => (N, "Permesso?", "Non rispondere. Chiunque tu sia, non rispondere.");
         public override int Pay => 1;
         public override int Heart => 2;

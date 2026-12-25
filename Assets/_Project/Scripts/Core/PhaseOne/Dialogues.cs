@@ -21,13 +21,28 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Come si ricorda nel riassunto finale.</summary>
         public string Note;
         public Line[] Then = Array.Empty<Line>();
+
+        /// <summary>È come non dire niente: da svegli non si offre, perché basta lasciar scadere il tempo.</summary>
+        public bool SaysNothing => Cost == 0 && (Kind != null && (Kind.StartsWith("Lascial") || Kind == "Silenzio" || Kind == "Aspetta") || Text.Contains("silenzio"));
     }
 
-    /// <summary>Una battuta. <see cref="Who"/> vuoto = racconto. Se ha delle scelte, dopo averla letta decide il giocatore.</summary>
+    /// <summary>Una battuta. <see cref="Who"/> vuoto = racconto. Se ha delle scelte, dopo averla letta decide il giocatore, o decidono loro (<see cref="Theirs"/>).</summary>
     public sealed class Line
     {
         public readonly string Who, Text;
         public readonly Choice[] Choices;
+
+        /// <summary>
+        /// Da svegli il giocatore si intromette solo nelle missioni con un filo, nella conquista e quando qualcuno si rivolge a lui. Qui no: scelgono loro,
+        /// e lui le scelte non le vede. Nei sogni non conta.
+        /// </summary>
+        public bool Theirs { get; private set; }
+
+        public Line OnTheirOwn()
+        {
+            Theirs = true;
+            return this;
+        }
 
         public Line(string who, string text, params Choice[] choices)
         {
@@ -212,7 +227,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 {
                     Text = "«Non sono affari suoi.»", Kind = "Sussurro", Bond = -1, Note = "Gli hai fatto tenere il segreto con Ottavia",
                     Then = new[] { new Line(F, "Non sono affari tuoi."), new Line(O, "No. Ma stanotte dormo con la spada."), new Line(F, "Anch’io dormirei con la tua spada.") }
-                }));
+                }).OnTheirOwn());
             return Chain(s, open.ToArray(), new[]
             {
                 new Line(O, "Domani si parte presto. In due si litiga meglio."),

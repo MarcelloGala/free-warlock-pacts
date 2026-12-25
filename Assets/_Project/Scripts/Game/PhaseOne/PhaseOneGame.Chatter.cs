@@ -13,8 +13,8 @@ using UnityEngine;
 namespace FreeWarlockPacts.Game.PhaseOne
 {
     /// <summary>
-    /// I fumetti: chi si vede chiacchiera mentre il gruppo cammina, mentre si gira per Gormash, e prima di ogni dialogo, quando il giocatore sorvola la scena
-    /// e decide lui quando cominciare. Cosa dicono lo sceglie <see cref="Chatter"/>; se il narratore integrato è acceso ne scrive di nuove, e finché scrive
+    /// I fumetti: chi si vede chiacchiera mentre il gruppo cammina, mentre si gira per Gormash, e prima di arrivare al punto di un dialogo.
+    /// Cosa dicono lo sceglie <see cref="Chatter"/>; se il narratore integrato è acceso ne scrive di nuove, e finché scrive
     /// si usano quelle già pronte.
     /// </summary>
     public sealed partial class PhaseOneGame
@@ -46,6 +46,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _speaking.Clear();
             foreach (var b in _bubbles) Ui.SetVisible(b.Bubble, false);
             _bubbles.Clear();
+            _live.Clear();
             _roadSpeaker = null;
             _view.RoadBubble(null, default);
             _writing = null;
@@ -97,7 +98,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             foreach (var l in lines)
             {
                 say(l.Who, l.Text);
-                for (var t = Chatter.Seconds(l.Text); t > 0 && run == _hush; t -= _paused ? 0 : Time.deltaTime) yield return null;
+                for (var t = Chatter.Seconds(l.Text); t > 0 && run == _hush; t -= Time.deltaTime) yield return null;
                 if (run != _hush) yield break;
                 say(l.Who, null);
             }
@@ -110,11 +111,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>La figura di chi parla: Nello in paese è un abitante come gli altri.</summary>
         private Shown Speaker(string who) => Find(who) ?? (who == Cast.Nello ? Find("nello") : null);
 
-        private void SayAloud(string who, string text)
+        /// <param name="live">Fa parte di una conversazione: toccando il fumetto si partecipa.</param>
+        private void SayAloud(string who, string text, bool live = false)
         {
             var s = Speaker(who);
             if (s == null) return;
             _bubbles.Remove(s.Sign);
+            s.Sign.Touchable = live;
             if (text != null)
             {
                 s.Sign.Bubble.text = text;
@@ -134,13 +137,36 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>Gormash parla da sola, che la si guardi dai tetti o da vicino.</summary>
         private void TownChatter()
         {
-            if (_day.S.stopped || _day.Rushing || _outing != null) return;
+            TownLines();
             bool Free(Walker w) => OnScreen(Find(w.id)) && !_speaking.Contains(_chatter.Voice(w.id)) && !Busy(w.id);
-            ChatFrame(() => _chatter.InTown(_day.S, Free), who => OnScreen(Speaker(who)), SayAloud, _rig.View == Shot.Roofs ? 2 : 1, 2.5f);
+            ChatFrame(() => _chatter.InTown(_day.S, Free), who => OnScreen(Speaker(who)), (who, text) => SayAloud(who, text), _rig.View == Shot.Roofs ? 2 : 1, 2.5f);
         }
 
-        /// <summary>È in una scena che sta per essere guardata: quello che dice si sente lì.</summary>
-        private bool Busy(string id) => TownMap.Places.Select(p => _day.ActiveAt(p.Id)).Any(s => s != null && (s.Cast.Contains(id) || s.With == id));
+        /// <summary>È in una conversazione vera: niente chiacchiere.</summary>
+        private bool Busy(string id) => _day.Chats().Any(c => InChat(c, id));
+
+        private static bool InChat(TownChat c, string id) => c.Lines.Any(l => l.Who == id);
+
+        /// <summary>Le battute che si vedono adesso in paese, una per conversazione.</summary>
+        private readonly Dictionary<string, (string who, string text)> _live = new Dictionary<string, (string, string)>();
+
+        /// <summary>Le conversazioni vere del paese vanno avanti nei fumetti di chi parla, che qualcuno le guardi o no.</summary>
+        private void TownLines()
+        {
+            var now = _day.Chats().Where(c => c.Now != null && c.Now.Who.Length > 0).ToDictionary(c => c.Talk, c => (c.Now.Who, c.Now.Text));
+            foreach (var old in _live.Where(l => !now.TryGetValue(l.Key, out var n) || n != l.Value).ToList())
+            {
+                SayAloud(old.Value.who, null);
+                _live.Remove(old.Key);
+            }
+            foreach (var n in now)
+            {
+                if (!_live.ContainsKey(n.Key)) SayAloud(n.Value.Item1, n.Value.Item2, true);
+                _live[n.Key] = n.Value;
+                // Si può essere spostata la vista, o chi parla può essere entrato in una casa.
+                if (Speaker(n.Value.Item1) is { } s) Ui.SetVisible(s.Sign.Bubble, s.Figure.Visible);
+            }
+        }
 
         // ---------------------------------------------------------------- in cammino
 
@@ -150,7 +176,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private void RoadChatter()
         {
-            if (_paused) return;
             ChatFrame(() => Trip.Camping ? Chatter.Camp(State) : Chatter.OnTheRoad(State, Land, Trip.Title), who => Journal.Party(State).Contains(who), (who, text) => (_roadSpeaker, _roadText) = (text == null ? null : who, text), 1, 9);
         }
 
@@ -181,84 +206,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 int x = Mathf.Clamp(Mathf.FloorToInt(Board.X / cell), 0, g.W - 1), y = Mathf.Clamp(Mathf.FloorToInt(Board.Y / cell), 0, g.H - 1);
                 return g.Biomes[g.Biome[y * g.W + x]].Name;
             }
-        }
-
-        // ---------------------------------------------------------------- prima di un dialogo
-
-        /// <summary>Il giocatore sorvola la scena, e il dialogo lo aspetta.</summary>
-        private bool _flying;
-        private Vector2 _flyMiddle, _flyReach;
-
-        /// <summary>Lascia guardare in giro finché il giocatore non decide di cominciare. I personaggi intanto parlano nei fumetti.</summary>
-        private IEnumerator Linger(string start = "Inizia il dialogo")
-        {
-            if (_rig.Place == null || _view.Curtain > 0 || !_shown.Values.Any(s => s.Figure.Visible)) yield break;
-            var (view, center, pan, zoom, pace) = (_rig.View, _rig.Center, _rig.Pan, _rig.Zoom, _rig.Pace);
-            Hush();
-            _view.Hint(null);
-            // Si parte da loro, o dalla porta davanti a cui si parla.
-            var party = new[] { Cast.Fosco, Cast.Ottavia, Cast.Nello }.Select(Find).Where(s => s != null && s.Figure.Visible).Select(s => s.Figure.At).ToList();
-            var middle = view == Shot.Talk || party.Count == 0 ? center : new Vector3(party.Average(a => a.X), center.y, -party.Average(a => a.D));
-            (_flyMiddle, _flyReach) = Reach(_rig.Place.Id);
-            _rig.Center = new Vector3(0, middle.y, 0);
-            _rig.Zoom = 1;
-            _rig.Pace = 0.05f;
-            _rig.View = Shot.Fly;
-            FlyTo(new Vector2(middle.x, -middle.z));
-            _flying = true;
-            var go = false;
-            _view.ShowStart(start, () => go = true);
-            var spot = Chatter.Before(State, _rig.Place.Id, _rig.Evening, new string[0]);
-            while (!go)
-            {
-                yield return null;
-                var keys = _view.Arrows;
-                if (keys != Vector2.zero)
-                {
-                    FlyTo(_rig.Pan + keys * (9 * _rig.Zoom * Time.deltaTime));
-                    _rig.Pace = 0.12f;
-                }
-                ChatFrame(() =>
-                {
-                    spot.Present = _shown.Where(s => s.Value.Figure.Visible && !_speaking.Contains(_chatter.Voice(s.Key))).Select(s => _chatter.Voice(s.Key))
-                        .OrderBy(w => w == Cast.Fosco ? 0 : w == Cast.Ottavia ? 1 : w == Cast.Nello ? 2 : 3).ToList();
-                    return spot;
-                }, who => Speaker(who) != null, SayAloud, 1, 2);
-            }
-            _flying = false;
-            _view.HideStart();
-            Hush();
-            (_rig.View, _rig.Center, _rig.Pan, _rig.Zoom, _rig.Pace) = (view, center, pan, zoom, Mathf.Max(pace, 0.06f));
-        }
-
-        /// <summary>Fin dove si può andare: il centro del luogo e quanto ci si allontana, x di lato e y verso chi guarda.</summary>
-        private static (Vector2 middle, Vector2 reach) Reach(string place)
-        {
-            var room = TownRooms.Find(place);
-            if (room != null) return (Vector2.zero, new Vector2(Mathf.Max(2, room.Width / 2 - 5), 1.6f));
-            switch (place)
-            {
-                case "cripta": return (Vector2.zero, new Vector2(6.5f, 2.5f));
-                case "sogno": return (Vector2.zero, new Vector2(2, 1.5f));
-                case "gormash": return (Vector2.zero, new Vector2(14, 8));
-                case "piazza": return (new Vector2(0, 3), new Vector2(8, 3));
-                case "salone": return (Vector2.zero, new Vector2(2, 1.6f));
-                case "porta": return (Vector2.zero, new Vector2(8, 2.5f));
-                default: return (Vector2.zero, new Vector2(20, 3));
-            }
-        }
-
-        private void FlyTo(Vector2 at) => _rig.Pan = new Vector2(
-            Mathf.Clamp(at.x, _flyMiddle.x - _flyReach.x, _flyMiddle.x + _flyReach.x), Mathf.Clamp(at.y, _flyMiddle.y - _flyReach.y, _flyMiddle.y + _flyReach.y));
-
-        /// <summary>Toccato qualcuno mentre si sorvola: ci si avvicina.</summary>
-        private void FlyTap(Vector2 at)
-        {
-            var near = _shown.Values.Where(s => s.Figure.Visible).Select(s => (s, l: (_rig.Project(s.Figure.Feet + Vector3.up * 0.7f) - at).magnitude)).OrderBy(o => o.l).FirstOrDefault();
-            if (near.s == null || near.l > 0.08f) return;
-            _rig.Pace = 0.06f;
-            _rig.Zoom = Mathf.Min(_rig.Zoom, 0.75f);
-            FlyTo(new Vector2(near.s.Figure.At.X, near.s.Figure.At.D));
         }
     }
 }

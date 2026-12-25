@@ -14,13 +14,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string Partenza = "partenza", Strada = "strada", ScontroStrada = "scontro-strada", Fuoco = "fuoco";
         public const string VersoGormash = "verso-gormash", Arrivo = "arrivo", Gormash = "gormash", Sera = "sera";
         public const string Sogno = "sogno", Colazione = "colazione";
-        public const string Pentole = "pentole", VersoBosco = "verso-bosco", Bosco = "bosco", ScontroBosco = "scontro-bosco", Capanna = "capanna", Ritorno = "ritorno";
+        public const string Pentole = "pentole", VersoBosco = "verso-bosco", Bosco = "bosco", ScontroBosco = "scontro-bosco", Capanna = "capanna", DalBosco = "dal-bosco", Ritorno = "ritorno";
         public const string Notte = "seconda-notte", Poteri = "poteri", Prova = "prova", ScontroProva = "scontro-prova", DopoProva = "dopo-prova";
-        public const string Mattina = "mattina-pastore", VersoPascoli = "verso-pascoli", Pascoli = "pascoli", Tana = "tana", Attesa = "attesa", ScontroPascoli = "scontro-pascoli", Cuccioli = "cuccioli", RitornoPascoli = "ritorno-pascoli";
+        public const string Mattina = "mattina-pastore", VersoPascoli = "verso-pascoli", Pascoli = "pascoli", Tana = "tana", Attesa = "attesa", ScontroPascoli = "scontro-pascoli", Cuccioli = "cuccioli", DaiPascoli = "dai-pascoli", RitornoPascoli = "ritorno-pascoli";
         public const string TerzaNotte = "terza-notte", Ramo = "ramo", ProvaRamo = "prova-ramo", ScontroRamo = "scontro-ramo", DopoRamo = "dopo-ramo";
         public const string MattinaLavori = "mattina-lavori", GiroLavori = "giro-lavori", SeraLavori = "sera-lavori";
         /// <summary>Un lavoro della bacheca (<see cref="Errand"/>): quale, lo dice <see cref="PhaseOneState.errand"/>.</summary>
-        public const string SognoFogli = "sogno-fogli", Bacheca = "bacheca", VersoCarro = "verso-carro", VersoLavoro = "verso-lavoro", VersoTana = "verso-tana", Lavoro = "lavoro", Bivio = "bivio", AttesaLavoro = "attesa-lavoro", ScontroLavoro = "scontro-lavoro", DopoLavoro = "dopo-lavoro", RitornoLavoro = "ritorno-lavoro";
+        public const string SognoFogli = "sogno-fogli", Bacheca = "bacheca", VersoCarro = "verso-carro", VersoLavoro = "verso-lavoro", VersoTana = "verso-tana", Lavoro = "lavoro", Bivio = "bivio", AttesaLavoro = "attesa-lavoro", ScontroLavoro = "scontro-lavoro", DopoLavoro = "dopo-lavoro", DalLavoro = "dal-lavoro", RitornoLavoro = "ritorno-lavoro";
         public const string QuartaNotte = "quarta-notte", Crescita = "crescita", DopoCrescita = "dopo-crescita";
         /// <summary>La missione del capo (<see cref="Relic"/>), e la quinta notte.</summary>
         public const string DalCapo = "dal-capo", VersoRovina = "verso-rovina", Cripta = "di-nuovo-cripta", ScontroCripta = "scontro-cripta", Reliquia = "reliquia", VersoCapo = "verso-capo";
@@ -178,12 +178,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>Il giocatore ha scelto: gli effetti contano subito. Falso se non ha abbastanza Potere.</summary>
-        public bool Pick(Line from, int index)
+        /// <param name="alone">Il giocatore non ha detto niente e hanno deciso loro: succede lo stesso, ma non costa Potere e non cambia niente tra lui e Fosco.</param>
+        public bool Pick(Line from, int index, bool alone = false)
         {
             var c = from.Choices[index];
-            if (c.Cost > power) return false;
-            power -= c.Cost;
-            devotion = Math.Max(-10, Math.Min(10, devotion + c.Devotion));
+            if (!alone)
+            {
+                if (c.Cost > power) return false;
+                power -= c.Cost;
+                devotion = Math.Max(-10, Math.Min(10, devotion + c.Devotion));
+            }
             bond += c.Bond;
             if (step == Steps.Sogno)
             {
@@ -197,7 +201,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (step == Steps.Bivio) Errands.Of(this).Settle(this);
             if (step == Steps.Reliquia) Relic.Settle(this);
             if (step == Steps.QuintaNotte) Relic.Obey(this);
-            if (!string.IsNullOrEmpty(c.Note)) notes.Add(c.Note);
+            if (!alone && !string.IsNullOrEmpty(c.Note)) notes.Add(c.Note);
             picks.Add(index);
             line++;
             return true;

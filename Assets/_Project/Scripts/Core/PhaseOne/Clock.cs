@@ -40,6 +40,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             s.Hour = hour;
         }
 
+        /// <summary>Quello che succede dopo non comincia prima di quest'ora: se è già passata non si aspetta domani.</summary>
+        public static void NotBefore(PhaseOneState s, float hour) => s.Hour = Math.Max(s.Hour, hour);
+
         /// <summary>Si dorme fino alla colazione del giorno dopo.</summary>
         public static void Sleep(PhaseOneState s)
         {

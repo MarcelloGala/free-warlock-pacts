@@ -50,7 +50,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _view.MenuToggled += open =>
             {
                 if (!Playing) return;
-                Time.timeScale = open ? 0 : 1;
+                // Il tempo non si ferma nemmeno con un menu aperto, tranne nei sogni.
+                Time.timeScale = open && Still ? 0 : 1;
                 _view.Narrator(_game.Narrator.Label);
                 _view.CanSkipTutorial(Tutorial.Running(State));
             };
@@ -59,6 +60,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ListenWorld();
 #endif
         }
+
+        /// <summary>Sta con gli altri la sera, prima di dormire: la tappa è già quella del sogno, ma è ancora sveglio.</summary>
+        private bool _awake;
+        /// <summary>Si sogna: è tutto fermo, e si aspetta il giocatore.</summary>
+        private bool Still => Timing.Waits(State.step) && !_awake;
 
         private void TellQuality() => _view.Quality(_game.OptScenes == SceneQuality.Bassa ? "bassa" : "alta");
 
@@ -165,12 +171,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _shown.Clear();
             _rising.Clear();
             _eachFrame = null;
-            _floorTapped = null;
             _tapped = null;
             ForgetTurn();
             _day = null;
             _outing = null;
-            _free = _arriving = _flying = false;
+            _free = _open = _arriving = _flying = _awake = false;
+            _join = null;
             DropWorld();
             _view.SetImage(null);
             if (_rig != null) Destroy(_rig.gameObject);
@@ -216,6 +222,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.Bosco: return Woods();
                 case Steps.ScontroBosco: return WoodsBattle();
                 case Steps.Capanna: return Hut();
+                case Steps.DalBosco: return StoryWalk();
                 case Steps.Ritorno: return Homecoming();
                 case Steps.Notte: return SecondNight();
                 case Steps.Poteri: return ChoosePowers();
@@ -229,6 +236,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.Attesa: return BeforeTheDen();
                 case Steps.ScontroPascoli: return PastureBattle();
                 case Steps.Cuccioli: return AfterTheDen();
+                case Steps.DaiPascoli: return StoryWalk();
                 case Steps.RitornoPascoli: return ChiefsDoor();
                 case Steps.TerzaNotte: return ThirdNight();
                 case Steps.Ramo: return ChooseBranch();
@@ -248,6 +256,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.AttesaLavoro: return BeforeErrandFight();
                 case Steps.ScontroLavoro: return ErrandBattle();
                 case Steps.DopoLavoro: return AfterErrand();
+                case Steps.DalLavoro: return StoryWalk();
                 case Steps.RitornoLavoro: return ErrandHome();
                 case Steps.QuartaNotte: return FourthNight();
                 case Steps.Crescita: return ChooseGrowth();
@@ -318,52 +327,15 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <param name="x">Il centro dell'inquadratura, a terra: x e verso chi guarda, più l'altezza.</param>
         private void Look(Scene3D.Shot shot, float x = 0, float d = 0, float y = 0, bool cut = false)
         {
+            // Mentre il giocatore si guarda intorno l'inquadratura è sua: questa vale da quando smette.
+            if (_flying)
+            {
+                (_seat.view, _seat.center) = (shot, new Vector3(x, y, -d));
+                return;
+            }
             _rig.View = shot;
             _rig.Center = new Vector3(x, y, -d);
             if (cut) _rig.Cut();
-        }
-
-        private IEnumerator Tell(params string[] lines)
-        {
-            foreach (var text in lines)
-            {
-                var next = false;
-                _view.ShowDark(text, () => next = true);
-                while (!next) yield return null;
-            }
-            _view.HideDark();
-        }
-
-        /// <summary>
-        /// Un discorso, dalla battuta a cui si era. Il copione si richiede a ogni battuta, perché dopo una scelta si allunga con la risposta.
-        /// </summary>
-        /// <param name="main">Chi sta a sinistra.</param>
-        /// <param name="picked">Avvisato di ogni scelta, dopo i suoi effetti.</param>
-        /// <param name="atOnce">Comincia subito. Di solito, alla prima battuta, aspetta che il giocatore abbia finito di guardarsi intorno (<see cref="Linger"/>).</param>
-        private IEnumerator Talk(Func<IReadOnlyList<Line>> script, string main = Cast.Fosco, Action<Choice> picked = null, bool atOnce = false)
-        {
-            if (!atOnce && State.line == 0 && State.picks.Count == 0) yield return Linger();
-            Hush();
-            for (var lines = script(); State.line < lines.Count; lines = script())
-            {
-                var line = lines[State.line];
-                bool next = false, skip = false;
-                int choice = -1, from = State.line;
-                bool Other(Line l) => l.Who.Length > 0 && l.Who != main;
-                var other = lines.Take(State.line + 1).LastOrDefault(Other) ?? lines.Skip(State.line).FirstOrDefault(Other);
-                _view.Say(line, lines.Any(l => l.Who == main) ? main : null, other?.Who, State.power, () => next = true, () => skip = true, i => choice = i);
-                while (!next && !skip && choice < 0) yield return null;
-                if (choice >= 0)
-                {
-                    if (State.Pick(line, choice)) picked?.Invoke(line.Choices[choice]);
-                }
-                // Saltando si arriva alla prossima scelta, o alla fine.
-                else if (skip) State.line = lines[lines.Count - 1].Choices.Length > 0 ? lines.Count - 1 : lines.Count;
-                else State.line++;
-                Clock.Talk(State, State.line - from);
-            }
-            State.line = 0;
-            _view.HideTalk();
         }
 
         // ---------------------------------------------------------------- figure
@@ -484,8 +456,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         // ---------------------------------------------------------------- mouse sulla scena
 
-        /// <summary>Toccato il pavimento fuori dagli scontri; null se adesso non serve.</summary>
-        private Action<Spot> _floorTapped;
         /// <summary>Toccata la scena, dovunque.</summary>
         private Action _tapped;
         private Vector2 _pressedAt, _panFrom;
@@ -526,7 +496,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _tapped?.Invoke();
                 if (_flying) FlyTap(at);
                 else if (_fight != null) Click(at);
-                else if (_floorTapped != null && _rig.Floor(at) is Spot spot) _floorTapped(spot);
+                else if (Strolling && _outing == null) TakePart(Touched(at));
             });
             stage.RegisterCallback<PointerCaptureOutEvent>(_ => _pressed = false);
             stage.RegisterCallback<WheelEvent>(e =>
@@ -535,11 +505,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _rig.Zoom = Mathf.Clamp(_rig.Zoom * Mathf.Exp(e.delta.y * 0.033f), _flying ? 0.6f : 0.45f, _flying ? 1.4f : 1.15f);
                 _rig.Pace = 0.12f;
             });
+            _view.BubbleClicked += BubbleTap;
             ListenFight();
             ListenTown();
         }
 
-        /// <summary>Trascinando si sposta la vista: di lato negli scontri, dappertutto sopra i tetti e prima dei dialoghi. <paramref name="by"/> è in altezze di schermo.</summary>
+        /// <summary>Trascinando si sposta la vista: di lato negli scontri, dappertutto sopra i tetti e mentre si guarda un dialogo. <paramref name="by"/> è in altezze di schermo.</summary>
         private void Drag(Vector2 by)
         {
             if (_flying)
@@ -551,7 +522,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             else if (_rig.View == Scene3D.Shot.Roofs && Strolling)
             {
                 var k = 19 * _rig.Zoom;
-                _rig.Pan = new Vector2(Mathf.Clamp(_panFrom.x - by.x * k, -14, 14), Mathf.Clamp(_panFrom.y - by.y * k * 1.4f, -8, 8));
+                Slide(_panFrom - new Vector2(by.x, by.y * 1.4f) * k);
                 _rig.Pace = 0.2f;
             }
         }
