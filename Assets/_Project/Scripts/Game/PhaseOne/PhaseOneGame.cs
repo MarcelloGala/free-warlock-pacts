@@ -27,7 +27,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _view = new PhaseOneView(root);
             _view.SaveClicked += () => ShowSlots(true, -1);
             _view.ReloadClicked += () => ShowSlots(false, -1);
-            _view.QuitClicked += () => _game.QuitToTitle();
+            _view.TitleClicked += () => _game.QuitToTitle();
+            _view.QuitClicked += () => _game.QuitGame();
             _view.QualityClicked += () =>
             {
                 _game.OptScenes = _game.OptScenes == SceneQuality.Bassa ? SceneQuality.Alta : SceneQuality.Bassa;
@@ -60,6 +61,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ListenWorld();
 #endif
         }
+
+        public void Warn(string text) => _view.Toast(text);
 
         /// <summary>Si sogna: è tutto fermo, e si aspetta il giocatore.</summary>
         private bool Still => Timing.Waits(State.step);
