@@ -93,6 +93,37 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
+        public void Weaving_HoldsEachEnemy_OnlyOncePerFight()
+        {
+            var f = NewFight(1, Mage(-3, 1.2f, Act.Ragnatela, Act.FiloCheTira), Goblin(2, 1.2f), Goblin(5, 1.2f, "altro"));
+            f.UseAt(Act.Ragnatela, new Spot(2, 1.2f));
+            Fighter first = f.Find("goblin"), other = f.Find("altro");
+            Assert.That((first.stuck, first.snared, other.stuck, other.snared), Is.EqualTo((true, true, false, false)));
+            first.stuck = false;
+            f.S.action = true;
+            other.MoveTo(new Spot(3, 1.2f));
+            var events = f.UseAt(Act.Ragnatela, new Spot(2.5f, 1.2f));
+            Assert.That((first.stuck, other.stuck), Is.EqualTo((false, true)));
+            Assert.That(events.Any(e => e.Text == "Non ci ricasca"), Is.True);
+
+            // Vale anche se ce lo trascinano dentro, e in automatico non si spreca una carica su di lui.
+            var (g, _) = Until(seed =>
+            {
+                var g = NewFight(seed, Mage(-3, 1.2f, Act.FiloCheTira), Goblin(2, 1.2f));
+                g.S.webs.Add(new WebPatch { x = 0, d = 1.2f });
+                g.Find("goblin").snared = true;
+                return g;
+            }, Act.FiloCheTira, true);
+            Assert.That((g.InWeb(g.Find("goblin").At), g.Find("goblin").stuck), Is.EqualTo((true, false)));
+            for (var seed = 1; seed <= 20; seed++)
+            {
+                var h = NewFight(seed, Mage(-3, 1.2f, Act.Ragnatela), Goblin(2, 1.2f), Goblin(3, 1.4f, "altro"));
+                foreach (var x in h.S.fighters.Where(x => !x.mine)) x.snared = true;
+                Assert.That(h.AutoTurn().Any(e => e.Kind == FightEventKind.Ragnatela), Is.False);
+            }
+        }
+
+        [Test]
         public void Pulling_DragsCloser_AndIntoThePit()
         {
             var (f, _) = Until(seed => NewFight(seed, Mage(-3, 1.2f, Act.FiloCheTira), Goblin(2, 1.2f)), Act.FiloCheTira, true);
