@@ -231,7 +231,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Offer();
             var hours = State.Hour is > 6 and < Timing.EveningAt - Timing.LateEvening ? Timing.EveningAt - State.Hour : Timing.LateEvening;
             _view.WorldVoice(Trip.Deciding ? Trip.Stop != null ? "Qui la strada si divide. Si fermano a dormire, e domattina scelgono." : "Domani la strada si divide. Si accampano e ne parlano attorno al fuoco."
-                : Trip.W.fell ? "Fosco si è rifatto nella rovina e ha raggiunto Ottavia. Lei non ha fatto domande."
+                : Trip.W.fell ? "Sono arrivati zoppicando. Fosco ha le gambe nuove, Ottavia non ha fatto domande."
                 : Trip.W.stayedOn == State.day ? "Per oggi restano a Gormash."
                 : Trip.W.trips > 0 && Trip.StayChance > 0.4f ? "Sono arrivati tardi: in paese resta poco da sentire, e domani è facile che vogliano fermarsi."
                 : Trip.Offers && Trip.W.jobs == 0 && Trip.W.trips > 0 ? "In locanda c’è una bacheca, e un po’ di gente che spera la legga qualcuno."
@@ -342,7 +342,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>Un viaggio del racconto: la strada è decisa.</summary>
         private IEnumerator StoryWalk() => OnTheRoad(Trip.Leg?.Text);
 
-        private IEnumerator WorldWalk() => OnTheRoad(null);
+        private IEnumerator WorldWalk() => OnTheRoad(Trip.W.limping ? "Hai ricucito Fosco sul ciglio della strada. Vanno piano, fino al primo posto con una porta." : null);
 
         /// <summary>Dopo quanto compare l'avviso che si possono guardare da vicino, e quanto resta. Torna a ogni viaggio finché non lo si fa una volta.</summary>
         private const float TipAfter = 2, TipFor = 25;
