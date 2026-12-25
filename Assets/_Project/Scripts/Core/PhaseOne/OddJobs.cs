@@ -89,7 +89,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             l.Add(new Line(O, "Con i soldi ho preso una cintura. Due tasche, due pozioni."));
             l.Add(new Line(F, "Per me?"));
             l.Add(new Line(O, "Sei quello che muore. Mi sembrava logico."));
-            l.Add(new Line(N, "Al tavolo accanto dicono che domani in bacheca c’è un foglio grande."));
+            l.Add(new Line(N, "Al tavolo accanto dicono che prima o poi in bacheca arriva un foglio grande."));
             l.Add(new Line(F, "Grande quanto?"));
             l.Add(new Line(O, "Quanto basta per farti venire quella faccia. Dormi."));
             return l;

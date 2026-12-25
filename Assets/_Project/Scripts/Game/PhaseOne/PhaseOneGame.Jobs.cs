@@ -64,6 +64,22 @@ namespace FreeWarlockPacts.Game.PhaseOne
             EndDay();
         }
 
+        /// <summary>La sera in cui propongono una missione con un filo: Fosco chiede alla patrona se sono pronti.</summary>
+        private IEnumerator SilkEvening()
+        {
+            yield return Curtain(true);
+            if (State.line == 0 && State.Hour > 5 && State.Hour < TownDay.EveningHour) Clock.Until(State, TownDay.EveningHour);
+            OpenDay();
+            _day.AllAtTheTable(true);
+            ShowTable();
+            yield return Curtain(false);
+            if (State.line == 0) yield return new WaitForSeconds(0.9f);
+            yield return Talk(() => Silk.Evening(State));
+            yield return Curtain(true);
+            LeaveTown();
+            EndDay();
+        }
+
         /// <summary>La notte prima della bacheca: l'unico momento in cui il giocatore può dire la sua.</summary>
         private IEnumerator SheetsNight()
         {
@@ -121,9 +137,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 State.GoTo(Steps.Mondo);
                 yield break;
             }
-            if (State.errand == Relic.Name)
+            if (State.errand == Relic.Name || State.errand == Beast.PoacherThread)
             {
-                State.GoTo(Steps.DalCapo);
+                State.GoTo(State.errand == Relic.Name ? Steps.DalCapo : Steps.Mattina);
                 yield break;
             }
             State.GoTo(Errands.Of(State).Walk);

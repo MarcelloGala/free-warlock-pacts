@@ -39,13 +39,14 @@ namespace FreeWarlockPacts.Tests
                 var s = At(Steps.Colazione);
                 s.bond = pots ? 2 : 0;
                 Assert.That(Dreams.VotesForest(s), Is.False);
-                Read(s, () => Dreams.Breakfast(s));
+                Read(s, () => Dreams.Breakfast(s), 0);
                 Dreams.CloseVote(s);
                 Assert.That(s.Has(Dagna.Late), Is.EqualTo(pots));
+                Assert.That((s.WithNello, s.nello), Is.EqualTo((true, 1)), "da qui sono in tre");
             }
             var agreed = At(Steps.Colazione);
             agreed.forest = Dreams.Fear;
-            Read(agreed, () => Dreams.Breakfast(agreed));
+            Read(agreed, () => Dreams.Breakfast(agreed), 0);
         }
 
         [Test]
@@ -91,21 +92,21 @@ namespace FreeWarlockPacts.Tests
             }
         }
 
-        [TestCase(0)]
-        [TestCase(1)]
-        [TestCase(2)]
-        public void TheWolves_AreFair(int whisper)
+        /// <summary>In tre; e in due, nelle partite in cui Nello arrivava dopo.</summary>
+        [Test]
+        public void TheWolves_AreFair([Values(0, 1, 2)] int whisper, [Values] bool nello)
         {
             var wins = 0;
             const int n = 300;
             for (var seed = 1; seed <= n; seed++)
             {
                 var s = At(Steps.Bosco, seed);
+                if (nello) Beast.Join(s);
                 Read(s, () => Dagna.Traces(s), whisper);
                 s.line = 0;
                 var f = s.OpenFight();
                 foreach (var a in f.S.fighters) Assert.That(Arena.Woods.Blocked(a.At), Is.False, a.name);
-                Assert.That(f.S.fighters.Count, Is.EqualTo(whisper == 1 ? 4 : 5));
+                Assert.That(f.S.fighters.Count, Is.EqualTo((whisper == 1 ? 4 : 5) + (nello ? 2 : 0)));
                 f.NextTurn();
                 for (var i = 0; i < 400 && !f.S.over; i++)
                 {

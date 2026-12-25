@@ -18,7 +18,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>L'esperienza di chi la porta a termine.</summary>
         public const int Xp = 200;
 
-        private const string M = Cast.Tessitrice, F = Cast.Fosco, O = Cast.Ottavia, D = Cast.Dagna, P = "mugnaio", Tale = "";
+        private const string M = Cast.Tessitrice, F = Cast.Fosco, O = Cast.Ottavia, N = Cast.Nello, D = Cast.Dagna, P = "mugnaio", Tale = "";
 
         public enum Ending
         {
@@ -48,6 +48,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             new Line(Tale, "Sul ceppo accanto c’è un fagotto vuoto. Odora ancora di pane."),
             new Line(O, "Pane, coperta, stivali buoni. Chi viene portato via non fa i bagagli."),
             new Line(F, "Allora forse non vuole essere trovata. Io la capirei. Torniamo?"),
+            s.WithNello ? new Line(N, "Magari vuole essere trovata piano.") : new Line(O, "No."),
             new Line(Tale, "Più avanti, fra gli alberi, qualcosa ulula. Poi ulula qualcos’altro.",
                 new Choice
                 {
@@ -72,9 +73,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         public static Line[] Wolves(PhaseOneState s) => new[]
         {
-            new Line(Tale, $"Una capanna da cacciatori. {(s.Has(Quiet) ? "Due" : "Tre")} lupi ci girano intorno senza fretta."),
+            new Line(Tale, $"Una capanna da cacciatori. {new[] { "Due", "Tre", "Quattro" }[(s.Has(Quiet) ? 0 : 1) + (s.WithNello ? 1 : 0)]} lupi ci girano intorno senza fretta."),
             new Line(F, "Forse aspettano che apra."),
             new Line(D, "Se siete amici dei lupi, andate via! Se siete amici di mio padre, pure!"),
+            s.WithNello ? new Line(N, "Io suo padre l’ho visto una volta sola. Conta?") : new Line(F, "Noi il padre lo conosciamo appena."),
             new Line(O, "Questa ragazza mi piace.")
         };
 
@@ -96,7 +98,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Add(new Line(F, "Conta?"),
                 new Line(D, "I miei passi. Da quando è morta mia madre. Dal letto alla macina, dalla macina al pozzo. Li segna sul muro."),
                 new Line(D, "Ho ventidue anni e non ho mai visto cosa c’è dopo questo bosco."),
-                new Line(O, "Altro bosco."), new Line(D, "Voglio vederlo lo stesso."),
+                new Line(O, "Altro bosco."), new Line(D, "Voglio vederlo lo stesso."));
+            if (s.WithNello) Add(new Line(N, "Io sono andato via di casa per una chiamata. Poi non ha più richiamato. Però il viaggio era bello."));
+            Add(
                 new Line(O, "Io dico che torni, glielo dici in faccia e poi esci dalla porta. Come fa la gente."),
                 new Line(D, "E tu? Non dici niente. Hai la faccia di uno che ascolta un altro.",
                     new Choice
@@ -122,7 +126,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return Dialogues.Chain(s, open.ToArray(), new[]
             {
                 new Line(D, "Hai le mani strane. Non sono fredde. Non sono niente."),
-                new Line(Tale, "Dagna gli stringe la mano. Per un momento siete in tre.",
+                new Line(Tale, s.WithNello ? "Dagna gli stringe la mano. Per un momento il gruppo ha una persona in più." : "Dagna gli stringe la mano. Per un momento siete in tre.",
                     new Choice
                     {
                         Text = "Lasciale addosso un filo. Uno sottile.", Kind = "Lega", Cost = 1, Fact = Dreaming, Note = "Hai lasciato un filo addosso a Dagna",
@@ -171,7 +175,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (wish == Ending.Lie) l.Add(new Line(F, "Vai. Noi diciamo che... che ti hanno mangiata i lupi. Scusa. È una cosa che si dice."));
             else if (wish == Ending.Free) l.Add(new Line(F, "Io la lascerei andare. Non conosco molta gente che decide da sola dove andare. Vorrei vederne una."));
             else if (s.Has(SaidFree)) l.Add(new Line(F, "C’è chi vorrebbe che ti lasciassi andare. Proprio per questo dico di no."));
-            else l.Add(new Line(F, s.Has(SaidOwn) ? "Io sto con quella che ha la spada." : "Ti accompagniamo. Se conta i passi, almeno stavolta li conta in tre."));
+            else l.Add(new Line(F, s.Has(SaidOwn) ? "Io sto con quella che ha la spada." : "Ti accompagniamo. Se conta i passi, almeno stavolta li conta in compagnia."));
 
             if (wish == Ending.Back) l.Add(new Line(D, "Un giorno solo. Poi esco dalla porta, e voi vi mettete in mezzo."));
             else if (end == Ending.Back)
@@ -208,7 +212,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                         new Line(Tale, "Il mugnaio tiene le scorte di tutto il paese, e adesso si fida di Fosco."));
                     break;
                 case Ending.Free:
-                    Add(new Line(P, "Siete in due."), new Line(F, "Sta bene. Ha mangiato. Ha anche insultato dei lupi."), new Line(P, "E dov’è?"), new Line(F, "Dopo il bosco."),
+                    Add(new Line(P, s.WithNello ? "Siete in tre. E lei non c’è." : "Siete in due."), new Line(F, "Sta bene. Ha mangiato. Ha anche insultato dei lupi."), new Line(P, "Dov’è?"), new Line(F, "Dopo il bosco."),
                         new Line(Tale, "Il mugnaio guarda il muro. È pieno di tacche. Ne conta qualcuna, poi smette."),
                         new Line(P, "Niente paga."), new Line(O, "Lo immaginavo."),
                         new Line(P, "Però tornate. Se la vedete, se sentite qualcosa. Venite a dirmelo. Anche di notte."),
@@ -238,6 +242,6 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         public static string Outcome(PhaseOneState s) => Result(s) == Ending.Back ? "Dagna è tornata a casa. Dopo cena è uscita dalla porta, e suo padre non ha contato."
             : Result(s) == Ending.Free ? "Dagna è oltre il bosco. Suo padre lascia la porta aperta."
-            : "Dagna è oltre il bosco. Per suo padre è morta, e solo in tre sanno che non è vero.";
+            : "Dagna è oltre il bosco. Per suo padre è morta, e solo in " + (s.Has(Beast.Joined) ? "quattro" : "tre") + " sanno che non è vero.";
     }
 }

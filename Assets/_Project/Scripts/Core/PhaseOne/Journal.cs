@@ -115,6 +115,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Add("Arrivare a Gormash", before ? open : done, before ? "Il primo posto con un tetto è a sud, in fondo alla strada." : "Fosco è entrato in paese. Qualcuno l’ha perfino salutato.");
             if (SmallJobs.Contains(s.step)) Add("I lavoretti", open, "La borsa è vuota: ognuno dei tre ne prende uno.");
             else if (s.step == Steps.SognoFogli) Add("I fogli in bacheca", open, "Al risveglio votano quale prendere: in sogno puoi dire la tua a Fosco.");
+            if (s.asked.Length > 0 && s.errand != s.asked && s.askedOn >= s.day - 1 && (s.step == Steps.SeraFilo || s.step == Steps.SognoFogli || s.step == Steps.Bacheca))
+                Add(Silk.Title(s.asked), open, "La mattina votano, e ci vanno solo se sono tutti d’accordo. Fosco vota quello che gli hai detto tu.");
             if (s.Has(Relic.Finished))
             {
                 Add(Relic.Title, done, Relic.Outcome(s));
