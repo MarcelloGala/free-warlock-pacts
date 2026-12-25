@@ -55,6 +55,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 if (!_rig.Open(place)) throw new InvalidOperationException("Non riesco ad aprire il luogo " + place);
             }
             _rig.ShowProp("culla", place == "capo" && State.Has(Conquest.Planted));
+            if (place == "gormash") ShowWorks();
             if (!_shown.ContainsKey("oste"))
             {
                 ClearFigures();

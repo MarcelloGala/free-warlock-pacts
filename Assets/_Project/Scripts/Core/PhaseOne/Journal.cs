@@ -59,7 +59,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>Quello che sa di sé la Tessitrice.</summary>
         public static string Lord(PhaseOneState s) =>
-            $"Un warlock: Fosco, livello {s.level}.\nVerso di te: {s.DevotionText}.\nFili di Gormash: {Conquest.Held(s)} su 5." + (s.deaths > 0 ? $"\nVolte che lo hai rifatto: {s.deaths}." : "") + (s.Has(Conquest.Planted) ? $"\nIl nido di Gormash rende {Nest.PerDay} di Potere al giorno." : "");
+            $"Un warlock: Fosco, livello {s.level}.\nVerso di te: {s.DevotionText}.\nFili di Gormash: {Conquest.Held(s)} su 5." + (s.deaths > 0 ? $"\nVolte che lo hai rifatto: {s.deaths}." : "") + (s.Has(Conquest.Planted) ? $"\nIl nido di Gormash rende {Nest.PerDay(s)} di Potere al giorno." : "");
 
         public static List<JournalEntry> Company(PhaseOneState s)
         {

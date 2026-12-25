@@ -311,7 +311,7 @@ namespace FreeWarlockPacts.Tests
             s.day += 3;
             s.GoTo(Steps.Mondo);
             s.GoTo(Steps.Mondo);
-            Assert.That(s.power, Is.EqualTo(Conquest.Reward + Conquest.Feared + 3 * Nest.PerDay));
+            Assert.That(s.power, Is.EqualTo(Conquest.Reward + Conquest.Feared + 3 * Nest.PerDay(s)));
         }
 
         [Test]

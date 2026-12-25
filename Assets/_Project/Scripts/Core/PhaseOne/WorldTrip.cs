@@ -73,7 +73,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const float DayWalk = 42;
         /// <summary>Unità di mappa al secondo: una tappa dura un minuto.</summary>
         public const float Speed = 0.7f;
-        private const float UnitsPerHour = DayWalk / 11;
+        public const float UnitsPerHour = DayWalk / 11;
         /// <summary>Quante ore stanno almeno in una città, e dopo quante da quando arrivano (o tornano da un lavoro) guardano la bacheca.</summary>
         public const float CityStay = 24, BoardAfter = 2;
         /// <summary>A quest'ora la gente è in giro: si guardano i fogli. E dopo quest'altra non si comincia a votare: aspettano il mattino.</summary>
@@ -172,8 +172,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>I luoghi di cui hanno sentito parlare: la meta, e quelli tra cui scegliere.</summary>
         public IEnumerable<string> Told => Leg != null ? Enumerable.Empty<string>() : W.goal.Length > 0 ? W.ideas.Append(W.goal) : W.ideas;
 
-        /// <summary>I luoghi conosciuti: dove sono stati, quelli in fondo alle strade che partono da lì, e quelli di cui si parla.</summary>
-        public HashSet<string> Known() => new HashSet<string>(W.visited.Concat(W.visited.SelectMany(Map.Neighbors)).Concat(Told));
+        /// <summary>I luoghi conosciuti: dove sono stati, quelli in fondo alle strade che partono da lì, quelli di cui si parla, e quelli raggiunti dalla carovana di Gormash.</summary>
+        public HashSet<string> Known() => new HashSet<string>(W.visited.Concat(W.visited.SelectMany(Map.Neighbors)).Concat(Told).Concat(S.city.reached));
 
         public float Length(string to) => Map.PathLength(Way(to));
         /// <summary>Quante ore di cammino, giorno e notte.</summary>
@@ -632,7 +632,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public (float x, float y, int stop) Position()
         {
             var path = Path();
-            return At(path, Leg == null ? W.walked : Leg.From * Map.PathLength(path) + (Leg.To < Leg.From ? -W.walked : W.walked));
+            return Along(Map, path, Leg == null ? W.walked : Leg.From * Map.PathLength(path) + (Leg.To < Leg.From ? -W.walked : W.walked));
         }
 
         /// <summary>Il pezzo di strada di questo viaggio, per inquadrarlo.</summary>
@@ -641,19 +641,20 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var path = Path();
             var length = Map.PathLength(path);
             float from = Leg?.From ?? 0, to = Leg?.To ?? 1;
-            return Enumerable.Range(0, 11).Select(i => At(path, length * (from + (to - from) * i / 10))).Select(p => (p.x, p.y)).ToList();
+            return Enumerable.Range(0, 11).Select(i => Along(Map, path, length * (from + (to - from) * i / 10))).Select(p => (p.x, p.y)).ToList();
         }
 
-        private (float x, float y, int stop) At(List<string> path, float left)
+        /// <summary>Un punto lungo una strada, a <paramref name="left"/> unità dall'inizio, e l'ultimo luogo superato.</summary>
+        public static (float x, float y, int stop) Along(WorldMap map, IReadOnlyList<string> path, float left)
         {
             for (var i = 1; i < path.Count; i++)
             {
-                Region a = Map.Get(path[i - 1]), b = Map.Get(path[i]);
+                Region a = map.Get(path[i - 1]), b = map.Get(path[i]);
                 var l = WorldMap.Distance(a, b);
                 if (left < l) return (a.X + (b.X - a.X) * left / l, a.Y + (b.Y - a.Y) * left / l, i - 1);
                 left -= l;
             }
-            var end = Map.Get(path[path.Count - 1]);
+            var end = map.Get(path[path.Count - 1]);
             return (end.X, end.Y, path.Count - 1);
         }
 

@@ -409,6 +409,16 @@
 .f1 .f1-place-title { font-size: 21px; color: #ffd890; margin: 0 14px 0 4px; -unity-font-definition: resource("Fonts/Cinzel-Bold"); }
 .f1-place-card { position: absolute; left: 14px; top: 14px; width: 320px; align-items: flex-start; background-color: rgba(23, 17, 31, 0.95); border-width: 1px; border-color: #c9a35c; border-radius: 6px; padding: 10px 16px 12px 16px; }
 .f1 .f1-place-card .btn { margin-top: 8px; padding: 3px 12px; }
+.f1-city { width: 420px; max-height: 92%; }
+.f1-city-page { align-self: stretch; flex-shrink: 1; margin-top: 6px; }
+.f1-work { border-top-width: 1px; border-color: #3a3450; padding: 7px 8px 7px 0; }
+.f1-work--done { opacity: 0.65; }
+.f1 .f1-city .btn { font-size: 15px; padding: 4px 9px; }
+.f1 .f1-work .btn { margin-top: 0; }
+.f1-work-bar { margin-top: 5px; margin-bottom: 3px; }
+.f1-city-caravan { border-top-width: 1px; border-color: #3a3450; padding-top: 7px; }
+.f1 .f1-city .f1-city-goal { margin: 4px 8px 0 0; align-self: flex-start; }
+.f1-city .f1-row > .btn { margin-right: 8px; }
 .f1-world-buttons { margin-top: 8px; }
 .f1-world-buttons .f1-btn { margin: 0 5px; }
 

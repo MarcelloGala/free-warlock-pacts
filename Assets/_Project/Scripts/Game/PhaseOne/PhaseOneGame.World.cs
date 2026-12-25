@@ -35,6 +35,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private void ListenWorld()
         {
+            ListenCity();
             _view.WarlockClicked += () =>
             {
                 if (Trip.Walking) SetNear(true);
@@ -68,12 +69,21 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _board = new WorldBoard(State, WorldMap);
                 _board.PlaceTapped += id =>
                 {
+                    var mine = _onMap && id == WorldTrip.Home && City.Open(State);
+                    OpenCity(mine);
+                    if (mine) return;
                     if (!_onMap || !Trip.Known().Contains(id)) _view.PlaceCard(null, null);
                     else _view.PlaceCard(Trip.NameOf(id), !Trip.Walking && id == Trip.Stop?.Id ? "Sono qui." : Trip.W.ideas.Contains(id) ? $"{Trip.About(id)}.\n{Trip.WhoWants(id)}" : Trip.About(id) + ".");
                 };
                 _board.PartyTapped += () =>
                 {
                     if (_onMap && Trip.Walking) SetNear(!_near);
+                };
+                _board.CaravanTapped += () =>
+                {
+                    if (!_onMap) return;
+                    OpenCity(false);
+                    _view.PlaceCard("Carovana di Gormash", City.Caravan(State, Trip.Map));
                 };
                 _view.WorldMap.Bind(_board);
                 return _board;
@@ -84,7 +94,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             _board = null;
             _map = null;
-            _near = _onMap = _roadTried = false;
+            _near = _onMap = _roadTried = _cityOpen = _peeking = false;
+            _cityNews.Clear();
             if (_road != null) Destroy(_road.gameObject);
             _road = null;
         }
@@ -111,6 +122,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             FrameTrip();
             TellTime();
             TellNews();
+            _view.Works(City.Open(State));
+            ShowCity();
         }
 
         /// <summary>Si vedono loro e tutte le mete: quelle di cui si parla, o la strada da fare.</summary>
@@ -129,12 +142,14 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (State.InWorld || State.wounds.Count > 0) briefing.Add(new JournalEntry("Come stanno", Rest.Report(State).ToArray()));
             if (Trip.Walking) briefing.Add(new JournalEntry(Trip.Title, Trip.Leg?.Text ?? Trip.About(Trip.W.target) + "."));
             else briefing.AddRange(Trip.W.ideas.Distinct().Select(id => new JournalEntry((Trip.Deciding ? "Per " : "Si parla di ") + Trip.NameOf(id), Trip.About(id) + ".", Trip.WhoWants(id))));
+            if (City.Open(State)) briefing.Add(City.News(State, Trip.Map));
             briefing.AddRange(Journal.Quests(State).Where(e => e.State == JournalEntry.Mark.Open));
             _view.WorldNews(briefing, Journal.Chronicle(State), Journal.Lord(State), State.power);
         }
 
         private void CloseMap()
         {
+            if (_peeking) Peek(false);
             _onMap = _near = false;
             Hush();
             _view.ShowWorld(false);
@@ -144,11 +159,18 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private bool WorldFrame()
         {
             if (!_onMap) return false;
-            Board.Move();
             _mapRefresh -= Time.unscaledDeltaTime;
-            if (_mapRefresh <= 0)
+            var refresh = _mapRefresh <= 0;
+            if (refresh)
             {
                 _mapRefresh = 0.2f;
+                CityFrame();
+            }
+            // Il paese dall'alto è una scena come le altre; la mappa intanto è nascosta.
+            if (_peeking) return false;
+            Board.Move();
+            if (refresh)
+            {
                 Board.Sync();
                 _view.WorldMap.Refresh();
                 _view.Narrator(_game.Narrator.Label);
