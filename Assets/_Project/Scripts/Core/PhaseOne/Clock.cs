@@ -15,7 +15,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static readonly string[] Dreaming =
         {
             Steps.Sogno, Steps.Notte, Steps.Poteri, Steps.Prova, Steps.ScontroProva, Steps.DopoProva, Steps.TerzaNotte, Steps.Ramo, Steps.ProvaRamo, Steps.ScontroRamo, Steps.DopoRamo,
-            Steps.SognoFogli, Steps.QuartaNotte, Steps.Crescita, Steps.DopoCrescita, Steps.QuintaNotte, Steps.SognoQuinto, Steps.UltimaCrescita, Steps.DopoUltima, Steps.ProvaUltima, Steps.ScontroUltima, Steps.SognoMondo
+            Steps.SognoFogli, Steps.QuartaNotte, Steps.Crescita, Steps.DopoCrescita, Steps.QuintaNotte, Steps.SognoQuinto, Steps.UltimaCrescita, Steps.DopoUltima, Steps.ProvaUltima, Steps.ScontroUltima, Steps.SognoMondo, Steps.SognoRiposo
         };
 
         /// <summary>La tappa si svolge in un sogno.</summary>
@@ -56,6 +56,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             if (s.step != Steps.Gormash && s.step != Steps.Giro && !Dreams(s.step)) Pass(s, lines * Line);
         }
+
+        /// <summary>Le ore passate dall'inizio della partita: per contare quanto è durato qualcosa.</summary>
+        public static float Now(PhaseOneState s) => s.day * 24 + s.Hour;
+
+        /// <summary>Il momento della giornata, per cominciare una frase.</summary>
+        public static string Moment(float hour) => hour < 5 || hour >= 21.5f ? "Di notte" : hour < 12 ? "La mattina" : hour < 18 ? "Il pomeriggio" : "La sera";
 
         public static string Text(float hour)
         {

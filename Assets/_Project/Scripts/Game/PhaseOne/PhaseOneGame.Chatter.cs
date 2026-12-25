@@ -176,7 +176,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private void RoadChatter()
         {
-            ChatFrame(() => Trip.Camping ? Chatter.Camp(State) : Chatter.OnTheRoad(State, Land, Trip.Title), who => Journal.Party(State).Contains(who), (who, text) => (_roadSpeaker, _roadText) = (text == null ? null : who, text), 1, 9);
+            ChatFrame(() => Chatter.OnTheRoad(State, Land, Trip.Title), who => Journal.Party(State).Contains(who), (who, text) => (_roadSpeaker, _roadText) = (text == null ? null : who, text), 1, 9);
         }
 
         /// <summary>Il fumetto sulla strada: sopra la testa da vicino, sopra il gruppo e col nome sulla mappa.</summary>

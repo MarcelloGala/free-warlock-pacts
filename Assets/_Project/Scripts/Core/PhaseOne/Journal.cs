@@ -72,9 +72,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     Who = who
                 };
                 e.Lines.Add(who == Cast.Fosco ? $"Viandante, il tuo warlock. Livello {s.level}." : who == Cast.Ottavia ? "Guerriera, senza patto: in battaglia decide lei." : "Chierico, senza patto: in battaglia decide lui.");
-                e.Lines.Add($"{f.maxHp} punti vita, armatura {f.armor}.");
+                e.Lines.Add($"{Rest.Hp(s, who)} / {f.maxHp} punti vita, armatura {f.armor}.");
                 e.Lines.Add($"Con {f.weapon}: +{f.toHit} a colpire, {f.DamageText} danni.");
-                if (who == Cast.Fosco && s.potions > 1) e.Lines.Add($"{s.potions} pozioni nella cintura.");
+                if (who == Cast.Fosco) e.Lines.Add(s.Count(Items.Potion) switch { 0 => "Le pozioni sono finite.", 1 => "Una pozione nella borsa.", var n => $"{n} pozioni nella borsa." });
                 if (who == Cast.Fosco)
                 {
                     e.Lines.Add("Verso di te: " + s.DevotionText + ".");
@@ -114,7 +114,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var before = Alone.Contains(s.step) || ToGormash.Contains(s.step);
             Add("Arrivare a Gormash", before ? open : done, before ? "Il primo posto con un tetto è a sud, in fondo alla strada." : "Fosco è entrato in paese. Qualcuno l’ha perfino salutato.");
             if (SmallJobs.Contains(s.step)) Add("I lavoretti", open, "La borsa è vuota: ognuno dei tre ne prende uno.");
-            else if (s.step == Steps.SognoFogli) Add("I fogli in bacheca", open, "Domani mattina votano quale prendere: in sogno puoi dire la tua a Fosco.");
+            else if (s.step == Steps.SognoFogli) Add("I fogli in bacheca", open, "Al risveglio votano quale prendere: in sogno puoi dire la tua a Fosco.");
             if (s.asked.Length > 0 && s.errand != s.asked && s.askedOn >= s.day - 1 && (s.step == Steps.SeraFilo || s.step == Steps.SognoFogli || s.step == Steps.Bacheca))
                 Add(Silk.Title(s.asked), open, "La mattina votano, e ci vanno solo se sono tutti d’accordo. Fosco vota quello che gli hai detto tu.");
             if (s.Has(Relic.Finished))

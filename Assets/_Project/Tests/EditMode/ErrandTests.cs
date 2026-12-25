@@ -63,7 +63,7 @@ namespace FreeWarlockPacts.Tests
                 var power = s.power;
                 OddJobs.Finish(s);
                 OddJobs.Finish(s);
-                Assert.That((s.potions, s.power), Is.EqualTo((OddJobs.Potions, power + OddJobs.Reward)));
+                Assert.That((s.potions, s.Count(Items.Potion), s.power), Is.EqualTo((OddJobs.Potions, 1 + OddJobs.Potions, power + OddJobs.Reward)), "una volta sola");
             }
             Assert.That(rooms, Is.EqualTo(new[] { "fabbro", "erborista", "ortolana" }));
         }

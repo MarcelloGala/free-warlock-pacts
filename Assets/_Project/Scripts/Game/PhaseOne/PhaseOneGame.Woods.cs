@@ -114,8 +114,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _day.S.talk = "";
             LeaveTown();
             yield return Tell($"Fosco ha finito la sua prima missione: +{Dagna.Xp} esperienza. A te tornano {Dagna.Reward} di Potere.",
-                "Quando l’esperienza basta, sale di livello la notte dopo: i poteri nuovi si scelgono nel suo sogno.");
-            State.Sleep(Quests.Next(State));
+                "Quando l’esperienza basta, sale di livello al primo riposo lungo: i poteri nuovi si scelgono nel suo sogno.");
+            EndDay();
         }
     }
 }

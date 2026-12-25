@@ -12,6 +12,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator ShepherdAsks()
         {
             yield return Curtain(true);
+            if (State.line == 0) Quests.Dawn(State);
             OpenDay();
             var beside = _day.ShepherdMorning();
             ShowTable();
@@ -193,7 +194,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             LeaveTown();
             yield return Tell($"+{Beast.Xp} esperienza. A te tornano {Beast.Reward} di Potere.",
                 "Nello resta nel gruppo. Combatte da solo, e quando qualcuno sta male prova a pregare.");
-            State.Sleep(Quests.Next(State));
+            EndDay();
         }
     }
 }

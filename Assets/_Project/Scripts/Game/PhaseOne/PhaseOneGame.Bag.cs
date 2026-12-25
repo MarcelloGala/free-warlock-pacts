@@ -178,6 +178,16 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 foreach (var w in party.Where(w => w != Cast.Fosco))
                     page.Buttons.Add(("Dai a " + Cast.Name(w), s.WhyNotHand(index, w) == null, false, () => Then(() => Hand(index, w))));
             }
+            if (held.Id == Items.Potion)
+            {
+                page.Lines.Add($"Fosco vuole averne {s.PotionsWanted} di scorta: quelle che mancano le compra al mercato, a {Market.PotionPrice} monete l’una.");
+                foreach (var w in party)
+                    page.Buttons.Add(($"La beve {Cast.Name(w)} ({Rest.Hp(s, w)}/{Rest.MaxHp(s, w)})", s.WhyNotDrink(w) == null, false, () => Then(() =>
+                    {
+                        _view.Toast($"{Cast.Name(w)} riprende {s.Drink(w)} punti vita.");
+                        if (s.Count(Items.Potion) == 0) _held = null;
+                    })));
+            }
             if (held.Story)
             {
                 page.Note = "Questa Fosco non la butta: ha una storia.";

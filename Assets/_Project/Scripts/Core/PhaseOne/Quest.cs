@@ -111,7 +111,32 @@ namespace FreeWarlockPacts.Core.PhaseOne
         internal static int Enough(Region r) => r.SiteType == "capitale" ? 3 : WorldTrip.IsCity(r) ? 2 : 1;
 
         /// <summary>La tappa che comincia quando finisce una giornata: a Gormash, se la borsa è vuota, un giorno di lavoretti; se no la bacheca.</summary>
-        public static string Next(PhaseOneState s) => s.InWorld ? Steps.Mondo : s.threads.Contains(Beast.PoacherThread) && s.potions < OddJobs.Potions ? Steps.MattinaLavori : Steps.SognoFogli;
+        public static string Next(PhaseOneState s) => s.InWorld ? Steps.Mondo : s.threads.Contains(Beast.PoacherThread) && s.potions < OddJobs.Potions ? Steps.MattinaLavori : Steps.Bacheca;
+
+        /// <summary>
+        /// La giornata a Gormash è finita. Rende la tappa che comincia: un riposo, se sono feriti, oppure la mattina dopo, passata la notte in locanda
+        /// senza sogni. Se sono pronti per una missione con un filo, prima ne parlano (<see cref="Silk.Propose"/>).
+        /// </summary>
+        public static string EndOfDay(PhaseOneState s)
+        {
+            var next = Next(s);
+            if (next == Steps.Bacheca && Silk.Propose(s)) return Steps.SeraFilo;
+            return next == Steps.Mondo ? next : Rest.Stop(s, next, next == Steps.Bacheca ? Steps.SognoFogli : Steps.SognoRiposo);
+        }
+
+        /// <summary>A Gormash la giornata comincia di mattina: se non hanno dormito, la notte è passata in locanda e basta.</summary>
+        public static void Dawn(PhaseOneState s)
+        {
+            if (!s.InWorld) Clock.Until(s, TownDay.MorningHour);
+        }
+
+        /// <summary>Guardano la bacheca da svegli, senza averne sognato i fogli.</summary>
+        public static void Look(PhaseOneState s, WorldMap map)
+        {
+            if (s.sheetsDreamt) return;
+            Errands.Clear(s);
+            Refresh(s, map);
+        }
 
         // ---------------------------------------------------------------- inventare
 
@@ -195,7 +220,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return back
                 ? new StoryLeg
                 {
-                    Step = s.step, Next = Steps.RitornoLavoro, A = home, B = b, From = far, To = 0, Arrive = TownDay.HomeHour, Title = $"Ritorno a {town}",
+                    Step = s.step, Next = Steps.RitornoLavoro, A = home, B = b, From = far, To = 0, Arrive = home == WorldTrip.Home ? TownDay.HomeHour : 0, Title = $"Ritorno a {town}",
                     Text = "Tornano a raccontare com’è andata. Fosco prova le parole ad alta voce, e a ogni curva le cambia.",
                     Waiting = $"{town} è già in vista. Si fermano fuori, a mettersi d’accordo su cosa dire."
                 }

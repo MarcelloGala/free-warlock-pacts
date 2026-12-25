@@ -64,10 +64,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         public void Warn(string text) => _view.Toast(text);
 
-        /// <summary>Sta con gli altri la sera, prima di dormire: la tappa è già quella del sogno, ma è ancora sveglio.</summary>
-        private bool _awake;
         /// <summary>Si sogna: è tutto fermo, e si aspetta il giocatore.</summary>
-        private bool Still => Timing.Waits(State.step) && !_awake;
+        private bool Still => Timing.Waits(State.step);
 
         private void TellQuality() => _view.Quality(_game.OptScenes == SceneQuality.Bassa ? "bassa" : "alta");
 
@@ -178,7 +176,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ForgetTurn();
             _day = null;
             _outing = null;
-            _free = _open = _arriving = _flying = _awake = false;
+            _free = _open = _arriving = _flying = false;
             _join = null;
             DropWorld();
             _view.SetImage(null);
@@ -298,6 +296,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.Cammino: return WorldWalk();
                 case Steps.Agguato: return WorldFight();
                 case Steps.Gufo: return OwlAtDawn();
+                case Steps.Riposo: return ShortRest();
+                case Steps.RiposoLungo: return LongRest();
+                case Steps.SognoRiposo: return RestDream();
                 case Steps.Giro: return Town();
                 default: throw new InvalidOperationException("Tappa sconosciuta: " + step);
             }

@@ -18,6 +18,7 @@ namespace FreeWarlockPacts.Tests
             var s = PhaseOneState.New(3);
             s.level = level;
             s.potions = OddJobs.Potions;
+            s.Give(Items.Potion);
             s.threads.Add(Dagna.MillThread);
             s.threads.AddRange(threads);
             s.sinceSilk = 9;
@@ -48,7 +49,7 @@ namespace FreeWarlockPacts.Tests
         {
             Assert.That(s.step, Is.EqualTo(Steps.SeraFilo));
             Read(s, () => Silk.Evening(s), pick, alone);
-            s.Sleep(Steps.SognoFogli);
+            s.GoTo(Quests.EndOfDay(s));
             Assert.That(s.step, Is.Not.EqualTo(Steps.SeraFilo), "una volta per sera");
             s.GoTo(Steps.SognoFogli);
             Errands.Clear(s);
@@ -79,7 +80,7 @@ namespace FreeWarlockPacts.Tests
         public void ThePlayerIsAsked_AndCanOnlySayYesOrNotYet()
         {
             var s = At(2);
-            s.Sleep(Steps.SognoFogli);
+            s.GoTo(Quests.EndOfDay(s));
             Read(s, () => Silk.Evening(s), Yes);
             s.picks.Clear();
             Assert.That(Timing.Offered(s, Silk.Evening(s).Last()), Is.EqualTo(new[] { Yes, NotYet }));
@@ -89,7 +90,7 @@ namespace FreeWarlockPacts.Tests
         public void Yes_AndEveryoneAgrees_TheyGo()
         {
             var s = At(2);
-            s.Sleep(Steps.SognoFogli);
+            s.GoTo(Quests.EndOfDay(s));
             Assert.That(Decide(s, Yes), Is.EqualTo(Beast.PoacherThread));
         }
 
@@ -97,14 +98,14 @@ namespace FreeWarlockPacts.Tests
         public void No_FoscoVotesNo_AndTheyAskAgainSomeDaysLater()
         {
             var s = At(2);
-            s.Sleep(Steps.SognoFogli);
+            s.GoTo(Quests.EndOfDay(s));
             Assert.That(Decide(s, NotYet), Does.StartWith("foglio-"), "si fa un lavoro qualunque");
             var said = s.day;
             while (s.step != Steps.SeraFilo)
             {
                 Clock.Sleep(s);
                 s.GoTo(Steps.Bacheca);
-                s.Sleep(Steps.SognoFogli);
+                s.GoTo(Quests.EndOfDay(s));
                 Assert.That(s.day, Is.LessThan(said + 20));
             }
             Assert.That(s.day - said, Is.EqualTo(Silk.AgainAfter));
@@ -116,11 +117,11 @@ namespace FreeWarlockPacts.Tests
         {
             var s = At(2);
             s.KitOf(Cast.Ottavia).coins = 0;
-            s.Sleep(Steps.SognoFogli);
+            s.GoTo(Quests.EndOfDay(s));
             Assert.That(Decide(s, Yes), Is.Not.EqualTo(Beast.PoacherThread));
             s.day += Silk.AgainAfter;
             s.GoTo(Steps.Bacheca);
-            s.Sleep(Steps.SognoFogli);
+            s.GoTo(Quests.EndOfDay(s));
             Assert.That(Decide(s, Yes), Is.EqualTo(Beast.PoacherThread));
         }
 
@@ -131,7 +132,7 @@ namespace FreeWarlockPacts.Tests
             for (var i = 0; i < 2 && s.errand != Beast.PoacherThread; i++)
             {
                 s.GoTo(Steps.Bacheca);
-                s.Sleep(Steps.SognoFogli);
+                s.GoTo(Quests.EndOfDay(s));
                 Decide(s, 0, true);
                 s.day += Silk.AgainAfter;
             }

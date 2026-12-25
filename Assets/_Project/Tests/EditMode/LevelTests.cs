@@ -45,7 +45,7 @@ namespace FreeWarlockPacts.Tests
             Assert.That((s.step, s.level, s.day), Is.EqualTo((Steps.Mattina, 1, 2)), "non basta: si dorme e basta");
             s.Learn(1);
             Assert.That((s.level, s.LevelReady, s.LevelProgress), Is.EqualTo((1, true, 1f)));
-            Assert.That(s.LevelText, Does.Contain("600 / 600").And.Contain("stanotte"));
+            Assert.That(s.LevelText, Does.Contain("600 / 600").And.Contain("riposo lungo"));
             s.Hour = 22;
             s.Sleep(Steps.Mattina);
             Assert.That((s.step, s.level, s.day), Is.EqualTo((Steps.Notte, 2, 2)));

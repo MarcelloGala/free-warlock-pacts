@@ -15,6 +15,14 @@ namespace FreeWarlockPacts.Tests
             return s;
         }
 
+        /// <summary>Senza nemmeno la prima pozione, per contare le caselle da zero.</summary>
+        private static PhaseOneState EmptyBag(int seed = 1, int level = 1)
+        {
+            var s = Party(seed, level);
+            s.bag.Clear();
+            return s;
+        }
+
         private static int At(PhaseOneState s, string item) => s.Bag.FindIndex(c => c.item == item);
 
         private static Fight Duel(PhaseOneState s, Fighter a, Fighter b)
@@ -69,7 +77,7 @@ namespace FreeWarlockPacts.Tests
         [Test]
         public void TheBagStacksThingsAndFillsUp()
         {
-            var s = Party();
+            var s = EmptyBag();
             for (var i = 0; i < 21; i++) Assert.That(s.Give("corda"), Is.True);
             Assert.That((s.Count("corda"), s.bag.Count(c => !c.Empty)), Is.EqualTo((21, 2)));
             while (s.Give("pugnale")) { }
@@ -85,7 +93,7 @@ namespace FreeWarlockPacts.Tests
         [Test]
         public void MovingCellsJoinsOrSwaps()
         {
-            var s = Party();
+            var s = EmptyBag();
             s.Give("corda");
             s.Give("pugnale");
             s.Swap(0, 5);
@@ -101,7 +109,7 @@ namespace FreeWarlockPacts.Tests
         [Test]
         public void WearingSwapsWithTheCell()
         {
-            var s = Party();
+            var s = EmptyBag();
             s.Give("cuoio-borchiato");
             Assert.That(s.Wear(0), Is.True);
             Assert.That((s.bag[0].item, s.Fosco().armor), Is.EqualTo((Items.Padded, 14)));
@@ -125,7 +133,7 @@ namespace FreeWarlockPacts.Tests
         [Test]
         public void WithoutTrainingItIsWorseButNotForbidden()
         {
-            var s = Party();
+            var s = EmptyBag();
             s.Give(Items.Longsword);
             s.Wear(0);
             var f = s.Fosco();
@@ -134,7 +142,7 @@ namespace FreeWarlockPacts.Tests
             f = s.Fosco();
             Assert.That((f.toHit, f.mastery, f.damageDie), Is.EqualTo((3, "Fiaccare", 10)));
 
-            s = Party(3, 2);
+            s = EmptyBag(3, 2);
             s.Give(Items.ChainMail);
             s.Wear(0);
             s.spells.Add("Ragnatela");
@@ -243,7 +251,7 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void FoundPotionsAreDrunkAfterTheUsualOnes()
+        public void PotionsAreUsedUp_AndStackInOneCell()
         {
             var s = Party();
             s.Give(Items.Potion);
@@ -252,9 +260,34 @@ namespace FreeWarlockPacts.Tests
             s.OpenFight();
             var f = s.fight.fighters.Find(x => x.id == Cast.Fosco);
             Assert.That(f.potions, Is.EqualTo(3));
-            f.potions = 1;
+            Assert.That(s.Bag.Count(c => c.item == Items.Potion), Is.EqualTo(1));
+            f.potions = 0;
             s.CloseFight();
-            Assert.That(s.Count(Items.Potion), Is.EqualTo(1));
+            Assert.That(s.Count(Items.Potion), Is.EqualTo(0));
+            Assert.That(s.Fosco().potions, Is.EqualTo(0), "non tornano da sole");
+            Assert.That(s.WhyNotDrink(Cast.Fosco), Is.Not.Null);
+        }
+
+        [Test]
+        public void APotion_CanBeDrunkOutsideAFight_ByWhoeverIsHurt()
+        {
+            var s = Party();
+            Assert.That(s.WhyNotDrink(Cast.Ottavia), Is.Not.Null, "sta bene");
+            s.wounds.Add(new Wound { who = Cast.Ottavia, lost = 5 });
+            var healed = s.Drink(Cast.Ottavia);
+            Assert.That(healed, Is.InRange(4, 5));
+            Assert.That(Rest.Hp(s, Cast.Ottavia), Is.EqualTo(Rest.MaxHp(s, Cast.Ottavia) - 5 + healed));
+            Assert.That(s.Count(Items.Potion), Is.EqualTo(0));
+            Assert.That(s.Drink(Cast.Ottavia), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void OldGames_FindTheirPotionsInTheBag_OnlyOnce()
+        {
+            var s = new PhaseOneState { potions = 2 };
+            s.CatchUp();
+            s.CatchUp();
+            Assert.That(s.Count(Items.Potion), Is.EqualTo(2));
         }
 
         [Test]

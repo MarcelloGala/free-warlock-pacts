@@ -83,6 +83,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return spoils;
         }
 
+        /// <summary>Una cosa da indossare, come se ne trovano al mercato.</summary>
+        internal static string Ware(SavedDice dice) => Pick(dice, dice.NextDouble() < 0.6 ? Common : Better);
+        internal static bool IsBetter(string item) => Better.Contains(item);
+
         private static string One(PhaseOneState s, SavedDice dice, List<string> found)
         {
             var r = dice.NextDouble();

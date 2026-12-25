@@ -34,7 +34,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (i.Slot == Slot.Corpo) l.Add($"Difesa {i.Base}" + (i.DexMax >= 9 ? " più la destrezza" : i.DexMax > 0 ? $" più la destrezza, al massimo {i.DexMax}" : ", la destrezza non conta"));
             if (i.Defense != 0) l.Add(Plus(i.Defense) + " alla Difesa");
             if (i.Life != 0) l.Add(Plus(i.Life) + " punti vita");
-            if (i.Potions != 0) l.Add(Plus(i.Potions) + " pozione in ogni scontro");
+            if (i.Potions != 0) l.Add(Plus(i.Potions) + " pozione di scorta");
             if (i.Stride > 0) l.Add($"+{(i.Stride * 1.5f).ToString("0.#", CultureInfo.InvariantCulture).Replace('.', ',')} metri di movimento");
             if (i.BoltHit != 0) l.Add(Plus(i.BoltHit) + " a colpire con la Deflagrazione");
             if (i.Perk.Length > 0) l.Add($"{i.PerkName}: {i.PerkText}");

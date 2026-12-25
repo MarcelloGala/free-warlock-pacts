@@ -38,6 +38,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string Mondo = "mondo", SognoMondo = "sogno-mondo", VotoMondo = "voto-mondo", Cammino = "cammino", Agguato = "agguato", Giro = "giro";
         /// <summary>Il gufo arriva all'accampamento, in viaggio (vedi <see cref="Bolas"/>).</summary>
         public const string Gufo = "gufo";
+        /// <summary>I riposi (vedi <see cref="Rest"/>): breve, lungo, e il sogno di quello lungo quando non c'è altro da sognare.</summary>
+        public const string Riposo = "riposo", RiposoLungo = "riposo-lungo", SognoRiposo = "sogno-riposo";
     }
 
     /// <summary>
@@ -118,8 +120,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>L'ultima volta che la bacheca è stata aggiornata: giorno e luogo.</summary>
         public int boardDay;
         public string boardTown = "";
-        /// <summary>Quante pozioni porta Fosco in uno scontro.</summary>
+        /// <summary>Le tasche della cintura: quante pozioni Fosco tiene di scorta, oltre a una (vedi <see cref="PotionsWanted"/>). Quelle vere stanno nell'inventario.</summary>
         public int potions = 1;
+        /// <summary>Le pozioni sono già nell'inventario: nelle partite di prima erano a parte, e non finivano mai.</summary>
+        public bool potionsPacked;
         /// <summary>Il dono scelto al livello 4 (<see cref="Gift.Id"/>), vuoto finché non sceglie.</summary>
         public string gift = "";
         /// <summary>Quante volte ha obbedito a un ordine controvoglia. I segni restano.</summary>
@@ -129,6 +133,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Gli incontri e gli scambi con il gufo dell'alba.</summary>
         public BolasState bolas = new BolasState();
 
+        /// <summary>Le ferite che si portano dietro (vedi <see cref="Rest"/>), e quanti riposi brevi hanno già fatto.</summary>
+        public List<Wound> wounds = new List<Wound>();
+        public int naps;
+        /// <summary>Cosa viene dopo il riposo, e il sogno che fanno se è lungo.</summary>
+        public string afterRest = "", afterDream = "";
+        /// <summary>I fogli della bacheca li ha già visti in sogno, e lì il giocatore ha potuto dire la sua.</summary>
+        public bool sheetsDreamt;
+        /// <summary>L'ultimo giorno in cui hanno fatto il giro del mercato.</summary>
+        public int tradedOn;
+
         /// <summary>JsonUtility non sa salvare un campo nullo: questo dice se <see cref="fight"/> vale.</summary>
         public bool fighting;
         public FightState fight = new FightState();
@@ -137,7 +151,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool taut = true;
         public bool doubleSpeed;
 
-        public static PhaseOneState New(int seed) => new PhaseOneState { dice = new SavedDice(seed), Hour = 10 };
+        public static PhaseOneState New(int seed)
+        {
+            var s = new PhaseOneState { dice = new SavedDice(seed), Hour = 10 };
+            s.PackPotions();
+            return s;
+        }
 
         public string DevotionText => devotion >= 4 ? "Pende verso Devoto" : devotion <= -2 ? "Pende verso Obbligato" : "A metà tra Devoto e Obbligato";
         /// <summary>Nello viaggia con loro: dalla prima missione, e in ogni caso dopo la bestia dei pascoli.</summary>
@@ -161,6 +180,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Una partita finita quando il gioco era più corto riparte da lì: dal voto, se era rimasto in sospeso.</summary>
         public void CatchUp()
         {
+            PackPotions();
             if (step == Steps.OldEnd) GoTo(Dreams.VotesForest(this) ? Steps.VersoBosco : Steps.Colazione);
             else if (step == Steps.DagnaEnd) GoTo(Steps.Notte);
             else if (step == Steps.PowersEnd) GoTo(Steps.Mattina);
@@ -238,6 +258,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 : new List<Fighter> { Put(Fosco(), foscoAt ?? FirstFight.FoscoAt), Put(Bestiary.Goblin("goblin", "Goblin", 7), FirstFight.GoblinAt) };
             var crypt = !road && !woods && !pastures && !ambush && !mirror && !dead && !last && !escort && !siege && job == null;
             if (crypt && goblinHp > 0) fighters[1].hp = goblinHp;
+            if (road || woods && !trial || pastures || ambush || job != null || dead || escort) Rest.Carry(this, fighters);
             var f = Fight.Start(arena, dice, fighters, Cast.Fosco);
             f.S.lessons = crypt && deaths == 0;
             if (arena == Arena.Hall) f.S.reserves = ConquestFight.Reserves(this);
@@ -260,7 +281,6 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (level >= 5) f.blasts = 2;
             f.TakeHabits(this);
             Gifts.Find(gift)?.Apply(f);
-            Bolas.Equip(this, f);
             return f;
         }
 
@@ -316,8 +336,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 return null;
             }
             var fosco = fight.fighters.Find(f => f.id == Cast.Fosco);
-            if (fosco != null)
-                // Prima si finiscono quelle di sempre, poi quelle trovate.
+            // Al primo scontro si impara: se Fosco si disfa, al secondo tentativo la pozione c'è di nuovo.
+            if (fosco != null && (won || step != Steps.Scontro))
                 for (var left = Count(Items.Potion) - fosco.potions; left > 0; left--) Take(Items.Potion);
             Clock.Pass(this, Clock.Fight);
             var afterAmbush = ambush ? Ambush.Close(this, won) : null;
@@ -381,6 +401,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 else notes.Add("Fosco è morto davanti a Ottavia, ed è tornato");
             }
             else if (!ambush && !won) goblinHp = Math.Max(3, fight.fighters.First(f => !f.mine).hp);
+            // L'assalto a Gormash è una battaglia sola in tre parti, e nella prima cripta il bozzolo è lì accanto: lì le ferite non restano.
+            if (road || woods || pastures || ambush || job != null || dead || escort)
+            {
+                if (won || road || dead) Rest.Hurt(this, fight.fighters);
+                // Chi perde per strada ci mette giorni a ritrovarsi, e intanto guarisce.
+                else Rest.Mend(this);
+                if (!won) Rest.Reborn(this);
+            }
             Spoils spoils = null;
             if (won)
             {

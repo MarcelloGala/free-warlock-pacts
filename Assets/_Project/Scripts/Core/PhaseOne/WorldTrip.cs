@@ -49,7 +49,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public int threat = 15;
         /// <summary>A che ora sono arrivati dove si trovano: più è tardi, più è facile che il giorno dopo vogliano restare.</summary>
         public float arrived = TownDay.MorningHour;
-        /// <summary>Stamattina a Gormash si vota se restare; e l'ultimo giorno in cui sono rimasti.</summary>
+        /// <summary>Da quando sono qui, e da quando possono guardare la bacheca: in ore dall'inizio della partita (<see cref="Clock.Now"/>).</summary>
+        public float since, boardFrom;
+        /// <summary>Adesso a Gormash si vota se restare; e l'ultimo giorno in cui sono rimasti.</summary>
         public bool stay;
         public int stayedOn;
         /// <summary>Fosco si è appena rifatto: è caduto nell'ultimo agguato.</summary>
@@ -59,28 +61,29 @@ namespace FreeWarlockPacts.Core.PhaseOne
     }
 
     /// <summary>
-    /// La vita sulla mappa del mondo: di notte il sogno, la mattina il voto, poi la strada. La meta è sempre una città, e resta quella finché non
-    /// arrivano; per strada votano solo la sera prima di un bivio, pesando quanto è lunga e quanto è pericolosa ogni strada. Decidono loro,
-    /// la patrona può solo suggerire. Qui stanno regole e battute, la schermata mostra soltanto.
+    /// La vita sulla mappa del mondo. In ogni città stanno almeno un giorno: riposano se sono feriti, girano il mercato, prendono i lavori della
+    /// bacheca; poi votano la prossima meta e partono, a qualsiasi ora. La meta è sempre una città, e resta quella finché non arrivano. Per strada
+    /// camminano giorno e notte: si fermano a un bivio per votare, e dove si può riposare se ne hanno bisogno. Decidono loro, la patrona può
+    /// suggerire solo nel sogno, cioè nei riposi lunghi. Qui stanno regole e battute, la schermata mostra soltanto.
     /// </summary>
     public sealed class WorldTrip
     {
         public const string Home = "gormash", Ruin = "resti_di_gorrok";
-        /// <summary>Unità di mappa in un giorno di cammino.</summary>
+        /// <summary>Unità di mappa in una tappa, cioè in undici ore di cammino.</summary>
         public const float DayWalk = 42;
-        /// <summary>Unità di mappa al secondo: un giorno di strada dura un minuto.</summary>
+        /// <summary>Unità di mappa al secondo: una tappa dura un minuto.</summary>
         public const float Speed = 0.7f;
-        /// <summary>Un giorno di cammino sono undici ore; a <see cref="Halt"/> si accampano, a <see cref="Wake"/> ripartono.</summary>
         private const float UnitsPerHour = DayWalk / 11;
-        public const float Halt = 20, Wake = 8;
-        /// <summary>Ore al secondo mentre dormono accampati.</summary>
-        private const float NightPace = 3;
+        /// <summary>Quante ore stanno almeno in una città, e dopo quante da quando arrivano (o tornano da un lavoro) guardano la bacheca.</summary>
+        public const float CityStay = 24, BoardAfter = 2;
+        /// <summary>A quest'ora la gente è in giro: si guardano i fogli. E dopo quest'altra non si comincia a votare: aspettano il mattino.</summary>
+        private const float PeopleFrom = 7, PeopleTo = 20, VotesTo = 22;
         /// <summary>Di quante città vicine si parla quando c'è da scegliere la meta.</summary>
         private const int Heard = 6;
         /// <summary>Una strada è un'alternativa se non è più lunga della più corta di così.</summary>
         private const float Detour = 1.6f;
-        /// <summary>A un bivio dopo quest'ora si fermano a dormirci; a uno più vicino di così, domani, ci pensano già stasera.</summary>
-        private const float ForkHour = 14;
+        /// <summary>Se si fermano a dormire per strada, nel sogno si parla già del bivio a cui arrivano entro queste ore.</summary>
+        private const float ForkAhead = 14;
         /// <summary>Ogni quanta strada si tira per un agguato.</summary>
         private const float Stretched = 3 * DayWalk;
         private const string M = Cast.Tessitrice, F = Cast.Fosco, O = Cast.Ottavia, Tale = "";
@@ -134,10 +137,18 @@ namespace FreeWarlockPacts.Core.PhaseOne
             W.at = Home;
             W.target = "";
             W.walked = 0;
-            W.arrived = S.Hour;
+            Settle();
             foreach (var id in Map.Path(Ruin, Home)) Visit(id);
             Visit(Home);
             Plan();
+        }
+
+        /// <summary>Da adesso sono qui.</summary>
+        private void Settle()
+        {
+            W.arrived = S.Hour;
+            W.since = Clock.Now(S);
+            W.boardFrom = W.since + BoardAfter;
         }
 
         private void Visit(string id)
@@ -165,8 +176,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public HashSet<string> Known() => new HashSet<string>(W.visited.Concat(W.visited.SelectMany(Map.Neighbors)).Concat(Told));
 
         public float Length(string to) => Map.PathLength(Way(to));
-        public int Days(string to) => DaysFor(Length(to));
-        private static int DaysFor(float length) => Math.Max(1, (int)Math.Round(length / DayWalk));
+        /// <summary>Quante ore di cammino, giorno e notte.</summary>
+        public int Hours(string to) => Math.Max(1, (int)Math.Round(Length(to) / UnitsPerHour));
+        private static int Marches(float length) => Math.Max(1, (int)Math.Round(length / DayWalk));
+        /// <summary>Quanto è lunga una strada, a parole.</summary>
+        private string Time(string to)
+        {
+            var hours = Hours(to);
+            var days = (int)Math.Round(hours / 24f);
+            return hours < 20 ? hours == 1 ? "un’ora" : $"{hours} ore" : days <= 1 ? "un giorno" : $"{days} giorni";
+        }
 
         /// <summary>Una città maggiore: solo queste si scelgono come meta.</summary>
         public static bool IsCity(Region r) => r != null && (r.SiteType == "capitale" || r.SiteType == "citta" || r.SiteType == "porto");
@@ -219,7 +238,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var shortest = ways.Min(Map.PathLength);
             ways = ways.Where(way => Map.PathLength(way) <= shortest * Detour)
                 .OrderBy(way => Map.PathLength(way) * Weight(Grade(Threat(way, ways)))).ThenBy(way => way[1], StringComparer.Ordinal).Take(3).ToList();
-            var same = ways.All(way => DaysFor(Map.PathLength(way)) == DaysFor(Map.PathLength(ways[0])) && Grade(Threat(way, ways)) == Grade(Threat(ways[0], ways)));
+            var same = ways.All(way => Marches(Map.PathLength(way)) == Marches(Map.PathLength(ways[0])) && Grade(Threat(way, ways)) == Grade(Threat(ways[0], ways)));
             return same ? ways.Take(1).ToList() : ways;
         }
 
@@ -268,7 +287,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             else if (rest.Count > 0) W.ideas.Add(rest[S.dice.Range(0, rest.Count)].Id);
         }
 
-        /// <summary>Stasera si decide che strada prendere. Fosco vuole la più sicura, Ottavia la più corta.</summary>
+        /// <summary>Si decide che strada prendere. Fosco vuole la più sicura, Ottavia la più corta.</summary>
         private void PlanFork(string fork)
         {
             W.fork = fork;
@@ -295,10 +314,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return "";
         }
 
-        /// <summary>Sono fermi in viaggio, e stasera si parla di che strada prendere.</summary>
+        /// <summary>Sono fermi in viaggio, e si parla di che strada prendere.</summary>
         public bool Deciding => Leg == null && W.fork.Length > 0;
         /// <summary>Il luogo in cui si trovano, o null se dormono lungo la strada.</summary>
-        public Region Stop => !Deciding ? Here : W.last == W.fork ? Map.Get(W.fork) : null;
+        public Region Stop => Walking || Deciding ? AtLast ? Map.Get(W.last) : null : Here;
+        /// <summary>Per strada, sono proprio nell'ultimo luogo passato.</summary>
+        private bool AtLast => Leg == null && W.route.Contains(W.last) && Math.Abs(Map.PathLength(W.route.Take(W.route.IndexOf(W.last) + 1).ToList()) - W.walked) < 0.01f;
 
         private string Mine => W.ideas[0];
         private string Hers => W.ideas[W.ideas.Count > 1 ? 1 : 0];
@@ -317,7 +338,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Il grado per il gruppo di adesso. Per scegliere una strada serve centinaia di volte: si ricalcola solo se il gruppo cambia.</summary>
         private Danger.Grade Grade(int threat)
         {
-            var party = (S.level, S.spells.Count, S.WithNello);
+            var party = (S.level, S.spells.Count, S.WithNello, S.wounds.Sum(w => w.lost));
             if (party != _gradedFor) _grades.Clear();
             _gradedFor = party;
             if (!_grades.TryGetValue(threat, out var grade)) _grades[threat] = grade = Danger.Of(S, threat);
@@ -325,15 +346,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         private readonly Dictionary<int, Danger.Grade> _grades = new Dictionary<int, Danger.Grade>();
-        private (int, int, bool) _gradedFor;
+        private (int, int, bool, int) _gradedFor;
 
         public string About(string id)
         {
             var r = Map.Get(id);
-            var days = Days(id);
             // Di una meta conta tutta la strada, di un luogo qualsiasi solo lui.
             var grade = Told.Contains(id) ? Grade(WayThreat(id)) : DangerOf(r);
-            return $"{KindName(r)} · {Danger.Text(grade)} · {(days == 1 ? "un giorno" : days + " giorni")}{(Deciding && W.ideas.Contains(id) ? " fino a " + NameOf(W.goal) : "")}";
+            return $"{KindName(r)} · {Danger.Text(grade)} · {Time(id)}{(Deciding && W.ideas.Contains(id) ? " fino a " + NameOf(W.goal) : "")}";
         }
 
         // ---------------------------------------------------------------- la notte
@@ -377,10 +397,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public List<Line> Night()
         {
             var end = new[] { new Line(M, "Adesso svegliati, tesoro. La strada non si cammina da sola. Non sempre.") };
-            if (W.ideas.Count == 1)
+            if (W.fell && W.ideas.Count == 1)
                 return Dialogues.Chain(S, Vision(), new[]
                 {
-                    new Line(M, "Eccoti, piccolo mio. Sei tornato in un pezzo solo. Più o meno."), new Line(F, $"Domani si riparte. {NameOf(Mine)}, come prima. Ottavia dice che la meta non si cambia per così poco."),
+                    new Line(M, "Eccoti, piccolo mio. Sei tornato in un pezzo solo. Più o meno."), new Line(F, $"Tra poco si riparte. {NameOf(Mine)}, come prima. Ottavia dice che la meta non si cambia per così poco."),
                     new Line(F, "Così poco ero io.")
                 }, end);
             var goals = new List<Choice>
@@ -394,7 +414,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             foreach (var id in Others)
                 goals.Add(new Choice
                 {
-                    Text = Deciding ? $"«Passa per {NameOf(id)}, caro.»" : $"«{NameOf(id)}. Domani voglio vederti in cammino.»", Kind = "Suggerisci",
+                    Text = Deciding ? $"«Passa per {NameOf(id)}, caro.»" : $"«{NameOf(id)}. È lì che voglio vederti andare.»", Kind = "Suggerisci",
                     Then = new[] { new Line(F, $"{NameOf(id)}? E perché proprio lì?") }
                 });
             var asked = new[]
@@ -430,22 +450,30 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         private string Question =>
             Deciding
-                ? Hers == Mine ? $"Domani la strada si divide. Diciamo tutti e due di passare per {NameOf(Mine)}. Mi insospettisce."
-                : $"Domani la strada si divide. Io passerei per {NameOf(Mine)}, che si muore meno. Ottavia per {NameOf(Hers)}, che si arriva prima."
-                : Hers == Mine ? $"Domani si parte. Diciamo tutti e due {NameOf(Mine)}. Mi insospettisce." : $"Domani si vota. Io dico {NameOf(Mine)}. Ottavia dice {NameOf(Hers)}.";
+                ? Hers == Mine ? $"Presto la strada si divide. Diciamo tutti e due di passare per {NameOf(Mine)}. Mi insospettisce."
+                : $"Presto la strada si divide. Io passerei per {NameOf(Mine)}, che si muore meno. Ottavia per {NameOf(Hers)}, che si arriva prima."
+                : Hers == Mine ? $"Presto si parte. Diciamo tutti e due {NameOf(Mine)}. Mi insospettisce." : $"Presto si vota. Io dico {NameOf(Mine)}. Ottavia dice {NameOf(Hers)}.";
 
         /// <summary>Finisce la notte: da chiamare prima di cambiare tappa, finché le scelte del sogno ci sono ancora.</summary>
-        public void EndNight()
+        /// <returns>La tappa che comincia: al bivio si vota subito, in città hanno ancora la giornata.</returns>
+        public string EndNight()
         {
             var goal = S.picks.Count > 0 ? S.picks[0] : 0;
             W.push = goal > 0 && goal <= Others.Count ? Others[goal - 1] : "";
             W.how = W.push.Length == 0 || S.picks.Count < 2 ? "" : new[] { Dreams.Gentle, Dreams.Fear, Dreams.Lie }[S.picks[1]];
             W.fell = false;
-            Clock.Sleep(S);
-            W.stay = !Deciding && W.at == Home && S.dice.NextDouble() < StayChance;
+            Rest.WakeUp(S);
+            return Deciding ? Steps.VotoMondo : Steps.Mondo;
         }
 
-        /// <summary>Quanto è facile che domani restino a Gormash: poco se hanno avuto la giornata, molto se sono arrivati di sera.</summary>
+        /// <summary>Si comincia a votare. A Gormash, prima, può venirgli voglia di restare: si decide qui, una volta per voto.</summary>
+        private string Vote()
+        {
+            W.stay = !Deciding && S.dice.NextDouble() < StayChance;
+            return Steps.VotoMondo;
+        }
+
+        /// <summary>Quanto è facile che restino a Gormash un altro giorno: poco se hanno avuto la giornata, molto se sono arrivati di sera.</summary>
         public float StayChance => W.at != Home || Deciding ? 0 : 0.1f + 0.65f * Math.Max(0, Math.Min(1, (W.arrived - 10) / 9));
 
         // ---------------------------------------------------------------- il voto
@@ -464,16 +492,23 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             string his = NameOf(FoscoVote), hers = NameOf(OttaviaVote);
             if (W.stay) return StayTalk(his);
+            var moment = Clock.Moment(S.Hour);
+            if (W.ideas.Count == 1 && !W.fell)
+                return new List<Line>
+                {
+                    new Line(Tale, $"{moment} Ottavia paga l’oste, conta il resto e lo riconta."), new Line(O, $"{hers} è ancora di là. Qui abbiamo visto quello che c’era da vedere."),
+                    new Line(F, "Abbiamo visto una locanda e un mercato."), new Line(O, "Appunto.")
+                };
             if (W.ideas.Count == 1)
                 return new List<Line>
                 {
-                    new Line(Tale, "La mattina Ottavia ha già lo zaino in spalla."), new Line(O, $"{hers}. La meta è la stessa, sono le tue gambe che sono nuove."),
+                    new Line(Tale, $"{moment} Ottavia ha già lo zaino in spalla."), new Line(O, $"{hers}. La meta è la stessa, sono le tue gambe che sono nuove."),
                     new Line(F, "Quelle di prima mi stavano meglio.")
                 };
             if (Deciding) return ForkTalk(his, hers);
             var talk = new List<Line>
             {
-                new Line(Tale, Indoors ? "La mattina la zuppa è la stessa della sera, con meno speranze." : "La mattina il fuoco è spento e Ottavia ha già lo zaino in spalla."),
+                new Line(Tale, Indoors ? $"{moment} la zuppa è la stessa di ieri, con meno speranze." : $"{moment} il fuoco è spento e Ottavia ha già lo zaino in spalla."),
                 new Line(O, $"Voto {hers}. {(DangerOf(Map.Get(OttaviaVote)) >= Danger.Grade.Hard ? "Lì c’è bisogno di una spada." : "Non ci siamo ancora stati, e tanto basta.")}")
             };
             if (W.how == Dreams.Fear) talk.Add(new Line(F, $"{his}. Subito, se non vi dispiace. Finché ho tutte le dita."));
@@ -503,7 +538,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return Dialogues.Chain(S, talk.ToArray(), Votes.Settle(S, "si passa per " + his, "si passa per " + hers, Pushed, W.yielded));
         }
 
-        private string Trip(string id) => Days(id) == 1 ? "Un giorno di strada" : $"{Days(id)} giorni di strada";
+        private string Trip(string id) => char.ToUpper(Time(id)[0]) + Time(id).Substring(1) + " di strada";
 
         /// <summary>Ottavia vuole un altro giorno in paese. Fosco anche, a meno che tu non l'abbia convinto a partire: allora la decidono tra loro.</summary>
         private List<Line> StayTalk(string his)
@@ -534,12 +569,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     W.stay = false;
                     W.push = W.how = "";
                     W.stayedOn = S.day;
-                    W.arrived = S.Hour;
+                    Settle();
                     return Steps.Mondo;
                 }
             }
             var (wins, stayed) = (FoscoWins, W.stay);
-            W.stay = false;
+            W.stay = W.fell = false;
             var chosen = wins || FoscoVote == OttaviaVote ? FoscoVote : OttaviaVote;
             // Chi l'ha avuta vinta, la prossima volta cede un po' prima.
             if (stayed || FoscoVote != OttaviaVote) W.yielded = wins ? Math.Min(-1, W.yielded - 1) : Math.Max(1, W.yielded + 1);
@@ -552,7 +587,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             else
             {
-                W.route = Way(chosen);
+                // Se si erano solo fermati in una città lungo la strada, la strada è ancora quella.
+                if (W.route.Count < 2 || W.route[0] != W.at || W.route[W.route.Count - 1] != chosen) W.route = Way(chosen);
                 W.goal = W.target = chosen;
                 W.last = W.at;
                 W.decided = "";
@@ -621,62 +657,52 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return (end.X, end.Y, path.Count - 1);
         }
 
-        /// <summary>L'ultima sera in cui hanno guardato se domani c'è un bivio.</summary>
-        private int _looked = -1;
-
-        /// <summary>Camminano per un po'. Rende la tappa che comincia (<see cref="Steps.Agguato"/> o <see cref="Steps.Mondo"/>), o null se sono ancora in strada.</summary>
+        /// <summary>
+        /// Camminano per un po', di giorno e di notte. Rende la tappa che comincia (<see cref="Steps.Agguato"/>, <see cref="Steps.Mondo"/>, un riposo, un
+        /// voto), o null se sono ancora in strada.
+        /// </summary>
         public string Walk(float seconds)
         {
             if (!Walking) return Steps.Mondo;
             SeekRefuge();
-            if (Camping)
-            {
-                // Domani c'è un bivio: se ne parla stasera, attorno al fuoco.
-                if (Leg == null && !W.limping && S.Hour >= Halt && _looked != S.day)
-                {
-                    _looked = S.day;
-                    var ahead = NextFork((ForkHour - Wake) * UnitsPerHour);
-                    if (ahead.Length > 0)
-                    {
-                        PlanFork(ahead);
-                        return Steps.Mondo;
-                    }
-                }
-                var hour = S.Hour;
-                Camp(seconds);
-                return Leg == null && Bolas.Comes(S, hour) ? Steps.Gufo : null;
-            }
             if (Leg != null) return WalkStory(seconds);
             if (W.limping) return Limp(seconds);
             var before = W.walked;
             var length = Map.PathLength(W.route);
             W.walked = Math.Min(length, W.walked + seconds * Speed);
-            var stopped = W.ambushAt >= 0 && W.walked >= W.ambushAt;
-            if (stopped) W.walked = W.ambushAt;
-            var fork = Pass(ref stopped);
+            // Ridotti male evitano chiunque: l'agguato non parte.
+            if (W.ambushAt >= 0 && W.walked >= W.ambushAt && !Rest.CanFight(S)) W.ambushAt = -1;
+            var ambushed = W.ambushAt >= 0 && W.walked >= W.ambushAt;
+            if (ambushed) W.walked = W.ambushAt;
+            var stop = Pass();
+            var hour = S.Hour;
             Clock.Pass(S, (W.walked - before) / UnitsPerHour);
-            if (fork) return Steps.Mondo;
-            if (stopped) return Steps.Agguato;
+            if (stop != null) return Reach(stop);
+            if (ambushed) return Steps.Agguato;
             if (W.walked < length)
             {
                 if (W.walked >= W.rollAt) Lurk();
-                return null;
+                return Bolas.Comes(S, hour) ? Steps.Gufo : null;
             }
-            return Arrive();
+            W.goal = "";
+            Enter(W.target);
+            return Steps.Mondo;
         }
 
-        private string Arrive()
+        /// <summary>Entrano in una città: la meta, o una lungo la strada. In questo caso la meta e il resto della strada non cambiano.</summary>
+        private void Enter(string city)
         {
-            W.at = W.target;
-            W.target = W.goal = W.decided = "";
-            W.route.Clear();
+            var rest = W.goal.Length > 0 ? W.route.Skip(W.route.IndexOf(city)).ToList() : new List<string>();
+            W.at = W.last = city;
+            W.target = W.decided = "";
+            W.route = rest;
             W.walked = 0;
+            W.ambushAt = -1;
             W.trips++;
             W.jobs = 0;
-            W.arrived = S.Hour;
+            Settle();
             Bolas.Arrive(S);
             Plan();
-            return Steps.Mondo;
         }
 
         // ---------------------------------------------------------------- dopo un agguato perso
@@ -718,19 +744,26 @@ namespace FreeWarlockPacts.Core.PhaseOne
             W.fell = true;
             W.last = W.target;
             Visit(W.target);
-            if (W.target == W.goal) return Arrive();
-            W.at = W.target;
+            var refuge = W.target;
+            W.route = Map.Path(refuge, W.goal);
+            if (refuge == W.goal) W.goal = "";
+            if (W.goal.Length == 0 || IsCity(Map.Get(refuge)))
+            {
+                Enter(refuge);
+                return Steps.Mondo;
+            }
+            W.at = refuge;
             W.target = W.decided = "";
             W.route.Clear();
             W.walked = 0;
-            W.arrived = S.Hour;
+            Settle();
             W.ideas.Clear();
             W.ideas.Add(W.goal);
             return Steps.Mondo;
         }
 
-        /// <summary>Segna i luoghi passati. Se uno è un bivio, e ormai è sera, si fermano lì a parlarne: allora rende vero.</summary>
-        private bool Pass(ref bool stopped)
+        /// <summary>Segna i luoghi passati. Rende il primo in cui si fermano, o null: una città, un posto per riposare se ne hanno bisogno, un bivio.</summary>
+        private string Pass()
         {
             float at = 0;
             var from = W.route.IndexOf(W.last);
@@ -741,13 +774,88 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 if (i <= from) continue;
                 W.last = W.route[i];
                 Visit(W.last);
-                if (S.Hour < ForkHour || i == W.route.Count - 1 || W.last == W.decided || Ways(W.last).Count < 2) continue;
+                if (i == W.route.Count - 1) break;
+                var here = Map.Get(W.last);
+                if (!IsCity(here) && !(Rest.Needed(S) && here.CanRestHere) && !IsFork(W.last)) continue;
                 W.walked = at;
-                stopped = false;
-                PlanFork(W.last);
-                return true;
+                return W.last;
             }
-            return false;
+            return null;
+        }
+
+        private bool IsFork(string id) => id != W.decided && Ways(id).Count > 1;
+
+        /// <summary>Si fermano in un luogo lungo la strada.</summary>
+        private string Reach(string id)
+        {
+            var here = Map.Get(id);
+            if (IsCity(here))
+            {
+                Enter(id);
+                return Steps.Mondo;
+            }
+            if (IsFork(id)) PlanFork(id);
+            return Pause(here);
+        }
+
+        /// <summary>Riposano, se serve e se si può; poi votano al bivio o riprendono la strada.</summary>
+        private string Pause(Region here)
+        {
+            var next = Deciding ? Steps.VotoMondo : Steps.Cammino;
+            if (!Rest.Needed(S) || here == null || !here.CanRestHere) return next;
+            if (Rest.LongIsNext(S) && !Deciding)
+            {
+                var ahead = NextFork(ForkAhead * UnitsPerHour);
+                if (ahead.Length > 0) PlanFork(ahead);
+                if (Deciding) next = Steps.VotoMondo;
+            }
+            return Rest.Stop(S, next, Deciding ? Steps.SognoMondo : Steps.SognoRiposo);
+        }
+
+        /// <summary>Un riposo breve è finito. Rende la tappa che comincia: se stanno ancora male ne fanno un altro.</summary>
+        public string Rested()
+        {
+            Rest.Short(S);
+            return Walking || Deciding ? Pause(Stop) : RestInTown() ?? Steps.Mondo;
+        }
+
+        // ---------------------------------------------------------------- fermi in un luogo
+
+        /// <summary>Cosa si è appena saputo di loro in città, da mostrare; vuoto se niente.</summary>
+        public readonly List<string> News = new List<string>();
+
+        /// <summary>Cosa stanno facendo mentre sono fermi, in una riga.</summary>
+        public string Doing =>
+            W.fell && Clock.Now(S) < W.since + BoardAfter ? "Sono arrivati zoppicando. Fosco ha le gambe nuove, Ottavia non ha fatto domande."
+            : S.Hour < PeopleFrom || S.Hour >= VotesTo ? "È notte. Stanno in locanda, svegli: Ottavia lucida la spada, Fosco la guarda lucidare."
+            : Offers ? Market.Open(S) ? "Girano il mercato. Più tardi guarderanno i fogli in bacheca." : "Le botteghe sono chiuse. Aspettano che apra il mercato."
+            : StayLeft > 0 ? Market.Open(S) ? "Girano il paese, ognuno per i fatti suoi. Poi si riparte." : "Cenano senza fretta. Domani si riparte."
+            : "Si preparano a ripartire.";
+
+        /// <summary>Le ore che devono ancora passare qui prima di poter ripartire.</summary>
+        public float StayLeft => Deciding || !(IsCity(Here) || W.at == Home) ? 0 : Math.Max(0, W.since + CityStay - Clock.Now(S));
+
+        private string RestInTown() => !Rest.Needed(S) || Here == null || !Here.CanRestHere ? null
+            : Rest.Stop(S, Steps.Mondo, Offers ? Steps.SognoFogli : W.ideas.Count > 1 || W.fell ? Steps.SognoMondo : Steps.SognoRiposo);
+
+        /// <summary>
+        /// Passano delle ore mentre sono fermi in un luogo, e fanno da soli: riposano se serve, girano il mercato, guardano la bacheca, e quando hanno
+        /// finito votano per ripartire. Rende la tappa che comincia, o null se per ora restano lì.
+        /// </summary>
+        public string Stay(float hours)
+        {
+            if (Deciding) return Steps.VotoMondo;
+            var rest = RestInTown();
+            if (rest != null) return rest;
+            Clock.Pass(S, hours);
+            if (Here != null && Here.Inhabited && Clock.Now(S) > W.since + 1) News.AddRange(Market.Visit(S));
+            if (Offers)
+            {
+                if (Clock.Now(S) < W.boardFrom || S.Hour < PeopleFrom || S.Hour >= PeopleTo) return null;
+                W.boardFrom = Clock.Now(S) + BoardAfter;
+                return Steps.Bacheca;
+            }
+            return StayLeft > 0 || S.Hour < PeopleFrom || S.Hour >= VotesTo ? null : Vote();
         }
 
         private string WalkStory(float seconds)
@@ -762,33 +870,39 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (W.walked < length) return null;
             if (Waiting)
             {
-                S.Hour = Math.Min(leg.Arrive, S.Hour + seconds);
+                // Con Until si arriva all'ora esatta, senza restare fuori per un soffio.
+                if (seconds < ToWait) Clock.Pass(S, seconds);
+                else Clock.Until(S, leg.Arrive);
                 return null;
             }
             W.walked = 0;
             return leg.Next;
         }
 
-        /// <summary>Un viaggio che finisce di notte: non si accampano, e dopo mezzanotte non aspettano la notte dopo.</summary>
-        private bool Nightly => Leg != null && Leg.Arrive >= Halt;
+        /// <summary>Da quest'ora le porte di Gormash sono chiuse fino alla mattina.</summary>
+        private const float GatesClose = 20;
 
-        /// <summary>Sono arrivati, ma è presto: aspettano fuori.</summary>
-        public bool Waiting => Leg != null && S.Hour < Leg.Arrive && !(Nightly && S.Hour < Wake) && W.walked >= Math.Abs(Leg.To - Leg.From) * Map.PathLength(Path()) - 0.001f;
+        /// <summary>Un viaggio che finisce di notte: dopo mezzanotte non aspettano la notte dopo.</summary>
+        private bool Nightly => Leg != null && Leg.Arrive >= GatesClose;
 
-        /// <summary>È notte: si sono accampati lungo la strada.</summary>
-        public bool Camping => Walking && !Nightly && (S.Hour >= Halt || S.Hour < Wake);
-
-        private void Camp(float seconds)
+        /// <summary>Quante ore devono aspettare fuori prima che cominci quello per cui sono venuti: sono arrivati presto, oppure di notte.</summary>
+        private float ToWait
         {
-            var left = S.Hour >= Halt ? 24 - S.Hour + Wake : Wake - S.Hour;
-            if (seconds * NightPace < left) Clock.Pass(S, seconds * NightPace);
-            else Clock.Until(S, Wake);
+            get
+            {
+                if (Leg == null || Leg.Arrive <= 0) return 0;
+                if (S.Hour < Leg.Arrive) return Nightly && S.Hour < PeopleFrom ? 0 : Leg.Arrive - S.Hour;
+                return !Nightly && S.Hour >= GatesClose ? 24 - S.Hour + Leg.Arrive : 0;
+            }
         }
 
-        /// <summary>Stasera si parla dei fogli in bacheca, non della strada: sono in un luogo abitato, senza una meta, e di lavori ne hanno presi ancora pochi.</summary>
-        public bool Offers => S.InWorld && !Walking && !Deciding && W.goal.Length == 0 && Here != null && Here.Inhabited && W.jobs < Quests.Enough(Here);
+        /// <summary>Sono arrivati, ma non è ora: aspettano fuori.</summary>
+        public bool Waiting => ToWait > 0 && W.walked >= Math.Abs(Leg.To - Leg.From) * Map.PathLength(Path()) - 0.001f;
 
-        /// <summary>Per ora di lavori ne hanno presi abbastanza: stasera si parla della strada.</summary>
+        /// <summary>Guardano i fogli in bacheca, non la strada: sono in un luogo abitato, o in una città lungo la strada, e di lavori ne hanno presi ancora pochi.</summary>
+        public bool Offers => S.InWorld && !Walking && !Deciding && (W.goal.Length == 0 || IsCity(Here)) && Here != null && Here.Inhabited && W.jobs < Quests.Enough(Here);
+
+        /// <summary>Per ora di lavori ne hanno presi abbastanza: si parla della strada.</summary>
         public void Enough() => W.jobs = Quests.Enough(Here);
 
         // ---------------------------------------------------------------- Gormash

@@ -18,14 +18,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
     }
 
     /// <summary>
-    /// Bolas, il gufo dell'alba: non è un nemico. Mentre il gruppo è accampato in viaggio può arrivare tra le 4:20 e le 8, al massimo quattro volte
+    /// Bolas, il gufo dell'alba: non è un nemico. Mentre il gruppo cammina di notte può arrivare tra le 4:20 e le 8, al massimo quattro volte
     /// e mai due nella stessa notte. Questa storia capita una volta per ogni warlock: oggi il warlock è solo Fosco, quindi sta nello stato della partita.
     /// Con più warlock ognuno avrà il suo <see cref="BolasState"/>. Ogni volta scambia quello che gli hanno dato la volta prima.
     /// </summary>
     public static class Bolas
     {
         public const int Meetings = 4;
-        /// <summary>Le 4:20, e l'ora oltre la quale non arriva più (alle 8 il gruppo riparte).</summary>
+        /// <summary>Le 4:20, e l'ora oltre la quale non arriva più.</summary>
         public const float From = 4 + 1 / 3f, LastArrival = 7.5f;
         /// <summary>Quanto è facile che arrivi, in una notte in cui può farlo.</summary>
         public const double Chance = 0.4;
@@ -55,7 +55,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
 
         /// <summary>
-        /// Una notte al campo è andata avanti fino a <see cref="PhaseOneState.Hour"/>. Il dado si tira una volta sola, quando passano le 4:20.
+        /// Una notte di cammino è andata avanti fino a <see cref="PhaseOneState.Hour"/>. Il dado si tira una volta sola, quando passano le 4:20.
         /// Se arriva, l'orologio si ferma all'ora in cui lo vedono.
         /// </summary>
         public static bool Comes(PhaseOneState s, float before)
@@ -127,19 +127,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// </summary>
         public static bool EndlessInventory(PhaseOneState s) => Has(s, Holding);
 
-        /// <summary>Quello che le sue cose cambiano in battaglia: nella fiaschetta ci sta una pozione in più.</summary>
-        public static void Equip(PhaseOneState s, Fighter f)
-        {
-            if (Has(s, Flask)) f.potions++;
-        }
-
         /// <summary>Le righe per il diario, una per cosa.</summary>
         public static IEnumerable<string> Pockets(PhaseOneState s)
         {
             foreach (var thing in s.bolas.things)
                 yield return thing switch
                 {
-                    Flask => "La fiaschetta d’argento di Bolas: ci sta una pozione in più a scontro.",
+                    Flask => "La fiaschetta d’argento di Bolas: ci sta una pozione di scorta in più.",
                     Lamp => "Una lampada. Fa luce, quando ne ha voglia.",
                     Stone => "Una pietra con un segno sopra. Non serve a niente.",
                     Holding => "Una Borsa Conservante. Dentro ci sta tutto: il suo inventario è infinito.",
@@ -161,7 +155,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         private static List<Line> First(PhaseOneState s) => Dialogues.Chain(s, new[]
         {
-            new Line(Tale, "Il fuoco è basso e il bosco intorno è nero. Sull’albero secco, in alto, c’è un gufo con la pipa. Un attimo fa non c’era."),
+            new Line(Tale, "Si sono fermati il tempo di un fuoco piccolo, per vedere dove mettono i piedi. Il bosco intorno è nero. Sull’albero secco, in alto, c’è un gufo con la pipa. Un attimo fa non c’era."),
             new Line(B, "Buongiorno. Non vi alzate, e non salite. Quel cespuglio è vostro?"),
             new Line(O, "È un cespuglio."),
             new Line(B, "È quello che sembra. Un attimo, scusate."),

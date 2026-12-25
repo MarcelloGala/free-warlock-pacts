@@ -4,9 +4,9 @@ using System.Linq;
 namespace FreeWarlockPacts.Core.PhaseOne
 {
     /// <summary>
-    /// Livelli ed esperienza. Un livello si raggiunge solo con l'esperienza, che viene dagli scontri vinti e dai lavori finiti; diventa vero la prima
-    /// notte dopo, nel sogno in cui si scelgono i poteri nuovi. Nessuna missione dà un livello da sola: danno esperienza con <see cref="Learn"/>, e chi
-    /// chiude una giornata passa da <see cref="Sleep"/>, che ci mette in mezzo il sogno giusto quando è il momento.
+    /// Livelli ed esperienza. Un livello si raggiunge solo con l'esperienza, che viene dagli scontri vinti e dai lavori finiti; diventa vero nel
+    /// primo riposo lungo dopo, nel sogno in cui si scelgono i poteri nuovi. Nessuna missione dà un livello da sola: danno esperienza con <see cref="Learn"/>, e chi
+    /// chiude una giornata passa da <see cref="Rest.Stop"/>: il sogno arriva nel primo riposo lungo.
     /// </summary>
     public sealed partial class PhaseOneState
     {
@@ -41,31 +41,30 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>L'ultimo livello di cui ha già scelto i poteri.</summary>
         private int Taught => spells.Count >= Spells.Known5 ? 5 : gift.Length > 0 ? 4 : branch.Length > 0 ? 3 : spells.Count > 0 ? 2 : 1;
 
-        /// <summary>Stanotte sognerà un livello nuovo.</summary>
+        /// <summary>Al prossimo riposo lungo sognerà un livello nuovo.</summary>
         public bool LevelReady => Taught < MaxLevel && (level > Taught || Experience >= Threshold(Taught + 1));
 
         /// <summary>Il sogno del prossimo livello da imparare: uno per notte, sempre in ordine.</summary>
         private string LevelNight => Taught == 1 ? Steps.Notte : Taught == 2 ? Steps.TerzaNotte : Taught == 3 ? Steps.QuartaNotte : Steps.SognoQuinto;
 
         /// <summary>
-        /// La giornata è finita e si dorme: se è pronto un livello prima viene quel sogno, poi si va a <paramref name="next"/>. Se sono pronti per una
-        /// missione con un filo, prima di dormire ne parlano (<see cref="Silk.Propose"/>).
+        /// La giornata è finita e si dorme: se è pronto un livello prima viene quel sogno, poi si va a <paramref name="next"/>.
         /// </summary>
         public void Sleep(string next)
         {
-            if (next == Steps.SognoFogli && Silk.Propose(this))
-            {
-                GoTo(Steps.SeraFilo);
-                return;
-            }
-            if (LevelReady)
-            {
-                afterLevel = next;
-                var night = LevelNight;
-                level = Math.Max(level, Taught + 1);
-                GoTo(night);
-            }
+            var step = Asleep(next);
+            if (step != next || Clock.Dreams(next)) GoTo(step);
             else EndNight(next);
+        }
+
+        /// <summary>Si addormentano. Rende il sogno del livello, se è pronto (e dopo si va a <paramref name="next"/>); se no proprio <paramref name="next"/>.</summary>
+        internal string Asleep(string next)
+        {
+            if (!LevelReady) return next;
+            afterLevel = next;
+            var night = LevelNight;
+            level = Math.Max(level, Taught + 1);
+            return night;
         }
 
         /// <summary>Il sogno del livello è finito.</summary>
@@ -80,7 +79,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private void EndNight(string next)
         {
             // Se dopo c'è un altro sogno la notte non è finita.
-            if (!Clock.Dreams(next)) Clock.Sleep(this);
+            if (!Clock.Dreams(next)) Rest.WakeUp(this);
             if (next != Steps.Consiglio) GoTo(next);
             else if (Taught == MaxLevel) Conquest.Begin(this);
             else
@@ -96,6 +95,6 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>L'esperienza in una riga, per l'inventario e per il bottino.</summary>
         public string LevelText => level >= MaxLevel && !LevelReady ? $"Livello {level} · {Experience} esperienza"
-            : $"Livello {level} · {Experience} / {Threshold(Math.Min(MaxLevel, Taught + 1))} esperienza{(LevelReady ? " · stanotte, nel sogno, sale di livello" : "")}";
+            : $"Livello {level} · {Experience} / {Threshold(Math.Min(MaxLevel, Taught + 1))} {(LevelReady ? "· sale al riposo lungo" : "esperienza")}";
     }
 }

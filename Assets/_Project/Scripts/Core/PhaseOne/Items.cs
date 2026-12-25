@@ -176,7 +176,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Give(new Item { Id = "fuso", Name = "Fuso della Tessitrice", Icon = "fuso", Slot = Slot.Reliquia, Rarity = Rarity.Leggendario, Set = WeaverSet, Quote = "Lei lo rivuole indietro, vero?" },
                 Plot, "Trama", "Ricevi 2 Potere in più a ogni scontro vinto da chi lo porta."),
 
-            Thing(Potion, "Pozione di cura", "Cura 2d4+2. Nello scontro si beve con l’azione bonus."),
+            Thing(Potion, "Pozione di cura", "Cura 2d4+2. Nello scontro si beve con l’azione bonus. Una volta bevuta è finita."),
             Thing("gemma", "Ametista", "Brilla. Qualcuno la pagherà."),
             Thing("pelle-lupo", "Pelle di lupo", "Un conciatore la pagherà."),
             Thing("zanna", "Zanna", "Un trofeo. Qualcuno ci fa collane."),
@@ -190,7 +190,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Thing("fibbia", "Fibbia d’ottone", "Teneva su i pantaloni di qualcuno."),
             Thing("dado-osso", "Dadi d’osso", "Uno dei due ha sei volte il sei."),
             Thing("campanella", "Campanella", "Suona stonata."),
-            Tale("fiaschetta", "Fiaschetta d’argento", "Di Bolas, il gufo. Ci sta una pozione in più a scontro."),
+            Tale("fiaschetta", "Fiaschetta d’argento", "Di Bolas, il gufo. Ci sta una pozione di scorta in più."),
             Tale("stuzzicadenti", "Stuzzicadenti", "È tornato indietro."),
             Tale("spazzolino", "Spazzolino", "È tornato indietro. Le setole sono state contate."),
             Tale("moneta-falsa", "Moneta che non vale niente", "È tornata indietro."),
