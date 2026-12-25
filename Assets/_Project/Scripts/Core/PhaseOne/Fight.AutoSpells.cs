@@ -109,7 +109,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             int Around(Fighter f) => FoesOf(a).Count(e => !e.Absent && e.At.To(f.At) < Reach + 0.3f);
             // Un nemico nella ragnatela, al posto di Fosco che ci cammina.
-            if (!b.mine) return !b.stuck && !b.Absent && InWeb(a.At) && !InWeb(b.At) ? Threat(b) : 0;
+            if (!b.mine) return !b.Absent && Snares(b, a.At) && !InWeb(b.At) ? Threat(b) : 0;
             // Lui sta male e qualcuno lo picchia: ci va chi sa prenderle.
             if (weak && Around(a) > Around(b) && b.hp > a.hp) return 5;
             // Oppure è il compagno che sta per cadere, e Fosco è intero.
@@ -175,14 +175,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Each(Act.FiloCheTira, b =>
             {
                 var (at, falls) = PullEnd(a, b);
-                return Blow(b, Act.FiloCheTira, 3.5) + Odds(b, Act.FiloCheTira) * (falls ? b.hp : !b.stuck && InWeb(at) ? 5 : 0);
+                return Blow(b, Act.FiloCheTira, 3.5) + Odds(b, Act.FiloCheTira) * (falls ? b.hp : Snares(b, at) ? 5 : 0);
             });
             // La Vedova le cariche le spende meglio mordendo.
             Each(Act.FiloVivo, b => Blow(b, Act.FiloVivo, 9) + (b.hp > 9 && !(busy && Spared(b)) ? a.branch == Spells.Widow ? -1 : 4 : 0));
             Each(Act.OttoZampe, _ => TargetsOf(Act.OttoZampe).Sum(b => Math.Min(b.hp, 5.5) + 1));
             Each(Act.TreNodi, _ => TargetsOf(Act.TreNodi).Count(b => b.knots <= 0 && !b.Absent) * 2.3);
             var between = foes.SelectMany(one => foes.Select(two => one.At.Toward(two.At, 0.5f))).ToList();
-            EachSpot(Act.Ragnatela, between, at => Living.Where(f => !f.pacted && !f.stuck && !f.Absent && f.At.To(at) < WebRadius).Sum(f => f.mine ? -8 : 5.5));
+            EachSpot(Act.Ragnatela, between, at => Living.Where(f => !f.pacted && !f.stuck && !f.snared && !f.Has(Items.SpiderStep) && !f.Absent && f.At.To(at) < WebRadius).Sum(f => f.mine ? -8 : 5.5));
 
             if (a.branch.Length > 0 || a.spells.Count > 3)
             {
@@ -243,7 +243,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (falls) return (b.hp + 4) * OddsFor(a, b, act).Chance;
             var vote = 0.0;
             if (bumps && a.branch == Spells.Puppeteer) vote += Math.Min(b.hp, 3.5) + (into != null && into.mine == b.mine ? Math.Min(into.hp, 3.5) : 0);
-            if (!b.stuck && InWeb(at)) vote += Math.Max(5.5, Threat(b));
+            if (Snares(b, at)) vote += Math.Max(5.5, Threat(b));
             if (InBlades(at)) vote += 5;
             // Se era addosso a qualcuno e adesso è troppo lontano per tornare, il turno lo perde.
             var nearest = Living.Where(f => f.mine != b.mine).Select(f => f.At.To(at)).Min();

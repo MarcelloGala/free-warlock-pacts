@@ -123,15 +123,20 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static string Next(PhaseOneState s) => s.InWorld ? Steps.Mondo : s.threads.Contains(Beast.PoacherThread) && s.potions < OddJobs.Potions ? Steps.MattinaLavori : Steps.Bacheca;
 
         /// <summary>
-        /// La giornata a Gormash è finita. Rende la tappa che comincia: un riposo, se sono feriti, oppure la mattina dopo, passata la notte in locanda
-        /// senza sogni. Se sono pronti per una missione con un filo, prima ne parlano (<see cref="Silk.Propose"/>).
+        /// La giornata a Gormash è finita. Rende la tappa che comincia: in città dormono e sognano sempre. Nel resto del mondo ci pensa
+        /// <see cref="WorldTrip.Stay"/>: tornati da un lavoro, la prossima notte dormono di nuovo. Se sono pronti per una missione con un filo, prima ne parlano (<see cref="Silk.Propose"/>).
         /// </summary>
         public static string EndOfDay(PhaseOneState s)
         {
             if (s.rite.passing.Length > 0) return Steps.Incontro;
             var next = Next(s);
             if (next == Steps.Bacheca && Silk.Propose(s)) return Steps.SeraFilo;
-            return next == Steps.Mondo ? next : Rest.Stop(s, next, next == Steps.Bacheca ? Steps.SognoFogli : Steps.SognoRiposo);
+            if (next == Steps.Mondo)
+            {
+                s.world.slept = false;
+                return next;
+            }
+            return Rest.InTown(s, next, next == Steps.Bacheca ? Steps.SognoFogli : Steps.SognoRiposo);
         }
 
         /// <summary>A Gormash la giornata comincia di mattina: se non hanno dormito, la notte è passata in locanda e basta.</summary>

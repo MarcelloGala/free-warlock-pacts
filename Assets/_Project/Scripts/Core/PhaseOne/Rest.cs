@@ -13,14 +13,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
     }
 
     /// <summary>
-    /// Ferite e riposi. Le ferite restano finché non si riposano, e si riposano solo in un luogo di riposo, mai per strada: due riposi brevi, e il
-    /// terzo è lungo. In quello lungo dormono fino al mattino, ed è l'unico momento in cui sognano. I numeri da ritoccare sono tutti qui.
+    /// Ferite e riposi. Le ferite restano finché non si riposano, e si riposano solo in un luogo di riposo, mai per strada. Nei luoghi di
+    /// passaggio fanno due riposi brevi, e il terzo è lungo; in città solo quello lungo, la prima notte, anche se stanno bene. Tutti ridanno la vita intera. In quello lungo dormono fino al mattino, ed è l'unico momento in cui sognano. I numeri da ritoccare sono tutti qui.
     /// </summary>
     public static class Rest
     {
-        /// <summary>Quanti riposi brevi prima di uno lungo, quante ore dura uno breve, e quanta parte della vita rende.</summary>
+        /// <summary>Quanti riposi brevi prima di uno lungo, e quante ore dura uno breve.</summary>
         public const int Shorts = 2;
-        public const float Hours = 1, Healing = 0.25f;
+        public const float Hours = 1;
         /// <summary>Se qualcuno ha meno di questa parte della sua vita non comincia nessuno scontro.</summary>
         public const float Fit = 0.5f;
 
@@ -34,7 +34,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>Possono ancora combattere.</summary>
         public static bool CanFight(PhaseOneState s) => !Needed(s) || Party(s).All(who => Hp(s, who) >= MaxHp(s, who) * Fit);
-        /// <summary>Al primo luogo di riposo si fermano, e ci restano finché hanno ferite da curare.</summary>
+        /// <summary>Al primo luogo di riposo si fermano, e si curano.</summary>
         public static bool Needed(PhaseOneState s) => s.wounds.Count > 0;
         /// <summary>Il prossimo riposo è quello lungo.</summary>
         public static bool LongIsNext(PhaseOneState s) => s.naps >= Shorts;
@@ -88,23 +88,26 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return LongIsNext(s) ? Steps.RiposoLungo : Steps.Riposo;
         }
 
-        /// <summary>È passato un riposo breve.</summary>
+        /// <summary>Passano la notte in città: dormono sempre, feriti o no, e sognano.</summary>
+        public static string InTown(PhaseOneState s, string next, string dream = Steps.SognoRiposo)
+        {
+            (s.afterRest, s.afterDream) = (next, dream);
+            return Steps.RiposoLungo;
+        }
+
+        /// <summary>È passato un riposo breve: hanno di nuovo tutta la vita.</summary>
         public static void Short(PhaseOneState s)
         {
             Clock.Pass(s, Hours);
             s.naps++;
-            foreach (var who in Party(s))
-            {
-                var max = MaxHp(s, who);
-                Set(s, who, max - Math.Min(max, Hp(s, who) + (int)Math.Ceiling(max * Healing)));
-            }
+            s.wounds.Clear();
         }
 
-        /// <summary>Un riposo breve è finito, durante il racconto: se stanno ancora male ne fanno un altro, se no riprendono da dove erano.</summary>
+        /// <summary>Un riposo breve è finito, durante il racconto: riprendono da dove erano.</summary>
         public static string Again(PhaseOneState s)
         {
             Short(s);
-            return Stop(s, s.afterRest, s.afterDream);
+            return s.afterRest;
         }
 
         /// <summary>
@@ -125,8 +128,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static List<string> Report(PhaseOneState s)
         {
             var l = Party(s).Select(who => $"{Cast.Name(who)}: {Hp(s, who)} / {MaxHp(s, who)} punti vita.").ToList();
-            l.Add(LongIsNext(s) ? "Il prossimo riposo è lungo: dormiranno, e potrai entrare nel sogno di Fosco."
-                : Shorts - s.naps == 1 ? "Ancora un riposo breve, poi uno lungo." : $"Ancora {Shorts - s.naps} riposi brevi, poi uno lungo.");
+            l.Add(LongIsNext(s) ? "Il prossimo riposo è lungo, anche per strada: dormiranno, e potrai entrare nel sogno di Fosco."
+                : (Shorts - s.naps == 1 ? "In viaggio: ancora un riposo breve, poi uno lungo." : $"In viaggio: ancora {Shorts - s.naps} riposi brevi, poi uno lungo.") + " In città dormono la prima notte.");
             if (!CanFight(s)) l.Add("Sono ridotti male: evitano gli scontri e cercano un posto dove riposare.");
             return l;
         }
@@ -159,14 +162,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static List<Line> Dream(PhaseOneState s)
         {
             var hard = s.bond + s.nello < 0;
+            var hurt = Needed(s);
             // Dal giorno, e non da come la pensa di te: quello cambia mentre gli parli, e il sogno già raccontato no.
             var opening = new Line(Tale, (s.day % 3) switch
             {
                 0 => "Fosco sogna un letto. È dentro un letto vero, e ne sogna un altro, un po’ più largo.",
                 1 => "Fosco sogna una stanza senza angoli. Li ha tolti lui, così non ci si può nascondere nessuno.",
-                _ => "Fosco sogna le sue bende. Sono bianche, sottili, e continuano fino a un soffitto che non si vede."
+                _ => hurt ? "Fosco sogna le sue bende. Sono bianche, sottili, e continuano fino a un soffitto che non si vede." : "Fosco sogna una tavola apparecchiata. C’è un posto in più, e lui sa di chi è."
             });
-            var asked = new Line(F, "Oggi mi hanno ricucito. Tu di queste cose te ne intendi, vero?",
+            var asked = new Line(F, hurt ? "Oggi mi hanno ricucito. Tu di queste cose te ne intendi, vero?" : "Oggi non mi ha picchiato nessuno. Non so bene dove mettere le mani.",
                 new Choice
                 {
                     Text = "«Dormi, tesoro. Ci penso io a guardare la porta.»", Kind = "Lascialo dormire", Devotion = 1,
@@ -186,7 +190,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     Text = "«Questo corpo te l’ho prestato. Riportamelo intero.»", Kind = "Spaventa", Cost = 1, Devotion = -1, Note = "In sogno gli hai ricordato di chi è il suo corpo",
                     Then = new[] { new Line(Tale, "Fosco si controlla le mani, una alla volta, come chi deve restituire dei piatti."), new Line(F, "Un graffio conta?") }
                 });
-            return Dialogues.Chain(s, new[] { opening, new Line(M, "Eccoti, piccolo mio. Finalmente dormi."), asked }, new[] { new Line(M, "È quasi mattina, caro. Apri gli occhi piano: ti fa male da quella parte.") });
+            return Dialogues.Chain(s, new[] { opening, new Line(M, "Eccoti, piccolo mio. Finalmente dormi."), asked }, new[] { new Line(M, hurt ? "È quasi mattina, caro. Apri gli occhi piano: ti fa male da quella parte." : "È quasi mattina, caro. Apri gli occhi piano: non c’è fretta.") });
         }
     }
 }

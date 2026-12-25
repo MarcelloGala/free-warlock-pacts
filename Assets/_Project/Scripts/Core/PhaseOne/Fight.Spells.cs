@@ -25,6 +25,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool InWeb(Spot p) => Arena.InWeb(p) || InWoven(p);
         private bool InWoven(Spot p) => S.webs.Any(w => p.To(new Spot(w.x, w.d)) < WebRadius);
 
+        /// <summary>Se una tela in quel punto lo blocca. Quelle tessute nello scontro prendono ognuno una volta sola; quella del luogo no, c'era già.</summary>
+        private bool Snares(Fighter f, Spot p) => !f.pacted && !f.stuck && !f.Has(Items.SpiderStep) && (Arena.InWeb(p) || !f.snared && InWoven(p));
+
         private static bool NearOnly(Act act) => act == Act.Lama || act == Act.Rapida || act == Act.Rialza || act == Act.Spinta || act == Act.MorsoAffamato || act == Act.OttoZampe || act == Act.MorsoVedova || act == Act.BacioAmaro;
         /// <summary>Non è un colpo: è il bersaglio a tirare per evitarla.</summary>
         private static bool Resisted(Act act) => act == Act.Ronzio || act == Act.Voce || act == Act.OttoZampe || act == Act.TreNodi
@@ -82,7 +85,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Reveal(a);
         }
 
-        /// <summary>Tesse una ragnatela: chi c'è dentro e non ha un patto resta bloccato.</summary>
+        /// <summary>Tesse una ragnatela: chi c'è dentro e non ha un patto resta bloccato, se non ci è già cascato in questo scontro.</summary>
         private void Spin(Fighter a, Spot at)
         {
             S.webs.Add(new WebPatch { x = at.X, d = at.D });
@@ -90,7 +93,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             e.Act = Act.Ragnatela;
             e.Path = new List<Spot> { at };
             e.Text = "La ragnatela si apre a terra.";
-            foreach (var f in Living.Where(f => !f.pacted && !f.stuck && !f.Has(Items.SpiderStep) && at.To(f.At) < WebRadius).ToList()) Catch(f);
+            foreach (var f in Living.Where(f => at.To(f.At) < WebRadius).ToList())
+                if (Snares(f, f.At)) Catch(f);
+                else if (f.snared && !f.stuck) Mark(f, "Non ci ricasca");
         }
 
         /// <summary>Lancia un trucchetto o una magia su <paramref name="b"/> (che non conta per quelle che prendono tutti o solo Fosco).</summary>
@@ -237,7 +242,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 Tell(FightEventKind.Precipita, b);
                 Fallen(b);
             }
-            else if (!b.pacted && !b.stuck && !b.Has(Items.SpiderStep) && InWeb(at)) Catch(b);
+            else if (Snares(b, at)) Catch(b);
         }
 
         /// <summary>Qualcuno è appena caduto: il marchio passa al nemico più vicino, e si vede se lo scontro è finito.</summary>
