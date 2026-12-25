@@ -102,6 +102,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return all;
         }
 
+        /// <summary>Quanti lavori qualunque restano scritti nel diario.</summary>
+        private const int Remembered = 8;
+
         public static List<JournalEntry> Quests(PhaseOneState s)
         {
             var all = new List<JournalEntry>();
@@ -111,7 +114,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var before = Alone.Contains(s.step) || ToGormash.Contains(s.step);
             Add("Arrivare a Gormash", before ? open : done, before ? "Il primo posto con un tetto è a sud, in fondo alla strada." : "Fosco è entrato in paese. Qualcuno l’ha perfino salutato.");
             if (SmallJobs.Contains(s.step)) Add("I lavoretti", open, "La borsa è vuota: ognuno dei tre ne prende uno.");
-            else if (s.step == Steps.SognoFogli) Add("I fogli in bacheca", open, "Sono lavori grossi. Domani mattina votano quale prendere: in sogno puoi dire la tua a Fosco.");
+            else if (s.step == Steps.SognoFogli) Add("I fogli in bacheca", open, "Domani mattina votano quale prendere: in sogno puoi dire la tua a Fosco.");
             if (s.Has(Relic.Finished))
             {
                 Add(Relic.Title, done, Relic.Outcome(s));
@@ -124,12 +127,18 @@ namespace FreeWarlockPacts.Core.PhaseOne
             foreach (var e in Errands.All)
                 if (s.threads.Contains(e.Id)) Add(e.Title, done, e.Outcome(s));
                 else if (s.errand == e.Id) Add(e.Title, open, e.Sheet);
+            foreach (var q in s.quests.Where(q => q.id == s.errand && q.Open || q.done).Reverse().Take(Remembered))
+            {
+                var story = Story.Of(q);
+                if (q.done) Add(story.Title, done, story.Outcome(s));
+                else Add(story.Title, open, story.Sheet);
+            }
             if (s.threads.Contains(Beast.PoacherThread)) Add("La bestia dei pascoli", done, Beast.Outcome(s));
             else if (s.step == Steps.Mattina || BeastHunt.Contains(s.step)) Add("La bestia dei pascoli", open, "Qualcosa scende di notte tra le pecore del pastore.");
             if (s.threads.Contains(Dagna.MillThread)) Add("La ricerca di Dagna", done, Dagna.Outcome(s));
             else if (DagnaTalk.Contains(s.step) || DagnaHunt.Contains(s.step))
                 Add("La ricerca di Dagna", open, "La figlia del mugnaio non è tornata a casa.", DagnaHunt.Contains(s.step) ? "La cercano nel bosco di Gormash." : "Se andarci, lo decidono loro la mattina.");
-            if (!before) Add("I fili di Gormash", s.threads.Count >= 5 ? done : open, $"{Conquest.Held(s)} su 5 in mano tua." + (s.broken.Count > 0 ? $" Spezzati: {s.broken.Count}." : ""), "Ogni missione fatta in paese ne porta uno. Con 3 si può pensare a prenderlo.");
+            if (!before) Add("I fili di Gormash", s.threads.Count >= 5 ? done : open, $"{Conquest.Held(s)} su 5 in mano tua." + (s.broken.Count > 0 ? $" Spezzati: {s.broken.Count}." : ""), "Li portano solo certe missioni, e arrivano poco a poco. Con 3 si può pensare a prenderlo.");
             // Prima quello che c'è da fare.
             return all.OrderBy(e => e.State == done).ToList();
         }

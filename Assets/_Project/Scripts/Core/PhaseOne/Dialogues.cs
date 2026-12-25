@@ -58,7 +58,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             [Fosco] = "Fosco", [Ottavia] = "Ottavia", [Tessitrice] = "Tessitrice", ["nello"] = "Un ragazzo", ["oste"] = "Oste", ["fabbro"] = "Fabbro",
             ["erborista"] = "Erborista", ["capo"] = "Capo del paese", ["mugnaio"] = "Mugnaio", ["mercante"] = "Mercante", ["viandante"] = "Viandante", ["ortolana"] = "Ortolana", [Dagna] = "Dagna",
             [Nello] = "Nello", [Shepherd] = "Pastore", [Poacher] = "Bracconiere", [Double] = "Uno uguale a lui",
-            [Trader] = "Carovaniera", [Carter] = "Carrettiere", [Deserter] = "Disertore", [Boy] = "Garzone", [Collector] = "Esattore", ["sgherro"] = "Uomo armato", ["compratore"] = "Uomo armato", ["guardia"] = "Guardia", [Gorrok] = "Gorrok", [Bolas] = "Bolas"
+            [Trader] = "Carovaniera", [Carter] = "Carrettiere", [Deserter] = "Disertore", [Boy] = "Garzone", [Collector] = "Esattore", ["sgherro"] = "Uomo armato", ["compratore"] = "Uomo armato", ["guardia"] = "Guardia", ["bandito"] = "Bandito", ["ragazzo"] = "Ragazzo", ["ragazza"] = "Ragazza",
+            ["affamata"] = "Donna affamata", ["ladro"] = "Ladro", ["complice"] = "Uomo con la pera", ["rivale"] = "Vecchio socio", ["fuggiasca"] = "Fuggiasca", ["scheletro"] = "Custode",
+            ["contrabbandiere"] = "Contrabbandiere", ["sonnambulo"] = "Sonnambulo", ["domatore"] = "Signore gentile", [Gorrok] = "Gorrok", [Bolas] = "Bolas"
         };
 
         public static string Name(string id) => Names.TryGetValue(id ?? "", out var n) ? n : "";

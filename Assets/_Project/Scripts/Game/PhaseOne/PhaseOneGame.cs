@@ -242,6 +242,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.Bacheca: return NoticeBoard();
                 case Steps.VersoCarro: return StoryWalk();
                 case Steps.VersoTana: return StoryWalk();
+                case Steps.VersoLavoro: return StoryWalk();
                 case Steps.Lavoro: return ErrandTraces();
                 case Steps.Bivio: return ErrandChoice();
                 case Steps.AttesaLavoro: return BeforeErrandFight();

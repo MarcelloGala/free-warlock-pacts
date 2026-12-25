@@ -18,7 +18,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string PoacherThread = "bracconiere";
         public const int Reward = 2;
         /// <summary>L'esperienza di chi la porta a termine.</summary>
-        public const int Xp = 550;
+        public const int Xp = 350;
 
         private const string M = Cast.Tessitrice, F = Cast.Fosco, O = Cast.Ottavia, N = Cast.Nello, P = Cast.Shepherd, B = Cast.Poacher, C = "capo", Tale = "";
 
@@ -343,6 +343,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             if (s.threads.Contains(PoacherThread)) return;
             s.threads.Add(PoacherThread);
+            s.sinceSilk = 0;
             s.power += Reward;
             s.Learn(Xp);
         }

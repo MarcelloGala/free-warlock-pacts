@@ -90,6 +90,7 @@ namespace FreeWarlockPacts.Tests
             string Vote(int whisper, Action<PhaseOneState> before = null)
             {
                 var s = At(Steps.SognoFogli);
+                s.posted.AddRange(Errands.All.Select(e => e.Id));
                 before?.Invoke(s);
                 Read(s, () => Errands.Night(s), whisper);
                 s.GoTo(Steps.Bacheca);
@@ -98,7 +99,7 @@ namespace FreeWarlockPacts.Tests
             }
             Assert.That(Vote(3), Is.EqualTo(Relic.Name));
             Assert.That(Vote(1), Is.EqualTo(ShrineLights.Name));
-            Assert.That(Vote(0), Is.EqualTo(MissingBoy.Name));
+            Assert.That(Vote(0), Is.Not.EqualTo(Relic.Name));
             // Chi non ti dà più retta non ci va proprio perché gliel'hai detto tu.
             Assert.That(Vote(3, x => x.devotion = -4), Is.Not.EqualTo(Relic.Name));
             var last = At(Steps.Bacheca);

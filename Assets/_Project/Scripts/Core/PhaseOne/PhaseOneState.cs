@@ -20,7 +20,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string TerzaNotte = "terza-notte", Ramo = "ramo", ProvaRamo = "prova-ramo", ScontroRamo = "scontro-ramo", DopoRamo = "dopo-ramo";
         public const string MattinaLavori = "mattina-lavori", GiroLavori = "giro-lavori", SeraLavori = "sera-lavori";
         /// <summary>Un lavoro della bacheca (<see cref="Errand"/>): quale, lo dice <see cref="PhaseOneState.errand"/>.</summary>
-        public const string SognoFogli = "sogno-fogli", Bacheca = "bacheca", VersoCarro = "verso-carro", VersoTana = "verso-tana", Lavoro = "lavoro", Bivio = "bivio", AttesaLavoro = "attesa-lavoro", ScontroLavoro = "scontro-lavoro", DopoLavoro = "dopo-lavoro", RitornoLavoro = "ritorno-lavoro";
+        public const string SognoFogli = "sogno-fogli", Bacheca = "bacheca", VersoCarro = "verso-carro", VersoLavoro = "verso-lavoro", VersoTana = "verso-tana", Lavoro = "lavoro", Bivio = "bivio", AttesaLavoro = "attesa-lavoro", ScontroLavoro = "scontro-lavoro", DopoLavoro = "dopo-lavoro", RitornoLavoro = "ritorno-lavoro";
         public const string QuartaNotte = "quarta-notte", Crescita = "crescita", DopoCrescita = "dopo-crescita";
         /// <summary>La missione del capo (<see cref="Relic"/>), e la quinta notte.</summary>
         public const string DalCapo = "dal-capo", VersoRovina = "verso-rovina", Cripta = "di-nuovo-cripta", ScontroCripta = "scontro-cripta", Reliquia = "reliquia", VersoCapo = "verso-capo";
@@ -103,6 +103,19 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public List<string> said = new List<string>();
         /// <summary>Il lavoro della bacheca in corso, o l'ultimo fatto (<see cref="Errand.Id"/>).</summary>
         public string errand = "";
+        /// <summary>Le missioni nate dal generatore, tutte, e come la pensa del gruppo chi le ha chieste (vedi <see cref="Quests"/>).</summary>
+        public List<Quest> quests = new List<Quest>();
+        public List<Regard> regards = new List<Regard>();
+        /// <summary>Le missioni della seta già comparse in bacheca, e il giorno in cui è comparsa l'ultima.</summary>
+        public List<string> posted = new List<string>();
+        public int postedOn;
+        /// <summary>Quanti altri lavori hanno fatto dall'ultimo filo.</summary>
+        public int sinceSilk;
+        /// <summary>L'ultima volta che la bacheca è stata aggiornata: giorno e luogo.</summary>
+        public int boardDay;
+        public string boardTown = "";
+        /// <summary>Il giorno in cui il capo ha chiamato; 0 = non ancora.</summary>
+        public int calledOn;
         /// <summary>Quante pozioni porta Fosco in uno scontro.</summary>
         public int potions = 1;
         /// <summary>Il dono scelto al livello 4 (<see cref="Gift.Id"/>), vuoto finché non sceglie.</summary>
@@ -132,6 +145,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public string NelloText => Between(nello);
         private static string Between(int bond) => bond >= 3 ? "Amicizia" : bond <= -3 ? "Rancore" : "Compagni";
 
+        /// <summary>Il racconto è finito: il gruppo gira il mondo.</summary>
+        public bool InWorld => world.at.Length > 0;
+
         public bool Has(string fact) => facts.Contains(fact);
 
         /// <summary>Segna un fatto, una volta sola.</summary>
@@ -148,7 +164,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             else if (step == Steps.PowersEnd) GoTo(Steps.Mattina);
             else if (step == Steps.BeastEnd) GoTo(Steps.TerzaNotte);
             else if (step == Steps.BranchEnd) GoTo(Steps.MattinaLavori);
-            else if (step == Steps.JobsEnd) GoTo(Errands.Left(this).Count > 0 ? Steps.SognoFogli : Steps.Bacheca);
+            else if (step == Steps.JobsEnd) GoTo(Steps.SognoFogli);
             else if (step == Steps.RelicEnd) Conquest.Begin(this);
         }
 

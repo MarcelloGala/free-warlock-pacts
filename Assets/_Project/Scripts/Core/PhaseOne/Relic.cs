@@ -14,7 +14,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string Name = "capo";
         public const int Threads = 3, Reward = 5;
         /// <summary>L'esperienza di chi la porta a termine.</summary>
-        public const int Xp = 1300;
+        public const int Xp = 700;
 
         /// <summary>Le scelte: cosa ha chiesto al capo, cosa ha fatto con lo zaino, come sono usciti dalla casa.</summary>
         public const string Suspect = "reliquia-sospetto", Advance = "reliquia-anticipo", Haste = "reliquia-subito";
@@ -40,7 +40,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>Ottavia ha già visto Fosco tornare dalla morte.</summary>
-        private static bool SeenDying(PhaseOneState s) => !s.roadWon || s.Has(Dagna.Lost) || s.Has(Beast.Lost) || Errands.All.Any(e => s.Has(e.Lost));
+        private static bool SeenDying(PhaseOneState s) => !s.roadWon || s.Has(Dagna.Lost) || s.Has(Beast.Lost) || Errands.All.Any(e => s.Has(e.Lost)) || s.quests.Any(q => s.Has(Story.Of(q).Lost));
 
         // ---------------------------------------------------------------- dal capo
 

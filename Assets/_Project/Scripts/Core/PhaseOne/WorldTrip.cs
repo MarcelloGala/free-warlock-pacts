@@ -35,6 +35,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>La meta suggerita nel sogno (vuota = lo hai lasciato scegliere) e in che modo.</summary>
         public string push = "", how = "";
         public int trips, ambushes;
+        /// <summary>I lavori presi da quando sono arrivati dove si trovano.</summary>
+        public int jobs;
         /// <summary>Quante volte più in fretta passa la strada: 1, 2, 4 o 8.</summary>
         public int speed = 1;
         /// <summary>L'ultimo giorno passato in giro per Gormash.</summary>
@@ -96,15 +98,27 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Il mondo si apre: da qui in poi la strada la votano loro. Finché dura il racconto non serve.</summary>
         public void Open()
         {
-            if (Leg != null) return;
+            if (Leg != null || !S.InWorld && S.step != Steps.Mondo) return;
             if (W.at.Length == 0 || Map.Get(W.at) == null) Begin();
             // Partite salvate quando si andava ovunque: chi è fermo sceglie una città, chi cammina finisce il viaggio.
             else if (S.step == Steps.Mondo && W.target.Length == 0 && W.goal.Length == 0 && !W.ideas.All(IsGoal)) Plan();
             if (W.target.Length > 0 && W.route.Count == 0) (W.goal, W.route) = (W.target, Map.Path(W.at, W.target));
         }
 
-        /// <summary>La strada del racconto che si fa in questa tappa, o null se il mondo è già aperto.</summary>
-        private StoryLeg Leg => StoryRoad.For(S.step);
+        /// <summary>La strada del racconto, o di un lavoro, che si fa in questa tappa; null se sono in viaggio per conto loro.</summary>
+        public StoryLeg Leg
+        {
+            get
+            {
+                if (S.step != Steps.VersoLavoro) return StoryRoad.For(S.step);
+                if (_jobFor != S.errand) (_jobFor, _job) = (S.errand, Quests.Leg(S, Map));
+                return _job;
+            }
+        }
+
+        private string _jobFor;
+        private StoryLeg _job;
+
         /// <summary>Da dove si misurano le distanze.</summary>
         private string From => Leg != null ? Leg.A : W.at;
 
@@ -645,6 +659,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             W.route.Clear();
             W.walked = 0;
             W.trips++;
+            W.jobs = 0;
             W.arrived = S.Hour;
             Bolas.Arrive(S);
             Plan();
@@ -709,6 +724,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             while (next == null) next = Walk(1);
             return next;
         }
+
+        /// <summary>Stasera si parla dei fogli in bacheca, non della strada: sono in un luogo abitato, senza una meta, e di lavori ne hanno presi ancora pochi.</summary>
+        public bool Offers => S.InWorld && !Walking && !Deciding && W.goal.Length == 0 && Here != null && Here.Inhabited && W.jobs < Quests.Enough(Here);
+
+        /// <summary>Per ora di lavori ne hanno presi abbastanza: stasera si parla della strada.</summary>
+        public void Enough() => W.jobs = Quests.Enough(Here);
 
         // ---------------------------------------------------------------- Gormash
 

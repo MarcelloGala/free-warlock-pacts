@@ -89,9 +89,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             l.Add(new Line(O, "Con i soldi ho preso una cintura. Due tasche, due pozioni."));
             l.Add(new Line(F, "Per me?"));
             l.Add(new Line(O, "Sei quello che muore. Mi sembrava logico."));
-            l.Add(new Line(N, "Al tavolo accanto dicono che domani in bacheca ci sono tre fogli grandi."));
-            l.Add(new Line(F, "Grandi quanto?"));
-            l.Add(new Line(O, "Grandi quanto basta per farti venire quella faccia. Dormi."));
+            l.Add(new Line(N, "Al tavolo accanto dicono che domani in bacheca c’è un foglio grande."));
+            l.Add(new Line(F, "Grande quanto?"));
+            l.Add(new Line(O, "Quanto basta per farti venire quella faccia. Dormi."));
             return l;
         }
 
@@ -101,6 +101,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (s.potions >= Potions) return;
             s.potions = Potions;
             s.power += Reward;
+            s.sinceSilk++;
             s.Learn(Xp);
         }
     }

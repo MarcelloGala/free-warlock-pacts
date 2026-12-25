@@ -23,6 +23,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public override string Walk => Steps.VersoCarro;
         public override string Prop => "carro";
         public override (string, string, string) Arriving => (O, "Niente frecce. Niente sangue.", "Niente goblin. Mi piace già.");
+        public override int Pay => 3;
+        public override int Heart => 0;
         public override string Found => C;
         public override Spot FoundAt => new Spot(1.2f, 0.9f);
 
