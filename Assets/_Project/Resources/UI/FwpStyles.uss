@@ -405,6 +405,8 @@
 .f1 .lord-head { align-items: flex-start; }
 .f1 .lord-name { font-size: 19px; color: #8e6bd1; }
 .f1-shrink { flex-shrink: 1; }
+.f1-scout-face { width: 32px; height: 28px; flex-shrink: 0; margin-right: 8px; }
+.f1-scout-doing { flex-grow: 1; flex-shrink: 1; }
 .f1-lord-later { flex-direction: row; flex-wrap: wrap; margin-top: 10px; }
 .f1 .f1-lord-later .btn { padding: 4px 12px; margin: 2px; }
 .f1 .btn.f1-locked { color: #8b8fa3; padding-right: 32px; -unity-background-image-tint-color: #8a8794; }

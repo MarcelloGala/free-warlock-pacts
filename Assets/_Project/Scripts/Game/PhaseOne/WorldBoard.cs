@@ -122,9 +122,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 {
                     Route = () => s.rite.route, At = () => Rite.Position(s, Trip.Map), Still = () => false, About = () => Rite.Status(s, Trip.Map)
                 });
-            // Il disegno è quello della Nidiata, finché i ragni ricognitori non hanno il loro.
             foreach (var x in s.brood.scouts.Where(Scouts.Outside))
-                Show("ragno-" + x.name, x.name, "nidiata", () => new Extra
+                Show("ragno-" + x.name, x.name, "ragno", () => new Extra
                 {
                     Route = () => x.phase == Scouts.Back ? Enumerable.Reverse(x.route).ToList() : x.route, At = () => Scouts.Position(s, Trip.Map, x), Still = () => x.phase == Scouts.Listening, About = () => Scouts.Doing(s, Trip.Map, x)
                 });

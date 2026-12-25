@@ -88,7 +88,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 foreach (var x in n.Scouts)
                 {
                     var line = Ui.El("f1-card-top", row);
-                    Ui.Text($"<b>{x.Name}</b>  {x.Doing}", "f1-card-text f1-shrink", line);
+                    Portraits.Whole(new PixelCrop("f1-scout-face", line), "ragno");
+                    Ui.Text($"<b>{x.Name}</b>  {x.Doing}", "f1-card-text f1-scout-doing", line);
                     if (x.Ready) Small(x.Picked ? "Lascialo stare" : "Mandalo", "ragno-" + x.Name, () => ScoutPicked?.Invoke(x.Name), line);
                     if (x.Picked)
                         {
