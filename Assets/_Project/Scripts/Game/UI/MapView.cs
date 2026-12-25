@@ -340,7 +340,7 @@ namespace FreeWarlockPacts.Game.UI
                 marker.EnableInClassList("party-marker--dying", members.Any(h => h.Dying));
                 marker.EnableInClassList("party-marker--frozen", party.State == PartyState.Fermo);
                 var icon = party.State == PartyState.Battaglia || party.State == PartyState.Fermo ? "⚔ " : "";
-                marker.Q<Label>().text = icon + string.Join(" ", members.Select(h => h.FirstName).Take(3)) + (lord != null && lord.IsPlayer ? " ★" : "");
+                marker.Q<Label>().text = icon + (party.Label ?? string.Join(" ", members.Select(h => h.FirstName).Take(3))) + (lord != null && lord.IsPlayer ? " ★" : "");
             }
             foreach (var gone in _markers.Keys.Where(k => !alive.Contains(k)).ToList())
             {

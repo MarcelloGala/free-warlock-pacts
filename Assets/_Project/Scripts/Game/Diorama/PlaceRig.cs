@@ -286,6 +286,12 @@ namespace FreeWarlockPacts.Game.Scene3D
             // In paese e dal capo barricate, campana e lampadario ci sono solo quando ci si combatte; pietra e culla le accende il racconto.
             foreach (var prop in new[] { "barricate", "lampadario", "catena" }) ShowProp(prop, Arena != null);
             foreach (var prop in new[] { "reliquia", "culla" }) ShowProp(prop, false);
+            // Le opere di Gormash le mostra chi apre il paese, se ci sono.
+            foreach (var w in City.Works)
+            {
+                ShowProp(w.Id, false);
+                ShowProp(w.Id + "-cantiere", false);
+            }
             // L’arco e lo steccato a sud stanno proprio davanti a chi guarda la piazza.
             ShowProp("ingresso", Arena == null);
             SetCocoon(true);

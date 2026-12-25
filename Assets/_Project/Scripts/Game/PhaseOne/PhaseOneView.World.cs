@@ -13,6 +13,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
     /// </summary>
     public sealed partial class PhaseOneView
     {
+        /// <summary>"Opere" si apre quando c'è una città da governare: prima c'è il lucchetto.</summary>
+        private Button _works, _worksLocked;
         private VisualElement _world, _worldNear, _worldNight, _worldButtons, _placeCard;
         private Label _worldTitle, _worldInfo, _worldVoice, _worldPower, _lordStats;
         private Label _roadBubble;
@@ -54,6 +56,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _worldNight = Ignored(Ui.El("f1-fill", main));
             _roadBubble = Ignored(Ui.Text("", "f1-bubble f1-road-bubble", main));
             _placeCard = Ui.El("f1-place-card", main);
+            BuildCity(main);
             var bottom = Ignored(Ui.El("f1-bottom", main));
             _worldVoice = Ignored(Ui.Text("", "f1-voice", bottom));
             _worldButtons = Ignored(Ui.El("f1-row f1-world-buttons", bottom));
@@ -68,9 +71,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
             foreach (var (id, label, open) in new[]
                      {
                          ("patti", "Patti", true), ("benedizioni", "Benedizioni", false), ("missioni", "Missioni", true), ("evocazioni", "Evocazioni", false),
-                         ("sigilli", "Sigilli", false), ("opere", "Opere", false)
+                         ("sigilli", "Sigilli", false)
                      })
                 (open ? Ui.Btn(label, () => BookAsked?.Invoke(id), "shop-ico", bar) : Locked(label, "shop-ico", bar)).name = "shop-" + id;
+            _works = Ui.Btn("Opere", () => WorksAsked?.Invoke(), "shop-ico", bar);
+            _worksLocked = Locked("Opere", "shop-ico", bar);
+            _works.name = _worksLocked.name = "shop-opere";
+            Works(false);
             Ui.El("spacer", bar);
             _worldPower = Ui.Text("", "power", bar);
 
@@ -107,14 +114,22 @@ namespace FreeWarlockPacts.Game.PhaseOne
             return b;
         }
 
+        public void Works(bool open)
+        {
+            Ui.SetVisible(_works, open);
+            Ui.SetVisible(_worksLocked, !open);
+        }
+
         public void ShowWorld(bool on)
         {
             Ui.SetVisible(_world, on);
+            Ui.SetVisible(_peek, false);
             _onWorld = on;
             WorldNear(null);
             WorldVoice(null);
             Tip(false);
             PlaceCard(null, null);
+            HideCity();
         }
 
         /// <summary>Sulla mappa il Potere sta nella barra in basso.</summary>
@@ -151,8 +166,14 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             (_briefing, _past) = (briefing, chronicle);
             _lordStats.text = lord;
-            _worldPower.text = $"Potere {power}";
+            WorldPower(power);
             ShowNews();
+        }
+
+        public void WorldPower(int power)
+        {
+            var text = $"Potere {power}";
+            if (_worldPower.text != text) _worldPower.text = text;
         }
 
         private void ShowNews()

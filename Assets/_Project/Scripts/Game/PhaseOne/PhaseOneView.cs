@@ -43,6 +43,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             BuildFight();
             BuildTown();
             BuildWorld();
+            BuildPeek();
 
             _hint = Ignored(Ui.Text("", "f1-voice f1-hint", Root));
 
@@ -547,10 +548,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         public void HidePowers() => Ui.SetVisible(_powers, false);
 
-        public void Toast(string text)
+        public void Toast(string text, float seconds = 2.5f)
         {
             _toast.text = text;
-            _toastUntil = Time.unscaledTime + 2.5f;
+            _toastUntil = Time.unscaledTime + seconds;
             Ui.SetVisible(_toast, true);
         }
 

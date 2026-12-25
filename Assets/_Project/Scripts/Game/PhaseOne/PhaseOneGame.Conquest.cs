@@ -202,7 +202,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Conquest.Finish(State);
             yield return Curtain(true);
             LeaveTown();
-            yield return Tell($"Gormash è tua, e continua a credersi libera. A te tornano {Conquest.Reward + (State.Has(Conquest.ByDay) ? Conquest.Feared : 0)} di Potere, e la culla ne rende {Nest.PerDay} ogni giorno.",
+            yield return Tell($"Gormash è tua, e continua a credersi libera. A te tornano {Conquest.Reward + (State.Has(Conquest.ByDay) ? Conquest.Feared : 0)} di Potere, e la culla ne rende {Nest.PerDay(State)} ogni giorno.",
                 "Sul bordo della tela, molto lontano, si muovono altri fili. Alcuni non li hai tessuti tu.");
             State.GoTo(Steps.Fine);
         }

@@ -383,13 +383,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
     /// <summary>I nidi della Tessitrice: finché la culla sta al suo posto rende Potere, un po' ogni giorno.</summary>
     public static class Nest
     {
-        public const int PerDay = 1;
+        /// <summary>Quanto rende al giorno: le opere di Gormash lo aumentano (vedi <see cref="City"/>).</summary>
+        public static int PerDay(PhaseOneState s) => 1 + (City.Has(s, City.Mill) ? 1 : 0) + (City.Has(s, City.Shrine) ? 1 : 0);
 
         /// <summary>Riscuote i giorni passati dall'ultima volta.</summary>
         internal static void Collect(PhaseOneState s)
         {
             if (!s.Has(Conquest.Planted) || s.day <= s.nestDay) return;
-            s.power += (s.day - s.nestDay) * PerDay;
+            s.power += (s.day - s.nestDay) * PerDay(s);
             s.nestDay = s.day;
         }
     }

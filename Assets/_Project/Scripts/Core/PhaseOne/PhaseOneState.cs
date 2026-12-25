@@ -103,6 +103,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public List<string> broken = new List<string>();
         /// <summary>Il giorno dell'ultima volta che il nido ha reso (<see cref="Nest"/>).</summary>
         public int nestDay;
+        /// <summary>Gormash da governare, dopo la conquista (vedi <see cref="City"/>).</summary>
+        public CityState city = new CityState();
         /// <summary>Le chiacchiere dei fumetti già sentite (vedi <see cref="Chatter"/>), per non ripeterle.</summary>
         public List<string> said = new List<string>();
         /// <summary>Il lavoro della bacheca in corso, o l'ultimo fatto (<see cref="Errand.Id"/>).</summary>

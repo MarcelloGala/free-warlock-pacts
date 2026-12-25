@@ -506,7 +506,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             stage.RegisterCallback<PointerCaptureOutEvent>(_ => _pressed = false);
             stage.RegisterCallback<WheelEvent>(e =>
             {
-                if (_rig == null || !Strolling && !_flying) return;
+                if (_rig == null || !Strolling && !_flying && !_peeking) return;
                 _rig.Zoom = Mathf.Clamp(_rig.Zoom * Mathf.Exp(e.delta.y * 0.033f), _flying ? 0.6f : 0.45f, _flying ? 1.4f : 1.15f);
                 _rig.Pace = 0.12f;
             });
@@ -524,7 +524,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _rig.Pace = 0.2f;
             }
             else if (_rig.View == Scene3D.Shot.Low || _rig.View == Scene3D.Shot.High) _rig.Pan = new Vector2(Mathf.Clamp(_panFrom.x - by.x * 14, -9, 9), 0);
-            else if (_rig.View == Scene3D.Shot.Roofs && Strolling)
+            else if (_rig.View == Scene3D.Shot.Roofs && (Strolling || _peeking))
             {
                 var k = 19 * _rig.Zoom;
                 Slide(_panFrom - new Vector2(by.x, by.y * 1.4f) * k);

@@ -43,6 +43,8 @@ namespace FreeWarlockPacts.Core.Simulation
     public sealed class Party
     {
         public string Id { get; }
+        /// <summary>Il nome da scrivere sulla mappa; null = i nomi di chi ne fa parte.</summary>
+        public string Label { get; set; }
         public List<string> MemberIds { get; } = new List<string>();
         public string TargetRegionId { get; set; }
         public List<string> Path { get; set; } = new List<string>();
