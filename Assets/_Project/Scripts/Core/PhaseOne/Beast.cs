@@ -92,12 +92,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (s.WithNello)
             {
                 l.Add(new Line(N, "Magari ha solo male da qualche parte. Quando ho mal di denti colpisco i sassi anch’io."));
-                l.Add(new Line(Tale, "Ottavia sta già allacciando gli stivali. Fosco guarda la zuppa, e la zuppa lo capisce.",
-                    new Choice
-                    {
-                        Text = "«Andate, piccolo mio. Una bestia impazzita è una bestia che sa qualcosa.»", Kind = "Con dolcezza", Note = "Lo hai mandato subito ai pascoli",
-                        Then = new[] { new Line(F, "Andiamo adesso, prima che ci ripensi. Cioè prima che ci pensi.") }
-                    }, Tomorrow));
+                l.Add(new Line(Tale, "Ottavia sta già allacciando gli stivali. Fosco guarda la zuppa, e la zuppa lo capisce."));
                 return l.ToArray();
             }
             // Le partite cominciate quando Nello arrivava solo adesso.

@@ -19,6 +19,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string Mattina = "mattina-pastore", VersoPascoli = "verso-pascoli", Pascoli = "pascoli", Tana = "tana", Attesa = "attesa", ScontroPascoli = "scontro-pascoli", Cuccioli = "cuccioli", RitornoPascoli = "ritorno-pascoli";
         public const string TerzaNotte = "terza-notte", Ramo = "ramo", ProvaRamo = "prova-ramo", ScontroRamo = "scontro-ramo", DopoRamo = "dopo-ramo";
         public const string MattinaLavori = "mattina-lavori", GiroLavori = "giro-lavori", SeraLavori = "sera-lavori";
+        /// <summary>La sera in cui propongono una missione con un filo e Fosco chiede alla patrona se sono pronti (<see cref="Silk"/>).</summary>
+        public const string SeraFilo = "sera-filo";
         /// <summary>Un lavoro della bacheca (<see cref="Errand"/>): quale, lo dice <see cref="PhaseOneState.errand"/>.</summary>
         public const string SognoFogli = "sogno-fogli", Bacheca = "bacheca", VersoCarro = "verso-carro", VersoLavoro = "verso-lavoro", VersoTana = "verso-tana", Lavoro = "lavoro", Bivio = "bivio", AttesaLavoro = "attesa-lavoro", ScontroLavoro = "scontro-lavoro", DopoLavoro = "dopo-lavoro", RitornoLavoro = "ritorno-lavoro";
         public const string QuartaNotte = "quarta-notte", Crescita = "crescita", DopoCrescita = "dopo-crescita";
@@ -106,16 +108,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Le missioni nate dal generatore, tutte, e come la pensa del gruppo chi le ha chieste (vedi <see cref="Quests"/>).</summary>
         public List<Quest> quests = new List<Quest>();
         public List<Regard> regards = new List<Regard>();
-        /// <summary>Le missioni della seta già comparse in bacheca, e il giorno in cui è comparsa l'ultima.</summary>
-        public List<string> posted = new List<string>();
-        public int postedOn;
+        /// <summary>La missione con un filo di cui hanno parlato l'ultima sera, e il giorno (vedi <see cref="Silk"/>); vuoto = nessuna.</summary>
+        public string asked = "";
+        public int askedOn;
+        /// <summary>Le missioni con un filo rimandate.</summary>
+        public List<Postponed> postponed = new List<Postponed>();
         /// <summary>Quanti altri lavori hanno fatto dall'ultimo filo.</summary>
         public int sinceSilk;
         /// <summary>L'ultima volta che la bacheca è stata aggiornata: giorno e luogo.</summary>
         public int boardDay;
         public string boardTown = "";
-        /// <summary>Il giorno in cui il capo ha chiamato; 0 = non ancora.</summary>
-        public int calledOn;
         /// <summary>Quante pozioni porta Fosco in uno scontro.</summary>
         public int potions = 1;
         /// <summary>Il dono scelto al livello 4 (<see cref="Gift.Id"/>), vuoto finché non sceglie.</summary>

@@ -35,7 +35,7 @@ namespace FreeWarlockPacts.Tests
             s.power = 9;
             s.threads.Add(Dagna.MillThread);
             if (nello) s.threads.Add(Beast.PoacherThread);
-            for (s.Learn(new[] { 0, 0, 300, 900, 1800, 3000 }[level]); s.level < level;) Dream(s, seed);
+            for (s.Learn(new[] { 0, 0, 600, 1800, 3600, 6000 }[level]); s.level < level;) Dream(s, seed);
             s.GoTo(step);
             return s;
         }
@@ -337,6 +337,8 @@ namespace FreeWarlockPacts.Tests
             var others = new List<int>();
             var days = new List<int>();
             var threads = new List<int>();
+            List<int> before = new List<int>(), first = new List<int>();
+            var reached = Enumerable.Range(0, 5).Select(_ => new Dictionary<int, int>()).ToArray();
             int won = 0, fought = 0;
             var grades = new (int won, int all)[4];
             for (var seed = 1; seed <= 40; seed++)
@@ -358,36 +360,48 @@ namespace FreeWarlockPacts.Tests
                 void Night()
                 {
                     s.Sleep(Quests.Next(s));
+                    if (s.step == Steps.SeraFilo)
+                    {
+                        // Di solito il giocatore dice di sì; ogni tanto no, e ogni tanto non risponde.
+                        var roll = s.dice.NextDouble();
+                        Read(s, () => Silk.Evening(s), roll < 0.7 ? 0 : roll < 0.85 ? 1 : 2);
+                        s.Sleep(Steps.SognoFogli);
+                    }
                     Choose(s, seed);
                 }
                 do Story(Steps.Soglia);
                 while (s.goblinHp > 0 && s.xp == 0);
                 Story(Steps.Strada);
                 Story(Steps.Bosco);
+                Beast.Join(s);
                 Dagna.Finish(s);
                 Night();
                 var order = new List<string>();
-                for (var turn = 0; turn < 60; turn++)
+                for (var turn = 0; turn < 120; turn++)
                 {
-                    if (s.step == Steps.Mattina)
-                    {
-                        Note("bestia");
-                        Story(Steps.Attesa);
-                        Beast.Finish(s);
-                        order.Add("filo");
-                    }
-                    else if (s.step == Steps.MattinaLavori)
+                    if (s.step == Steps.MattinaLavori)
                     {
                         Clock.Until(s, TownDay.EveningHour);
                         OddJobs.Finish(s);
                         order.Add("lavoro");
+                        Night();
+                        continue;
+                    }
+                    Assert.That(s.step, Is.EqualTo(Steps.SognoFogli));
+                    var open = s.threads.Count + 1;
+                    Vote(s, seed % 2 == 0 ? 0 : s.dice.Range(0, 3));
+                    if (s.errand == Relic.Name) break;
+                    if (s.errand == Beast.PoacherThread)
+                    {
+                        Note("bestia");
+                        before.Add(order.Count);
+                        first.Add(s.day);
+                        Story(Steps.Attesa);
+                        Beast.Finish(s);
+                        order.Add("filo");
                     }
                     else
                     {
-                        Assert.That(s.step, Is.EqualTo(Steps.SognoFogli));
-                        // Il giocatore sussurra a caso, ma non manda apposta dal capo.
-                        var open = s.threads.Count + 1;
-                        if (Vote(s, seed % 2 == 0 ? 0 : s.dice.Range(0, 3)) == Relic.Name) break;
                         var silk = Errands.All.Any(e => e.Id == s.errand);
                         if (silk) Note($"filo {open}");
                         var grade = Errands.Of(s).Grade(s);
@@ -399,6 +413,7 @@ namespace FreeWarlockPacts.Tests
                         order.Add(silk ? "filo" : "lavoro");
                     }
                     Night();
+                    for (var l = 2; l <= 4; l++) if (s.level == l && !reached[l].ContainsKey(seed)) reached[l][seed] = order.Count;
                 }
                 Assert.That(s.errand, Is.EqualTo(Relic.Name), "prima o poi il capo li chiama, e ci vanno");
                 Assert.That(s.threads.Count, Is.GreaterThanOrEqualTo(3));
@@ -415,6 +430,7 @@ namespace FreeWarlockPacts.Tests
             }
             foreach (var l in levels) TestContext.WriteLine($"{l.Key}: " + string.Join(", ", l.Value.GroupBy(x => x).OrderBy(g => g.Key).Select(g => $"livello {g.Key} {g.Count()}")));
             TestContext.WriteLine($"altri lavori {others.Min()}-{others.Max()} (media {others.Average():0.0}), giorni {days.Min()}-{days.Max()} (media {days.Average():0}), fili dal capo: {string.Join(", ", threads.GroupBy(x => x).OrderBy(g => g.Key).Select(g => $"{g.Key}×{g.Count()}"))}; scontri vinti {won} su {fought}: {string.Join(", ", grades.Select((g, i) => $"{Danger.Name((Danger.Grade)i)} {g.won}/{g.all}"))}");
+            TestContext.WriteLine($"lavori prima della bestia {before.Average():0.0} (giorno {first.Average():0}); lavori fatti al livello " + string.Join(", ", Enumerable.Range(2, 3).Select(l => $"{l}: {reached[l].Values.DefaultIfEmpty().Average():0.0}")));
             foreach (var (when, level) in new[] { ("bestia", 2), ("filo 4", 3), ("ordine", 5) })
                 Assert.That(levels[when].Count(x => x >= level) / (float)levels[when].Count, Is.GreaterThan(0.8f), when);
             Assert.That(threads.Count(t => t == 5), Is.GreaterThan(5), "chi aspetta li trova tutti e cinque");

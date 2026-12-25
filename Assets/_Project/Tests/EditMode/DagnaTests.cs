@@ -39,13 +39,14 @@ namespace FreeWarlockPacts.Tests
                 var s = At(Steps.Colazione);
                 s.bond = pots ? 2 : 0;
                 Assert.That(Dreams.VotesForest(s), Is.False);
-                Read(s, () => Dreams.Breakfast(s));
+                Read(s, () => Dreams.Breakfast(s), 0);
                 Dreams.CloseVote(s);
                 Assert.That(s.Has(Dagna.Late), Is.EqualTo(pots));
+                Assert.That((s.WithNello, s.nello), Is.EqualTo((true, 1)), "da qui sono in tre");
             }
             var agreed = At(Steps.Colazione);
             agreed.forest = Dreams.Fear;
-            Read(agreed, () => Dreams.Breakfast(agreed));
+            Read(agreed, () => Dreams.Breakfast(agreed), 0);
         }
 
         [Test]

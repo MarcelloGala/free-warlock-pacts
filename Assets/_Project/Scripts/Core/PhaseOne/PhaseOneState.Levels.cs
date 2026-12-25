@@ -22,7 +22,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static readonly int[] Thresholds = { 0, 600, 1800, 3600, 6000 };
 
         /// <summary>L'esperienza di un giorno passato ad allenarsi.</summary>
-        public const int Practice = 100;
+        public const int Practice = 200;
 
         private static int Threshold(int level) => Thresholds[Math.Max(1, Math.Min(MaxLevel, level)) - 1];
 
@@ -47,9 +47,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Il sogno del prossimo livello da imparare: uno per notte, sempre in ordine.</summary>
         private string LevelNight => Taught == 1 ? Steps.Notte : Taught == 2 ? Steps.TerzaNotte : Taught == 3 ? Steps.QuartaNotte : Steps.SognoQuinto;
 
-        /// <summary>La giornata è finita e si dorme: se è pronto un livello prima viene quel sogno, poi si va a <paramref name="next"/>.</summary>
+        /// <summary>
+        /// La giornata è finita e si dorme: se è pronto un livello prima viene quel sogno, poi si va a <paramref name="next"/>. Se sono pronti per una
+        /// missione con un filo, prima di dormire ne parlano (<see cref="Silk.Propose"/>).
+        /// </summary>
         public void Sleep(string next)
         {
+            if (next == Steps.SognoFogli && Silk.Propose(this))
+            {
+                GoTo(Steps.SeraFilo);
+                return;
+            }
             if (LevelReady)
             {
                 afterLevel = next;
