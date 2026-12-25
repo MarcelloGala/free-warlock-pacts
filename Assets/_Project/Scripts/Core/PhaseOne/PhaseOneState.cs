@@ -40,6 +40,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string Gufo = "gufo";
         /// <summary>I riposi (vedi <see cref="Rest"/>): breve, lungo, e il sogno di quello lungo quando non c'è altro da sognare.</summary>
         public const string Riposo = "riposo", RiposoLungo = "riposo-lungo", SognoRiposo = "sogno-riposo";
+        /// <summary>I paesini (vedi <see cref="Villages"/>): la prima volta che ci entrano, la vigilia dell'assalto, l'assalto, la culla nel pozzo, e se va male.</summary>
+        public const string Paesino = "paesino", Vigilia = "vigilia", Assalto = "assalto", ScontroPaesino = "scontro-paesino", CullaPaesino = "culla-paesino", RitirataPaesino = "ritirata-paesino";
     }
 
     /// <summary>
@@ -105,6 +107,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public int nestDay;
         /// <summary>Gormash da governare, dopo la conquista (vedi <see cref="City"/>).</summary>
         public CityState city = new CityState();
+        /// <summary>I paesini vicini, da quando Gormash è presa (vedi <see cref="Villages"/>).</summary>
+        public List<VillageState> villages = new List<VillageState>();
         /// <summary>Le chiacchiere dei fumetti già sentite (vedi <see cref="Chatter"/>), per non ripeterle.</summary>
         public List<string> said = new List<string>();
         /// <summary>Il lavoro della bacheca in corso, o l'ultimo fatto (<see cref="Errand.Id"/>).</summary>
@@ -248,25 +252,26 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var last = step == Steps.ProvaUltima || step == Steps.ScontroUltima;
             var escort = step == Steps.Scorta || step == Steps.ScontroScorta;
             var siege = Besieging;
-            var arena = siege ? ConquestFight.ArenaOf(step) : job != null ? job.Arena : road || ambush || escort ? Arena.Road : woods ? Arena.Woods : pastures ? Arena.Pastures : Arena.Crypt;
+            var village = step == Steps.Assalto || step == Steps.ScontroPaesino;
+            var arena = village ? Arena.Village : siege ? ConquestFight.ArenaOf(step) : job != null ? job.Arena : road || ambush || escort ? Arena.Road : woods ? Arena.Woods : pastures ? Arena.Pastures : Arena.Crypt;
             if (fighting) return new Fight(fight, arena, dice);
             // In questi scontri i nemici hanno meno vita del normale: da solo Fosco deve vincere circa sette volte su dieci.
-            var fighters = siege ? ConquestFight.Party(this, step).Concat(ConquestFight.Foes(this, step)).ToList() : job != null ? job.Fighters(this) : dead || last ? RelicFight.Fighters(this, RelicFight.Dead(this, last)) : escort ? RelicFight.Fighters(this, RelicFight.Escort(this)) : mirror ? DoubleFight.Fighters(this) : trial ? WoodsFight.Nightmare(this) : pastures ? PastureFight.Fighters(this) : woods ? WoodsFight.Fighters(this) : ambush ? Ambush.Fighters(this) : road
+            var fighters = village ? VillageFight.Party(this).Concat(VillageFight.Foes(this)).ToList() : siege ? ConquestFight.Party(this, step).Concat(ConquestFight.Foes(this, step)).ToList() : job != null ? job.Fighters(this) : dead || last ? RelicFight.Fighters(this, RelicFight.Dead(this, last)) : escort ? RelicFight.Fighters(this, RelicFight.Escort(this)) : mirror ? DoubleFight.Fighters(this) : trial ? WoodsFight.Nightmare(this) : pastures ? PastureFight.Fighters(this) : woods ? WoodsFight.Fighters(this) : ambush ? Ambush.Fighters(this) : road
                 ? new List<Fighter>
                 {
                     Put(Fosco(), RoadFight.FoscoAt), Put(Ottavia(), RoadFight.OttaviaAt), Put(Bestiary.Goblin("goblin1", "Goblin", 7), RoadFight.GoblinAt),
                     Put(Bestiary.Goblin("goblin2", "Goblin storto", 7, "goblin-storto"), RoadFight.OtherGoblinAt), Put(Bestiary.Wolf("lupo", "Lupo", 11), RoadFight.WolfAt)
                 }
                 : new List<Fighter> { Put(Fosco(), foscoAt ?? FirstFight.FoscoAt), Put(Bestiary.Goblin("goblin", "Goblin", 7), FirstFight.GoblinAt) };
-            var crypt = !road && !woods && !pastures && !ambush && !mirror && !dead && !last && !escort && !siege && job == null;
+            var crypt = !road && !woods && !pastures && !ambush && !mirror && !dead && !last && !escort && !siege && !village && job == null;
             if (crypt && goblinHp > 0) fighters[1].hp = goblinHp;
-            if (road || woods && !trial || pastures || ambush || job != null || dead || escort) Rest.Carry(this, fighters);
+            if (road || woods && !trial || pastures || ambush || job != null || dead || escort || village) Rest.Carry(this, fighters);
             var f = Fight.Start(arena, dice, fighters, Cast.Fosco);
             f.S.lessons = crypt && deaths == 0;
             if (arena == Arena.Hall) f.S.reserves = ConquestFight.Reserves(this);
             fight = f.S;
             fighting = true;
-            GoTo(siege ? arena == Arena.Gate ? Steps.ScontroIngresso : arena == Arena.Square ? Steps.ScontroPiazza : Steps.ScontroSalone : job != null ? Steps.ScontroLavoro : dead ? Steps.ScontroCripta : last ? Steps.ScontroUltima : escort ? Steps.ScontroScorta : road ? Steps.ScontroStrada : trial ? Steps.ScontroProva : woods ? Steps.ScontroBosco : pastures ? Steps.ScontroPascoli : ambush ? Steps.Agguato : mirror ? Steps.ScontroRamo : Steps.Scontro);
+            GoTo(village ? Steps.ScontroPaesino : siege ? arena == Arena.Gate ? Steps.ScontroIngresso : arena == Arena.Square ? Steps.ScontroPiazza : Steps.ScontroSalone : job != null ? Steps.ScontroLavoro : dead ? Steps.ScontroCripta : last ? Steps.ScontroUltima : escort ? Steps.ScontroScorta : road ? Steps.ScontroStrada : trial ? Steps.ScontroProva : woods ? Steps.ScontroBosco : pastures ? Steps.ScontroPascoli : ambush ? Steps.Agguato : mirror ? Steps.ScontroRamo : Steps.Scontro);
             return f;
         }
 
@@ -327,6 +332,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var dead = step == Steps.ScontroCripta;
             var escort = step == Steps.ScontroScorta;
             var siege = Besieging;
+            var village = step == Steps.ScontroPaesino;
             if (step == Steps.ScontroProva || step == Steps.ScontroRamo || step == Steps.ScontroUltima)
             {
                 // È un sogno: non si guadagna e non si perde niente.
@@ -374,6 +380,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 }
             }
             else if (siege) Conquest.Close(this, won);
+            else if (village) Villages.Close(this, won);
             else if (dead)
             {
                 // Il bozzolo è lì accanto: per una volta non deve rifare la strada.
@@ -404,7 +411,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             else if (!ambush && !won) goblinHp = Math.Max(3, fight.fighters.First(f => !f.mine).hp);
             // L'assalto a Gormash è una battaglia sola in tre parti, e nella prima cripta il bozzolo è lì accanto: lì le ferite non restano.
-            if (road || woods || pastures || ambush || job != null || dead || escort)
+            if (road || woods || pastures || ambush || job != null || dead || escort || village)
             {
                 if (won || road || dead) Rest.Hurt(this, fight.fighters);
                 // Chi perde per strada ci mette giorni a ritrovarsi, e intanto guarisce.
@@ -422,7 +429,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             else deaths++;
             fighting = false;
             fight = new FightState();
-            GoTo(siege ? won ? Conquest.Next(this) : Steps.Ritirata : job != null ? Steps.DopoLavoro : dead ? Steps.Reliquia : escort ? Steps.FuocoScorta : ambush ? afterAmbush : woods ? Steps.Capanna : pastures ? Steps.Cuccioli : road ? Steps.Fuoco : won ? Steps.Vittoria : Steps.Rinascita);
+            GoTo(village ? won ? Steps.CullaPaesino : Steps.RitirataPaesino : siege ? won ? Conquest.Next(this) : Steps.Ritirata : job != null ? Steps.DopoLavoro : dead ? Steps.Reliquia : escort ? Steps.FuocoScorta : ambush ? afterAmbush : woods ? Steps.Capanna : pastures ? Steps.Cuccioli : road ? Steps.Fuoco : won ? Steps.Vittoria : Steps.Rinascita);
             return spoils;
         }
     }

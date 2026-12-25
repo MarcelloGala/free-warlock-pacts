@@ -389,6 +389,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Riscuote i giorni passati dall'ultima volta.</summary>
         internal static void Collect(PhaseOneState s)
         {
+            Villages.Collect(s);
             if (!s.Has(Conquest.Planted) || s.day <= s.nestDay) return;
             s.power += (s.day - s.nestDay) * PerDay(s);
             s.nestDay = s.day;

@@ -272,6 +272,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             s.power += c.Power;
             s.Learn(Worth(s.level));
             Quests.Like(s, Q.town, Q.giver, c.Regard);
+            Villages.Bind(s, Q.town, Q.giver, c.Regard);
             Q.done = true;
             s.sinceSilk++;
             if (s.InWorld) s.world.jobs++;

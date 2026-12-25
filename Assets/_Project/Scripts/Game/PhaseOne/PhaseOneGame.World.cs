@@ -72,6 +72,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
                     var mine = _onMap && id == WorldTrip.Home && City.Open(State);
                     OpenCity(mine);
                     if (mine) return;
+                    OpenVillage(_onMap && Villages.Find(State, id) != null ? id : null);
+                    if (_villageOpen != null) return;
                     if (!_onMap || !Trip.Known().Contains(id)) _view.PlaceCard(null, null);
                     else _view.PlaceCard(Trip.NameOf(id), !Trip.Walking && id == Trip.Stop?.Id ? "Sono qui." : Trip.W.ideas.Contains(id) ? $"{Trip.About(id)}.\n{Trip.WhoWants(id)}" : Trip.About(id) + ".");
                 };
@@ -83,6 +85,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 {
                     if (!_onMap) return;
                     OpenCity(false);
+                    OpenVillage(null);
                     _view.PlaceCard("Carovana di Gormash", City.Caravan(State, Trip.Map));
                 };
                 _view.WorldMap.Bind(_board);
@@ -95,6 +98,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _board = null;
             _map = null;
             _near = _onMap = _roadTried = _cityOpen = _peeking = false;
+            _villageOpen = null;
+            _peeked = null;
             _cityNews.Clear();
             if (_road != null) Destroy(_road.gameObject);
             _road = null;
@@ -124,6 +129,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             TellNews();
             _view.Works(City.Open(State));
             ShowCity();
+            _villageShown = null;
+            ShowVillage();
         }
 
         /// <summary>Si vedono loro e tutte le mete: quelle di cui si parla, o la strada da fare.</summary>
@@ -332,7 +339,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>Un viaggio del racconto: la strada è decisa.</summary>
         private IEnumerator StoryWalk() => OnTheRoad(Trip.Leg?.Text);
 
-        private IEnumerator WorldWalk() => OnTheRoad(Trip.W.limping ? "Hai ricucito Fosco sul ciglio della strada. Vanno piano, fino al primo posto con una porta." : null);
+        private IEnumerator WorldWalk() => OnTheRoad(Trip.W.limping ? "Hai ricucito Fosco sul ciglio della strada. Vanno piano, fino al primo posto con una porta."
+            : Villages.Ordered(State) is { } v ? $"Hanno un ordine: {v.name}. Fosco cammina davanti, e non chiede a nessuno se è d’accordo." : null);
 
         /// <summary>Dopo quanto compare l'avviso che si possono guardare da vicino, e quanto resta. Torna a ogni viaggio finché non lo si fa una volta.</summary>
         private const float TipAfter = 2, TipFor = 25;

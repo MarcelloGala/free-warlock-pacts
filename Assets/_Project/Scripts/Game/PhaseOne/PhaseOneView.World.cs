@@ -188,15 +188,29 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
         }
 
-        /// <summary>Cosa si sa di un luogo; null la chiude.</summary>
-        public void PlaceCard(string name, string about)
+        /// <summary>Chiusa dal giocatore la scheda di un luogo.</summary>
+        public event Action PlaceClosed;
+
+        /// <summary>Cosa si sa di un luogo, e cosa ci si può fare (i bottoni senza scritta non ci sono); null la chiude.</summary>
+        public void PlaceCard(string name, string about, params (string label, bool on, bool strong, Action go)[] buttons)
         {
             _placeCard.Clear();
             Ui.SetVisible(_placeCard, name != null);
             if (name == null) return;
             Ui.Text(name, "f1-subtitle", _placeCard);
             Ui.Text(about, "f1-card-text", _placeCard);
-            Ui.Btn("Chiudi", () => PlaceCard(null, null), "btn--small", _placeCard).focusable = false;
+            foreach (var (label, on, strong, go) in buttons)
+            {
+                if (label == null) continue;
+                var b = Ui.Btn(label, go, strong ? "btn--small btn--gold" : "btn--small", _placeCard);
+                b.focusable = false;
+                b.SetEnabled(on);
+            }
+            Ui.Btn("Chiudi", () =>
+            {
+                PlaceCard(null, null);
+                PlaceClosed?.Invoke();
+            }, "btn--small", _placeCard).focusable = false;
         }
 
         public void WorldButtons(params (string label, bool strong, Action go)[] buttons)

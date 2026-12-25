@@ -300,6 +300,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.RiposoLungo: return LongRest();
                 case Steps.SognoRiposo: return RestDream();
                 case Steps.Giro: return Town();
+                case Steps.Paesino: return VillageArrival();
+                case Steps.Vigilia: return VillageCouncil();
+                case Steps.Assalto: return VillageAssault();
+                case Steps.ScontroPaesino: return VillageBattle();
+                case Steps.CullaPaesino: return VillageCradle();
+                case Steps.RitirataPaesino: return VillageRetreat();
                 default: throw new InvalidOperationException("Tappa sconosciuta: " + step);
             }
         }

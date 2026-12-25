@@ -211,10 +211,29 @@ namespace FreeWarlockPacts.Core.PhaseOne
             LampName = "il lampadario di ossa", LampFalls = "Il lampadario di ossa crolla", LampMisses = "sulle assi del pavimento"
         };
 
+        /// <summary>
+        /// La piazzetta di un paesino: la cisterna scoperta in cui si cade, il palco di assi a destra, la campana appesa al palo, e quello che la gente
+        /// lascia in giro da usare come riparo.
+        /// </summary>
+        public static readonly Arena Village = new Arena
+        {
+            Room = new Area(-9, 9, -5, 5),
+            Pit = new Area(-1.4f, 0.8f, -4.1f, -2.3f),
+            Dais = new Area(5, 9, -5.4f, -2),
+            DaisHeight = 0.6f,
+            Steps = new Area(4.25f, 5, -4, -2.6f),
+            StepsHeight = 0.3f,
+            Web = new Disc(-6.8f, -2.8f, 1.25f),
+            Lamp = new Disc(2, 1.2f, 1.5f, 2.4f),
+            Cocoon = new Disc(-99, -99, 0),
+            Columns = new[] { new Disc(-1.2f, 2.9f, 0.8f, 0.8f), new Disc(0.4f, 0.1f, 0.45f, 0.85f), new Disc(6.6f, 1.4f, 0.45f, 0.9f), new Disc(-6.2f, 0.6f, 0.5f, 0.9f) },
+            LampName = "la campana", LampFalls = "La campana crolla", LampMisses = "sulla terra battuta"
+        };
+
         /// <summary>Le regole del pavimento di un luogo, per nome; null dove non si combatte.</summary>
         public static Arena Of(string place) => place switch
         {
-            "cripta" => Crypt, "strada" => Road, "bosco" => Woods, "pascoli" => Pastures, "santuario" => Shrine, "porta" => Gate, "piazza" => Square, "salone" => Hall, "sogno" => Dream, _ => null
+            "cripta" => Crypt, "strada" => Road, "bosco" => Woods, "pascoli" => Pastures, "santuario" => Shrine, "porta" => Gate, "piazza" => Square, "salone" => Hall, "paesino" => Village, "sogno" => Dream, _ => null
         };
 
         /// <summary>Il sogno: un piano vuoto.</summary>

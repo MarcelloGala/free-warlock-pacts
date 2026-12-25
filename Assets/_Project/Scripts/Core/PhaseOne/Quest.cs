@@ -147,6 +147,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static Quest Invent(PhaseOneState s, WorldMap map)
         {
             var town = Town(s);
+            // In un paesino chi è già legato a un filo non ha altro da chiedere.
+            var village = Villages.Find(s, town);
             var open = Here(s).ToList();
             var stories = new List<Story>();
             for (var memory = Memory; memory >= 0 && stories.Count == 0; memory--)
@@ -156,7 +158,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             if (stories.Count == 0) return null;
             var story = stories[s.dice.Range(0, stories.Count)];
-            var givers = Folk.Of(town).Where(f => story.Suits(f) && open.All(q => q.giver != f.Id)).ToList();
+            var givers = Folk.Of(town).Where(f => story.Suits(f) && open.All(q => q.giver != f.Id) && !(village != null && village.threads.Contains(f.Id))).ToList();
             if (givers.Count == 0) return null;
             var places = story.Places;
             var q1 = new Quest

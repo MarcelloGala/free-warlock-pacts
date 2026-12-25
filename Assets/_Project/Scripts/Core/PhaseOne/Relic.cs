@@ -310,7 +310,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
         // ---------------------------------------------------------------- l'ordine
 
         /// <summary>Quanto Potere costa l'ordine: chi è devoto lo fa quasi da solo, chi è obbligato va spinto.</summary>
-        public static int Price(PhaseOneState s) => s.Has(Willing) ? 4 : s.Has(Unsure) ? 6 : s.Has(Unwilling) ? 8 : s.devotion >= 4 ? 4 : s.devotion <= -2 ? 8 : 6;
+        public static int Price(PhaseOneState s) => s.Has(Willing) ? 4 : s.Has(Unsure) ? 6 : s.Has(Unwilling) ? 8 : PriceNow(s);
+
+        /// <summary>Quanto costerebbe un ordine dato adesso; e se adesso ubbidirebbe controvoglia.</summary>
+        internal static int PriceNow(PhaseOneState s) => s.devotion >= 4 ? 4 : Unwillingly(s) ? 8 : 6;
+        internal static bool Unwillingly(PhaseOneState s) => s.devotion <= -2;
 
         /// <summary>L'ordine è partito: chi non voleva ne porta il segno.</summary>
         internal static void Obey(PhaseOneState s)
@@ -319,11 +323,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var price = Price(s);
             s.Remember(price == 4 ? Willing : price == 6 ? Unsure : Unwilling);
             if (price != 8) return;
+            Mark(s);
+            s.notes.Add("Ha obbedito controvoglia: due dita gli sono rimaste nere");
+        }
+
+        /// <summary>Un ordine eseguito controvoglia: resta un segno su di lui, e qualcosa si guasta con gli altri e con te.</summary>
+        internal static void Mark(PhaseOneState s)
+        {
             s.corruption++;
             s.bond--;
             s.nello--;
             s.devotion = System.Math.Max(-10, s.devotion - 1);
-            s.notes.Add("Ha obbedito controvoglia: due dita gli sono rimaste nere");
         }
 
         /// <summary>Quanto torna alla patrona ogni notte che decide di aspettare. Così l'ordine, prima o poi, si può sempre dare.</summary>
@@ -391,7 +401,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }) + (s.Has(ScaredChief) ? " Da quella sera dorme con la schiena contro il muro." : "");
 
         /// <summary>I segni che gli ordini gli hanno lasciato addosso.</summary>
-        public static string Marks(PhaseOneState s) => s.corruption == 0 ? "Nessuno" : "Due dita nere";
+        public static string Marks(PhaseOneState s) => s.corruption switch { 0 => "Nessuno", 1 => "Due dita nere", 2 => "Una mano nera", 3 => "Un braccio nero fino al gomito", _ => "Un braccio nero fino alla spalla" };
     }
 
     /// <summary>Gli scontri della missione del capo: le guardie morte nella cripta e quelle vive sulla strada.</summary>
