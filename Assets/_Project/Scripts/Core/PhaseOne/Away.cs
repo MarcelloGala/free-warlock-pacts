@@ -24,7 +24,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Cosa stanno facendo, in una riga, per chi li segue dalla mappa.</summary>
         public static string Doing(PhaseOneState s)
         {
-            if (s.fighting) return "Stanno combattendo. Se la cavano da soli, ma puoi andare a prendere il filo.";
+            if (s.fighting) return $"Stanno combattendo{(s.fight.round > 0 ? ", giro " + s.fight.round : "")}. Se la cavano da soli, ma puoi andare a prendere il filo.";
             switch (s.step)
             {
                 case Steps.Strada: return "Sulla strada per Gormash c’è qualcuno. Più di uno.";

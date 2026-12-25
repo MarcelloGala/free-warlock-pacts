@@ -29,9 +29,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private const float NearPace = 1.1f, NearGap = 1.6f;
 
         private WorldTrip Trip => Board.Trip;
-        private int RoadSpeed => Mathf.Clamp(Trip.W.speed, 1, 4);
         /// <summary>Da vicino i passi accelerano meno della strada, o sembrerebbero correre sul posto.</summary>
-        private float NearSpeed => Mathf.Sqrt(RoadSpeed);
+        private float NearSpeed => Mathf.Sqrt(GameSpeed);
 
         private void ListenWorld()
         {
@@ -50,12 +49,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _view.TipClicked += () => SetNear(true);
             _view.RoadSpeedClicked += () =>
             {
-                Trip.W.speed = RoadSpeed >= 4 ? 1 : RoadSpeed * 2;
+                _main.world.speed = GameSpeed >= 4 ? 1 : GameSpeed * 2;
+                KeepTime();
                 TellTime();
             };
         }
 
-        private void TellTime() => _view.WorldTime(RoadSpeed);
+        private void TellTime() => _view.WorldTime(GameSpeed);
 
         private WorldMap _map;
         /// <summary>Il mondo si legge la prima volta che serve: è grande.</summary>
@@ -237,7 +237,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _view.Narrator(_game.Narrator.Label);
                 if (_away) TellAway();
                 if (Watched is { } p) _view.WorldTitle(Bands.Walking(p) ? "In viaggio con " + Cast.Name(p.who) : p.cityName, $"Giorno {(int)(p.band.clock / 24)} · {Clock.Text(p.band.clock % 24)}");
-                else _view.WorldTitle(_away ? AwayTitle : Trip.Walking ? Trip.Title : Trip.Stop?.Name ?? Trip.Title, $"Giorno {State.day} · {Clock.Text(State.Hour)}");
+                else 
+                {
+                    // Uno scontro conta mezz'ora, ma solo alla fine: intanto l'ora avanza a ogni giro, se no sembra tutto fermo.
+                    var hour = State.Hour + (_away && State.fighting ? Mathf.Min(0.45f, State.fight.round * 0.05f) : 0);
+                    _view.WorldTitle(_away ? AwayTitle : Trip.Walking ? Trip.Title : Trip.Stop?.Name ?? Trip.Title, $"Giorno {State.day + (hour >= 24 ? 1 : 0)} · {Clock.Text(hour % 24)}");
+                }
             }
             _view.WorldMap.Animate();
             _view.WorldDark(Clock.Dark(Watched is { } seen && seen.band.phase.Length > 0 ? seen.band.clock % 24 : State.Hour));
@@ -276,8 +281,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             int cx = Mathf.FloorToInt(hereX / cell), cy = Mathf.FloorToInt(hereY / cell);
             var key = WorldAssets.SceneryKey(cx, cy);
             if (key == null) return;
-            _nearX += Time.deltaTime * NearPace * NearSpeed;
-            _nearFrame += Time.deltaTime * 8 * NearSpeed;
+            _nearX += Real * NearPace * NearSpeed;
+            _nearFrame += Real * 8 * NearSpeed;
             _pair.Clear();
             var i = 0;
             foreach (var who in Watched is { } p ? p.band.mates.Select(m => m.id).Prepend(p.who) : Journal.Party(State).OrderBy(w => w != Cast.Ottavia))
@@ -321,10 +326,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
             while (next.Length == 0)
             {
                 yield return null;
-                next = Trip.Stay(Mathf.Min(0.1f, Time.deltaTime) * RoadSpeed / Timing.IdleHour) ?? LetterCalls() ?? next;
+                next = Trip.Stay(Step(0.1f) / Timing.IdleHour) ?? LetterCalls() ?? next;
                 Offer();
                 // Una notizia alla volta, il tempo di leggerla.
-                told -= Time.deltaTime;
+                told -= Real;
                 if (told <= 0)
                 {
                     news = Trip.News.Count > 0 ? Trip.News[0] + "." : "";
@@ -417,7 +422,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             {
                 yield return null;
                 RoadChatter();
-                walked += Time.deltaTime;
+                walked += Real;
                 _view.Tip(!Trip.W.looked && walked is > TipAfter and < TipAfter + TipFor);
                 if (Clock.Dark(State.Hour) >= 1 != night)
                 {
@@ -429,7 +434,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                     waiting = true;
                     _view.WorldVoice(Trip.Leg.Waiting ?? voice);
                 }
-                next = Trip.Walk(Mathf.Min(0.1f, Time.deltaTime) * RoadSpeed) ?? LetterCalls();
+                next = Trip.Walk(Step(0.1f)) ?? LetterCalls();
             }
             _view.Tip(false);
             if (next == Steps.Agguato)

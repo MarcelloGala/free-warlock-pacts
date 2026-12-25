@@ -92,8 +92,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>Un frame di paese: passa il tempo, si muovono le persone, la telecamera segue, si aggiornano cartelli e fili.</summary>
         private void TownFrame(float dt)
         {
-            if (_arriving) _day.TickArrival(dt);
-            if (_open) _day.Tick(dt);
+            // A 4x un frame è lungo: a pezzetti, o salterebbero gli angoli.
+            for (var left = dt; left > 0; left -= 0.05f)
+            {
+                var part = Mathf.Min(0.05f, left);
+                if (_arriving) _day.TickArrival(part);
+                if (_open) _day.Tick(part);
+            }
             // Chi si segue è entrato in una casa, o ne è uscito.
             if (_free && _outing == null && Followed != (Indoors?.Id ?? "")) Follow(_followed);
             MovePeople(dt);
@@ -102,7 +107,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var keys = _view.Arrows;
             if (_free && _followed == null && keys != Vector2.zero)
             {
-                Slide(_rig.Pan + keys * (16 * _rig.Zoom * dt));
+                Slide(_rig.Pan + keys * (16 * _rig.Zoom * Real));
                 _rig.Pace = 0.12f;
             }
             if (_free) Aim();

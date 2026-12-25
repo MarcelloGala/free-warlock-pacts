@@ -86,7 +86,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 return;
             }
             // Mentre si sogna è tutto fermo, anche per gli altri.
-            if (!Still) _bandWait += Time.deltaTime;
+            if (!Still) _bandWait += Real;
             if (_bandWait >= BandEvery)
             {
                 var seconds = _bandWait;
@@ -148,8 +148,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             while (Watched == p && !Bands.Scene(p))
             {
                 yield return null;
-                var dt = Time.deltaTime;
-                Hear(Bands.Advance(_main, p, WorldMap, p.band.clock + Mathf.Min(0.1f, dt) * RoadSpeed / Timing.IdleHour, dt, true));
+                Hear(Bands.Advance(_main, p, WorldMap, p.band.clock + Step(0.1f) / Timing.IdleHour, Real, true));
                 var now = Bands.Doing(p, WorldMap);
                 if (now == voice) continue;
                 _view.WorldVoice(voice = now);
@@ -215,7 +214,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _rig.Hour = _guest.Hour;
             var (opening, ending) = BandTales.Words(p);
             yield return Battle(opening, ending);
-            _main.doubleSpeed = _guest.doubleSpeed;
             yield return Curtain(true);
             Over(p);
         }

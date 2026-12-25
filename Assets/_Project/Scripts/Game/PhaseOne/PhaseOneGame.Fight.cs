@@ -46,11 +46,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _view.SetThread(State.taut);
                 if (State.taut && _fight?.Current != null && _fight.Current.pacted) _view.Voice("Riprendi il filo: lo controlli dal prossimo turno.");
             };
-            _view.SpeedClicked += () =>
-            {
-                State.doubleSpeed = !State.doubleSpeed;
-                _view.SetSpeed(State.doubleSpeed);
-            };
             _view.HabitsClicked += ShowHabits;
             _view.ViewClicked += () =>
             {
@@ -202,7 +197,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _waiting = true;
                 _field = _fight.Field();
                 Select(null);
-                for (var left = limit; _command == null && !_endTurn && State.taut && !_late; left -= Time.deltaTime)
+                for (var left = limit; _command == null && !_endTurn && State.taut && !_late; left -= Real)
                 {
                     _view.TimeLeft(Still ? -1 : left / limit);
                     yield return null;
@@ -669,7 +664,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                         for (var v = 2f; who.Figure.Sunk < 3.5f; v = 2 + who.Figure.Sunk * 3)
                         {
                             yield return null;
-                            who.Figure.Sunk += v * Time.deltaTime * Pace;
+                            who.Figure.Sunk += v * Time.deltaTime;
                         }
                         Gone(who);
                         who.Figure.Visible = false;
@@ -765,7 +760,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             for (var k = 0f; k < 1;)
             {
                 yield return null;
-                k = Mathf.Min(1, k + Time.deltaTime * 4 * Pace);
+                k = Mathf.Min(1, k + Time.deltaTime * 4);
                 _rig.Put(s.Figure, from.Toward(to, k));
             }
         }
@@ -778,7 +773,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             for (var d = 0f; d < length;)
             {
                 yield return null;
-                d += Time.deltaTime * (arrow ? 20 : 13) * Pace;
+                d += Time.deltaTime * (arrow ? 20 : 13);
                 _rig.SetBolt(Vector3.Lerp(start, to, d / length), arrow);
             }
             _rig.SetBolt(null);
