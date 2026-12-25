@@ -67,6 +67,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string Trader = "carovaniera", Carter = "carrettiere", Deserter = "disertore", Boy = "garzone", Collector = "esattore";
         /// <summary>Quello che comanda le guardie morte della rovina.</summary>
         public const string Gorrok = "gorrok";
+        /// <summary>Chi comanda nei paesini (<see cref="VillageTales"/>).</summary>
+        public const string Ringer = "campanaro", TurnChief = "capo-di-turno", Protector = "protettore";
 
         private static readonly Dictionary<string, string> Names = new Dictionary<string, string>
         {
@@ -75,7 +77,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             [Nello] = "Nello", [Shepherd] = "Pastore", [Poacher] = "Bracconiere", [Double] = "Uno uguale a lui",
             [Trader] = "Carovaniera", [Carter] = "Carrettiere", [Deserter] = "Disertore", [Boy] = "Garzone", [Collector] = "Esattore", ["sgherro"] = "Uomo armato", ["compratore"] = "Uomo armato", ["guardia"] = "Guardia", ["bandito"] = "Bandito", ["ragazzo"] = "Ragazzo", ["ragazza"] = "Ragazza",
             ["affamata"] = "Donna affamata", ["ladro"] = "Ladro", ["complice"] = "Uomo con la pera", ["rivale"] = "Vecchio socio", ["fuggiasca"] = "Fuggiasca", ["scheletro"] = "Custode",
-            ["contrabbandiere"] = "Contrabbandiere", ["sonnambulo"] = "Sonnambulo", ["domatore"] = "Signore gentile", [Gorrok] = "Gorrok", [Bolas] = "Bolas"
+            ["contrabbandiere"] = "Contrabbandiere", ["sonnambulo"] = "Sonnambulo", ["domatore"] = "Signore gentile", [Gorrok] = "Gorrok", [Bolas] = "Bolas",
+            [Ringer] = "Campanaro", [TurnChief] = "Capo di turno", [Protector] = "Protettore"
         };
 
         public static string Name(string id) => Names.TryGetValue(id ?? "", out var n) ? n : "";

@@ -149,7 +149,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static List<Region> Nearest(WorldMap map) => map.Regions.Where(WorldTrip.IsCity).Select(r => (r, way: map.Path(WorldTrip.Home, r.Id)))
             .Where(x => x.way.Count > 1 && !BySea(map, x.way)).OrderBy(x => map.PathLength(x.way)).ThenBy(x => x.r.Id, StringComparer.Ordinal).Take(Reachable).Select(x => x.r).ToList();
 
-        private static bool BySea(WorldMap map, List<string> way) => way.Skip(1).Where((id, i) => map.IsSeaRoad(way[i], id)).Any();
+        internal static bool BySea(WorldMap map, List<string> way) => way.Skip(1).Where((id, i) => map.IsSeaRoad(way[i], id)).Any();
 
         private static float Hours(WorldMap map, List<string> way) => map.PathLength(way) / WorldTrip.UnitsPerHour;
 

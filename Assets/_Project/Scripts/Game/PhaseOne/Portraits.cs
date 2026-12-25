@@ -54,6 +54,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ["ragazzo"] = new Body("popolano-umani-m", 19, 11, 49, 57), ["ragazza"] = new Body("popolano-umani-f"), ["affamata"] = new Body("popolano-halfling-f"), ["ladro"] = new Body("avv-ladro-umani-m"),
             ["complice"] = new Body("popolano-dragonidi-m"), ["rivale"] = new Body("popolano-nani-m", 17, 11, 49, 57), ["fuggiasca"] = new Body("popolano-elfi-f"), ["contrabbandiere"] = new Body("avv-ladro-nani-m"),
             ["sonnambulo"] = new Body("popolano-gnomi-m", 14, 9, 39, 47), ["domatore"] = new Body("popolano-tiefling-m"),
+            // Chi comanda nei paesini, preso in prestito anche lui.
+            [Cast.Ringer] = new Body("avv-barbaro-orchi-m", 13, 11, 54, 57), [Cast.TurnChief] = new Body("avv-ranger-orchi-m"), [Cast.Protector] = new Body("f1-guardaspalle", 20, 11, 48, 57),
             // I nemici con un disegno tutto loro (tools/srd/sprite/prompt_fase1.csv).
             ["orsa"] = new Body("f1-orsa", 17, 19, 96, 92),
             ["cucciolo"] = new Body("f1-cucciolo", 8, 9, 38, 39),

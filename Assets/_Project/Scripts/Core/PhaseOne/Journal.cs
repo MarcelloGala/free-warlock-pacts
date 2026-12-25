@@ -59,7 +59,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>Quello che sa di sé la Tessitrice.</summary>
         public static string Lord(PhaseOneState s) =>
-            $"Un warlock: Fosco, livello {s.level}.\nVerso di te: {s.DevotionText}.\nFili di Gormash: {Conquest.Held(s)} su 5." + (s.deaths > 0 ? $"\nVolte che lo hai rifatto: {s.deaths}." : "") + (s.Has(Conquest.Planted) ? $"\nIl nido di Gormash rende {Nest.PerDay(s)} di Potere al giorno." : "");
+            $"Un warlock: Fosco, livello {s.level}.\nVerso di te: {s.DevotionText}.\nFili di Gormash: {Conquest.Held(s)} su 5." + (s.deaths > 0 ? $"\nVolte che lo hai rifatto: {s.deaths}." : "") + (s.Has(Conquest.Planted) ? $"\nIl nido di Gormash rende {Nest.PerDay(s)} di Potere al giorno." : "") + (s.villages.Any(v => v.taken) ? $"\nPaesini presi: {s.villages.Count(v => v.taken)} su {s.villages.Count}. I loro nidi ne rendono {s.villages.Count(v => v.taken) * Villages.PerDay}." : "");
 
         public static List<JournalEntry> Company(PhaseOneState s)
         {
@@ -124,7 +124,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 else Add("Il primo ordine", open, s.Has(Relic.Ordered) ? "La culla in casa del capo di Gormash. Un ordine si esegue sempre: manca solo il giorno." : "La pietra è tua. Il capo non lo sa, e Fosco nemmeno.");
             }
             if (s.Has(Conquest.Finished)) Add(Conquest.Title, done, Conquest.Outcome(s));
-            else if (Siege.Contains(s.step)) Add(Conquest.Title, open, new[] { Conquest.Task(s) }.Concat(s.threads.Where(t => !s.broken.Contains(t)).Select(Conquest.Effect)).ToArray());
+            foreach (var v in s.villages.Where(v => v.seen || v.taken)) Add(v.name, v.taken ? done : open, Villages.Report(s, v).ToArray());
+            if (!s.Has(Conquest.Finished) && Siege.Contains(s.step)) Add(Conquest.Title, open, new[] { Conquest.Task(s) }.Concat(s.threads.Where(t => !s.broken.Contains(t)).Select(Conquest.Effect)).ToArray());
             if (!s.Has(Relic.Finished) && s.errand == Relic.Name) Add(Relic.Title, open, Relic.Task(s));
             foreach (var e in Errands.All)
                 if (s.threads.Contains(e.Id)) Add(e.Title, done, e.Outcome(s));

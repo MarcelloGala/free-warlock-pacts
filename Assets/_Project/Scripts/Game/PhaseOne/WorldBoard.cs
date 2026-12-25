@@ -61,7 +61,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 S.Discovered.Add(id);
                 foreach (var n in S.Map.Neighbors(id)) S.Discovered.Add(n);
             }
-            foreach (var id in Trip.Told.Concat(Trip.S.city.reached)) S.Discovered.Add(id);
+            foreach (var id in Trip.Told.Concat(Trip.S.city.reached).Concat(Trip.S.villages.Select(v => v.id))) S.Discovered.Add(id);
             _party.MemberIds.Clear();
             _party.MemberIds.AddRange(Journal.Party(Trip.S));
             _party.Path = Trip.Path().ToList();

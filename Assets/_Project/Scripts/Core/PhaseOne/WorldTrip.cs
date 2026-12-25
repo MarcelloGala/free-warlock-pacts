@@ -20,6 +20,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public List<string> visited = new List<string>();
         /// <summary>La città scelta: non cambia finché non ci arrivano, nemmeno se perdono un agguato.</summary>
         public string goal = "";
+        /// <summary>Il paesino che hanno l'ordine di prendere (vuoto = nessuno): ci vanno e basta, senza votare (vedi <see cref="Villages"/>).</summary>
+        public string order = "";
         /// <summary>La strada di questo viaggio, luogo per luogo, da <see cref="at"/> alla meta; e l'ultimo luogo passato.</summary>
         public List<string> route = new List<string>();
         public string last = "";
@@ -105,6 +107,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Il mondo si apre: da qui in poi la strada la votano loro. Finché dura il racconto non serve.</summary>
         public void Open()
         {
+            Villages.Appear(S, Map);
             if (Leg != null || !S.InWorld && S.step != Steps.Mondo) return;
             if (W.at.Length == 0 || Map.Get(W.at) == null) Begin();
             // Partite salvate quando si andava ovunque: chi è fermo sceglie una città, chi cammina finisce il viaggio.
@@ -172,8 +175,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>I luoghi di cui hanno sentito parlare: la meta, e quelli tra cui scegliere.</summary>
         public IEnumerable<string> Told => Leg != null ? Enumerable.Empty<string>() : W.goal.Length > 0 ? W.ideas.Append(W.goal) : W.ideas;
 
-        /// <summary>I luoghi conosciuti: dove sono stati, quelli in fondo alle strade che partono da lì, quelli di cui si parla, e quelli raggiunti dalla carovana di Gormash.</summary>
-        public HashSet<string> Known() => new HashSet<string>(W.visited.Concat(W.visited.SelectMany(Map.Neighbors)).Concat(Told).Concat(S.city.reached));
+        /// <summary>I luoghi conosciuti: dove sono stati, quelli in fondo alle strade che partono da lì, quelli di cui si parla, quelli raggiunti dalla carovana di Gormash, e i paesini lì attorno.</summary>
+        public HashSet<string> Known() => new HashSet<string>(W.visited.Concat(W.visited.SelectMany(Map.Neighbors)).Concat(Told).Concat(S.city.reached).Concat(S.villages.Select(v => v.id)));
 
         public float Length(string to) => Map.PathLength(Way(to));
         /// <summary>Quante ore di cammino, giorno e notte.</summary>
@@ -189,8 +192,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>Una città maggiore: solo queste si scelgono come meta.</summary>
         public static bool IsCity(Region r) => r != null && (r.SiteType == "capitale" || r.SiteType == "citta" || r.SiteType == "porto");
-        /// <summary>A Gormash, che è un villaggio, si torna solo finché restano fili da prendere.</summary>
-        private bool IsGoal(string id) => IsCity(Map.Get(id)) || id == Home && W.at != Home && S.threads.Count < 5;
+        /// <summary>Un luogo in cui si fermano almeno un giorno anche se è solo lungo la strada: una città, o un paesino in cui c'è ancora da conoscere qualcuno.</summary>
+        private bool IsStop(Region r) => IsCity(r) || r != null && Villages.Unsettled(Villages.Find(S, r.Id));
+        /// <summary>A Gormash, che è un villaggio, si torna solo finché restano fili da prendere; e così negli altri paesini.</summary>
+        private bool IsGoal(string id) => IsStop(Map.Get(id)) || id == Home && W.at != Home && S.threads.Count < 5;
 
         /// <summary>
         /// La strada più conveniente via terra, senza passare da <paramref name="avoid"/>: conta la lunghezza, e un luogo pericoloso la fa sembrare
@@ -277,13 +282,20 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 .OrderBy(x => x.length).ThenBy(x => x.Id, StringComparer.Ordinal).ToList();
             // Le più vicine; di quelle già viste si parla solo se non basta.
             all = all.Where(x => !x.old).Take(Heard).Concat(all.Where(x => x.old)).Take(Heard).ToList();
+            // Finché c'è un paesino da conoscere Fosco vuole quello: è piccolo, è vicino, e nessuno gli chiede da dove viene.
+            var small = S.villages.Where(v => Villages.Unsettled(v) && v.id != W.at).Select(v => (v.id, way: Route(W.at, v.id))).Where(x => x.way.Count > 1).OrderBy(x => Map.PathLength(x.way)).Select(x => x.id).ToList();
+            // Se tra loro va male i voti li vince lei, e a un'idea di Fosco non si darebbe mai retta: allora il paesino lo propone Ottavia.
+            var hers = small.Count > 0 && S.bond < 0 && all.Count > 0;
+            if (small.Count > 0 && !hers) W.ideas.Add(small[0]);
             if (all.Count == 0) return;
-            W.ideas.Add(all.OrderBy(x => x.length * Weight(Grade(x.threat)) * (x.old ? 2.5f : 1)).First().Id);
+            if (small.Count == 0 || hers) W.ideas.Add(all.OrderBy(x => x.length * Weight(Grade(x.threat)) * (x.old ? 2.5f : 1)).First().Id);
+            if (hers) W.ideas.Add(small[0]);
             var rest = all.Where(x => !W.ideas.Contains(x.Id)).ToList();
             if (rest.Count == 0) return;
-            W.ideas.Add(rest.OrderBy(x => x.old).ThenBy(x => Grade(x.threat) == Danger.Grade.Impossible).ThenByDescending(x => x.threat).ThenBy(x => x.length).First().Id);
+            if (!hers) W.ideas.Add(rest.OrderBy(x => x.old).ThenBy(x => Grade(x.threat) == Danger.Grade.Impossible).ThenByDescending(x => x.threat).ThenBy(x => x.length).First().Id);
             rest.RemoveAll(x => W.ideas.Contains(x.Id));
             if (IsGoal(Home)) W.ideas.Add(Home);
+            else if (small.Count > 1) W.ideas.Add(small[1]);
             else if (rest.Count > 0) W.ideas.Add(rest[S.dice.Range(0, rest.Count)].Id);
         }
 
@@ -748,7 +760,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var refuge = W.target;
             W.route = Map.Path(refuge, W.goal);
             if (refuge == W.goal) W.goal = "";
-            if (W.goal.Length == 0 || IsCity(Map.Get(refuge)))
+            if (W.goal.Length == 0 || IsStop(Map.Get(refuge)))
             {
                 Enter(refuge);
                 return Steps.Mondo;
@@ -777,7 +789,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 Visit(W.last);
                 if (i == W.route.Count - 1) break;
                 var here = Map.Get(W.last);
-                if (!IsCity(here) && !(Rest.Needed(S) && here.CanRestHere) && !IsFork(W.last)) continue;
+                // Chi ha un ordine non si ferma a guardare le botteghe, e non discute della strada. Se andava altrove, torna indietro da qui.
+                var stops = Marching ? false : Ordered || IsStop(here) || IsFork(W.last);
+                if (!stops && !(Rest.Needed(S) && here.CanRestHere)) continue;
                 W.walked = at;
                 return W.last;
             }
@@ -790,12 +804,24 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private string Reach(string id)
         {
             var here = Map.Get(id);
-            if (IsCity(here))
+            if (Ordered && !Marching)
+            {
+                W.goal = "";
+                if (id == W.order)
+                {
+                    Enter(id);
+                    return Steps.Mondo;
+                }
+                W.at = id;
+                March();
+                return Pause(here);
+            }
+            if (!Marching && IsStop(here))
             {
                 Enter(id);
                 return Steps.Mondo;
             }
-            if (IsFork(id)) PlanFork(id);
+            if (!Marching && IsFork(id)) PlanFork(id);
             return Pause(here);
         }
 
@@ -804,7 +830,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var next = Deciding ? Steps.VotoMondo : Steps.Cammino;
             if (!Rest.Needed(S) || here == null || !here.CanRestHere) return next;
-            if (Rest.LongIsNext(S) && !Deciding)
+            if (Rest.LongIsNext(S) && !Deciding && !Marching)
             {
                 var ahead = NextFork(ForkAhead * UnitsPerHour);
                 if (ahead.Length > 0) PlanFork(ahead);
@@ -820,6 +846,27 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return Walking || Deciding ? Pause(Stop) : RestInTown() ?? Steps.Mondo;
         }
 
+        // ---------------------------------------------------------------- un ordine
+
+        /// <summary>Hanno l'ordine di prendere un paesino; e ci stanno già andando.</summary>
+        private bool Ordered => W.order.Length > 0;
+        private bool Marching => Ordered && W.goal == W.order;
+
+        /// <summary>Partono per il paesino da prendere, senza votare e per la strada più conveniente.</summary>
+        private string March()
+        {
+            var land = Route(W.at, W.order);
+            W.route = land.Count > 1 ? land : Map.Path(W.at, W.order);
+            W.goal = W.target = W.order;
+            W.last = W.at;
+            W.decided = W.fork = W.push = W.how = "";
+            W.ideas.Clear();
+            W.stay = W.fell = false;
+            W.walked = 0;
+            Lurk();
+            return Steps.Cammino;
+        }
+
         // ---------------------------------------------------------------- fermi in un luogo
 
         /// <summary>Cosa si è appena saputo di loro in città, da mostrare; vuoto se niente.</summary>
@@ -833,11 +880,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
             : StayLeft > 0 ? Market.Open(S) ? "Girano il paese, ognuno per i fatti suoi. Poi si riparte." : "Cenano senza fretta. Domani si riparte."
             : "Si preparano a ripartire.";
 
+        /// <summary>Quanti lavori prendono al massimo qui: in un paesino, finché non hanno abbastanza fili.</summary>
+        private int JobsHere => Villages.Unsettled(Villages.Here(S)) ? Villages.Jobs : Quests.Enough(Here);
+
         /// <summary>Le ore che devono ancora passare qui prima di poter ripartire.</summary>
-        public float StayLeft => Deciding || !(IsCity(Here) || W.at == Home) ? 0 : Math.Max(0, W.since + CityStay - Clock.Now(S));
+        public float StayLeft => Deciding || Ordered || !(IsCity(Here) || W.at == Home || Villages.Here(S) is { taken: false }) ? 0 : Math.Max(0, W.since + CityStay - Clock.Now(S));
 
         private string RestInTown() => !Rest.Needed(S) || Here == null || !Here.CanRestHere ? null
-            : Rest.Stop(S, Steps.Mondo, Offers ? Steps.SognoFogli : W.ideas.Count > 1 || W.fell ? Steps.SognoMondo : Steps.SognoRiposo);
+            : Rest.Stop(S, Steps.Mondo, Offers ? Steps.SognoFogli : !Ordered && W.ideas.Count > 1 || W.fell ? Steps.SognoMondo : Steps.SognoRiposo);
 
         /// <summary>
         /// Passano delle ore mentre sono fermi in un luogo, e fanno da soli: riposano se serve, girano il mercato, guardano la bacheca, e quando hanno
@@ -846,8 +896,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public string Stay(float hours)
         {
             if (Deciding) return Steps.VotoMondo;
+            if (Villages.Here(S) is { seen: false }) return Steps.Paesino;
             var rest = RestInTown();
             if (rest != null) return rest;
+            if (Ordered) return W.at == W.order ? Steps.Vigilia : March();
             Clock.Pass(S, hours);
             if (Here != null && Here.Inhabited && Clock.Now(S) > W.since + 1) News.AddRange(Market.Visit(S));
             if (Offers)
@@ -901,10 +953,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool Waiting => ToWait > 0 && W.walked >= Math.Abs(Leg.To - Leg.From) * Map.PathLength(Path()) - 0.001f;
 
         /// <summary>Guardano i fogli in bacheca, non la strada: sono in un luogo abitato, o in una città lungo la strada, e di lavori ne hanno presi ancora pochi.</summary>
-        public bool Offers => S.InWorld && !Walking && !Deciding && (W.goal.Length == 0 || IsCity(Here)) && Here != null && Here.Inhabited && W.jobs < Quests.Enough(Here);
+        public bool Offers => S.InWorld && !Walking && !Deciding && !Ordered && (W.goal.Length == 0 || IsStop(Here)) && Here != null && Here.Inhabited && W.jobs < JobsHere;
 
         /// <summary>Per ora di lavori ne hanno presi abbastanza: si parla della strada.</summary>
-        public void Enough() => W.jobs = Quests.Enough(Here);
+        public void Enough() => W.jobs = JobsHere;
 
         // ---------------------------------------------------------------- Gormash
 

@@ -185,6 +185,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case "gormash":
                     (spot.Where, spot.Place) = (ChatSpot.Town, "Per le strade di Gormash, un paese di orchi");
                     break;
+                case "paesino":
+                    (spot.Where, spot.Place) = (ChatSpot.Pause, "Nella piazzetta di un paesino di orchi, vicino a Gormash");
+                    break;
                 default:
                     spot.Place = "Fermi un momento, prima di qualcosa di importante";
                     break;
