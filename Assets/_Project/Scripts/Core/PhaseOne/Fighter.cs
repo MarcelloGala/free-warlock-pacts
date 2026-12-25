@@ -29,6 +29,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool stuck;
         /// <summary>Ci è già cascato una volta: da lì in poi gira attorno a tutte le ragnatele.</summary>
         public bool wary;
+        /// <summary>Una ragnatela di Fosco l'ha già preso in questo scontro: le sue tele non lo bloccano più.</summary>
+        public bool snared;
         public bool reaction;
         public int potions;
         /// <summary>È finito in fondo a una fossa: da lì non lo rialza nessuno.</summary>
