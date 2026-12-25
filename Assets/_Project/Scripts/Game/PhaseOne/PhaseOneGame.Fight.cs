@@ -99,6 +99,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             ClearFigures();
             var fight = State.OpenFight();
+            // Fanno sempre da soli: il filo lo si prende entrando, o toccandolo. Lo si ha in mano solo dove si impara, e nei sogni.
+            if (fight.Current == null || _away) State.taut = !OnTheirOwn;
+            if (_away) _view.Toast("Combattono. Tocca il gruppo sulla mappa per prendere il filo.", 4);
             _rig.SetLamp(fight.S.lampUp);
             foreach (var f in fight.S.fighters)
             {
@@ -111,13 +114,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
             _rig.Focus = Find(Lead)?.Figure;
             _rig.Pan = Vector2.zero;
-            Look(Scene3D.Shot.Low, cut: _view.Curtain >= 1);
+            Look(Scene3D.Shot.Low, cut: Veil >= 1);
             _view.SetView(false);
             _view.Leader(Cast.Name(Lead));
             _view.SetThread(State.taut);
-            _view.ShowFight(true, State.spells.Count > 0 && Lead == Cast.Fosco);
-            yield return Curtain(false);
             _fight = fight;
+            ShowFightBar();
+            yield return Curtain(false);
             if (_fight.Current == null)
             {
                 yield return Bubble(Find(Lead), opening, 2.2f);
@@ -147,7 +150,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (_fight.S.won)
             {
                 _view.Voice($"Vittoria in {_fight.S.round} giri.");
-                State.taut = true;
                 yield return Bubble(Find(Lead), ending, 2.6f);
             }
             else yield return Wait(0.5f);
@@ -158,6 +160,15 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _rig.Focus = null;
             ForgetTurn();
             yield return ShowSpoils(State.CloseFight());
+        }
+
+        /// <summary>I comandi dello scontro, se lo si sta guardando.</summary>
+        private void ShowFightBar()
+        {
+            if (_away) return;
+            _view.SetThread(State.taut);
+            _view.ShowFight(true, State.spells.Count > 0 && Lead == Cast.Fosco);
+            if (_fight.Current != null) ShowTurn();
         }
 
         // ---------------------------------------------------------------- comandi

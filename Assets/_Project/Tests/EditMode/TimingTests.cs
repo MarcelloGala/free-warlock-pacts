@@ -58,7 +58,7 @@ namespace FreeWarlockPacts.Tests
         {
             Assert.That(Timing.Reading("Sì."), Is.InRange(1.5f, 3));
             Assert.That(Timing.Reading(new string('a', 200)), Is.GreaterThan(10));
-            Assert.That(Timing.Choosing(Dialogues.Awakening(PhaseOneState.New(1)).Last()), Is.InRange(12, 40));
+            Assert.That(Timing.Choosing(Dialogues.Awakening(PhaseOneState.New(1)).Last()), Is.InRange(6, 16));
         }
     }
 }

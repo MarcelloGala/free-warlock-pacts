@@ -125,6 +125,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>Si guarda Gormash dai tetti (o la piazzetta di un paesino), mentre il gruppo fa quello che sta facendo; o si torna alla mappa.</summary>
         private void Peek(bool on, VillageState village = null)
         {
+            // La scena è una sola, e adesso ci stanno loro.
+            if (on && _away)
+            {
+                _view.Toast("Adesso no: il gruppo è nel mezzo di qualcosa.");
+                return;
+            }
             SetNear(false);
             _peeking = on;
             _peeked = village;
@@ -162,7 +168,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _rig.ShowProp("culla", false);
             foreach (var w in State.town.people.Where(w => w.room.Length == 0 && Cast.Fosco != w.id && Cast.Ottavia != w.id && Cast.Nello != w.id))
             {
-                var f = Add(w.id, w.id, w.At).Figure;
+                var f = Add(w.id, w.id, w.At, exact: true).Figure;
                 f.OpenSky = true;
                 f.Ground = TownMap.Height(w.At);
                 f.Left = w.left;

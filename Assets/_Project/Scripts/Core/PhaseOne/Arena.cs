@@ -54,6 +54,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
     /// </summary>
     public sealed class Arena
     {
+        /// <summary>Il luogo, come lo chiamano <see cref="Standing"/> e il gioco.</summary>
+        public string Place = "";
         public Area Room;
         public Area Pit;
         public Area Dais;
@@ -72,6 +74,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>La cripta dei Resti di Gorrok, come nella prova giocabile approvata.</summary>
         public static readonly Arena Crypt = new Arena
         {
+            Place = "cripta",
             Room = new Area(-9, 9, -5, 5),
             Pit = new Area(2, 5, -3.4f, -1),
             Dais = new Area(-9, -4.6f, -5, -1.6f),
@@ -89,6 +92,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// </summary>
         public static readonly Arena Road = new Arena
         {
+            Place = "strada",
             Room = new Area(-9, 9, -5, 5),
             Pit = new Area(3.5f, 6.5f, 1.8f, 3.8f),
             Dais = new Area(-9, -4.6f, -6.3f, -1.6f),
@@ -107,6 +111,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// </summary>
         public static readonly Arena Woods = new Arena
         {
+            Place = "bosco",
             Room = new Area(-9, 9, -5, 5),
             Pit = new Area(-5, -2, 1.9f, 3.9f),
             Dais = new Area(4.6f, 9, -6.3f, -1.8f),
@@ -126,6 +131,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// </summary>
         public static readonly Arena Pastures = new Arena
         {
+            Place = "pascoli",
             Room = new Area(-9, 9, -5, 5),
             Dais = new Area(-9, -4.6f, -6.3f, -1.6f),
             DaisHeight = 0.8f,
@@ -145,6 +151,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// </summary>
         public static readonly Arena Shrine = new Arena
         {
+            Place = "santuario",
             Room = new Area(-9, 9, -5, 5),
             Pit = new Area(-2.4f, 0.6f, -4.2f, -2.2f),
             Dais = new Area(4, 9, -6.3f, -1.8f),
@@ -164,6 +171,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// </summary>
         public static readonly Arena Gate = new Arena
         {
+            Place = "porta",
             Room = new Area(-9, 9, -5, 5),
             Pit = new Area(-5.6f, -2.6f, -4, -2.1f),
             Dais = new Area(4.6f, 9, -5.6f, -1.8f),
@@ -183,6 +191,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// </summary>
         public static readonly Arena Square = new Arena
         {
+            Place = "piazza",
             Room = new Area(-9, 9, -0.6f, 7.2f),
             Pit = new Area(0.6f, 1.9f, 1.1f, 2.4f),
             Web = new Disc(98, 98, 1),
@@ -196,6 +205,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>La casa del capo: il trono sulla pedana, il tavolo, i sacchi di radici, e un lampadario di ossa.</summary>
         public static readonly Arena Hall = new Arena
         {
+            Place = "salone",
             Room = new Area(-6.4f, 6.4f, -4.4f, 4.3f),
             Pit = new Area(98, 98, 98, 98),
             Dais = new Area(-2.3f, 2.3f, -4.4f, -2.1f),
@@ -217,6 +227,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// </summary>
         public static readonly Arena Village = new Arena
         {
+            Place = "paesino",
             Room = new Area(-9, 9, -5, 5),
             Pit = new Area(-1.4f, 0.8f, -4.1f, -2.3f),
             Dais = new Area(5, 9, -5.4f, -2),
@@ -257,8 +268,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (Pit.Has(p, 0.2f) || p.To(Cocoon.At) < Cocoon.R) return true;
             foreach (var c in Columns)
                 if (p.To(c.At) < c.R + 0.3f) return true;
-            return false;
+            return Standing.Inside(Place, p);
         }
+
+        /// <summary>La strada tra due punti senza passare dentro le cose né cadere nella fossa.</summary>
+        public List<Spot> Route(Spot from, Spot to) => Standing.Route(Place, from, to, p => !Pit.Has(p, 0.2f));
+
+        /// <summary>Il posto libero più vicino a quello voluto, alla stessa altezza. Chi arriva da lontano parte da fuori della stanza, e resta fuori.</summary>
+        public Spot Stand(Spot want, IEnumerable<Spot> others) =>
+            Standing.Clear(Place, want, others, p => Room.Has(p) == Room.Has(want) && Math.Abs(Height(p) - Height(want)) < 0.01f && (!Room.Has(p) || !Blocked(p)));
 
         public bool InWeb(Spot p) => p.To(Web.At) < Web.R - 0.15f;
 

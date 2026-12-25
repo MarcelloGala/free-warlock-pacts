@@ -81,16 +81,20 @@ namespace FreeWarlockPacts.Core.Narration
         }
 
         public const string ChatSystem =
-            "Scrivi una chiacchiera brevissima tra personaggi di un gioco fantasy, come quelle in 'esempi'. Parlano di cose pratiche e banali, con frasi di tutti i giorni: " +
-            "uno dice una cosa normale, l'altro risponde sul serio con un fatto semplice, e per questo fa ridere. Ogni risposta c'entra con la frase prima. " +
+            "Scrivi una chiacchiera tra personaggi di un gioco fantasy, come quelle in 'esempi'. Parlano di cose pratiche e banali, con frasi di tutti i giorni: " +
+            "uno dice una cosa normale, l'altro risponde sul serio con un fatto semplice, e per questo fa ridere. Ogni risposta c'entra con la frase prima. {1}" +
             "Italiano corretto e parlato. Niente poesia, niente paragoni, niente frasi profonde.\n" +
             "REGOLE: {0}. Ogni riga è 'Nome: battuta', al massimo 14 parole. Parla solo chi è in 'chi_parla'. Niente azioni, niente parentesi, niente asterischi. " +
             "Non succede niente di importante e non si decide niente. Non copiare gli esempi: parla di 'argomento'.";
 
+        private const string ChatTogether =
+            "La prima riga chiama l'altro per nome e dice subito di cosa si parla. Si chiamano spesso per nome, e dicono il nome della persona o della cosa di cui parlano invece di 'lui', 'lei' o 'quello'. " +
+            "Ogni riga aggiunge qualcosa di nuovo e non ripete le parole di prima. L'ultima riga chiude il discorso. ";
+
         public static string ForChat(Dictionary<string, object> packet)
         {
             var alone = packet.TryGetValue("chi_parla", out var w) && w is string[] who && who.Length == 1;
-            return string.Format(ChatSystem, alone ? "una riga sola: parla tra sé" : "due o tre righe") + "\n\nDATI:\n" + Json.Serialize(packet, true) + "\n\nCHIACCHIERA:";
+            return string.Format(ChatSystem, alone ? "una riga sola: parla tra sé" : "da 8 a 10 righe, sempre sullo stesso argomento", alone ? "" : ChatTogether) + "\n\nDATI:\n" + Json.Serialize(packet, true) + "\n\nCHIACCHIERA:";
         }
 
         public static string ForSign(Dictionary<string, object> packet) =>

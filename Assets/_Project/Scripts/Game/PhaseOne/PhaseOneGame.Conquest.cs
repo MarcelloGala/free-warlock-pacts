@@ -159,7 +159,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private IEnumerator Cradle()
         {
-            if (_view.Curtain >= 1 || _rig.Place?.Id != "salone")
+            if (Veil >= 1 || _rig.Place?.Id != "salone")
             {
                 yield return Curtain(true);
                 if (State.line == 0 && State.Has(Conquest.HallWon)) Clock.Pass(State, 0.25f);

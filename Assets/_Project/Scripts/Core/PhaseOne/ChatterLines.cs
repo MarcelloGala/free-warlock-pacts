@@ -6,7 +6,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
 {
     /// <summary>
     /// Le chiacchiere già scritte dei fumetti, e chi sono quelli che parlano. Servono quando il narratore integrato è spento o non ha ancora finito,
-    /// e gli danno il tono. Ogni battuta è "chi: cosa dice"; "uno" e "altro" sono passanti qualunque.
+    /// e gli danno il tono. Ogni battuta è "chi: cosa dice"; "uno" e "altro" sono gente qualunque del paese, e {uno} e {altro} il nome con cui si chiamano.
+    /// Chi è in compagnia parla di una cosa sola per almeno <see cref="Chatter.MinLines"/> battute, e la chiama per nome.
     /// </summary>
     public static class ChatterLines
     {
@@ -33,7 +34,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             ["p3"] = ("Contadina", "orchessa di Gormash, pessimista")
         };
 
-        public static readonly string[] Passersby = { "p1", "p2", "p3", "cacciatore", "musica" };
+        public static readonly string[] Passersby = { "p1", "p2", "p3", "cacciatore", "musica", "fabbro", "erborista", "ortolana" };
         public static bool IsAnyone(string role) => role == "uno" || role == "altro";
 
         private static readonly Func<PhaseOneState, bool> Alone = s => !Journal.Party(s).Contains(Cast.Ottavia);
@@ -47,7 +48,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         public static readonly IReadOnlyList<Chat> All = new[]
         {
-            // ------------------------------------------------ la cripta, e l'incontro sulla strada
+            // ------------------------------------------------ chi è solo borbotta, e chi ha qualcosa da dire ne parla con qualcuno
             On("cripta", "fosco: C’è un’eco. No, sono io."),
             On("cripta", "fosco: Ho le mani. Le conto dopo."),
             On("cripta", "fosco: Che ore saranno? Che anno, anche."),
@@ -57,14 +58,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
             On("ritorno", "nello: Qui sotto non cresce niente. Nemmeno la muffa."),
             On("ritorno", "ottavia: Una sola uscita. Prendo nota."),
             On("ritorno", "fosco: Quello è il mio angolo. Cioè, era."),
-            On("ritorno", "nello: Ha dormito proprio qui?", "fosco: Benissimo. È il risveglio che lascia a desiderare."),
-            On("ritorno", "ottavia: Chi accende le candele, qua dentro?", "fosco: Non gliel’ho mai chiesto."),
             On("incontro", "fosco: Forse non mi hanno visto."),
             On("incontro", "ottavia: Uno alla volta, vi ho detto!"),
             On("incontro", "ottavia: Quello col filo in testa è con voi?"),
             On("incontro", "fosco: Potrei tornare a dormire."),
-
-            // ------------------------------------------------ in cammino, da solo
             On("strada", Alone, "fosco: Sinistra, destra. Mi ricordo ancora come si fa."),
             On("strada", Alone, "fosco: Il cielo è più alto di come l’avevo lasciato."),
             On("strada", Alone, "fosco: Nessuno. Benissimo. Nessuno va benissimo."),
@@ -72,52 +69,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             On("strada", Alone, "fosco: Se incontro qualcuno dico buongiorno. Poi improvviso."),
             On("strada", Alone, "fosco: Ho ancora del filo in una scarpa."),
             On("strada", Alone, "fosco: Avevo un cavallo, credo. O volevo averlo."),
-
-            // ------------------------------------------------ in cammino, in compagnia
-            On("strada", "ottavia: Hai le scarpe slacciate.", "fosco: Da quando?", "ottavia: Da ieri."),
-            On("strada", "fosco: Quanto manca?", "ottavia: Meno di prima.", "fosco: Lo dici sempre."),
-            On("strada", "fosco: Lì c’era un cartello.", "ottavia: C’era scritto di non passare.", "fosco: Ah."),
-            On("strada", "ottavia: Se vedi qualcosa muoversi, dimmelo.", "fosco: Le foglie contano?"),
-            On("strada", "fosco: Io porto l’acqua.", "ottavia: L’hai bevuta.", "fosco: La porto lo stesso."),
-            On("strada", "ottavia: Cosa fischietti?", "fosco: Niente.", "ottavia: È da un’ora che non è niente."),
-            On("strada", "fosco: Di qua il sentiero è più bello.", "ottavia: Di là è un sentiero."),
-            On("strada", "ottavia: Mio padre diceva di guardare sempre dove metti i piedi.", "fosco: Era saggio.", "ottavia: È caduto in un pozzo."),
-            On("strada", "fosco: Credo di aver visto un orso.", "ottavia: È un ceppo.", "fosco: Un ceppo molto calmo."),
-            On("strada", "ottavia: Sei pallido.", "fosco: È il mio colore."),
-            On("strada", "fosco: Tu hai un piano?", "ottavia: Cammino.", "fosco: E dopo?", "ottavia: Mi fermo."),
-            On("strada", "ottavia: Smettila di salutare i corvi.", "fosco: Hanno cominciato loro."),
-            On("strada", "ottavia: Chi guarda la mappa?", "fosco: Pensavo fosse una coperta."),
-            On("strada", "fosco: Mi fanno male i piedi.", "ottavia: Vuol dire che ce li hai ancora."),
-            On("strada", Friends, "ottavia: Tieni. Mezza mela.", "fosco: E l’altra metà?", "ottavia: Era l’altra metà."),
-            On("strada", Friends, "fosco: Se cado in un pozzo, mi tiri su?", "ottavia: Dipende dal pozzo."),
-            On("strada", Sour, "ottavia: Cammina davanti.", "fosco: Per farti strada?", "ottavia: Per vederti le mani."),
-            On("strada", Sour, "fosco: Bella giornata.", "ottavia: Non cominciare."),
-            On("strada", Died, "ottavia: Se succede di nuovo, avvisami prima.", "fosco: Lo scopro sempre all’ultimo."),
-            On("strada", DagnaFound, "fosco: Secondo te Dagna sta bene?", "ottavia: Aveva buoni stivali."),
             On("strada", "ottavia: Riga dritta, passo corto."),
             On("strada", Company, "fosco: Quella nuvola ci segue. O noi seguiamo lei."),
-            On("strada", "chierico: Ho pregato perché non piovesse.", "ottavia: Piove?", "chierico: Non ancora. Magari ci sta pensando."),
-            On("strada", "chierico: Vi racconto una parabola?", "ottavia: No.", "chierico: È corta.", "ottavia: No."),
-            On("strada", "fosco: Il tuo dio ha risposto?", "chierico: No. Però stamattina ho trovato una moneta.", "fosco: Era mia."),
-            On("strada", "chierico: Una pecora mi ha guardato in modo strano.", "fosco: Le pecore guardano solo in quel modo."),
-            On("strada", "chierico: Se vi perdete, seguite la mia voce.", "ottavia: È per non sentirla che ci perdiamo."),
-            On("strada", Bear, "chierico: I cuccioli saranno già grandi.", "ottavia: Sono passati pochi giorni.", "chierico: Crescono in fretta, quando non li guardi."),
             On("strada", "chierico: Che pace. Si sente solo il vento."),
-
-            // ------------------------------------------------ Gormash: gli abitanti
-            On("paese", "uno: Hai visto lo straniero?", "altro: Quello pallido? Gli ho detto buonasera.", "uno: Era mattina."),
-            On("paese", "uno: Il capo stanotte aveva la luce accesa.", "altro: Anche ieri.", "uno: Anche ieri l’altro."),
-            On("paese", "uno: Mi devi due monete.", "altro: Te ne ho date tre.", "uno: Allora me ne devi due lo stesso."),
-            On("paese", "uno: Bella giornata.", "altro: Aspetta."),
-            On("paese", "uno: Come sta tua madre?", "altro: Ha ripreso a insultare i vicini.", "uno: Allora sta bene."),
-            On("paese", "uno: Ho sognato una donna con molte braccia.", "altro: Braccia?", "uno: Era buio."),
-            On("paese", "uno: Stasera c’è zuppa.", "altro: Di cosa?", "uno: Non l’ho chiesto."),
-            On("paese", "uno: Hanno rubato una gallina.", "altro: Di chi?", "uno: Mia. Però prima era tua."),
-            On("paese", "uno: Tu il bosco di notte lo senti?", "altro: Io di notte dormo.", "uno: Beato te."),
-            On("paese", "uno: Quella spada quanto l’hai pagata?", "altro: Poco.", "uno: Si vede."),
-            On("paese", DagnaMissing, "uno: Nessuna notizia della ragazza?", "altro: Il padre ha contato fino a sera."),
-            On("paese", DagnaFound, "uno: Al mulino hanno ripreso a macinare.", "altro: Allora domani c’è il pane."),
-            On("paese", Bear, "uno: Stanotte le pecore erano zitte.", "altro: È un buon segno?", "uno: Per le pecore sì."),
             On("paese", "uno: Dove l’ho messo, dove l’ho messo."),
             On("paese", "uno: Tre uova, due cipolle, e non devo parlare con mia sorella."),
             On("paese", "uno: Un giorno me ne vado da qui. Dopo cena."),
@@ -128,79 +82,29 @@ namespace FreeWarlockPacts.Core.PhaseOne
             On("paese", "cacciatore: Oggi niente. Però l’ho spaventato."),
             On("paese", "fabbro: Dritta, storta. Sono opinioni."),
             On("paese", "fabbro: Questa taglia. Non quello che vuoi tu, ma taglia."),
-            On("paese", "uno: Mi si è piegata la zappa.", "fabbro: Adesso è una falce. Costa di più."),
-            On("paese", "ottavia: È ancora storta.", "fabbro: E tu sei ancora qui."),
             On("paese", "erborista: Questa per dormire, questa per svegliarsi. O il contrario."),
             On("paese", "erborista: La luna è storta. Stanotte vendo bene."),
-            On("paese", "uno: Mi fa male qui.", "erborista: Allora non toccarlo.", "uno: E adesso?", "erborista: Due monete."),
             On("paese", "guardia: Fermo. No, niente. Vai."),
             On("paese", "guardia: Quattro ore in piedi, e non è entrato nemmeno il vento."),
-            On("paese", "capo: Quanti ne sono entrati, oggi?", "guardia: Due.", "capo: Contali di nuovo."),
-            On("paese", "uno: Il capo c’è?", "guardia: Dipende da cosa vuoi.", "uno: Niente.", "guardia: Allora c’è."),
             On("paese", "capo: Uno, due... e quello dov’è finito?"),
             On("paese", "capo: Non ho sonno. Non ho mai sonno."),
             On("paese", DagnaMissing, "mugnaio: Quarantuno, quarantadue. Fin qui l’hanno vista."),
-            On("paese", DagnaMissing, "uno: Mangia qualcosa.", "mugnaio: Dopo. Quando torna."),
             On("paese", DagnaFound, "mugnaio: Oggi non conto. Oggi no. Uno."),
             On("paese", "ortolana: Cresci. Non te lo dico due volte."),
             On("paese", "oste: Se non bevi, non occupare la sedia."),
             On("paese", "oste: Quel tavolo no. Quello ha già qualcuno."),
-            On("paese", "mercante: Oste, questa zuppa si muove.", "oste: Vuol dire che è fresca."),
             On("paese", "mercante: Una pentola è per sempre. Un elmo, fino al primo colpo."),
-            On("paese", "viandante: Ho già dormito in questa locanda. Vent’anni fa. L’oste non lo sa.", "oste: Lo so benissimo. Mi devi una candela."),
             On("paese", "viandante: Le storie vere non le compra nessuno."),
             On("paese", "nello: Signore, sono sempre io. Quello di ieri."),
             On("paese", "nello: Va bene, facciamo così: se mi senti, non fare niente."),
-            On("paese", "uno: Con chi parli?", "nello: Con il mio dio.", "uno: E lui?", "nello: Ascolta. Credo."),
-
-            // ------------------------------------------------ Gormash: il gruppo in giro
-            On("paese", "ottavia: Qui tutti ci guardano.", "fosco: Io guardo per terra. Per terra non c’è nessuno."),
-            On("paese", "ottavia: Non comprare niente.", "fosco: Non ho soldi.", "ottavia: Non comprare niente lo stesso."),
             On("paese", "fosco: Mi piace questo posto. Nessuno corre."),
             On("paese", "fosco: Quel cane mi fissa. No, fissa dietro di me."),
             On("paese", "ottavia: Dodici monete. Dodici."),
-            On("paese", "uno: Sei nuovo?", "fosco: Non lo so. Spero di no."),
-            On("paese", "uno: Belle zanne, straniera.", "ottavia: Non ho zanne.", "uno: Volevo essere gentile."),
-            On("paese", "uno: Ti conosco?", "fosco: Se lo scopri, me lo dici?"),
-            On("paese", "guardia: Tu. Hai qualcosa sulla testa.", "fosco: È un filo.", "guardia: Toglilo.", "fosco: Ci ho provato."),
-            On("paese", "chierico: Buongiorno! Buongiorno. Buongiorno.", "uno: Che vuole?"),
-            On("paese", "chierico: Qui sono tutti gentili.", "ottavia: Ti hanno rubato la borsa.", "chierico: Con gentilezza."),
-
-            // ------------------------------------------------ la sera attorno al fuoco
-            On("fuoco", "fosco: Il fuoco scalda?", "ottavia: Che domanda è?", "fosco: Così. Per sapere."),
-            On("fuoco", "ottavia: Primo turno io.", "fosco: E il secondo?", "ottavia: Io."),
-            On("fuoco", "fosco: Cosa si mangia?", "ottavia: Quello che resta.", "fosco: E cosa resta?", "ottavia: Tu."),
-            On("fuoco", "ottavia: Parli nel sonno, lo sai?", "fosco: E cosa dico?", "ottavia: Sì. Dici sempre sì."),
-            On("fuoco", "fosco: Quella stella si è mossa.", "ottavia: È una lucciola.", "fosco: Lassù?"),
-            On("fuoco", "ottavia: Se russi ti giro.", "fosco: E se non respiro?", "ottavia: Ti giro lo stesso."),
-            On("fuoco", "fosco: Ho cucito il buco nella coperta.", "ottavia: Era lo spazio per la testa."),
-            On("fuoco", "ottavia: Mia nonna diceva che il fuoco ascolta.", "fosco: E risponde?", "ottavia: A lei sì. Poi il fienile."),
-            On("fuoco", "fosco: Un ragno sul mio zaino.", "ottavia: Schiaccialo.", "fosco: Meglio di no."),
-            On("fuoco", Friends, "ottavia: Prendi la coperta grande.", "fosco: E tu?", "ottavia: Io ho caldo.", "fosco: Stai tremando."),
-            On("fuoco", Sour, "ottavia: Dormi da quella parte.", "fosco: C’è un fosso.", "ottavia: Lo so."),
             On("fuoco", "fosco: Un altro legno e poi dormo. L’ho detto anche prima."),
             On("fuoco", "ottavia: Lama asciutta, stivali vicini. Buonanotte."),
-            On("fuoco", "chierico: Ringraziamo per la cena.", "ottavia: L’ho cucinata io.", "chierico: Infatti ho chiesto anche perdono."),
-            On("fuoco", "chierico: Chi vuole cantare?", "ottavia: Nessuno.", "fosco: Io canto piano. Così piano che non si sente."),
-            On("fuoco", "chierico: Prego anche per voi, stasera.", "fosco: Senza fare nomi, se puoi."),
-
-            // ------------------------------------------------ al tavolo di una locanda
-            On("tavola", "fosco: Questa zuppa mi guarda.", "ottavia: È una cipolla.", "fosco: Allora guarda male."),
-            On("tavola", "ottavia: Paghi tu?", "fosco: Credevo pagassi tu.", "ottavia: Allora mangia piano."),
-            On("tavola", "fosco: Il letto ha le pulci?", "ottavia: Sono comprese nel prezzo."),
-            On("tavola", "ottavia: Quello laggiù ci ascolta.", "fosco: È un cappotto.", "ottavia: Chi c’è dentro?"),
-            On("tavola", "fosco: Il pane è duro.", "ottavia: È il piatto."),
-            On("tavola", "ottavia: Spalle al muro, sempre.", "fosco: Il muro è umido.", "ottavia: Meglio umido che morto."),
             On("tavola", "fosco: Qui fa caldo. Dicono."),
             On("tavola", "ottavia: Mai fidarsi di una locanda con le sedie comode."),
-            On("tavola", "chierico: Ho lasciato la mancia.", "ottavia: Con quali soldi?", "chierico: Una benedizione."),
-            On("tavola", "chierico: Scotta?", "fosco: Non saprei. Chiedi a Ottavia."),
-            On("tavola", Friends, "ottavia: Prendi il mio pane.", "fosco: Non hai fame?", "ottavia: No. Mangia e zitto."),
-            On("tavola", "uno: Quel tavolo è del capo.", "fosco: Adesso è occupato da una zuppa."),
-            On("tavola", "oste: Se finite la legna, si paga.", "ottavia: E se finiamo la zuppa?", "oste: Si paga di più."),
             On("tavola", "oste: Uno, due... mancava un cucchiaio anche ieri."),
-
-            // ------------------------------------------------ dentro il sogno
             On("sogno", "fosco: Se cammino piano, il pavimento non trema."),
             On("sogno", "fosco: Qui ci sono già stato. Però c’era meno soffitto."),
             On("sogno", "fosco: Un filo. Un altro filo. Meglio non tirarli."),
@@ -210,23 +114,202 @@ namespace FreeWarlockPacts.Core.PhaseOne
             On("sogno", "fosco: Ottavia non sogna mai. Dice che non ha tempo."),
             On("sogno", "fosco: Stanotte potevo sognare una zuppa. Una sola volta."),
             On("sogno", "fosco: Se chiudo gli occhi qui, dove vado?"),
-
-            // ------------------------------------------------ fermi da qualche parte, prima di parlare
-            On("sosta", "ottavia: Fermo.", "fosco: Sono fermo.", "ottavia: Più fermo."),
-            On("sosta", "fosco: Hai sentito?", "ottavia: No.", "fosco: Nemmeno io. È questo che mi preoccupa."),
-            On("sosta", "ottavia: Stai dietro di me.", "fosco: Ci sono già da un po’."),
-            On("sosta", "fosco: Possiamo ancora tornare indietro.", "ottavia: Puoi sempre."),
             On("sosta", "fosco: Che bel silenzio. Speriamo che duri."),
             On("sosta", "ottavia: Qualcosa non mi torna."),
-            On("sosta", "chierico: Dite che si può sussurrare?", "ottavia: Stai urlando."),
-            On("sosta", "chierico: Ho un buon presentimento.", "fosco: Io ne ho uno normale.")
+
+            // ------------------------------------------------ di nuovo nella cripta
+            Talk("ritorno", null, "Le candele", "ottavia: Fosco, spiegami le candele. Chi le accende, qua sotto?", "fosco: Non gliel’ho mai chiesto, Ottavia.", "ottavia: A chi?", "fosco: Alle candele.",
+                "ottavia: Le candele non si accendono da sole.", "fosco: Neanch’io. Eppure una mattina mi sono svegliato.", "ottavia: Va bene. Le candele le spengo io, quando usciamo."),
+            Talk("ritorno", null, "Il letto di Fosco", "chierico: Fosco, ma tu hai dormito proprio qui? Su questa pietra?", "fosco: Benissimo, Nello. È il risveglio che lascia a desiderare.", "chierico: E quanto hai dormito?",
+                "fosco: Quando mi sono sdraiato, quella colonna era in piedi.", "ottavia: Nello, non toccare la colonna.", "chierico: Non la tocco, Ottavia. La benedico da qui.", "fosco: Ecco, il mio cuscino era quel sasso. Lo riconosco."),
+
+            // ------------------------------------------------ in cammino, in compagnia
+            Talk("strada", null, "Le scarpe di Fosco", "ottavia: Fosco, le scarpe. Le hai slacciate.", "fosco: Da quando, Ottavia?", "ottavia: Da ieri.", "fosco: E perché non me l’hai detto ieri?", "ottavia: Volevo vedere se te ne accorgevi.",
+                "fosco: Me ne sono accorto. Pensavo fossero scarpe così.", "ottavia: Le scarpe così non esistono.", "fosco: Allora le lego. Come si fa?"),
+            Talk("strada", null, "Quanto manca", "fosco: Ottavia, quanto manca?", "ottavia: Meno di prima, Fosco.", "fosco: Anche prima mancava meno di prima.", "ottavia: Funziona così, una strada.", "fosco: E se torniamo indietro, manca di più?",
+                "ottavia: Se torniamo indietro ti lascio lì.", "fosco: Lì dove?", "ottavia: Dove smetti di chiedere quanto manca."),
+            Talk("strada", null, "Il cartello", "fosco: Ottavia, quel cartello al bivio. L’hai letto?", "ottavia: Diceva di non passare.", "fosco: E noi siamo passati.", "ottavia: Il cartello era vecchio, Fosco.", "fosco: Quindi adesso si può?",
+                "ottavia: Quindi chi l’ha scritto è morto.", "fosco: Di vecchiaia?", "ottavia: Era un cartello di pericolo, Fosco. Fai tu."),
+            Talk("strada", null, "La borraccia", "ottavia: Fosco, la borraccia. Dov’è l’acqua?", "fosco: La porto io, Ottavia. Come avevamo detto.", "ottavia: La borraccia è vuota.", "fosco: L’acqua la porto dentro.",
+                "ottavia: L’hai bevuta tutta.", "fosco: Così pesa uguale, ma non sbatte.", "ottavia: La prossima borraccia la porto io.", "fosco: Allora io porto il tappo."),
+            Talk("strada", null, "Il padre di Ottavia", "ottavia: Mio padre diceva di guardare sempre dove metti i piedi, Fosco.", "fosco: Tuo padre era un uomo saggio, Ottavia.", "ottavia: Mio padre è caduto in un pozzo.",
+                "fosco: Guardava i piedi?", "ottavia: Li guardava benissimo. Il pozzo era davanti.", "fosco: E poi l’avete tirato su?", "ottavia: Lui sì. Il secchio è ancora lì.", "fosco: Mi dispiace per il secchio."),
+            Talk("strada", null, "L’orso", "fosco: Ottavia, credo di aver visto un orso.", "ottavia: Dove, Fosco?", "fosco: Là, vicino alla betulla. L’orso ci guarda.", "ottavia: Quello è un ceppo.", "fosco: Un ceppo molto calmo.",
+                "ottavia: I ceppi sono tutti calmi.", "fosco: Anche gli orsi, prima.", "ottavia: Fosco, saluta il ceppo e cammina."),
+            Talk("strada", null, "La mappa", "ottavia: Fosco, la mappa ce l’hai tu?", "fosco: Quale mappa, Ottavia?", "ottavia: Quella grande, piegata in quattro.", "fosco: Pensavo fosse una coperta.", "ottavia: Ci hai dormito sotto?",
+                "fosco: Sopra. Adesso i monti sono un po’ più bassi.", "ottavia: E il fiume?", "fosco: Il fiume è zuppa. Quello è colpa mia."),
+            Talk("strada", null, "I corvi", "ottavia: Fosco, smettila di salutare i corvi.", "fosco: Hanno cominciato loro, Ottavia.", "ottavia: I corvi non salutano. I corvi aspettano.", "fosco: Che cosa aspettano?", "ottavia: Che qualcuno di noi due si sdrai.",
+                "fosco: Allora sono educati. Aspettano il loro turno.", "ottavia: Il corvo grosso guarda te.", "fosco: Lo so. Lo chiamo Piero."),
+            Talk("strada", null, "Il cavallo", "fosco: Ottavia, tu hai mai avuto un cavallo?", "ottavia: Uno, Fosco. Si chiamava Tuono.", "fosco: Era veloce, Tuono?", "ottavia: No. Aveva paura dei tuoni.", "fosco: E perché chiamarlo Tuono?",
+                "ottavia: Per farlo abituare.", "fosco: Si è abituato?", "ottavia: Appena lo chiamavi, scappava."),
+            Talk("strada", null, "La nuvola", "fosco: Ottavia, quella nuvola ci segue.", "ottavia: Le nuvole vanno dove va il vento, Fosco.", "fosco: E il vento dove va?", "ottavia: Dove andiamo noi, oggi.", "fosco: Allora ci segue.",
+                "ottavia: Se piove, ti do ragione.", "fosco: Mi è appena caduta una goccia sul naso.", "ottavia: Non vale. Una goccia non è pioggia."),
+            Talk("strada", Friends, "Mezza mela", "ottavia: Tieni, Fosco. Mezza mela.", "fosco: E l’altra metà della mela, Ottavia?", "ottavia: Era l’altra metà.", "fosco: Quindi l’hai già mangiata.", "ottavia: No. L’ho data al corvo.",
+                "fosco: Al corvo grosso? A Piero?", "ottavia: Non cominciare, Fosco.", "fosco: Allora ti piace, Piero."),
+            Talk("strada", Sour, "Chi va davanti", "ottavia: Cammina davanti, Fosco.", "fosco: Per farti strada, Ottavia?", "ottavia: Per vederti le mani.", "fosco: Le mie mani non fanno niente.", "ottavia: L’altra sera hanno fatto.",
+                "fosco: L’altra sera ero distratto.", "ottavia: Ecco. Vai davanti e resta attento.", "fosco: Così però non vedo le tue, di mani."),
+            Talk("strada", Died, "Quando Fosco muore", "ottavia: Fosco, quella cosa che fai, di morire. Se succede di nuovo, avvisami prima.", "fosco: Lo scopro sempre all’ultimo, Ottavia.", "ottavia: Fa male?",
+                "fosco: Morire no. Dopo ho sempre freddo ai piedi.", "ottavia: Posso portarti delle calze.", "fosco: Calze di lana?", "ottavia: Di lana. Ma le calze le tengo io, così devi tornare a prenderle."),
+            Talk("strada", DagnaFound, "Dagna", "fosco: Ottavia, secondo te Dagna sta bene?", "ottavia: Dagna aveva buoni stivali, Fosco.", "fosco: E suo padre, il mugnaio?", "ottavia: Il mugnaio ha buoni sacchi.",
+                "fosco: Non mi sembra la stessa cosa.", "ottavia: Dagna sa camminare da sola. Il mugnaio deve ancora imparare.", "fosco: A camminare?", "ottavia: A non contarle i passi."),
+            Talk("strada", null, "La pioggia", "chierico: Ottavia, ho pregato perché non piovesse.", "ottavia: E adesso piove, Nello?", "chierico: Non ancora. Magari il mio dio ci sta pensando.", "fosco: Nello, il tuo dio di solito quanto ci mette?",
+                "chierico: Per la grandine, tre anni.", "ottavia: E poi l’ha fermata?", "chierico: No. Però in tre anni la grandine è finita da sola.", "fosco: Allora funziona."),
+            Talk("strada", null, "La parabola di Nello", "chierico: Vi racconto una parabola? Parla di un pescatore.", "ottavia: No, Nello.", "chierico: È corta, Ottavia.", "ottavia: Anche la mia pazienza.", "fosco: Il pescatore prende dei pesci, Nello?",
+                "chierico: No. È questo il bello, Fosco. Non ne prende.", "fosco: E poi il pescatore cosa mangia?", "chierico: A questo la parabola non arriva."),
+            Talk("strada", null, "La moneta", "fosco: Nello, il tuo dio ti ha poi risposto?", "chierico: No, Fosco. Però stamattina mi ha fatto trovare una moneta.", "fosco: Dov’era, la moneta?", "chierico: Vicino al tuo zaino.",
+                "ottavia: Nello, la moneta era di Fosco.", "chierico: Allora il mio dio lavora con quello che trova.", "fosco: La moneta puoi tenerla. Però digli che era mia."),
+            Talk("strada", null, "La pecora", "chierico: Fosco, prima una pecora mi ha guardato in modo strano.", "fosco: Le pecore guardano solo in quel modo, Nello.", "chierico: Questa pecora sembrava delusa.", "ottavia: Le hai parlato?",
+                "chierico: Le ho chiesto se credeva in qualcosa.", "ottavia: E la pecora?", "chierico: Ha continuato a mangiare, Ottavia.", "fosco: Allora nell’erba ci crede."),
+            Talk("strada", null, "La voce di Nello", "chierico: Ottavia, se vi perdete nel bosco seguite la mia voce.", "ottavia: Nello, è per non sentirla che ci perdiamo.", "chierico: Potrei cantare. Una voce che canta si sente meglio.",
+                "fosco: Anche i lupi la sentono meglio?", "chierico: Ai lupi piacciono gli inni, Fosco. Si avvicinano sempre.", "ottavia: Niente inni, Nello.", "chierico: Allora fischio."),
+            Talk("strada", Bear, "I cuccioli dell’orsa", "chierico: Ottavia, i cuccioli dell’orsa saranno già grandi.", "ottavia: Sono passati pochi giorni, Nello.", "chierico: I cuccioli crescono in fretta, quando non li guardi.", "fosco: L’orsa si ricorderà di noi?",
+                "ottavia: Spero di no, Fosco.", "chierico: Io le ho lasciato una benedizione.", "ottavia: L’orsa avrebbe preferito un prosciutto."),
+
+            // ------------------------------------------------ Gormash: gli abitanti
+            Talk("paese", null, "Il forestiero pallido", "uno: Ehi, {altro}, l’hai visto il forestiero? Quello pallido.", "altro: Fosco, si chiama. Gli ho detto buonasera.", "uno: E Fosco cosa ha risposto?", "altro: Che era mattina.", "uno: Ed era mattina?",
+                "altro: Sì, {uno}. Ma io glielo avevo detto con gentilezza.", "uno: Questi forestieri. Vogliono avere ragione anche sulle ore."),
+            Talk("paese", null, "La luce del capo", "uno: Senti, {altro}, la luce in casa del capo. Stanotte era accesa.", "altro: Anche ieri notte.", "uno: Il capo non dorme più.", "altro: Mia zia dice che il capo conta i tetti.",
+                "uno: I tetti sono sempre quelli.", "altro: È questo che non lo fa dormire, {uno}.", "uno: E se un tetto manca?", "altro: Allora almeno il capo ha trovato qualcosa."),
+            Talk("paese", null, "Le due monete", "uno: Ti ricordi, {altro}? Le due monete. Me le devi da un mese.", "altro: Te ne ho date tre, di monete.", "uno: Quelle erano per la gallina.", "altro: La gallina era morta.", "uno: Quando te l’ho venduta era solo stanca.",
+                "altro: Allora le due monete tienile tu, {uno}, e io mi tengo la gallina.", "uno: Ma se la gallina è morta!", "altro: Appunto. Così siamo pari."),
+            Talk("paese", null, "La madre malata", "altro: Come sta tua madre, {uno}? Era malata.", "uno: Mia madre ha ripreso a insultare i vicini.", "altro: Allora sta meglio.", "uno: Ieri ha tirato una scarpa al fabbro.", "altro: E l’ha preso?",
+                "uno: Sulla fronte. Il fabbro si è congratulato.", "altro: Portale i miei saluti, a tua madre.", "uno: Glieli porto, {altro}. Tu però passa dall’altra strada."),
+            Talk("paese", null, "Il sogno delle braccia", "uno: Stanotte ho fatto un sogno, {altro}. C’era una donna con molte braccia.", "altro: Quante braccia aveva, la donna del sogno?", "uno: Era buio. Dopo la sesta ho smesso.",
+                "altro: Anche mio cognato l’ha sognata.", "uno: E a tuo cognato cosa ha detto?", "altro: Di dormire tranquillo.", "uno: Anche a me. È per questo che non ho più dormito.", "altro: Io stasera resto in piedi, {uno}."),
+            Talk("paese", null, "La zuppa dell’oste", "uno: {altro+}, stasera in locanda c’è la zuppa dell’oste.", "altro: Zuppa di cosa?", "uno: All’oste non l’ho chiesto.", "altro: L’ultima volta nella zuppa c’era un bottone.", "uno: Era il mio bottone.",
+                "altro: E te l’ha ridato?", "uno: Me l’ha messo in conto, {altro}.", "altro: L’oste è un uomo onesto. Il pane te lo conta una volta sola."),
+            Talk("paese", null, "La gallina rubata", "uno: Hai saputo, {altro}? Hanno rubato una gallina.", "altro: La gallina di chi?", "uno: La mia. Però prima era tua.", "altro: Quella bianca, che sparì a primavera?", "uno: Mi era entrata in casa da sola.",
+                "altro: E la porta chi l’aveva aperta?", "uno: La gallina bianca era molto sveglia, {altro}.", "altro: Allora non l’hanno rubata, {uno}. È tornata da me."),
+            Talk("paese", null, "Il bosco di notte", "uno: Il bosco di notte, {altro}. Tu lo senti?", "altro: Io di notte dormo, {uno}.", "uno: Il bosco scricchiola. Come se qualcuno camminasse.", "altro: Saranno i lupi.", "uno: I lupi non bussano.",
+                "altro: Il bosco ha bussato?", "uno: Due volte.", "altro: E tu non hai aperto?", "uno: Ho detto che non ero in casa."),
+            Talk("paese", null, "Il mercante di pentole", "uno: {altro+}, il mercante ti ha venduto qualcosa?", "altro: Una pentola. Il mercante dice che è anche un elmo.", "uno: A me ha venduto un elmo. Dice che è anche una pentola.",
+                "altro: E tu cosa ci fai, {uno}?", "uno: Per adesso i fagioli.", "altro: Anch’io ho cucinato con la pentola del mercante. La zuppa sapeva di testa.", "uno: Allora te l’ha venduta usata."),
+            Talk("paese", DagnaMissing, "La figlia del mugnaio", "uno: Nessuna notizia di Dagna, {altro}?", "altro: Dagna non è tornata. Il mugnaio ha contato fino a sera.", "uno: Che cosa conta, il mugnaio?", "altro: I passi di Dagna, dalla porta al bosco.",
+                "uno: E a quanti si ferma?", "altro: A quarantadue. Dopo ci sono gli alberi.", "uno: Povero mugnaio.", "altro: Povera Dagna, {uno}. Quarantadue passi li contava anche prima."),
+            Talk("paese", DagnaFound, "Il mulino", "uno: Lo senti, {altro}? Il mulino gira di nuovo.", "altro: Allora domani c’è il pane.", "uno: Il mugnaio stamattina mi ha salutato.", "altro: Il mugnaio? Per nome?", "uno: Per numero. Ma sorrideva.",
+                "altro: È per via di Dagna.", "uno: Che numero sei, {altro}?", "altro: Il numero undici. La settimana scorsa ero il tredici."),
+            Talk("paese", Bear, "Le pecore zitte", "uno: Stanotte le pecore erano zitte, {altro}.", "altro: È un buon segno, le pecore zitte?", "uno: Per le pecore sì.", "altro: Il pastore dice che l’orsa non scende più.", "uno: L’orsa l’hanno convinta i forestieri.",
+                "altro: E come si convince un’orsa?", "uno: Il chierico, Nello, dice che basta ascoltarla.", "altro: Mia suocera l’ho ascoltata vent’anni, {uno}. È ancora qui."),
+            Talk("paese", null, "La zappa storta", "uno: Fabbro, la zappa che mi hai fatto. Si è piegata.", "fabbro: Quella non è più una zappa, {uno}. È una falce.", "uno: Io la falce ce l’ho già.", "fabbro: Una falce dritta?", "uno: Dritta, sì.",
+                "fabbro: Allora portamela, che te la piego.", "uno: E la zappa, fabbro?", "fabbro: La zappa costa di più, adesso che è una falce."),
+            Talk("paese", null, "Il mal di schiena", "uno: Erborista, la schiena. Mi fa male qui.", "erborista: Allora la schiena non toccarla lì, {uno}.", "uno: E se mi fa male anche quando non la tocco?", "erborista: Prendi questa radice, la sera.",
+                "uno: La radice si mangia?", "erborista: Si mette sotto il letto. Ti chini a cercarla, e la schiena si sblocca.", "uno: E se non si sblocca, erborista?", "erborista: Allora dormi per terra, vicino alla radice. Due monete."),
+            Talk("paese", null, "Quanti sono entrati", "capo: Guardia, quanti forestieri sono entrati oggi?", "guardia: Due, capo.", "capo: Ieri i forestieri erano due.", "guardia: Sono sempre gli stessi due.", "capo: E allora perché li conti come entrati oggi?",
+                "guardia: Perché li ho visti oggi, capo.", "capo: Contali di nuovo, guardia. Piano.", "guardia: Uno. E quell’altro."),
+            Talk("paese", null, "Vedere il capo", "uno: Guardia, il capo è in casa?", "guardia: Dipende da cosa vuoi dal capo, {uno}.", "uno: Dal capo niente. Volevo salutarlo.", "guardia: Allora c’è.", "uno: E se volevo un favore?", "guardia: Allora il capo era uscito.",
+                "uno: E se adesso entro e gli chiedo il favore?", "guardia: Allora esco io, {uno}, e tu resti con lui."),
+            Talk("paese", DagnaMissing, "La cena del mugnaio", "uno: Mugnaio, ti ho portato del pane. Mangia qualcosa.", "mugnaio: Dopo, {uno}. Quando torna Dagna.", "uno: Dagna potrebbe tardare.", "mugnaio: Dagna sono tre notti che tarda.",
+                "uno: Almeno il pane tienilo per lei.", "mugnaio: Il pane di Dagna è già sul tavolo. Tre pezzi.", "uno: Allora questo è il tuo.", "mugnaio: Il mio lo mangio quando sono quattro, {uno}."),
+            Talk("paese", null, "Il conto del tavolo", "mercante: Oste, questa zuppa si muove.", "oste: Vuol dire che è fresca, mercante.", "mercante: Mi ha spostato il cucchiaio.", "oste: Allora il cucchiaio lo metto in conto alla zuppa.",
+                "mercante: Facciamo che ti do una pentola nuova, oste, e il conto lo strappi.", "oste: L’ultima tua pentola aveva i buchi per gli occhi.", "mercante: Era un modello per zuppe curiose.", "oste: Il conto resta, mercante. La zuppa anche."),
+            Talk("paese", null, "Vent’anni fa", "viandante: Oste, in questa locanda ho già dormito. Vent’anni fa.", "oste: Lo so benissimo, viandante. Mi devi una candela.", "viandante: Te la ricordi, la candela?", "oste: Era di quelle buone. L’hai finita leggendo.",
+                "viandante: Leggevo una storia che non finiva.", "oste: E adesso è finita?", "viandante: La storia no. La candela sì.", "oste: Allora sono due monete, viandante. In vent’anni è cresciuta."),
+            Talk("paese", null, "Il ragazzo che prega", "uno: Ragazzo, con chi parli?", "nello: Con il mio dio.", "uno: E il tuo dio cosa dice?", "nello: Ascolta. Credo.", "uno: Anche mio marito faceva così. Poi ho scoperto che dormiva.",
+                "nello: E come l’ha svegliato?", "uno: Con un secchio d’acqua, ragazzo.", "nello: Il mio dio sta molto in alto. Mi servirebbe una scala."),
+            Talk("paese", null, "I cavoli", "uno: Ortolana, i cavoli quest’anno come vengono?", "ortolana: I cavoli vengono piano, {uno}. Come certi mariti.", "uno: E quel cavolo grosso, là in fondo?", "ortolana: Quello non si vende. Quello ascolta.",
+                "uno: Il cavolo?", "ortolana: Gli ho raccontato della guardia e del panettiere. Non l’ha detto a nessuno.", "uno: Quale panettiere, ortolana?", "ortolana: Vedi? Il cavolo non l’avrebbe chiesto."),
+            Talk("paese", null, "Il cervo del cacciatore", "ortolana: Cacciatore, e il cervo di cui parlavi?", "cacciatore: Il cervo c’era, ortolana. Grande così.", "ortolana: Ieri il cervo era più piccolo.", "cacciatore: È cresciuto. Mangia i tuoi cavoli.",
+                "ortolana: E perché non l’hai preso?", "cacciatore: Il cervo mi ha guardato. Aveva gli occhi di mio cognato.", "ortolana: Tuo cognato l’ultima volta era un cinghiale.", "cacciatore: Siamo una famiglia grande, ortolana."),
+            Talk("paese", null, "La canzone senza finale", "musica: {altro+}, ti canto una canzone? Parla di un eroe.", "altro: E l’eroe alla fine torna a casa?", "musica: La fine non l’ho ancora scritta.", "altro: La canzone di ieri aveva una fine?",
+                "musica: La canzone di ieri era questa.", "altro: Allora l’eroe è fuori da due giorni.", "musica: Da sei anni, a dire il vero.", "altro: Musicante, fallo tornare. Avrà una moglie anche lui."),
+
+            // ------------------------------------------------ Gormash: il gruppo in giro
+            Talk("paese", null, "Quelli che guardano", "ottavia: Fosco, qui a Gormash ci guardano tutti.", "fosco: Io guardo per terra, Ottavia. Per terra non c’è nessuno.", "ottavia: La lavandaia ti fissa la testa.", "fosco: È per il filo.",
+                "ottavia: Potresti metterti un cappello.", "fosco: Il filo passa anche dal cappello. Ho provato.", "ottavia: Allora guarda male la lavandaia.", "fosco: Così?", "ottavia: No, Fosco. Così sembra che ti scappi."),
+            Talk("paese", null, "Le dodici monete", "ottavia: Fosco, abbiamo dodici monete. Non comprare niente.", "fosco: Il mercante ha una pentola con i manici, Ottavia.", "ottavia: Tutte le pentole hanno i manici.",
+                "fosco: Questa ne ha tre.", "ottavia: E a cosa serve il terzo manico?", "fosco: È quello che mi chiedo. Per saperlo bisogna comprarla.", "ottavia: Dodici monete, Fosco. Restano dodici."),
+            Talk("paese", null, "Il cane di Gormash", "fosco: Ottavia, quel cane mi fissa.", "ottavia: I cani fissano chi ha da mangiare, Fosco.", "fosco: Io non ho niente.", "ottavia: In tasca hai il pane di ieri.", "fosco: Il cane come fa a saperlo?",
+                "ottavia: Lo so io, lo sa il cane, lo sa tutta Gormash.", "fosco: Allora glielo do.", "ottavia: Dagliene metà. L’altra metà è la nostra cena."),
+            Talk("paese", null, "Da dove viene Fosco", "uno: Ehi, tu, pallido. Come ti chiami?", "fosco: Fosco. Almeno credo.", "uno: E da dove vieni, Fosco?", "fosco: Da una rovina. Da sotto.", "uno: E ci vivevi, nella rovina?",
+                "fosco: Vivere è una parola grossa.", "uno: Qui a Gormash chi viene da sotto paga doppio.", "fosco: Il doppio di niente va bene, {uno}."),
+            Talk("paese", null, "Le zanne di Ottavia", "uno: Belle zanne, straniera. Tu sei Ottavia, vero?", "ottavia: Ottavia sì. Zanne non ne ho.", "uno: Volevo essere gentile, Ottavia.", "ottavia: Allora di’ che ti piace la spada.",
+                "uno: La spada è storta.", "ottavia: L’ha fatta il fabbro di qui.", "uno: Allora belle zanne, Ottavia.", "ottavia: Grazie, {uno}."),
+            Talk("paese", null, "Il filo sulla testa", "guardia: Tu, Fosco. Hai un filo sulla testa.", "fosco: Lo so, guardia.", "guardia: Il filo toglilo. Davanti alla porta del capo si sta in ordine.", "fosco: Ho provato a tirarlo. Tira anche lui.",
+                "guardia: Come sarebbe, tira anche lui?", "fosco: Se tiro il filo, mi si alza un braccio.", "guardia: Quale braccio?", "fosco: Dipende dal giorno.", "guardia: Vai, Fosco. Io il filo non l’ho visto."),
+            Talk("paese", null, "La spada di Ottavia", "ottavia: Fabbro, la spada è ancora storta.", "fabbro: E tu, Ottavia, sei ancora viva.", "ottavia: Questo non c’entra con la spada.", "fabbro: C’entra eccome. Con una spada dritta chi ti affronta capisce dove vai.",
+                "ottavia: E con questa?", "fabbro: Con questa non lo sai nemmeno tu.", "ottavia: Raddrizzala, fabbro.", "fabbro: Raddrizzarla costa due monete. Storta è compresa nel prezzo."),
+            Talk("paese", null, "La borsa di Nello", "chierico: Ottavia, qui a Gormash sono tutti gentili.", "ottavia: Nello, ti hanno rubato la borsa.", "chierico: Con gentilezza, però. Mi hanno chiesto se pesava.", "ottavia: E tu cosa hai detto?",
+                "chierico: Che la borsa pesava un po’.", "ottavia: Cosa c’era dentro, Nello?", "chierico: Solo il libro delle preghiere, Ottavia.", "ottavia: Allora domani la borsa te la riportano."),
+            Talk("paese", null, "Il saluto di Nello", "chierico: Buongiorno! Io sono Nello.", "uno: E cosa vendi, Nello?", "chierico: Niente. Saluto.", "uno: E quanto costa, il saluto?", "chierico: Niente nemmeno quello.",
+                "uno: L’ultimo che non voleva niente si è preso la mia capra.", "chierico: Io la capra gliela benedico, se vuole.", "uno: La capra lasciala stare, Nello. Buongiorno."),
+
+            // ------------------------------------------------ la sera attorno al fuoco
+            Talk("fuoco", null, "I turni di guardia", "ottavia: Fosco, i turni di guardia. Il primo lo faccio io.", "fosco: E il secondo turno, Ottavia?", "ottavia: Il secondo anche.", "fosco: Così però non dormi.", "ottavia: L’altra notte il turno era tuo.",
+                "fosco: E non è successo niente.", "ottavia: Un tasso si è mangiato gli stivali.", "fosco: Il tasso l’ho visto. Pensavo fosse con noi."),
+            Talk("fuoco", null, "La cena", "fosco: Ottavia, che c’è per cena?", "ottavia: Per cena c’è quello che resta, Fosco.", "fosco: E cosa resta?", "ottavia: Una cipolla.", "fosco: Una cipolla intera?", "ottavia: Era intera ieri.",
+                "fosco: Allora facciamo zuppa di cipolla.", "ottavia: Facciamo acqua calda, Fosco. La cipolla la teniamo per domani."),
+            Talk("fuoco", null, "Fosco parla nel sonno", "ottavia: Fosco, tu parli nel sonno. Lo sai?", "fosco: E nel sonno cosa dico, Ottavia?", "ottavia: Dici sempre sì.", "fosco: Sì a che cosa?", "ottavia: Questo non lo dici.", "fosco: Magari qualcuno mi chiede se ho freddo.",
+                "ottavia: Ieri notte hai detto sì undici volte.", "fosco: Allora avevo molto freddo."),
+            Talk("fuoco", null, "La nonna di Ottavia", "ottavia: Mia nonna diceva che il fuoco ascolta, Fosco.", "fosco: E a tua nonna il fuoco rispondeva?", "ottavia: Una volta sì. Poi abbiamo ricostruito il fienile.", "fosco: Che cosa gli aveva chiesto, tua nonna?",
+                "ottavia: Se aveva fame.", "fosco: Allora a questo fuoco non chiediamo niente.", "ottavia: Ecco. Mettici un legno e stai zitto, Fosco."),
+            Talk("fuoco", null, "Il ragno sullo zaino", "ottavia: Fosco, hai un ragno sullo zaino.", "fosco: Lo so, Ottavia. È lì da stamattina.", "ottavia: Il ragno schiaccialo.", "fosco: Meglio di no.", "ottavia: Hai paura di un ragno?",
+                "fosco: Di quel ragno no. Dei parenti.", "ottavia: Allora lo sposto io.", "fosco: Chiedi permesso, prima."),
+            Talk("fuoco", null, "La coperta", "fosco: Ottavia, ho cucito il buco della tua coperta.", "ottavia: Quale buco, Fosco?", "fosco: Quello grande, nel mezzo.", "ottavia: Quello era per la testa.", "fosco: La coperta aveva un buco per la testa?",
+                "ottavia: Si chiama mantello.", "fosco: Adesso si chiama coperta.", "ottavia: Dammi le forbici, Fosco."),
+            Talk("fuoco", Friends, "La coperta grande", "ottavia: Prendi tu la coperta grande, Fosco.", "fosco: E tu, Ottavia?", "ottavia: Io ho caldo.", "fosco: Stai tremando.", "ottavia: Tremo di caldo.", "fosco: La coperta grande basta per due.",
+                "ottavia: Per due stretti.", "fosco: Io sto fermo. Lo sai che sto fermissimo.", "ottavia: E va bene. Ma la coperta la tengo io."),
+            Talk("fuoco", Sour, "Dove dorme Fosco", "ottavia: Fosco, tu dormi da quella parte.", "fosco: Da quella parte c’è un fosso, Ottavia.", "ottavia: Lo so che c’è il fosso.", "fosco: Nel fosso c’è l’acqua.", "ottavia: Così non russi.",
+                "fosco: Se dormo nel fosso, domani sono bagnato.", "ottavia: E io domani sono riposata.", "fosco: Allora dormo sull’orlo. A metà."),
+            Talk("fuoco", null, "La preghiera della cena", "chierico: Prima della cena una preghiera. Ringraziamo chi l’ha preparata.", "ottavia: La cena l’ho cucinata io, Nello.", "chierico: Infatti, Ottavia, ho chiesto anche perdono.",
+                "fosco: Io la cena la trovo buona. È calda da un lato.", "ottavia: Fosco, quello è il lato del piatto.", "chierico: Il mio dio non si è ancora lamentato.", "ottavia: Il tuo dio non ha assaggiato, Nello."),
+            Talk("fuoco", null, "Una canzone", "chierico: Fosco, Ottavia, chi vuole cantare una canzone?", "ottavia: Nessuno, Nello.", "fosco: Io canto, ma piano. Così piano che non si sente.", "chierico: Canta pure, Fosco.", "fosco: Ho già finito.",
+                "chierico: E di cosa parlava, la canzone?", "fosco: Di uno che dormiva.", "ottavia: Ecco, Nello. Facciamo come nella canzone."),
+            Talk("fuoco", null, "Le preghiere di Nello", "chierico: Fosco, stasera nelle preghiere metto anche te.", "fosco: Grazie, Nello. Senza fare il nome, se puoi.", "chierico: E perché senza nome?", "fosco: Non vorrei che qualcuno mi venisse a cercare.",
+                "ottavia: Nello, metti il mio. Io non mi nascondo.", "chierico: Il tuo nome lo metto sempre, Ottavia. In fondo.", "ottavia: Perché in fondo?", "chierico: Perché quando ci arrivo sono già spaventato."),
+
+            // ------------------------------------------------ al tavolo di una locanda
+            Talk("tavola", null, "La zuppa che guarda", "fosco: Ottavia, la mia zuppa mi guarda.", "ottavia: È una cipolla, Fosco.", "fosco: Allora la cipolla guarda male.", "ottavia: Girala.", "fosco: Adesso la cipolla guarda te.",
+                "ottavia: A me non dà fastidio.", "fosco: Avete lo stesso sguardo, tu e la cipolla.", "ottavia: Mangiala, Fosco. Prima che lo faccia lei."),
+            Talk("tavola", null, "Il conto", "ottavia: Fosco, il conto lo paghi tu?", "fosco: Credevo pagassi tu, Ottavia.", "ottavia: Io ho pagato il conto dell’altra volta.", "fosco: L’altra volta siamo usciti dalla finestra.",
+                "ottavia: La finestra l’ho pagata.", "fosco: Allora stavolta il conto lo pago io. Con cosa?", "ottavia: Ecco. Mangia piano, che ci penso."),
+            Talk("tavola", null, "Il cappotto", "ottavia: Fosco, quello laggiù ci ascolta.", "fosco: Quello laggiù è un cappotto, Ottavia.", "ottavia: E dentro il cappotto chi c’è?", "fosco: Un attaccapanni.", "ottavia: Non mi fido degli attaccapanni.",
+                "fosco: Vuoi che vada a parlare col cappotto?", "ottavia: No. Se si muove, me ne occupo io.", "fosco: Allora io gli tengo il posto."),
+            Talk("tavola", null, "Il letto", "fosco: Ottavia, il letto della locanda ha le pulci?", "ottavia: Le pulci sono comprese nel prezzo, Fosco.", "fosco: E senza pulci quanto costa?", "ottavia: Senza pulci costa come il fienile.",
+                "fosco: Nel fienile però ci sono i topi.", "ottavia: I topi mangiano le pulci.", "fosco: Davvero?", "ottavia: No. Ma tu di notte dormi meglio, se lo credi."),
+            Talk("tavola", null, "Spalle al muro", "ottavia: Fosco, siediti qui. Al tavolo si sta con le spalle al muro.", "fosco: Il muro è umido, Ottavia.", "ottavia: Meglio umido che morto.", "fosco: Il muro?", "ottavia: Tu, Fosco.",
+                "fosco: E se arrivano dal muro?", "ottavia: Nessuno arriva da un muro.", "fosco: Io una volta sono arrivato da un pavimento."),
+            Talk("tavola", Friends, "Il pane di Ottavia", "ottavia: Fosco, prendi il mio pane.", "fosco: Non hai fame, Ottavia?", "ottavia: No. Il pane mangialo tu.", "fosco: Hai lo stomaco che parla.", "ottavia: Il mio stomaco parla da solo.",
+                "fosco: Ha detto pane.", "ottavia: Il mio stomaco dice sempre pane, Fosco.", "fosco: Allora facciamo metà. Così sta zitto."),
+            Talk("tavola", null, "La mancia di Nello", "chierico: Ottavia, all’oste ho lasciato la mancia.", "ottavia: Con quali soldi, Nello?", "chierico: Una benedizione. Bella grande.", "fosco: E l’oste cosa ha detto?",
+                "chierico: Mi ha chiesto se poteva cambiarla.", "ottavia: E tu gliel’hai cambiata?", "chierico: Con due benedizioni piccole, Ottavia.", "fosco: L’oste ci ha guadagnato."),
+            Talk("tavola", null, "Il cucchiaio che scotta", "chierico: Fosco, la zuppa scotta?", "fosco: Non saprei, Nello. Chiedilo a Ottavia.", "chierico: Ma la stai mangiando tu, la zuppa.", "fosco: Io il caldo lo sento poco. Lo sento dopo, di solito il giorno dopo.",
+                "ottavia: Nello, la zuppa scotta. Fosco ha il cucchiaio che fuma.", "chierico: Allora aspetto.", "fosco: Bravo, Nello. Io intanto ho finito."),
+            Talk("tavola", null, "La legna dell’oste", "oste: Ottavia, se finite la legna, la legna si paga.", "ottavia: E se finiamo la zuppa, oste?", "oste: La zuppa si paga di più.", "ottavia: E se stiamo al freddo e a digiuno?",
+                "oste: Allora pagate solo la sedia.", "ottavia: Possiamo stare in piedi.", "oste: In piedi mi consumate il pavimento, Ottavia.", "ottavia: Un altro legno, oste. E la zuppa."),
+            Talk("tavola", null, "Il cucchiaio scomparso", "oste: Fosco, manca un cucchiaio. Ieri era sul tuo tavolo.", "fosco: Il cucchiaio di legno, oste?", "oste: Quello col manico rosso.", "fosco: Non l’ho rubato. L’ho piantato.",
+                "oste: Hai piantato un cucchiaio?", "fosco: Era di legno. Pensavo che gli mancasse la terra.", "oste: E dove l’hai piantato, Fosco?", "fosco: Nell’orto dell’ortolana. Lo innaffia lei."),
+            Talk("tavola", null, "Il tavolo del capo", "uno: Ehi, Fosco. Quel tavolo è del capo.", "fosco: Adesso sul tavolo c’è una zuppa.", "uno: Il capo si siede lì tutte le sere.", "fosco: E stasera il capo viene?", "uno: Il capo non viene mai. Ma il tavolo è suo.",
+                "fosco: Allora lo tengo caldo per lui.", "uno: Glielo dico, che sei stato tu a scaldarlo.", "fosco: Grazie, {uno}. Digli anche che traballa."),
+
+            // ------------------------------------------------ fermi da qualche parte, prima di parlare
+            Talk("sosta", null, "Stare fermi", "ottavia: Fosco, stai fermo.", "fosco: Sono fermo, Ottavia.", "ottavia: Più fermo.", "fosco: Più di così smetto di respirare.", "ottavia: L’altra volta l’hai fatto davvero.", "fosco: Per quanto?",
+                "ottavia: Per un quarto d’ora. Mi sono seduta su di te.", "fosco: Ecco cos’era quel peso."),
+            Talk("sosta", null, "Il rumore", "fosco: Ottavia, l’hai sentito quel rumore?", "ottavia: No, Fosco. Nessun rumore.", "fosco: Nemmeno io. È questo che mi preoccupa.", "ottavia: Ti preoccupa un rumore che non c’è?", "fosco: Prima c’erano gli uccelli.",
+                "ottavia: Gli uccelli sono andati a dormire.", "fosco: A quest’ora?", "ottavia: Fosco, adesso preoccupi anche me."),
+            Talk("sosta", null, "Tornare indietro", "fosco: Ottavia, possiamo ancora tornare indietro.", "ottavia: Indietro puoi tornarci sempre, Fosco.", "fosco: Tu ci sei mai tornata?", "ottavia: Una volta, per una pentola.", "fosco: E la pentola c’era ancora?",
+                "ottavia: La pentola sì. La casa no.", "fosco: Allora andiamo avanti.", "ottavia: Ecco. Avanti almeno non lo sappiamo."),
+            Talk("sosta", null, "Chi va per primo", "ottavia: Fosco, tu stai dietro di me.", "fosco: Dietro di te ci sono già da un po’, Ottavia.", "ottavia: Più vicino. Così se mi giro ti trovo.", "fosco: E se ti giri con la spada?", "ottavia: Allora ti trovo due volte.",
+                "fosco: Facciamo che tossisco, ogni tanto.", "ottavia: Uno che tossisce lo trovano anche gli altri.", "fosco: Allora sto dietro e basta."),
+            Talk("sosta", null, "Sussurrare", "chierico: Ottavia, dite che qui si può sussurrare?", "ottavia: Nello, stai urlando.", "chierico: Questo è il mio sussurro da chiesa.", "fosco: Le chiese di Nello dovevano essere grandi.",
+                "chierico: Era una sola, Fosco. Ma c’era molto vento.", "ottavia: Qui non c’è vento, Nello. Parla con le mani.", "chierico: Con le mani so dire solo amen."),
+            Talk("sosta", null, "Il presentimento di Nello", "chierico: Fosco, ho un buon presentimento.", "fosco: Io ne ho uno normale, Nello.", "ottavia: L’ultimo buon presentimento di Nello era un ponte.", "chierico: Il ponte era quasi buono, Ottavia.",
+                "ottavia: Era quasi un ponte.", "fosco: Io dal ponte sono caduto bene.", "chierico: Vedi, Ottavia? Il presentimento era per Fosco.")
         };
 
         private static readonly HashSet<string> Written = new HashSet<string>(All.SelectMany(c => c.Lines).Select(l => l.Text));
         /// <summary>È una battuta di queste, copiata pari pari.</summary>
         public static bool IsWritten(string text) => Written.Contains(text);
 
+        /// <summary>Uno che borbotta da solo.</summary>
         private static Chat On(string where, params string[] lines) => On(where, null, lines);
+
+        /// <summary>Un discorso tra due o tre: <paramref name="topic"/> è quello di cui parlano, e si legge sopra la prima battuta.</summary>
+        private static Chat Talk(string where, Func<PhaseOneState, bool> when, string topic, params string[] lines)
+        {
+            var chat = On(where, when, lines);
+            chat.Topic = topic;
+            return chat;
+        }
 
         private static Chat On(string where, Func<PhaseOneState, bool> when, params string[] lines) => new Chat
         {

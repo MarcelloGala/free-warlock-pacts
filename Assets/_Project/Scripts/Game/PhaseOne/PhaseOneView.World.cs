@@ -129,7 +129,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             Ui.SetVisible(_world, on);
             Ui.SetVisible(_peek, false);
+            // Sotto la mappa la scena può andare avanti, ma i fumetti si leggono solo guardandola.
+            Ui.SetVisible(_signs, !on);
             _onWorld = on;
+            _toast?.EnableInClassList("f1-toast--map", on);
             PlaceWatch(on);
             WorldNear(null);
             WorldVoice(null);
@@ -170,7 +173,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _watch.EnableInClassList("f1-watch--up", on);
         }
 
-        public void WorldVoice(string text) => SetText(_worldVoice, text);
+        /// <param name="note">È una notizia: si mette in risalto.</param>
+        public void WorldVoice(string text, bool note = false)
+        {
+            SetText(_worldVoice, text);
+            _worldVoice.EnableInClassList("f1-note", note);
+        }
 
         /// <summary>Le notizie a destra e quello che sa di sé la Tessitrice.</summary>
         public void WorldNews(IReadOnlyList<JournalEntry> briefing, IReadOnlyList<JournalEntry> chronicle, string lord, int power)

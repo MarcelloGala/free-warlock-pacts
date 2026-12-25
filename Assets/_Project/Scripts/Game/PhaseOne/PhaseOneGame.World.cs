@@ -38,7 +38,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ListenCity();
             _view.WarlockClicked += () =>
             {
-                if (Watched is { } p ? Bands.Walking(p) : Trip.Walking) SetNear(true);
+                if (_away) GoSee();
+                else if (Watched is { } p ? Bands.Walking(p) : Trip.Walking) SetNear(true);
                 else FrameParty();
             };
             _view.MapClicked += () =>
@@ -79,7 +80,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 };
                 _board.PartyTapped += () =>
                 {
-                    if (_onMap && Watched == null && Trip.Walking) SetNear(!_near);
+                    if (_away) GoSee();
+                    else if (_onMap && Watched == null && Trip.Walking) SetNear(!_near);
                 };
                 _board.CaravanTapped += () =>
                 {
@@ -129,7 +131,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             if (Watched == null) Trip.Open();
             Board.Sync();
-            _near = false;
+            _near = _away = _wanted = false;
             _onMap = true;
             Hush();
             _mapRefresh = 0;
@@ -197,6 +199,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _view.WorldNews(briefing, Journal.Chronicle(State), Journal.Lord(State), State.power);
                 return;
             }
+            if (_away) briefing.Add(new JournalEntry("Adesso", Away.Doing(State)));
             if (State.InWorld || State.wounds.Count > 0) briefing.Add(new JournalEntry("Come stanno", Rest.Report(State).ToArray()));
             if (Trip.Walking) briefing.Add(new JournalEntry(Trip.Title, Trip.Leg?.Text ?? Trip.About(Trip.W.target) + "."));
             else briefing.AddRange(Trip.W.ideas.Distinct().Select(id => new JournalEntry((Trip.Deciding ? "Per " : "Si parla di ") + Trip.NameOf(id), Trip.About(id) + ".", Trip.WhoWants(id))));
@@ -232,8 +235,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 Board.Sync();
                 _view.WorldMap.Refresh();
                 _view.Narrator(_game.Narrator.Label);
+                if (_away) TellAway();
                 if (Watched is { } p) _view.WorldTitle(Bands.Walking(p) ? "In viaggio con " + Cast.Name(p.who) : p.cityName, $"Giorno {(int)(p.band.clock / 24)} · {Clock.Text(p.band.clock % 24)}");
-                else _view.WorldTitle(Trip.Walking ? Trip.Title : Trip.Stop?.Name ?? Trip.Title, $"Giorno {State.day} · {Clock.Text(State.Hour)}");
+                else _view.WorldTitle(_away ? AwayTitle : Trip.Walking ? Trip.Title : Trip.Stop?.Name ?? Trip.Title, $"Giorno {State.day} · {Clock.Text(State.Hour)}");
             }
             _view.WorldMap.Animate();
             _view.WorldDark(Clock.Dark(Watched is { } seen && seen.band.phase.Length > 0 ? seen.band.clock % 24 : State.Hour));
@@ -332,8 +336,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _view.WorldVoice(voice = now);
                 TellNews();
             }
-            yield return Curtain(true);
-            CloseMap();
+            yield return LeaveMap(next);
             if (next == Steps.Giro) Trip.Stroll();
             State.GoTo(next);
         }
@@ -439,8 +442,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _view.WorldVoice("Qualcosa si è posato sull’albero sopra di loro.");
                 yield return new WaitForSeconds(1.2f);
             }
-            yield return Curtain(true);
-            CloseMap();
+            yield return LeaveMap(next);
             State.GoTo(next);
         }
 

@@ -188,16 +188,19 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var h = Homes.First(o => o.id == id);
             // Chi abita dove è entrato Fosco sta dentro con lui; gli altri stanno al loro posto.
             var room = TownRooms.Of(id);
-            var p = room != null && Fosco.room == room.Id ? Put(id, room.HostAt.X, room.HostAt.D, room.Id) : Put(id, h.x, h.d, h.room);
+            var p = room != null && Fosco.room == room.Id ? Put(id, room.HostAt.X, room.HostAt.D, room.Id, true) : Put(id, h.x, h.d, h.room, h.room.Length > 0);
             p.left = id == "guardia" || id == "viandante" || room != null && p.room == room.Id;
             p.sitting = id == "mercante" || id == "viandante";
         }
 
-        private Walker Put(string id, float x, float d, string room = "")
+        /// <param name="still">Sta seduto, o dietro al suo banco: proprio lì. Gli altri si mettono dove non finiscono dentro niente e nessuno.</param>
+        private Walker Put(string id, float x, float d, string room = "", bool still = false)
         {
             var p = S.Find(id);
-            p.x = x;
-            p.d = d;
+            var at = new Spot(x, d);
+            if (!still) at = (room.Length > 0 ? TownRooms.Find(room).Map : TownMap.Town).Stand(at, Others(p, room));
+            p.x = at.X;
+            p.d = at.D;
             p.inside = room.Length > 0;
             p.room = room;
             p.sitting = false;
@@ -205,10 +208,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return p;
         }
 
+        /// <summary>Dove stanno gli altri che sono qui, o dove stanno andando.</summary>
+        private IEnumerable<Spot> Others(Walker me, string room) =>
+            S.people.Where(o => o != me && o.room == room).Select(o => o.Walking ? new Spot(o.path[o.path.Count - 2], o.path[o.path.Count - 1]) : o.At);
+
         /// <param name="inside">In locanda.</param>
         private void Put(string id, float x, float d, bool inside, bool left, bool sitting = false)
         {
-            var p = Put(id, x, d, inside ? "locanda" : "");
+            var p = Put(id, x, d, inside ? "locanda" : "", sitting);
             p.left = left;
             p.sitting = sitting;
         }
@@ -245,12 +252,49 @@ namespace FreeWarlockPacts.Core.PhaseOne
             foreach (var p in S.people)
             {
                 if (Engaged(p.id)) continue;
+                if (_held.Contains(p.id))
+                {
+                    if (!Wanted(p, 0.5f)) continue;
+                    _held.Clear();
+                }
                 if (Actors.Contains(p.id)) Think(p);
                 else if (Wanderers.Contains(p.id)) Wander(p);
                 else Reside(p);
                 Walk(p, step);
             }
         }
+
+        // Chi si è fermato a fare due chiacchiere: poi riprende la sua strada. Non si salva.
+        private readonly HashSet<string> _held = new HashSet<string>();
+        /// <summary>Quanto dura al massimo un discorso qualunque, in ore del paese.</summary>
+        private const float ChatHours = 1.4f;
+
+        public bool Held(string id) => _held.Contains(id);
+
+        /// <summary>Ha il tempo di fermarsi a parlare: non ha una scena tra poco, e Fosco non sta andando a vedere qualcosa.</summary>
+        public bool CanStay(string id)
+        {
+            var p = S.Find(id);
+            return !Engaged(id) && !Wanted(p, ChatHours) && !(Actors.Contains(id) && p.Walking) && !(id == "fosco" && (S.visit.Length > 0 || p.goal.IndexOf(':') >= 0));
+        }
+
+        /// <summary>Si fermano a parlare, uno di fronte all'altro.</summary>
+        public void Hold(IReadOnlyList<string> ids)
+        {
+            foreach (var id in ids)
+            {
+                _held.Add(id);
+                var p = S.Find(id);
+                var other = ids.FirstOrDefault(o => o != id);
+                if (other != null && !p.sitting) p.left = S.Find(other).x < p.x;
+            }
+        }
+
+        public void Release(IEnumerable<string> ids) => _held.ExceptWith(ids);
+
+        /// <summary>Una scena ha bisogno di lui, adesso o entro queste ore.</summary>
+        private bool Wanted(Walker p, float within) =>
+            Enumerable.Range(0, Marks.Count).Any(i => (Scenes[i].Cast.Contains(p.id) || Scenes[i].With == p.id) && (Going(i) || Marks[i] == (int)SceneStatus.Waiting && Scenes[i].From - S.hour < within));
 
         /// <summary>Sta parlando con il giocatore in ascolto: resta dov'è.</summary>
         private bool Engaged(string id)
@@ -418,7 +462,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Fosco.rest = S.hour + 0.08f;
         }
 
-        private static void Go(Walker p, Spot to) => p.Go(MapOf(p).Path(p.At, to));
+        private void Go(Walker p, Spot to)
+        {
+            var map = MapOf(p);
+            to = map.Stand(to, Others(p, p.room));
+            var path = map.Path(p.At, to);
+            // Le strade vanno di casella in casella: l'ultimo passo arriva proprio lì.
+            if (path.Count > 0 && map.Straight(path[path.Count - 1], to)) path.Add(to);
+            p.Go(path);
+        }
 
         private static TownMap MapOf(Walker p) => p.inside ? TownRooms.Find(p.room).Map : TownMap.Town;
 
@@ -670,7 +722,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Put("fosco", door.X - 1.7f, door.D + 0.3f, false, false);
             Put("ottavia", door.X - 2.9f, door.D - 0.1f, false, false);
             if (nello) Put("nello", door.X - 3.8f, door.D + 0.5f, false, false);
-            return new Spot(door.X - 0.4f, door.D + 0.1f);
+            return Beside(door.X - 0.4f, door.D + 0.1f);
         }
 
         /// <summary>La colazione in cui arriva il pastore: Nello è già in sala. Rende dove sta il pastore.</summary>
@@ -678,7 +730,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             Morning();
             Put("nello", 4.3f, 0.3f, true, true);
-            return new Spot(-1, -0.1f);
+            return TownRooms.Find("locanda").Map.Stand(new Spot(-1, -0.1f), S.people.Where(p => p.room == "locanda").Select(p => p.At));
         }
 
         /// <summary>Il pomeriggio in cui tornano dai pascoli: tutti davanti alla porta del capo. Rende dove stanno il pastore e chi portano legato.</summary>
@@ -694,7 +746,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Put("ottavia", door.X - 2.3f, door.D + 0.1f, false, false);
             Put("nello", door.X - 3.3f, door.D + 0.5f, false, false);
             Put("guardia", door.X + 5, door.D - 0.3f, false, true);
-            return (new Spot(door.X + 1.8f, door.D + 0.6f), new Spot(door.X + 3, door.D + 0.3f));
+            var shepherd = Beside(door.X + 1.8f, door.D + 0.6f);
+            return (shepherd, Beside(door.X + 3, door.D + 0.3f, shepherd));
         }
 
         /// <summary>La mattina davanti alla bacheca, tutti e tre.</summary>
@@ -724,16 +777,23 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (S.Find(giver) != null) Put(giver, at.X, at.D, false, true);
             Put("fosco", door.X - 0.9f, door.D + 0.4f, false, false);
             Put("ottavia", door.X - 2, door.D + 0.1f, false, false);
-            if (nello) Put("nello", door.X - 2.9f, door.D + 0.6f, false, false);
+            // Davanti alla bacheca il pozzo lo coprirebbe.
+            if (nello && place == "bacheca") Put("nello", door.X - 1.5f, door.D + 1.3f, false, false);
+            else if (nello) Put("nello", door.X - 2.9f, door.D + 0.6f, false, false);
             if (place == "bacheca") MillerAway();
-            return (at, new Spot(door.X + 2.4f, door.D + 0.6f));
+            if (S.Find(giver) == null) at = Beside(at.X, at.D);
+            return (at, Beside(door.X + 2.4f, door.D + 0.6f, at));
         }
+
+        /// <summary>Un posto libero in paese per chi non è di qui.</summary>
+        private Spot Beside(float x, float d, params Spot[] more) =>
+            TownMap.Town.Stand(new Spot(x, d), S.people.Where(p => p.room == "").Select(p => p.At).Concat(more));
 
         /// <summary>Il mulino è accanto alla bacheca: se sta sulla porta, il mugnaio finisce dietro a chi parla.</summary>
         private void MillerAway()
         {
             var mill = TownRooms.Of("mugnaio");
-            Put("mugnaio", mill.HostAt.X, mill.HostAt.D, mill.Id);
+            Put("mugnaio", mill.HostAt.X, mill.HostAt.D, mill.Id, true);
         }
 
         /// <summary>Uno dei tre a lavorare in una casa del paese, con chi ci abita.</summary>
@@ -744,7 +804,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             foreach (var h in Homes) Home(h.id);
             var r = TownRooms.Find(room);
             Put(who, r.Spots[0].Door.X, r.Spots[0].Door.D, room);
-            var host = Put(r.Host, r.HostAt.X, r.HostAt.D, room);
+            var host = Put(r.Host, r.HostAt.X, r.HostAt.D, room, true);
             host.left = true;
             S.Find(who).left = false;
         }

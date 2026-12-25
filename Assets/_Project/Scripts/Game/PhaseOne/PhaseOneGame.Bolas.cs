@@ -57,12 +57,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ottavia.Figure.Left = true;
             ottavia.Figure.Play("sit");
             if (State.WithNello) Add(Cast.Nello, Cast.Nello, new Spot(at.X + 3, at.D + 0.9f)).Figure.Left = true;
-            Add("albero-morto", "albero-morto", new Spot(at.X + TreeAside, at.D - TreeBehind));
+            Add("albero-morto", "albero-morto", new Spot(at.X + TreeAside, at.D - TreeBehind), exact: true);
             // Dal basso: lui sta in alto al centro, e nessuno ci arriva.
             _rig.Offset = new Vector3(0, 1.2f, -8.6f);
             Look(Shot.Talk, at.X, at.D, 0.75f, true);
             if (!visit) return null;
-            var owl = Add(Cast.Bolas, Cast.Bolas, new Spot(at.X, at.D - TreeBehind + 0.06f));
+            var owl = Add(Cast.Bolas, Cast.Bolas, new Spot(at.X, at.D - TreeBehind + 0.06f), exact: true);
             owl.Figure.Sunk = -Perch;
             return owl;
         }

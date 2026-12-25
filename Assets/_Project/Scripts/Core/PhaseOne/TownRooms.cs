@@ -122,7 +122,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             new TownRoom
             {
                 Id = id, Where = where, Width = width, Host = host, HostAt = hostAt, HostHeight = hostHeight, Enter = enter, Spots = spots,
-                Map = TownMap.Indoors(new Area(-width / 2 + 0.4f, width / 2 - 0.4f, -depth / 2 + 0.6f, depth / 2 - 0.4f),
+                Map = TownMap.Indoors(id, new Area(-width / 2 + 0.4f, width / 2 - 0.4f, -depth / 2 + 0.6f, depth / 2 - 0.4f),
                     // Nemmeno chi abita qui si attraversa.
                     furniture.Append(new Area(hostAt.X - 0.25f, hostAt.X + 0.25f, hostAt.D - 0.2f, hostAt.D + 0.2f)).ToArray())
             };

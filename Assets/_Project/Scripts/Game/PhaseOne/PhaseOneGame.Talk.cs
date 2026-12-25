@@ -18,6 +18,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
     {
         /// <summary>Partecipa al dialogo: lo vede grande, da vicino. Altrimenti lo guarda da lontano.</summary>
         private bool _joined;
+        /// <summary>Da dove si segue un dialogo: dalla mappa (e non si sente), dall'alto con i fumetti, o da dentro.</summary>
+        private enum Seat { Away, Above, Inside }
         /// <summary>Ha smesso di partecipare a un discorso in paese prima che finisse.</summary>
         private bool _left;
         /// <summary>Entra nel dialogo che si sta guardando; null se non ce n'è uno.</summary>
@@ -25,12 +27,24 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private IEnumerator Tell(params string[] lines)
         {
+            // Niente schermo nero: si legge in basso sulla mappa.
+            if (CanStepAway) StepOut();
             foreach (var text in lines)
             {
                 var next = false;
-                _view.ShowDark(text, () => next = true);
-                for (var left = Timing.Reading(text) + 1; !next && (Still || left > 0); left -= Time.deltaTime) yield return null;
+                bool? away = null;
+                for (var left = Timing.Reading(text) + 1; !next && (Still || left > 0); left -= Time.deltaTime * Haste)
+                {
+                    if (away != _away)
+                    {
+                        away = _away;
+                        if (_away) _view.WorldVoice(_told = text, true);
+                        else _view.ShowDark(text, () => next = true);
+                    }
+                    yield return null;
+                }
             }
+            _told = null;
             _view.HideDark();
         }
 
@@ -44,12 +58,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator Talk(Func<IReadOnlyList<Line>> script, string main = Cast.Fosco, Action<Choice> picked = null, bool atOnce = false, bool town = false)
         {
             var still = Still;
-            _joined = still || atOnce || !CanFly;
+            _joined = !_away && (still || atOnce && !OnTheirOwn || !CanFly);
             _left = false;
             if (!atOnce && State.line == 0 && State.picks.Count == 0)
             {
                 if (still) yield return Linger("Inizia il dialogo");
-                else if (!_joined) yield return SmallTalk();
+                else if (!_joined && !_away) yield return SmallTalk();
             }
             Hush();
             var skipping = false;
@@ -62,18 +76,22 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 if (offered.Length > 0) skipping = false;
                 if (!skipping)
                 {
-                    bool next = false;
-                    bool? shown = null;
-                    float limit = offered.Length > 0 ? Timing.Choosing(line) : Timing.Reading(line.Text), left = limit;
+                    var next = false;
+                    Seat? shown = null;
+                    // La linea che si accorcia c'è solo per chi ha già aperto la conversazione: se no decidono loro, appena finito di parlare.
+                    float Limit() => offered.Length > 0 && _joined ? Timing.Choosing(line) : Timing.Reading(line.Text);
+                    float limit = Limit(), left = limit;
                     void Skip() => skipping = true;
                     while (!next && !skipping && choice < 0 && !_left && (still || left > 0))
                     {
-                        if (shown != _joined)
+                        var seat = _away ? Seat.Away : _joined || !CanFly ? Seat.Inside : Seat.Above;
+                        _joined = seat == Seat.Inside;
+                        if (shown != seat)
                         {
                             // Chi entra adesso ha tutto il tempo per leggere le scelte.
-                            if (shown == false && offered.Length > 0) left = limit;
-                            shown = _joined;
-                            if (_joined)
+                            if (shown != null && offered.Length > 0) left = limit = Limit();
+                            shown = seat;
+                            if (seat == Seat.Inside)
                             {
                                 SitDown();
                                 bool Other(Line l) => l.Who.Length > 0 && l.Who != main;
@@ -88,15 +106,18 @@ namespace FreeWarlockPacts.Game.PhaseOne
                             else
                             {
                                 _view.HideTalk();
-                                Fly();
-                                Overhear(line, offered.Length > 0);
-                                _view.CanSkip(offered.Length > 0 ? null : Skip);
+                                if (seat == Seat.Above)
+                                {
+                                    Fly();
+                                    Overhear(line, offered.Length > 0);
+                                    _view.CanSkip(offered.Length > 0 ? null : Skip);
+                                }
                             }
                         }
-                        _view.TimeLeft(!still && offered.Length > 0 ? left / limit : -1);
+                        _view.TimeLeft(!still && offered.Length > 0 && _joined ? left / limit : -1);
                         yield return null;
-                        if (!_joined) FlyWithKeys();
-                        left -= Time.deltaTime;
+                        if (seat == Seat.Above) FlyWithKeys();
+                        left -= Time.deltaTime * Haste;
                     }
                     if (!_joined) SayAloud(line.Who, null);
                     if (_left) break;
@@ -123,23 +144,31 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             var seen = Speaker(line.Who)?.Figure.Visible == true;
             if (seen) SayAloud(line.Who, line.Text, true);
-            _view.ShowStart("Partecipa", _join, asking ? "Qui puoi dire la tua, finché dura la linea." : null, seen ? null : line.Who.Length == 0 ? line.Text : $"<b>{Cast.Name(line.Who)}</b>   {line.Text}");
+            _view.ShowStart("Partecipa", _join, asking ? "Qui puoi dire la tua: entra adesso, o decidono loro." : null, seen ? null : line.Who.Length == 0 ? line.Text : $"<b>{Cast.Name(line.Who)}</b>   {line.Text}");
         }
 
         /// <summary>Due chiacchiere qualunque prima di arrivare al punto, se ne hanno. Il dialogo poi comincia da solo.</summary>
         private IEnumerator SmallTalk()
         {
-            Fly();
             var spot = Chatter.Before(State, _rig.Place.Id, _rig.Evening, new string[0]);
+            // In missione i fumetti sono la conversazione vera, dalla prima battuta: di altro si parla solo la sera, attorno a un fuoco o a un tavolo.
+            if (spot.Where != ChatSpot.Fire && spot.Where != ChatSpot.Table || State.step == Steps.RitornoLavoro) yield break;
+            Fly();
             _view.ShowStart("Partecipa", _join, null, null);
             _nextChat = 0.5f;
             var talked = false;
-            for (var left = 1.5f; !_joined && (_chats > 0 || !talked && left > 0); left -= Time.deltaTime)
+            for (var left = 1.5f; !_joined && !_away && (_chats > 0 || !talked && left > 0); left -= Time.deltaTime)
             {
                 yield return null;
                 FlyWithKeys();
                 if (!talked) ChatFrame(() => Around(spot), who => Speaker(who) != null, (who, text) => SayAloud(who, text, true), 1, 2);
                 talked |= _chats > 0;
+            }
+            // Un attimo di silenzio, e poi le cose serie.
+            for (var left = 2.5f; talked && !_joined && !_away && left > 0; left -= Time.deltaTime)
+            {
+                yield return null;
+                FlyWithKeys();
             }
             Hush();
         }
@@ -152,7 +181,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>L'inquadratura del capitolo, da rimettere quando si smette di volare.</summary>
         private (Shot view, Vector3 center, Vector2 pan, float zoom, float pace) _seat;
 
-        private bool CanFly => _flying || _rig.Place != null && _view.Curtain <= 0 && _shown.Values.Any(s => s.Figure.Visible);
+        private bool CanFly => _flying || _rig.Place != null && Veil <= 0 && _shown.Values.Any(s => s.Figure.Visible);
 
         private void Fly()
         {
@@ -186,18 +215,29 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>Lascia guardare in giro finché il giocatore non decide di cominciare, o finché dura. I personaggi intanto parlano nei fumetti.</summary>
         private IEnumerator Linger(string start, float seconds = float.PositiveInfinity)
         {
-            if (!CanFly) yield break;
+            if (!_away && !CanFly) yield break;
             Hush();
-            Fly();
-            _join = null;
             var go = false;
-            _view.ShowStart(start, () => go = true, null, null);
+            bool? away = null;
             var spot = Chatter.Before(State, _rig.Place.Id, _rig.Evening, new string[0]);
-            for (; !go && seconds > 0; seconds -= Time.deltaTime)
+            for (; !go && seconds > 0; seconds -= Time.deltaTime * Haste)
             {
+                if (away != _away)
+                {
+                    away = _away;
+                    if (!_away)
+                    {
+                        Fly();
+                        _join = null;
+                        _view.ShowStart(start, () => go = true, null, null);
+                    }
+                    // Dalla mappa non c'è niente da guardare: si fa in fretta.
+                    else seconds = Mathf.Min(seconds, AwayRest);
+                }
                 yield return null;
+                if (_away) continue;
                 FlyWithKeys();
-                ChatFrame(() => Around(spot), who => Speaker(who) != null, (who, text) => SayAloud(who, text), 1, 2);
+                ChatFrame(() => Around(spot), who => Speaker(who) != null, (who, text) => SayAloud(who, text), 1, 4);
             }
             SitDown();
         }
