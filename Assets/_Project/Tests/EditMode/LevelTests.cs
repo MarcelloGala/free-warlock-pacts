@@ -39,13 +39,13 @@ namespace FreeWarlockPacts.Tests
         public void ALevel_WaitsForTheNight()
         {
             var s = PhaseOneState.New(1);
-            s.Learn(299);
+            s.Learn(599);
             s.Hour = 22;
             s.Sleep(Steps.Mattina);
             Assert.That((s.step, s.level, s.day), Is.EqualTo((Steps.Mattina, 1, 2)), "non basta: si dorme e basta");
             s.Learn(1);
             Assert.That((s.level, s.LevelReady, s.LevelProgress), Is.EqualTo((1, true, 1f)));
-            Assert.That(s.LevelText, Does.Contain("300 / 300").And.Contain("stanotte"));
+            Assert.That(s.LevelText, Does.Contain("600 / 600").And.Contain("stanotte"));
             s.Hour = 22;
             s.Sleep(Steps.Mattina);
             Assert.That((s.step, s.level, s.day), Is.EqualTo((Steps.Notte, 2, 2)));
@@ -57,7 +57,7 @@ namespace FreeWarlockPacts.Tests
         public void ManyLevelsAtOnce_ComeOnePerNight_InOrder()
         {
             var s = PhaseOneState.New(1);
-            s.Learn(5000);
+            s.Learn(9000);
             var nights = new List<string>();
             for (var i = 0; i < 6; i++)
             {
@@ -67,14 +67,14 @@ namespace FreeWarlockPacts.Tests
                 Assert.That(s.step, Is.EqualTo(Steps.VotoMondo));
             }
             Assert.That(nights, Is.EqualTo(new[] { Steps.Notte, Steps.TerzaNotte, Steps.QuartaNotte, Steps.SognoQuinto, Steps.VotoMondo, Steps.VotoMondo }));
-            Assert.That((s.level, s.day, s.Experience, s.LevelText), Is.EqualTo((5, 7, 5000, "Livello 5 · 5000 esperienza")));
+            Assert.That((s.level, s.day, s.Experience, s.LevelText), Is.EqualTo((5, 7, 9000, "Livello 5 · 9000 esperienza")));
         }
 
         [Test]
         public void AnotherDreamTheSameNight_DoesNotSpendADay()
         {
             var s = PhaseOneState.New(1);
-            s.Learn(300);
+            s.Learn(600);
             s.Sleep(Steps.SognoFogli);
             Choose(s);
             Assert.That((s.step, s.day), Is.EqualTo((Steps.SognoFogli, 1)));
@@ -84,10 +84,10 @@ namespace FreeWarlockPacts.Tests
         public void TheAssault_WaitsForLevelFive()
         {
             var s = PhaseOneState.New(1);
-            s.Learn(1000);
+            s.Learn(2000);
             var nights = 0;
             for (s.Sleep(Steps.Consiglio); s.step != Steps.Consiglio && nights < 9; nights++) Choose(s);
-            Assert.That((s.step, s.level, nights, s.Experience), Is.EqualTo((Steps.Consiglio, 5, 4, 3000)));
+            Assert.That((s.step, s.level, nights, s.Experience), Is.EqualTo((Steps.Consiglio, 5, 4, 6000)));
             Assert.That(s.day, Is.EqualTo(1 + 4 + 20), "quattro notti e venti giorni di pratica");
             Assert.That(s.Has("conquista-pronta"), Is.True);
         }
@@ -99,7 +99,7 @@ namespace FreeWarlockPacts.Tests
             var s = PhaseOneState.New(1);
             s.level = 2;
             s.GoTo(Steps.Notte);
-            Assert.That((s.Experience, s.LevelProgress), Is.EqualTo((300, 0f)));
+            Assert.That((s.Experience, s.LevelProgress), Is.EqualTo((600, 0f)));
             Choose(s);
             Assert.That((s.step, s.LevelReady), Is.EqualTo((Steps.Mattina, false)));
             // Era alla quinta notte, già al livello 5 ma senza le ultime magie.

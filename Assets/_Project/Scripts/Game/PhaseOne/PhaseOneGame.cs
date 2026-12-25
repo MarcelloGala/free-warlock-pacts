@@ -249,6 +249,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.MattinaLavori: return JobsMorning();
                 case Steps.GiroLavori: return JobsWork();
                 case Steps.SeraLavori: return JobsEvening();
+                case Steps.SeraFilo: return SilkEvening();
                 case Steps.SognoFogli: return SheetsNight();
                 case Steps.Bacheca: return NoticeBoard();
                 case Steps.VersoCarro: return StoryWalk();

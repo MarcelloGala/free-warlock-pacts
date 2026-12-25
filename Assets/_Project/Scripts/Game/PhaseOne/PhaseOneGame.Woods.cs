@@ -26,6 +26,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var fresh = State.line == 0;
             var fosco = AddFosco(fresh ? new Spot(-24.5f, 1) : trace, 0);
             var ottavia = Add(Cast.Ottavia, Cast.Ottavia, fresh ? new Spot(-22.4f, 1.7f) : new Spot(trace.X + 2.9f, 1.7f));
+            var nelloAt = new Spot(trace.X + 1.5f, 2.7f);
+            var nello = State.WithNello ? Add(Cast.Nello, Cast.Nello, fresh ? new Spot(-26, 2.2f) : nelloAt) : null;
             Look(Shot.Walk, trace.X - (fresh ? 3 : 0), 0.6f, 0, true);
             yield return Curtain(false);
             if (fresh)
@@ -33,6 +35,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _eachFrame = _ => Look(Shot.Walk, Mathf.Clamp(fosco.Figure.At.X + 1.6f, trace.X - 3, trace.X + 0.5f), 0.6f);
                 StartCoroutine(Bubble(ottavia, "Occhi a terra.", 1.8f));
                 StartCoroutine(Walk(ottavia, new Spot(trace.X + 2.9f, 1.7f)));
+                if (nello != null) StartCoroutine(Walk(nello, nelloAt));
                 yield return Walk(fosco, trace);
                 yield return Bubble(fosco, "I miei ci sono già.", 1.8f);
                 _eachFrame = null;
@@ -46,6 +49,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ottavia.Figure.Left = false;
             _eachFrame = _ => Look(Shot.Walk, Mathf.Clamp(fosco.Figure.At.X + 3, trace.X + 1.4f, -1), 0.6f);
             StartCoroutine(Walk(ottavia, new Spot(-9.5f, 1.2f), WoodsFight.OttaviaAt));
+            if (nello != null) StartCoroutine(Walk(nello, new Spot(-11, 0.2f), WoodsFight.NelloAt));
             yield return Walk(fosco, new Spot(-10.5f, 0.8f), WoodsFight.FoscoAt);
             _eachFrame = null;
             _rig.Pace = 0.03f;
@@ -73,6 +77,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             AddFosco(new Spot(door.X - 1.5f, door.D + 0.7f), 0);
             Add(Cast.Dagna, Cast.Dagna, door).Figure.Left = true;
             Add(Cast.Ottavia, Cast.Ottavia, new Spot(door.X + 1.7f, door.D + 0.6f)).Figure.Left = true;
+            if (State.WithNello) Add(Cast.Nello, Cast.Nello, new Spot(door.X - 2.7f, door.D + 1.2f));
             Look(Shot.Scene, door.X, door.D + 0.6f, Arena.Woods.DaisHeight, true);
             yield return Curtain(false);
             if (State.line == 0) yield return new WaitForSeconds(0.9f);
@@ -90,7 +95,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return Curtain(true);
             if (State.line == 0) Clock.NotBefore(State, TownDay.MillHour);
             OpenDay();
-            var beside = _day.AtTheMill();
+            var beside = _day.AtTheMill(State.WithNello);
             ShowTown();
             if (Dagna.Result(State) == Dagna.Ending.Back)
             {

@@ -46,7 +46,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             yield return Curtain(true);
             OpenDay();
-            _day.Morning();
+            _day.AllAtTheTable(false);
             ShowTable();
             yield return Curtain(false);
             if (State.line == 0) yield return new WaitForSeconds(0.9f);

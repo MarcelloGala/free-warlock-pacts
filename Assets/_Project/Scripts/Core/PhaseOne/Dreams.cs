@@ -128,13 +128,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Fosco vota il bosco? Con dolcezza solo se si fida di te; la paura e le bugie funzionano sempre.</summary>
         public static bool VotesForest(PhaseOneState s) => s.forest == Fear || s.forest == Lie || s.forest == Gentle && s.devotion >= 1;
 
-        /// <summary>Il voto è chiuso: se passa il carro, Dagna aspetta un giorno.</summary>
+        /// <summary>Il voto è chiuso: se passa il carro, Dagna aspetta un giorno. Da qui sono in tre.</summary>
         public static void CloseVote(PhaseOneState s)
         {
             if (!VotesForest(s) && Votes.FoscoWins(s)) s.Remember(Dagna.Late);
+            Beast.Join(s);
         }
 
-        /// <summary>La colazione: come si sveglia, come tratta Ottavia, come vota.</summary>
+        /// <summary>La colazione: come si sveglia, come tratta Ottavia, come vota, e il ragazzo del tavolo accanto.</summary>
         public static List<Line> Breakfast(PhaseOneState s)
         {
             var l = new List<Line>();
@@ -166,9 +167,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             else
                 Add(new Line(F, "Le pentole."), new Line(O, "C’è una ragazza scomparsa."), new Line(F, "E mi dispiace moltissimo. Le pentole."));
 
-            if (forest) Add(new Line(Tale, "Due voti su due. Escono dalla locanda che il sole è appena sopra i tetti."));
+            if (forest) Add(new Line(Tale, "Due voti su due. Il sole è appena sopra i tetti."));
             else Add(Votes.Settle(s, "prima le pentole, domani il bosco", "il bosco"));
-            return Dialogues.Chain(s, l.ToArray());
+            return Dialogues.Chain(s, l.ToArray(), Beast.Meets(s));
         }
     }
 }

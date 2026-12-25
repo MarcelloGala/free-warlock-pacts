@@ -4,12 +4,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
 {
     /// <summary>
     /// La seconda missione: la bestia dei pascoli. Sembra un orso impazzito, invece è un'orsa ferita da un bracconiere, con i cuccioli nella tana.
-    /// Qui si unisce Nello. Ottavia e Nello non vanno d'accordo su cosa farne: decide Fosco, e la patrona può spingere solo lui.
+    /// Ottavia e Nello non vanno d'accordo su cosa farne: decide Fosco, e la patrona può spingere solo lui.
     /// </summary>
     public static class Beast
     {
         /// <summary>Fatti da ricordare: il giorno perso a riposare, come sono arrivati alla tana, lo scontro perso, Nello che ha guardato dentro Fosco.</summary>
         public const string Late = "orsa-domani", Arrow = "orsa-freccia", Calm = "orsa-piano", Ambush = "orsa-agguato", Lost = "orsa-persa", NelloKnows = "nello-sa";
+        /// <summary>Nello viaggia con loro. Entra la mattina del primo voto; nelle partite cominciate prima, quella del pastore.</summary>
+        public const string Joined = "nello-nel-gruppo";
         private const string Welcome = "nello-accolto", Unwelcome = "nello-tenuto-fuori", Burned = "nello-scottato";
         /// <summary>Cosa ha detto la patrona davanti alla tana.</summary>
         private const string SaidKill = "orsa-voto-uccidi", SaidHeal = "orsa-voto-cura", SaidHunt = "orsa-voto-bracconiere", SaidOwn = "orsa-voto-suo";
@@ -36,6 +38,45 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         public static List<Line> Morning(PhaseOneState s) => Dialogues.Chain(s, Asked(s), Rest(s));
 
+        private static readonly Choice Tomorrow = new Choice
+        {
+            Text = "«Domani, tesoro. Oggi riposati.»", Kind = "Consola", Devotion = 1, Fact = Late, Note = "Hai fatto riposare Fosco mentre la bestia girava",
+            Then = new[] { new Line(F, "Partiamo domani. Oggi ho da... dormire."), new Line(P, "Domani ne avrò sette, di pecore morte."), new Line(O, "Allora ci paghi la settima.") }
+        };
+
+        /// <summary>Come entra Nello nel gruppo, dopo il voto della prima colazione.</summary>
+        internal static Line[] Meets(PhaseOneState s)
+        {
+            var l = new List<Line>
+            {
+                new Line(Tale, "Al tavolo accanto un ragazzo in armatura smette di pregare sulla zuppa."),
+                new Line("nello", "Posso venire? Gratis. So curare le ferite. Quasi sempre."), new Line(F, "Quasi?"), new Line("nello", "Dipende se mi rispondono."),
+                new Line(N, "Mi chiamo Nello. Sono un chierico. Il mio dio in questo periodo è un po’ impegnato.")
+            };
+            if (s.town.Status("preghiera") == SceneStatus.Seen) l.Add(new Line(N, "Ieri però mi ha risposto un ragno. È già qualcosa."));
+            l.Add(new Line(Tale, "Nello stringe la mano a Fosco, e la tiene un momento di troppo.", Take, Refuse));
+            return l.ToArray();
+        }
+
+        private static readonly Choice Take = new Choice
+        {
+            Text = "«Portalo, caro. Uno che prega a vuoto è una casa sfitta.»", Kind = "Con dolcezza", Fact = Welcome, Note = "Hai voluto Nello nel gruppo",
+            Then = new[] { new Line(F, "Vieni pure. Abbiamo un posto libero, di solito è quello davanti."), new Line(O, "Se cura, viene.") }
+        };
+        private static readonly Choice Refuse = new Choice
+        {
+            Text = "«Lascialo qui. Quello sente le cose.»", Kind = "Sussurro", Fact = Unwelcome, Note = "Non volevi Nello nel gruppo",
+            Then = new[] { new Line(F, "Siamo già in tanti. In due, ma tanti."), new Line(O, "Cura le ferite, e tu ne prendi per tre. Viene."), new Line(N, "Grazie. Credo.") }
+        };
+
+        /// <summary>Nello parte con loro, e si ricorda di com'è stato accolto.</summary>
+        public static void Join(PhaseOneState s)
+        {
+            if (s.Has(Joined)) return;
+            s.Remember(Joined);
+            s.nello += s.Has(Welcome) ? 1 : s.Has(Unwelcome) ? -1 : 0;
+        }
+
         private static Line[] Asked(PhaseOneState s)
         {
             var l = new List<Line>
@@ -46,33 +87,25 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 new Line(P, "Ho perso sei pecore in otto giorni. Ai pascoli alti c’è una bestia."),
                 new Line(O, "Che bestia?"),
                 new Line(P, "Un orso. Ma un orso mangia e se ne va. Questo è impazzito: colpisce le pecore, la staccionata, i sassi."),
-                new Line(P, "Dodici monete se muore. E formaggio finché campo."),
+                new Line(P, "Dodici monete se muore. E formaggio finché campo.")
+            };
+            if (s.WithNello)
+            {
+                l.Add(new Line(N, "Magari ha solo male da qualche parte. Quando ho mal di denti colpisco i sassi anch’io."));
+                l.Add(new Line(Tale, "Ottavia sta già allacciando gli stivali. Fosco guarda la zuppa, e la zuppa lo capisce."));
+                return l.ToArray();
+            }
+            // Le partite cominciate quando Nello arrivava solo adesso.
+            l.AddRange(new[]
+            {
                 new Line(Tale, "Al tavolo accanto un ragazzo in armatura smette di pregare sulla zuppa."),
                 new Line("nello", "Posso venire? Gratis. So curare le ferite. Quasi sempre."),
                 new Line(F, "Quasi?"),
                 new Line("nello", "Dipende se mi rispondono."),
                 new Line(N, "Mi chiamo Nello. Sono un chierico. Il mio dio in questo periodo è un po’ impegnato.")
-            };
+            });
             if (s.town.Status("preghiera") == SceneStatus.Seen) l.Add(new Line(N, "L’altro giorno però mi ha risposto un ragno. È già qualcosa."));
-            l.Add(new Line(Tale, "Nello stringe la mano a Fosco, e la tiene un momento di troppo.",
-                new Choice
-                {
-                    Text = "«Portalo, caro. Uno che prega a vuoto è una casa sfitta.»", Kind = "Con dolcezza", Fact = Welcome, Note = "Hai voluto Nello nel gruppo",
-                    Then = new[] { new Line(F, "Vieni pure. Abbiamo un posto libero, di solito è quello davanti."), new Line(O, "Se cura, viene.") }
-                },
-                new Choice
-                {
-                    Text = "«Lascialo qui. Quello sente le cose.»", Kind = "Sussurro", Fact = Unwelcome, Note = "Non volevi Nello nel gruppo",
-                    Then = new[] { new Line(F, "Siamo già in tanti. In due, ma tanti."), new Line(O, "Cura le ferite, e tu ne prendi per tre. Viene."), new Line(N, "Grazie. Credo.") }
-                },
-                new Choice
-                {
-                    Text = "«Domani, tesoro. Oggi riposati.»", Kind = "Consola", Devotion = 1, Fact = Late, Note = "Hai fatto riposare Fosco mentre la bestia girava",
-                    Then = new[]
-                    {
-                        new Line(F, "Partiamo domani. Oggi ho da... dormire."), new Line(P, "Domani ne avrò sette, di pecore morte."), new Line(O, "Allora ci paghi la settima.")
-                    }
-                }));
+            l.Add(new Line(Tale, "Nello stringe la mano a Fosco, e la tiene un momento di troppo.", Take, Refuse, Tomorrow));
             return l.ToArray();
         }
 
@@ -89,7 +122,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static void Leave(PhaseOneState s)
         {
             if (s.Has(Late)) Clock.Sleep(s);
-            s.nello += s.Has(Welcome) ? 1 : s.Has(Unwelcome) ? -1 : 0;
+            Join(s);
         }
 
         // ---------------------------------------------------------------- ai pascoli
@@ -334,7 +367,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 new Line(F, "Niente. Non... ho fretta."), new Line(Tale, "Il capo ha paura di molte cose. Da oggi ha paura anche di uno che non vuole niente."),
                 new Line(Tale, "Hai il secondo filo di Gormash. Te ne manca uno perché il capo cominci a cercare Fosco."));
             Add(new Line(N, s.nello >= 1 ? "Posso restare con voi? Con voi almeno succede qualcosa." : "Se per voi va bene, resto. Qualcuno deve pur tenerlo d’occhio."),
-                new Line(O, "Chi cura resta."), new Line(M, "Adesso siete in tre, tesoro. Quattro, se conti me. Conta sempre me."));
+                new Line(O, "Chi cura resta."), new Line(M, "Siete in tre, tesoro. Quattro, se conti me. Conta sempre me."));
             return l;
         }
 

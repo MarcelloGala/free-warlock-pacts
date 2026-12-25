@@ -76,39 +76,6 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void TheChiefCalls_OnlyWithThreeThreads()
-        {
-            var s = At(Steps.SognoFogli);
-            Assert.That(Errands.Open(s), Does.Contain(Relic.Name));
-            s.threads.RemoveAt(2);
-            Assert.That(Errands.Open(s), Has.No.Member(Relic.Name));
-        }
-
-        [Test]
-        public void TheChiefsSheet_GetsPicked_WhenYouSuggestIt_OrWhenNothingElseIsLeft()
-        {
-            string Vote(int whisper, Action<PhaseOneState> before = null)
-            {
-                var s = At(Steps.SognoFogli);
-                s.posted.AddRange(Errands.All.Select(e => e.Id));
-                before?.Invoke(s);
-                Read(s, () => Errands.Night(s), whisper);
-                s.GoTo(Steps.Bacheca);
-                Read(s, () => Errands.Board(s));
-                return s.errand;
-            }
-            Assert.That(Vote(3), Is.EqualTo(Relic.Name));
-            Assert.That(Vote(1), Is.EqualTo(ShrineLights.Name));
-            Assert.That(Vote(0), Is.Not.EqualTo(Relic.Name));
-            // Chi non ti dà più retta non ci va proprio perché gliel'hai detto tu.
-            Assert.That(Vote(3, x => x.devotion = -4), Is.Not.EqualTo(Relic.Name));
-            var last = At(Steps.Bacheca);
-            last.threads.AddRange(new[] { ShrineLights.Name, MissingBoy.Name });
-            Read(last, () => Errands.Board(last));
-            Assert.That(last.errand, Is.EqualTo(Relic.Name));
-        }
-
-        [Test]
         public void OldGames_GoOnFromTheNotices()
         {
             var s = At(Steps.JobsEnd);

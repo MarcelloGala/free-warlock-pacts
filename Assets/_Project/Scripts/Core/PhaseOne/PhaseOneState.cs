@@ -19,6 +19,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string Mattina = "mattina-pastore", VersoPascoli = "verso-pascoli", Pascoli = "pascoli", Tana = "tana", Attesa = "attesa", ScontroPascoli = "scontro-pascoli", Cuccioli = "cuccioli", DaiPascoli = "dai-pascoli", RitornoPascoli = "ritorno-pascoli";
         public const string TerzaNotte = "terza-notte", Ramo = "ramo", ProvaRamo = "prova-ramo", ScontroRamo = "scontro-ramo", DopoRamo = "dopo-ramo";
         public const string MattinaLavori = "mattina-lavori", GiroLavori = "giro-lavori", SeraLavori = "sera-lavori";
+        /// <summary>La sera in cui propongono una missione con un filo e Fosco chiede alla patrona se sono pronti (<see cref="Silk"/>).</summary>
+        public const string SeraFilo = "sera-filo";
         /// <summary>Un lavoro della bacheca (<see cref="Errand"/>): quale, lo dice <see cref="PhaseOneState.errand"/>.</summary>
         public const string SognoFogli = "sogno-fogli", Bacheca = "bacheca", VersoCarro = "verso-carro", VersoLavoro = "verso-lavoro", VersoTana = "verso-tana", Lavoro = "lavoro", Bivio = "bivio", AttesaLavoro = "attesa-lavoro", ScontroLavoro = "scontro-lavoro", DopoLavoro = "dopo-lavoro", DalLavoro = "dal-lavoro", RitornoLavoro = "ritorno-lavoro";
         public const string QuartaNotte = "quarta-notte", Crescita = "crescita", DopoCrescita = "dopo-crescita";
@@ -106,16 +108,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Le missioni nate dal generatore, tutte, e come la pensa del gruppo chi le ha chieste (vedi <see cref="Quests"/>).</summary>
         public List<Quest> quests = new List<Quest>();
         public List<Regard> regards = new List<Regard>();
-        /// <summary>Le missioni della seta già comparse in bacheca, e il giorno in cui è comparsa l'ultima.</summary>
-        public List<string> posted = new List<string>();
-        public int postedOn;
+        /// <summary>La missione con un filo di cui hanno parlato l'ultima sera, e il giorno (vedi <see cref="Silk"/>); vuoto = nessuna.</summary>
+        public string asked = "";
+        public int askedOn;
+        /// <summary>Le missioni con un filo rimandate.</summary>
+        public List<Postponed> postponed = new List<Postponed>();
         /// <summary>Quanti altri lavori hanno fatto dall'ultimo filo.</summary>
         public int sinceSilk;
         /// <summary>L'ultima volta che la bacheca è stata aggiornata: giorno e luogo.</summary>
         public int boardDay;
         public string boardTown = "";
-        /// <summary>Il giorno in cui il capo ha chiamato; 0 = non ancora.</summary>
-        public int calledOn;
         /// <summary>Quante pozioni porta Fosco in uno scontro.</summary>
         public int potions = 1;
         /// <summary>Il dono scelto al livello 4 (<see cref="Gift.Id"/>), vuoto finché non sceglie.</summary>
@@ -138,8 +140,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static PhaseOneState New(int seed) => new PhaseOneState { dice = new SavedDice(seed), Hour = 10 };
 
         public string DevotionText => devotion >= 4 ? "Pende verso Devoto" : devotion <= -2 ? "Pende verso Obbligato" : "A metà tra Devoto e Obbligato";
-        /// <summary>Nello viaggia con loro (dopo la bestia dei pascoli).</summary>
-        public bool WithNello => threads.Contains(Beast.PoacherThread);
+        /// <summary>Nello viaggia con loro: dalla prima missione, e in ogni caso dopo la bestia dei pascoli.</summary>
+        public bool WithNello => Has(Beast.Joined) || threads.Contains(Beast.PoacherThread);
 
         public string BondText => Between(bond);
         public string NelloText => Between(nello);
@@ -418,35 +420,39 @@ namespace FreeWarlockPacts.Core.PhaseOne
     public static class WoodsFight
     {
         public static readonly Spot TraceAt = new Spot(-18, 1.5f);
-        public static readonly Spot FoscoAt = new Spot(-6.6f, 0.4f), OttaviaAt = new Spot(-4.2f, 0.8f);
+        public static readonly Spot FoscoAt = new Spot(-6.6f, 0.4f), OttaviaAt = new Spot(-4.2f, 0.8f), NelloAt = new Spot(-5.6f, -1);
         /// <summary>Nel sogno parte un passo più avanti: il primo lupo è già a tiro di ragnatela.</summary>
         public static readonly Spot DreamerAt = new Spot(-5.5f, 0.2f);
         /// <summary>Davanti alla porta, sulla veranda.</summary>
         public static readonly Spot DoorAt = new Spot(6.6f, -3.6f);
-        private static readonly Spot[] WolvesAt = { new Spot(4, 0.6f), new Spot(5.4f, 3.2f), new Spot(7.6f, 0.2f) };
-        private static readonly string[] Looks = { "lupo", "lupa", "lupo" };
+        private static readonly Spot[] WolvesAt = { new Spot(4, 0.6f), new Spot(5.4f, 3.2f), new Spot(7.6f, 0.2f), new Spot(7.5f, 3.6f) };
+        private static readonly string[] Looks = { "lupo", "lupa", "lupo", "lupa" };
 
-        /// <summary>I lupi che ci sono: due se sono arrivati in silenzio, tre se li hanno sentiti.</summary>
+        /// <summary>I lupi che ci sono: due se sono arrivati in silenzio, tre se li hanno sentiti. Con Nello, uno in più.</summary>
         public static List<Fighter> Wolves(PhaseOneState s)
         {
-            var names = new[] { "Lupo", "Lupa", "Lupo zoppo" };
+            var names = new[] { "Lupo", "Lupa", "Lupo zoppo", "Lupa vecchia" };
             var all = new List<Fighter>();
-            for (var i = 0; i < (s.Has(Dagna.Quiet) ? 2 : 3); i++) all.Add(PhaseOneState.Put(Bestiary.Wolf("lupo" + (i + 1), names[i], s.Has(Dagna.Quiet) ? 13 : 8, Looks[i]), WolvesAt[i]));
+            var quiet = s.Has(Dagna.Quiet);
+            var hp = s.WithNello ? quiet ? 22 : 13 : quiet ? 13 : 8;
+            for (var i = 0; i < (quiet ? 2 : 3) + (s.WithNello ? 1 : 0); i++) all.Add(PhaseOneState.Put(Bestiary.Wolf("lupo" + (i + 1), names[i], hp, Looks[i]), WolvesAt[i]));
             return all;
         }
 
         /// <summary>Gli stessi lupi come li ricorda Fosco nel sogno: tre, e più grossi.</summary>
         public static List<Fighter> Nightmare(PhaseOneState s)
         {
-            var names = new[] { "Lupo sognato", "Lupa sognata", "Lupo con troppi denti" };
+            var names = new[] { "Lupo sognato", "Lupa sognata", "Lupo con troppi denti", "Lupa con la voce di Ottavia" };
             var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), DreamerAt), PhaseOneState.Put(s.Ottavia(), OttaviaAt) };
-            for (var i = 0; i < 3; i++) all.Add(PhaseOneState.Put(Bestiary.Wolf("lupo" + (i + 1), names[i], 11, Looks[i]), WolvesAt[i]));
+            if (s.WithNello) all.Add(PhaseOneState.Put(s.Nello(), NelloAt));
+            for (var i = 0; i < (s.WithNello ? 4 : 3); i++) all.Add(PhaseOneState.Put(Bestiary.Wolf("lupo" + (i + 1), names[i], s.WithNello ? 19 : 11, Looks[i]), WolvesAt[i]));
             return all;
         }
 
         public static List<Fighter> Fighters(PhaseOneState s)
         {
             var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), FoscoAt), PhaseOneState.Put(s.Ottavia(), OttaviaAt) };
+            if (s.WithNello) all.Add(PhaseOneState.Put(s.Nello(), NelloAt));
             all.AddRange(Wolves(s));
             return all;
         }
