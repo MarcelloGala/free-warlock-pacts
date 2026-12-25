@@ -64,6 +64,12 @@ namespace FreeWarlockPacts.Core.World
             return o;
         }
 
+        /// <summary>Un'asse o un blocco, vertice per vertice con la sua normale: per i pezzi che si muovono (pale, barche).</summary>
+        public static IEnumerable<(float x, float y, float d, float nx, float ny, float nd)> Slab(float w, float h, float d)
+        {
+            foreach (var c in Box(w, h, d)) yield return (c.X, c.Y, c.D, c.Nx, c.Ny, c.Nd);
+        }
+
         /// <summary>Un tronco di cono con le basi chiuse; con <paramref name="top"/> zero è un cono.</summary>
         internal static List<Corner> Round(float bottom, float top, float h, int sides)
         {
