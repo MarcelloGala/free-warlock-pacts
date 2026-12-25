@@ -11,7 +11,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../Assets/_Project/Scripts/Core/**/*.cs" />
+    <ProjectReference Include="../Core/Core.csproj" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/**/*.cs" />
   </ItemGroup>
   <ItemGroup>

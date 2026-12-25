@@ -31,7 +31,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         private static Grade Graded(float r) => r >= Easy ? Grade.Easy : r >= Medium ? Grade.Medium : r >= Hard ? Grade.Hard : Grade.Impossible;
 
-        internal static float Ratio(PhaseOneState s, IReadOnlyList<Fighter> foes)
+        public static float Ratio(PhaseOneState s, IReadOnlyList<Fighter> foes)
         {
             var party = Ambush.Party(s);
             return Might(party, foes) / Might(foes, party) * (party.Count > 2 ? Helped : 1);

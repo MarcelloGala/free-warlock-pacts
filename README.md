@@ -116,6 +116,7 @@ Assets/_Project/
   Editor/              importer degli sprite + menu "FWP > Genera animazioni sprite"
   Tests/EditMode/      test NUnit della simulazione
 tools/CoreTests/       gli stessi test fuori da Unity: dotnet test tools/CoreTests
+tools/Core/            la logica Core come assembly a parte, per far fallire i test su ciò che Unity non lascerebbe vedere
 tools/fwp_sprites.py   generatore degli sprite
 ```
 
