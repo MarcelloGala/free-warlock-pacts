@@ -27,7 +27,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private float _toastUntil, _powerGlow, _darkSince;
         private int _powerShown = -1;
 
-        public event Action SaveClicked, ReloadClicked, QuitClicked, QualityClicked, SkipTutorialClicked, NarratorClicked;
+        public event Action SaveClicked, ReloadClicked, TitleClicked, QuitClicked, QualityClicked, SkipTutorialClicked, NarratorClicked;
         /// <summary>Il menu si apre o si chiude: la partita sta ferma finché è aperto.</summary>
         public event Action<bool> MenuToggled;
         /// <summary>Premuto E fuori dai dialoghi.</summary>
@@ -97,7 +97,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }, "f1-btn", panel);
             _quality = Ui.Btn("", () => QualityClicked?.Invoke(), "f1-btn", panel);
             _narrator = Ui.Btn("", () => NarratorClicked?.Invoke(), "f1-btn", panel);
-            Ui.Btn("Torna al titolo", () => QuitClicked?.Invoke(), "f1-btn", panel);
+            Ui.Btn("Torna al titolo", () => TitleClicked?.Invoke(), "f1-btn", panel);
+            Ui.Btn("Salva ed esci", () => QuitClicked?.Invoke(), "f1-btn", panel);
 
             _slots = Ui.El("f1-fill f1-veil f1-center", Root);
             _toast = Ignored(Ui.Text("", "f1-toast", Root));
