@@ -128,10 +128,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator Betrayal()
         {
             yield return Curtain(true);
-            // Prima di andare dal capo si rimettono in sesto: Gormash è il primo posto in cui possono farlo.
+            // Da feriti non vanno dal capo: Gormash è una città, quindi ci dormono, e lo vedono il giorno dopo.
             if (State.line == 0 && Rest.Needed(State))
             {
-                State.GoTo(Rest.Stop(State, Steps.Tradimento));
+                State.GoTo(Rest.InTown(State, Steps.Tradimento));
                 yield break;
             }
             if (State.line == 0) Clock.NotBefore(State, TownDay.HomeHour);
