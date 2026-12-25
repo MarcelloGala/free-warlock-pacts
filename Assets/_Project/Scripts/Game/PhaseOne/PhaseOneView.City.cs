@@ -68,6 +68,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Ui.SetVisible(_world, !on);
             _power.EnableInClassList("f1-power--town", on);
             _onWorld = !on;
+            PlaceWatch(!on);
         }
 
         public void PeekText(string title, string text)

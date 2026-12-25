@@ -24,6 +24,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private RenderTexture _shown;
         private Action _onNext, _onSkip, _onStart, _onLeave;
         /// <summary>Le linee che si accorciano: nello scontro, nel dialogo e quando lo si guarda da lontano. Se ne vede una alla volta.</summary>
+        private VisualElement _menuCorner;
         private readonly List<VisualElement> _times = new List<VisualElement>();
         private Action<int> _onPick;
         private float _toastUntil, _powerGlow, _darkSince;
@@ -78,7 +79,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _startButton = Ui.Btn("", Begin, "f1-btn f1-strong f1-join", _start);
             _power = Ignored(Ui.Text("", "f1-power", Root));
 
-            var corner = Ui.El("f1-corner", Root);
+            var corner = _menuCorner = Ui.El("f1-corner", Root);
             corner.pickingMode = PickingMode.Ignore;
             BuildFightCorner(corner);
             BuildTownCorner(corner);
@@ -88,6 +89,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _diary = Ui.Btn("Diario", () => BookAsked?.Invoke("compagnia"), "f1-btn", corner);
             Ui.Btn("Menu", () => ShowMenu(true), "f1-btn", corner);
 
+            BuildWatch();
             BuildBook();
             BuildBag();
             BuildLetters();
@@ -150,6 +152,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Ui.SetVisible(_end, false);
             HidePowers();
             Ui.SetVisible(_toast, false);
+            Watching(null);
             Curtain = 1;
             _powerShown = -1;
             Power(0, false);

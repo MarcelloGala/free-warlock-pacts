@@ -15,7 +15,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static readonly string[] Dreaming =
         {
             Steps.Sogno, Steps.Notte, Steps.Poteri, Steps.Prova, Steps.ScontroProva, Steps.DopoProva, Steps.TerzaNotte, Steps.Ramo, Steps.ProvaRamo, Steps.ScontroRamo, Steps.DopoRamo,
-            Steps.SognoFogli, Steps.QuartaNotte, Steps.Crescita, Steps.DopoCrescita, Steps.QuintaNotte, Steps.SognoQuinto, Steps.UltimaCrescita, Steps.DopoUltima, Steps.ProvaUltima, Steps.ScontroUltima, Steps.SognoMondo, Steps.SognoRiposo, Steps.SognoPatto
+            Steps.SognoFogli, Steps.QuartaNotte, Steps.Crescita, Steps.DopoCrescita, Steps.QuintaNotte, Steps.SognoQuinto, Steps.UltimaCrescita, Steps.DopoUltima, Steps.ProvaUltima, Steps.ScontroUltima, Steps.SognoMondo, Steps.SognoRiposo, Steps.SognoPatto, Steps.SognoBanda
         };
 
         /// <summary>La tappa si svolge in un sogno.</summary>

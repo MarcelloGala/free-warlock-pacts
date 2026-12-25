@@ -130,6 +130,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Ui.SetVisible(_world, on);
             Ui.SetVisible(_peek, false);
             _onWorld = on;
+            PlaceWatch(on);
             WorldNear(null);
             WorldVoice(null);
             Tip(false);
@@ -163,7 +164,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public void WorldDark(float dark) => _worldNight.style.backgroundColor = new Color(0.03f, 0.04f, 0.16f, 0.55f * dark);
 
         /// <summary>L'avviso in basso a destra della mappa: si possono guardare da vicino. Anche toccarlo porta lì.</summary>
-        public void Tip(bool on) => Ui.SetVisible(_tip, on);
+        public void Tip(bool on)
+        {
+            Ui.SetVisible(_tip, on);
+            _watch.EnableInClassList("f1-watch--up", on);
+        }
 
         public void WorldVoice(string text) => SetText(_worldVoice, text);
 

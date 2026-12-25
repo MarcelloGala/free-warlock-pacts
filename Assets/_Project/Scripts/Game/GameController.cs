@@ -185,7 +185,7 @@ namespace FreeWarlockPacts.Game
             if (!_phaseOne.Playing) return false;
             try
             {
-                SaveSlots.Save(slot, _phaseOne.State);
+                SaveSlots.Save(slot, _phaseOne.Main);
                 // Lo slot poteva essere del gioco vecchio: i suoi testi non servono più.
                 if (slot != SaveSlots.Auto) TextCacheStore.Delete(slot);
                 return true;

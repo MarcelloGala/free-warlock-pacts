@@ -88,9 +88,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public void Advice(string text) => SetText(_advice, text);
         public bool Advising => _advice.text.Length > 0;
 
+        private string _leader = "Fosco";
+        /// <summary>Come si chiama chi ha il filo in questo scontro.</summary>
+        public void Leader(string name) => _leader = name;
+
         public void SetThread(bool taut)
         {
-            _threadName.text = taut ? "Filo teso: controlli Fosco" : "Filo molle: Fosco fa da solo";
+            _threadName.text = taut ? "Filo teso: controlli " + _leader : $"Filo molle: {_leader} fa da solo";
             _threadInfo.text = taut ? "tocca per lasciarlo andare" : "tocca per riprenderlo";
             _thread.EnableInClassList("f1-btn--on", taut);
         }

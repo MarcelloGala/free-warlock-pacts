@@ -38,7 +38,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ListenCity();
             _view.WarlockClicked += () =>
             {
-                if (Trip.Walking) SetNear(true);
+                if (Watched is { } p ? Bands.Walking(p) : Trip.Walking) SetNear(true);
                 else FrameParty();
             };
             _view.MapClicked += () =>
@@ -66,7 +66,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             get
             {
                 if (_board != null) return _board;
-                _board = new WorldBoard(State, WorldMap);
+                _board = new WorldBoard(_main, WorldMap);
                 _board.PlaceTapped += id =>
                 {
                     var mine = _onMap && id == WorldTrip.Home && City.Open(State);
@@ -79,7 +79,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 };
                 _board.PartyTapped += () =>
                 {
-                    if (_onMap && Trip.Walking) SetNear(!_near);
+                    if (_onMap && Watched == null && Trip.Walking) SetNear(!_near);
                 };
                 _board.CaravanTapped += () =>
                 {
@@ -111,6 +111,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _cityNews.Clear();
             if (_road != null) Destroy(_road.gameObject);
             _road = null;
+            _auto = null;
+            _bandWait = 0;
         }
 
         private void IntoTheWorld()
@@ -125,7 +127,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private void OpenMap()
         {
-            Trip.Open();
+            if (Watched == null) Trip.Open();
             Board.Sync();
             _near = false;
             _onMap = true;
@@ -144,16 +146,57 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>Si vedono loro e tutte le mete: quelle di cui si parla, o la strada da fare.</summary>
         private void FrameTrip()
         {
+            if (Watched is { } p)
+            {
+                FrameBand(p);
+                return;
+            }
             var seen = Trip.Walking ? Trip.Stretch() : Trip.W.ideas.Select(id => (x: Trip.Map.Get(id).X, y: Trip.Map.Get(id).Y)).Append((x: Board.X, y: Board.Y)).ToList();
             float x0 = seen.Min(p => p.x), x1 = seen.Max(p => p.x), y0 = seen.Min(p => p.y), y1 = seen.Max(p => p.y);
             _view.WorldMap.Frame(new Rect(x0, y0, x1 - x0, y1 - y0));
         }
 
-        private void FrameParty() => _view.WorldMap.Frame(new Rect(Board.X - 30, Board.Y - 30, 60, 60));
+        private void FrameParty()
+        {
+            var (x, y) = PartyAt;
+            _view.WorldMap.Frame(new Rect(x - 30, y - 30, 60, 60));
+        }
+
+        /// <summary>Dov'è sulla mappa il gruppo che si guarda.</summary>
+        private (float x, float y) PartyAt
+        {
+            get
+            {
+                if (!(Watched is { } p)) return (Board.X, Board.Y);
+                var (x, y, _) = Bands.Position(p, WorldMap);
+                return (x, y);
+            }
+        }
+
+        /// <summary>Si vede tutta la strada che fanno, o la città con quello che c'è attorno.</summary>
+        private void FrameBand(PactedState p)
+        {
+            if (!Bands.Walking(p))
+            {
+                FrameParty();
+                return;
+            }
+            var seen = Bands.Route(p).Select(id => WorldMap.Get(id)).ToList();
+            float x0 = seen.Min(r => r.X), x1 = seen.Max(r => r.X), y0 = seen.Min(r => r.Y), y1 = seen.Max(r => r.Y);
+            _view.WorldMap.Frame(new Rect(x0, y0, x1 - x0, y1 - y0));
+        }
 
         private void TellNews()
         {
             var briefing = new List<JournalEntry>();
+            if (Watched is { } p)
+            {
+                briefing.Add(new JournalEntry("Il gruppo di " + Cast.Name(p.who), Bands.Report(p).ToArray()));
+                briefing.Add(new JournalEntry("Adesso", Bands.Doing(p, Trip.Map)));
+                if (City.Open(State)) briefing.Add(City.News(State, Trip.Map));
+                _view.WorldNews(briefing, Journal.Chronicle(State), Journal.Lord(State), State.power);
+                return;
+            }
             if (State.InWorld || State.wounds.Count > 0) briefing.Add(new JournalEntry("Come stanno", Rest.Report(State).ToArray()));
             if (Trip.Walking) briefing.Add(new JournalEntry(Trip.Title, Trip.Leg?.Text ?? Trip.About(Trip.W.target) + "."));
             else briefing.AddRange(Trip.W.ideas.Distinct().Select(id => new JournalEntry((Trip.Deciding ? "Per " : "Si parla di ") + Trip.NameOf(id), Trip.About(id) + ".", Trip.WhoWants(id))));
@@ -189,10 +232,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 Board.Sync();
                 _view.WorldMap.Refresh();
                 _view.Narrator(_game.Narrator.Label);
-                _view.WorldTitle(Trip.Walking ? Trip.Title : Trip.Stop?.Name ?? Trip.Title, $"Giorno {State.day} · {Clock.Text(State.Hour)}");
+                if (Watched is { } p) _view.WorldTitle(Bands.Walking(p) ? "In viaggio con " + Cast.Name(p.who) : p.cityName, $"Giorno {(int)(p.band.clock / 24)} · {Clock.Text(p.band.clock % 24)}");
+                else _view.WorldTitle(Trip.Walking ? Trip.Title : Trip.Stop?.Name ?? Trip.Title, $"Giorno {State.day} · {Clock.Text(State.Hour)}");
             }
             _view.WorldMap.Animate();
-            _view.WorldDark(Clock.Dark(State.Hour));
+            _view.WorldDark(Clock.Dark(Watched is { } seen && seen.band.phase.Length > 0 ? seen.band.clock % 24 : State.Hour));
+            // Arrivati, si torna alla mappa.
+            if (_near && Watched is { } walker && !Bands.Walking(walker)) SetNear(false);
             if (_near) NearFrame();
             PlaceRoadBubble();
             return true;
@@ -222,14 +268,15 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var size = _view.NearSize;
             if (g == null || root <= 0 || float.IsNaN(size.x) || size.x < 1) return;
             var cell = Trip.Map.Width / g.W;
-            int cx = Mathf.FloorToInt(Board.X / cell), cy = Mathf.FloorToInt(Board.Y / cell);
+            var (hereX, hereY) = PartyAt;
+            int cx = Mathf.FloorToInt(hereX / cell), cy = Mathf.FloorToInt(hereY / cell);
             var key = WorldAssets.SceneryKey(cx, cy);
             if (key == null) return;
             _nearX += Time.deltaTime * NearPace * NearSpeed;
             _nearFrame += Time.deltaTime * 8 * NearSpeed;
             _pair.Clear();
             var i = 0;
-            foreach (var who in Journal.Party(State).OrderBy(w => w != Cast.Ottavia))
+            foreach (var who in Watched is { } p ? p.band.mates.Select(m => m.id).Prepend(p.who) : Journal.Party(State).OrderBy(w => w != Cast.Ottavia))
             {
                 var strip = SpriteLibrary.Get(Portraits.Sprite(who), "walk");
                 if (strip == null) continue;

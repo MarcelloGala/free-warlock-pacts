@@ -95,7 +95,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private void Dread(Fighter a)
         {
             var all = TargetsOf(Act.StessoIncubo).OrderBy(b => a.At.To(b.At)).ToList();
-            Announce(a, a, Act.StessoIncubo, true, "Per un momento fanno tutti lo stesso sogno. È quello di Fosco.");
+            Announce(a, a, Act.StessoIncubo, true, $"Per un momento fanno tutti lo stesso sogno. È quello di {a.name}.");
             foreach (var b in all)
             {
                 var runs = !Resists(b, Act.StessoIncubo);

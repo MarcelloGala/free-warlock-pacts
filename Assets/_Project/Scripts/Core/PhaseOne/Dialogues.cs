@@ -82,7 +82,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             [Candidates.Isotta] = "Isotta", [Candidates.Grumo] = "Grumo", [Candidates.Pepita] = "Pepita", [Candidates.Corvino] = "Corvino"
         };
 
-        public static string Name(string id) => Names.TryGetValue(id ?? "", out var n) ? n : "";
+        public static string Name(string id) => Names.TryGetValue(id ?? "", out var n) ? n : Guild.Find(id)?.Name ?? "";
     }
 
     /// <summary>
