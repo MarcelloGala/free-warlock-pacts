@@ -36,6 +36,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string Mondo = "mondo", SognoMondo = "sogno-mondo", VotoMondo = "voto-mondo", Cammino = "cammino", Agguato = "agguato", Giro = "giro";
         /// <summary>Il gufo arriva all'accampamento, in viaggio (vedi <see cref="Bolas"/>).</summary>
         public const string Gufo = "gufo";
+        /// <summary>I riposi (vedi <see cref="Rest"/>): breve, lungo, e il sogno di quello lungo quando non c'è altro da sognare.</summary>
+        public const string Riposo = "riposo", RiposoLungo = "riposo-lungo", SognoRiposo = "sogno-riposo";
     }
 
     /// <summary>
@@ -126,6 +128,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public WorldState world = new WorldState();
         /// <summary>Gli incontri e gli scambi con il gufo dell'alba.</summary>
         public BolasState bolas = new BolasState();
+
+        /// <summary>Le ferite che si portano dietro (vedi <see cref="Rest"/>), e quanti riposi brevi hanno già fatto.</summary>
+        public List<Wound> wounds = new List<Wound>();
+        public int naps;
+        /// <summary>Cosa viene dopo il riposo, e il sogno che fanno se è lungo.</summary>
+        public string afterRest = "", afterDream = "";
+        /// <summary>I fogli della bacheca li ha già visti in sogno, e lì il giocatore ha potuto dire la sua.</summary>
+        public bool sheetsDreamt;
+        /// <summary>L'ultimo giorno in cui hanno fatto il giro del mercato.</summary>
+        public int tradedOn;
 
         /// <summary>JsonUtility non sa salvare un campo nullo: questo dice se <see cref="fight"/> vale.</summary>
         public bool fighting;
@@ -236,6 +248,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 : new List<Fighter> { Put(Fosco(), foscoAt ?? FirstFight.FoscoAt), Put(Bestiary.Goblin("goblin", "Goblin", 7), FirstFight.GoblinAt) };
             var crypt = !road && !woods && !pastures && !ambush && !mirror && !dead && !last && !escort && !siege && job == null;
             if (crypt && goblinHp > 0) fighters[1].hp = goblinHp;
+            if (road || woods && !trial || pastures || ambush || job != null || dead || escort) Rest.Carry(this, fighters);
             var f = Fight.Start(arena, dice, fighters, Cast.Fosco);
             f.S.lessons = crypt && deaths == 0;
             if (arena == Arena.Hall) f.S.reserves = ConquestFight.Reserves(this);
@@ -379,6 +392,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 else notes.Add("Fosco è morto davanti a Ottavia, ed è tornato");
             }
             else if (!ambush && !won) goblinHp = Math.Max(3, fight.fighters.First(f => !f.mine).hp);
+            // L'assalto a Gormash è una battaglia sola in tre parti, e nella prima cripta il bozzolo è lì accanto: lì le ferite non restano.
+            if (road || woods || pastures || ambush || job != null || dead || escort)
+            {
+                if (won || road || dead) Rest.Hurt(this, fight.fighters);
+                // Chi perde per strada ci mette giorni a ritrovarsi, e intanto guarisce.
+                else Rest.Mend(this);
+                if (!won) Rest.Reborn(this);
+            }
             Spoils spoils = null;
             if (won)
             {

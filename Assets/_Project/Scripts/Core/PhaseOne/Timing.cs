@@ -17,12 +17,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const float Move = 15, MoveWithAdvice = 30;
         /// <summary>Quanto resta a schermo il bottino, e quanto aspetta il bozzolo prima di aprirsi da solo.</summary>
         public const float Spoils = 9, Cocoon = 12;
-        /// <summary>Quanto dura la sera insieme prima che vadano a dormire.</summary>
-        public const float Evening = 60;
+        /// <summary>Quanto dura la sera insieme prima che vadano a dormire, in un riposo lungo; e quanto dura un riposo breve oltre alle parole.</summary>
+        public const float Evening = 60, Nap = 12;
         /// <summary>Secondi veri per un'ora di gioco: in paese, e quando sono fermi sulla mappa.</summary>
         public const float TownHour = 26, IdleHour = 5.5f;
-        /// <summary>Se stanno fermi sulla mappa la sera comincia da sola a quest'ora; se è già più tardi, dopo <see cref="LateEvening"/> ore.</summary>
-        public const float EveningAt = 21, LateEvening = 1.5f;
 
         /// <summary>In questa tappa il tempo sta fermo e aspetta il giocatore.</summary>
         public static bool Waits(string step) => Clock.Dreams(step);

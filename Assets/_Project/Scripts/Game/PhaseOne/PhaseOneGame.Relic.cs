@@ -128,6 +128,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator Betrayal()
         {
             yield return Curtain(true);
+            // Prima di andare dal capo si rimettono in sesto: Gormash è il primo posto in cui possono farlo.
+            if (State.line == 0 && Rest.Needed(State))
+            {
+                State.GoTo(Rest.Stop(State, Steps.Tradimento));
+                yield break;
+            }
             if (State.line == 0) Clock.Until(State, TownDay.HomeHour);
             ShowChief(true);
             Add("guardia2", "guardia-2", new Spot(3.8f, 1)).Figure.Left = true;

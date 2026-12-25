@@ -15,6 +15,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator JobsMorning()
         {
             yield return Curtain(true);
+            if (State.line == 0) Quests.Dawn(State);
             OpenDay();
             _day.AllAtTheTable(false);
             ShowTable();
@@ -60,18 +61,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return Curtain(true);
             LeaveTown();
             yield return Tell($"Fosco adesso porta {OddJobs.Potions} pozioni in ogni scontro. +{OddJobs.Xp} esperienza, e a te torna {OddJobs.Reward} di Potere.");
-            State.Sleep(Quests.Next(State));
+            EndDay();
         }
 
         /// <summary>La notte prima della bacheca: l'unico momento in cui il giocatore può dire la sua.</summary>
         private IEnumerator SheetsNight()
         {
             yield return Curtain(true);
-            if (State.InWorld)
-            {
-                if (JustArrived) yield return EveningTogether(Steps.SognoFogli);
-                if (_gathered) yield break;
-            }
             if (State.line == 0 && State.picks.Count == 0)
             {
                 Errands.Clear(State);
@@ -80,7 +76,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return DreamPlace();
             yield return Talk(() => Errands.Night(State));
             yield return Curtain(true);
-            Clock.Sleep(State);
+            Rest.WakeUp(State);
+            State.sheetsDreamt = true;
             State.GoTo(Steps.Bacheca);
         }
 
@@ -89,6 +86,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator NoticeBoard()
         {
             yield return Curtain(true);
+            if (State.line == 0)
+            {
+                Quests.Dawn(State);
+                Quests.Look(State, WorldMap);
+            }
             var home = Quests.Town(State) == WorldTrip.Home;
             if (home)
             {
@@ -104,11 +106,14 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return Curtain(false);
             if (State.line == 0) yield return new WaitForSeconds(0.9f);
             yield return Talk(() => Errands.Board(State));
+            State.sheetsDreamt = false;
             yield return Curtain(true);
             if (home)
             {
                 _day.S.talk = "";
                 LeaveTown();
+                var market = Market.Visit(State);
+                if (market.Count > 0) yield return Tell("Prima passano dal mercato. " + string.Join(". ", market) + ".");
             }
             if (State.errand == Errands.Leave)
             {
@@ -292,9 +297,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 LeaveTown();
             }
             yield return Tell($"+{State.Experience - xp} esperienza." + (State.power > power ? $" A te {(State.power - power == 1 ? "torna" : "tornano")} {State.power - power} di Potere." : ""));
-            // In viaggio la sera si passa insieme: a dormire ci vanno da lì.
-            if (State.InWorld) State.GoTo(Quests.Next(State));
-            else State.Sleep(Quests.Next(State));
+            EndDay();
         }
 
         /// <summary>A Gormash: davanti alla porta di chi l'ha chiesto.</summary>

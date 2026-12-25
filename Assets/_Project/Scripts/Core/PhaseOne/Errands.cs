@@ -122,7 +122,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (chief) l.Add(new Line(Tale, "Più in alto ce n’è uno piccolo, con una testa di toro. Quello sta fermo. È inchiodato."));
             l.Add(new Line(F, s.quests.Count(q => q.done) == 0 && s.threads.Count < 3 ? "È la bacheca. Perché la bacheca è qui?" : "Ancora la bacheca. Sogno il lavoro."));
             if (chief) l.Add(new Line(M, "Il capo vuole vederti, piccolo mio. Dopo di lui i miei fili non li raccoglie più nessuno: scegli bene quando."));
-            l.Add(new Line(M, "Di giorno votate voi, caro. Io posso solo parlarti adesso.", dreams.ToArray()));
+            l.Add(new Line(M, "Da svegli votate voi, caro. Io posso solo parlarti adesso.", dreams.ToArray()));
             return Dialogues.Chain(s, l.ToArray());
         }
 
@@ -156,7 +156,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 l.Add(s.WithNello ? new Line(N, "L’avevamo letto. Tutti e tre.") : new Line(O, "L’avevamo letto. Tutti e due."));
             }
             var sheets = open.Count(id => id != Relic.Name && id != Leave);
-            l.Add(new Line(Tale, sheets == 0 ? "La mattina in bacheca non c’è niente per loro." : sheets == 1 ? "La mattina in bacheca c’è un foglio solo." : $"La mattina in bacheca ci sono {(sheets == 2 ? "due" : "tre")} fogli, e gente che fa finta di non leggerli."));
+            l.Add(new Line(Tale, sheets == 0 ? $"{Clock.Moment(s.Hour)} in bacheca non c’è niente per loro." : sheets == 1 ? $"{Clock.Moment(s.Hour)} in bacheca c’è un foglio solo." : $"{Clock.Moment(s.Hour)} in bacheca ci sono {(sheets == 2 ? "due" : "tre")} fogli, e gente che fa finta di non leggerli."));
             if (open.Contains(Relic.Name)) l.Add(new Line(Tale, "Più in alto c’è un foglio piccolo, inchiodato, con una testa di toro. «Il capo vuole vedere i tre stranieri. Presto»."));
             if (open.Count == 1)
             {

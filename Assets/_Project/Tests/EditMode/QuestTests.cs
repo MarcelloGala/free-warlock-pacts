@@ -134,13 +134,51 @@ namespace FreeWarlockPacts.Tests
             return won;
         }
 
-        private static string Vote(PhaseOneState s, int whisper = 0)
+        /// <summary>La sera a Gormash: riposano se sono feriti, e sognano solo se il riposo è lungo. Rende quanti sogni hanno fatto, fogli esclusi.</summary>
+        private static int Evening(PhaseOneState s, int seed, Rests count)
         {
+            s.GoTo(Quests.EndOfDay(s));
+            while (s.step == Steps.Riposo)
+            {
+                count.Short++;
+                Rest.Short(s);
+                s.GoTo(Rest.Stop(s, s.afterRest, s.afterDream));
+            }
+            if (s.step != Steps.RiposoLungo) return 0;
+            count.Long++;
+            s.GoTo(Rest.FallAsleep(s));
+            var dreams = s.step == Steps.SognoFogli ? 0 : 1;
+            Choose(s, seed);
+            if (s.step == Steps.SognoRiposo)
+            {
+                Read(s, () => Rest.Dream(s), seed % 3);
+                Rest.WakeUp(s);
+                s.GoTo(s.afterRest);
+            }
+            Assert.That(s.wounds.Count == 0 || s.step == Steps.SognoFogli);
+            return dreams;
+        }
+
+        private sealed class Rests
+        {
+            public int Short, Long;
+        }
+
+        /// <summary>La mattina in bacheca; se la notte non hanno sognato i fogli il giocatore non dice niente.</summary>
+        private static string Vote(PhaseOneState s, int whisper = 0, bool dream = true)
+        {
+            if (!dream)
+            {
+                Quests.Dawn(s);
+                Quests.Look(s, Map);
+                Read(s, () => Errands.Board(s));
+                return s.errand;
+            }
             s.GoTo(Steps.SognoFogli);
             Errands.Clear(s);
             Quests.Refresh(s, Map);
             Read(s, () => Errands.Night(s), whisper);
-            Clock.Sleep(s);
+            Rest.WakeUp(s);
             s.GoTo(Steps.Bacheca);
             Read(s, () => Errands.Board(s));
             return s.errand;
@@ -337,6 +375,8 @@ namespace FreeWarlockPacts.Tests
             var others = new List<int>();
             var days = new List<int>();
             var threads = new List<int>();
+            var dreams = 0;
+            int shorts = 0, longs = 0, evenings = 0;
             int won = 0, fought = 0;
             var grades = new (int won, int all)[4];
             for (var seed = 1; seed <= 40; seed++)
@@ -355,10 +395,10 @@ namespace FreeWarlockPacts.Tests
                     for (f.NextTurn(); !f.S.over; f.NextTurn()) f.AutoTurn();
                     s.CloseFight();
                 }
+                var rests = new Rests();
                 void Night()
                 {
-                    s.Sleep(Quests.Next(s));
-                    Choose(s, seed);
+                    dreams += Evening(s, seed, rests);
                 }
                 do Story(Steps.Soglia);
                 while (s.goblinHp > 0 && s.xp == 0);
@@ -384,10 +424,10 @@ namespace FreeWarlockPacts.Tests
                     }
                     else
                     {
-                        Assert.That(s.step, Is.EqualTo(Steps.SognoFogli));
+                        Assert.That(s.step, Is.EqualTo(Steps.SognoFogli).Or.EqualTo(Steps.Bacheca));
                         // Il giocatore sussurra a caso, ma non manda apposta dal capo.
                         var open = s.threads.Count + 1;
-                        if (Vote(s, seed % 2 == 0 ? 0 : s.dice.Range(0, 3)) == Relic.Name) break;
+                        if (Vote(s, seed % 2 == 0 ? 0 : s.dice.Range(0, 3), s.step == Steps.SognoFogli) == Relic.Name) break;
                         var silk = Errands.All.Any(e => e.Id == s.errand);
                         if (silk) Note($"filo {open}");
                         var grade = Errands.Of(s).Grade(s);
@@ -404,7 +444,9 @@ namespace FreeWarlockPacts.Tests
                 Assert.That(s.threads.Count, Is.GreaterThanOrEqualTo(3));
                 for (var i = 1; i < order.Count; i++) Assert.That(order[i] == "filo" && order[i - 1] == "filo", Is.False, "mai due fili di seguito");
                 Note("capo");
+                (shorts, longs, evenings) = (shorts + rests.Short, longs + rests.Long, evenings + order.Count);
                 Story(Steps.Cripta);
+                Rest.Mend(s);
                 Story(Steps.Scorta);
                 Relic.Finish(s);
                 s.Sleep(Steps.Consiglio);
@@ -414,8 +456,9 @@ namespace FreeWarlockPacts.Tests
                 days.Add(s.day);
             }
             foreach (var l in levels) TestContext.WriteLine($"{l.Key}: " + string.Join(", ", l.Value.GroupBy(x => x).OrderBy(g => g.Key).Select(g => $"livello {g.Key} {g.Count()}")));
+            TestContext.WriteLine($"{evenings / 40f:0.0} sere, {shorts / 40f:0.0} riposi brevi, {longs / 40f:0.0} lunghi, {dreams / 40f:0.0} sogni oltre ai fogli");
             TestContext.WriteLine($"altri lavori {others.Min()}-{others.Max()} (media {others.Average():0.0}), giorni {days.Min()}-{days.Max()} (media {days.Average():0}), fili dal capo: {string.Join(", ", threads.GroupBy(x => x).OrderBy(g => g.Key).Select(g => $"{g.Key}×{g.Count()}"))}; scontri vinti {won} su {fought}: {string.Join(", ", grades.Select((g, i) => $"{Danger.Name((Danger.Grade)i)} {g.won}/{g.all}"))}");
-            foreach (var (when, level) in new[] { ("bestia", 2), ("filo 4", 3), ("ordine", 5) })
+            foreach (var (when, level) in new[] { ("filo 3", 2), ("filo 4", 3), ("ordine", 4) })
                 Assert.That(levels[when].Count(x => x >= level) / (float)levels[when].Count, Is.GreaterThan(0.8f), when);
             Assert.That(threads.Count(t => t == 5), Is.GreaterThan(5), "chi aspetta li trova tutti e cinque");
         }

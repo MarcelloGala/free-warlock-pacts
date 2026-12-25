@@ -129,8 +129,32 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static string Next(PhaseOneState s)
         {
             if (s.InWorld) return Steps.Mondo;
-            if (!s.WithNello) return s.sinceSilk < 1 ? Steps.SognoFogli : Steps.Mattina;
-            return s.potions < OddJobs.Potions ? Steps.MattinaLavori : Steps.SognoFogli;
+            if (!s.WithNello) return s.sinceSilk < 1 ? Steps.Bacheca : Steps.Mattina;
+            return s.potions < OddJobs.Potions ? Steps.MattinaLavori : Steps.Bacheca;
+        }
+
+        /// <summary>
+        /// La giornata a Gormash è finita. Rende la tappa che comincia: un riposo, se sono feriti, oppure la mattina dopo, passata la notte in locanda
+        /// senza sogni.
+        /// </summary>
+        public static string EndOfDay(PhaseOneState s)
+        {
+            var next = Next(s);
+            return next == Steps.Mondo ? next : Rest.Stop(s, next, next == Steps.Bacheca ? Steps.SognoFogli : Steps.SognoRiposo);
+        }
+
+        /// <summary>A Gormash la giornata comincia di mattina: se non hanno dormito, la notte è passata in locanda e basta.</summary>
+        public static void Dawn(PhaseOneState s)
+        {
+            if (!s.InWorld) Clock.Until(s, TownDay.MorningHour);
+        }
+
+        /// <summary>Guardano la bacheca da svegli, senza averne sognato i fogli.</summary>
+        public static void Look(PhaseOneState s, WorldMap map)
+        {
+            if (s.sheetsDreamt) return;
+            Errands.Clear(s);
+            Refresh(s, map);
         }
 
         // ---------------------------------------------------------------- inventare

@@ -72,7 +72,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     Who = who
                 };
                 e.Lines.Add(who == Cast.Fosco ? $"Viandante, il tuo warlock. Livello {s.level}." : who == Cast.Ottavia ? "Guerriera, senza patto: in battaglia decide lei." : "Chierico, senza patto: in battaglia decide lui.");
-                e.Lines.Add($"{f.maxHp} punti vita, armatura {f.armor}.");
+                e.Lines.Add($"{Rest.Hp(s, who)} / {f.maxHp} punti vita, armatura {f.armor}.");
                 e.Lines.Add($"Con {f.weapon}: +{f.toHit} a colpire, {f.DamageText} danni.");
                 if (who == Cast.Fosco && s.potions > 1) e.Lines.Add($"{s.potions} pozioni nella cintura.");
                 if (who == Cast.Fosco)
@@ -114,7 +114,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var before = Alone.Contains(s.step) || ToGormash.Contains(s.step);
             Add("Arrivare a Gormash", before ? open : done, before ? "Il primo posto con un tetto è a sud, in fondo alla strada." : "Fosco è entrato in paese. Qualcuno l’ha perfino salutato.");
             if (SmallJobs.Contains(s.step)) Add("I lavoretti", open, "La borsa è vuota: ognuno dei tre ne prende uno.");
-            else if (s.step == Steps.SognoFogli) Add("I fogli in bacheca", open, "Domani mattina votano quale prendere: in sogno puoi dire la tua a Fosco.");
+            else if (s.step == Steps.SognoFogli) Add("I fogli in bacheca", open, "Al risveglio votano quale prendere: in sogno puoi dire la tua a Fosco.");
             if (s.Has(Relic.Finished))
             {
                 Add(Relic.Title, done, Relic.Outcome(s));

@@ -38,7 +38,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             fosco.Figure.Flash = 1;
             yield return new WaitForSeconds(0.5f);
             yield return Curtain(true);
-            Clock.Sleep(State);
+            Rest.WakeUp(State);
             State.GoTo(Steps.Colazione);
         }
 

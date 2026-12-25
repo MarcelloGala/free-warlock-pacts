@@ -194,7 +194,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             LeaveTown();
             yield return Tell($"+{Beast.Xp} esperienza. A te tornano {Beast.Reward} di Potere.",
                 "Nello resta nel gruppo. Combatte da solo, e quando qualcuno sta male prova a pregare.");
-            State.Sleep(Quests.Next(State));
+            EndDay();
         }
     }
 }
