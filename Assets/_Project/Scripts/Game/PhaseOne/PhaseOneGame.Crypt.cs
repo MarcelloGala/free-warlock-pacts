@@ -40,7 +40,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _view.Hint("Tocca il bozzolo");
                 var touched = false;
                 _tapped = () => touched = true;
-                while (!touched) yield return null;
+                for (var left = Timing.Cocoon; !touched && left > 0; left -= Time.deltaTime) yield return null;
                 _tapped = null;
                 _view.Hint(null);
                 for (var i = 0; i < 3; i++)
@@ -53,7 +53,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 yield return new WaitForSeconds(0.5f);
                 _rig.Pace = 0.06f;
             }
-            yield return Talk(() => Dialogues.Awakening(State));
+            yield return Talk(() => Dialogues.Awakening(State), atOnce: true);
             State.GoTo(Steps.Patto);
         }
 
@@ -93,60 +93,23 @@ namespace FreeWarlockPacts.Game.PhaseOne
             State.GoTo(Steps.Soglia);
         }
 
-        /// <summary>Dal bozzolo alla porta: è la prima volta che il giocatore lo muove. Poi spunta il goblin.</summary>
+        /// <summary>Dal bozzolo alla porta, da solo. Poi spunta il goblin.</summary>
         private IEnumerator Threshold()
         {
             Enter("cripta");
             var fosco = Find(Cast.Fosco) ?? AddFosco(FirstFight.CocoonAt, 1);
-            fosco.Figure.Pull = 1;
+            fosco.Figure.Pull = 0;
             _rig.Focus = fosco.Figure;
             Look(Shot.Low, cut: _view.Curtain >= 1);
             yield return Curtain(false);
-            _view.Hint("Il filo è teso: lo muovi tu. Tocca il pavimento per portarlo verso la porta, a destra.");
-            yield return Stroll(fosco, FirstFight.DoorAt, FirstFight.DoorReach);
-            _view.Hint(null);
+            _view.Hint("Il filo è molle: cammina da solo. Lo tiri tu solo quando combatte.");
+            yield return Walk(fosco, new MoveField(_rig.Arena, fosco.Figure.At, new Spot[0], 60).PathTo(FirstFight.FoscoAt));
             var hp = State.goblinHp > 0 ? State.goblinHp : 7;
             var goblin = Add("goblin", "goblin", FirstFight.GoblinFrom, "Goblin", false, hp, 7);
             goblin.Sign.ShowLife(false);
             yield return Walk(goblin, FirstFight.GoblinAt);
-            State.OpenFight(fosco.Figure.At);
-        }
-
-        /// <summary>A passeggio, senza turni: va dove si tocca, finché arriva vicino alla meta.</summary>
-        private IEnumerator Stroll(Shown who, Spot goal, float near)
-        {
-            List<Spot> path = null;
-            _floorTapped = to =>
-            {
-                var found = new MoveField(_rig.Arena, who.Figure.At, new Spot[0], 60).PathTo(to);
-                if (found == null || found.Count < 2) return;
-                path = found;
-                path.RemoveAt(0);
-                _rig.Marks.Clear();
-                _rig.Marks.Ring(to.X, to.D, 0.33f, new Color32(227, 204, 255, 255));
-            };
-            var walked = false;
-            while (path != null || !walked || who.Figure.At.To(goal) >= near)
-            {
-                yield return null;
-                if (path == null) continue;
-                who.Figure.Play("walk", 11);
-                for (var left = Time.deltaTime * 4.6f * Pace; left > 0 && path.Count > 0;)
-                {
-                    Spot at = who.Figure.At, to = path[0];
-                    var l = at.To(to);
-                    who.Figure.Face(to);
-                    _rig.Put(who.Figure, l <= left ? to : at.Toward(to, left / l));
-                    if (l <= left) path.RemoveAt(0);
-                    left -= l;
-                }
-                if (path.Count > 0) continue;
-                path = null;
-                walked = true;
-                who.Figure.Play("idle");
-                _rig.Marks.Clear();
-            }
-            _floorTapped = null;
+            _view.Hint(null);
+            State.OpenFight();
         }
 
         private IEnumerator CryptFight()

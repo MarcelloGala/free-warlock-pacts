@@ -35,10 +35,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
         private static readonly string[] ToGormash = { Steps.ScontroStrada, Steps.Fuoco, Steps.VersoGormash, Steps.Arrivo };
         private static readonly string[] DagnaTalk = { Steps.Sera, Steps.Sogno, Steps.Colazione, Steps.Pentole };
-        private static readonly string[] DagnaHunt = { Steps.VersoBosco, Steps.Bosco, Steps.ScontroBosco, Steps.Capanna, Steps.Ritorno };
+        private static readonly string[] DagnaHunt = { Steps.VersoBosco, Steps.Bosco, Steps.ScontroBosco, Steps.Capanna, Steps.DalBosco, Steps.Ritorno };
         private static readonly string[] BeastHunt =
         {
-            Steps.VersoPascoli, Steps.Pascoli, Steps.Tana, Steps.Attesa, Steps.ScontroPascoli, Steps.Cuccioli, Steps.RitornoPascoli
+            Steps.VersoPascoli, Steps.Pascoli, Steps.Tana, Steps.Attesa, Steps.ScontroPascoli, Steps.Cuccioli, Steps.DaiPascoli, Steps.RitornoPascoli
         };
 
         private static readonly string[] SmallJobs = { Steps.MattinaLavori, Steps.GiroLavori, Steps.SeraLavori };
@@ -89,7 +89,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static List<JournalEntry> Pacts(PhaseOneState s)
         {
             var pact = new JournalEntry("Il patto di Fosco", s.DevotionText + $" ({(s.devotion > 0 ? "+" : "")}{s.devotion}, da -10 a +10).",
-                s.deaths == 0 ? "Non si è mai disfatto." : s.deaths == 1 ? "Si è disfatto una volta. Lo hai rifatto nella rovina." : $"Si è disfatto {s.deaths} volte. Lo hai sempre rifatto nella rovina.",
+                s.deaths == 0 ? "Non si è mai disfatto." : s.deaths == 1 ? "Si è disfatto una volta. Lo hai rifatto tu." : $"Si è disfatto {s.deaths} volte. Lo hai sempre rifatto tu.",
                 "Nel sogno parlargli è gratis. Spaventarlo costa 1 Potere, mentirgli 2.") { Who = Cast.Fosco };
             var all = new List<JournalEntry> { pact, new JournalEntry("Deflagrazione", "Il colpo che gli hai dato con il patto. Si usa quanto si vuole." + (s.level >= 5 ? " Dal livello 5 sono due con una sola azione." : "")) };
             var branch = Spells.BranchOf(s.branch);

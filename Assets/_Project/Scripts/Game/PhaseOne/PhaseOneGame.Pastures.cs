@@ -107,7 +107,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator BeforeTheDen()
         {
             var hunt = Beast.Result(State) == Beast.Ending.Hunt;
-            if (hunt && State.line == 0) Clock.Until(State, 18.8f);
+            if (hunt && State.line == 0) Clock.NotBefore(State, 18.8f);
             if (hunt || _rig.Place?.Id != "pascoli" || Find("orsa") == null)
             {
                 yield return Curtain(true);
@@ -161,15 +161,14 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return Curtain(true);
             _rig.Evening = false;
             Beast.Descend(State);
-            Clock.Pass(State, 5);
-            State.GoTo(Steps.RitornoPascoli);
+            State.GoTo(Steps.DaiPascoli);
         }
 
         /// <summary>Il pomeriggio dopo, davanti alla casa del capo.</summary>
         private IEnumerator ChiefsDoor()
         {
             yield return Curtain(true);
-            if (State.line == 0) Clock.Until(State, TownDay.ChiefHour);
+            if (State.line == 0) Clock.NotBefore(State, TownDay.ChiefHour);
             OpenDay();
             var (shepherd, bound) = _day.AtTheChief();
             ShowTown();

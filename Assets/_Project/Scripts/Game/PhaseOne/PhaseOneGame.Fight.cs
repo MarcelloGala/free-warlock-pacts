@@ -17,6 +17,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>Quello che il giocatore ha appena deciso; vuoto finché non sceglie.</summary>
         private Func<List<FightEvent>> _command;
         private bool _waiting, _endTurn;
+        /// <summary>Il giocatore non ha scelto in tempo: il resto del turno lo fa Fosco.</summary>
+        private bool _late;
         private Act? _select;
         private MoveField _field;
         private List<Spot> _hover;
@@ -129,11 +131,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
             while (!_fight.S.over)
             {
                 var a = _fight.Current;
+                _late = false;
                 if (a.pacted && State.taut) yield return Command();
-                // Il filo può essersi allentato a metà turno: il resto lo fa lui.
-                if (!_fight.S.over && a.Alive && !(a.pacted && State.taut))
+                // Il filo può essersi allentato a metà turno, o il tempo può essere finito: il resto lo fa lui.
+                if (!_fight.S.over && a.Alive && (_late || !(a.pacted && State.taut)))
                 {
-                    _view.Voice($"Tocca a {a.name}.");
+                    _view.Voice(_late ? $"{a.name} non aspetta: fa da solo." : $"Tocca a {a.name}.");
                     yield return Wait(0.45f);
                     yield return Play(_fight.AutoTurn());
                 }
@@ -158,10 +161,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         // ---------------------------------------------------------------- comandi
 
-        /// <summary>Aspetta e fa le mosse del giocatore finché finisce il turno o lascia andare il filo.</summary>
+        /// <summary>Fa le mosse del giocatore finché finisce il turno, lascia andare il filo o non sceglie in tempo. Nei sogni il tempo non c'è.</summary>
         private IEnumerator Command()
         {
             _endTurn = false;
+            _view.Advice(null);
             if (_fight.S.lessons && _fight.S.round <= Lessons.Length)
             {
                 _view.Advice(Lessons[_fight.S.round - 1]);
@@ -179,14 +183,21 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _view.Advice("Sono tre scontri di fila, e a ognuno si comincia riposati. Il fosso accanto alla porta è pieno di pali: con la Spinta ci si finisce dentro.");
             else if (State.step == Steps.ScontroSalone && _fight.S.round == 1)
                 _view.Advice("Il capo non va ucciso: quando perde troppo si arrende. A metà vita butta lo scudo" + (_fight.S.reserves.Count > 0 ? " e chiama aiuto." : ". Rinforzi, grazie alla carovaniera, non ne ha."));
-            while (!_endTurn && State.taut && !_fight.S.over && _fight.Current.Alive)
+            var limit = _view.Advising ? Timing.MoveWithAdvice : Timing.Move;
+            while (!_endTurn && !_late && State.taut && !_fight.S.over && _fight.Current.Alive)
             {
                 _command = null;
                 _waiting = true;
                 _field = _fight.Field();
                 Select(null);
-                while (_command == null && !_endTurn && State.taut) yield return null;
+                for (var left = limit; _command == null && !_endTurn && State.taut && !_late; left -= Time.deltaTime)
+                {
+                    _view.TimeLeft(Still ? -1 : left / limit);
+                    yield return null;
+                    _late = !Still && left <= 0;
+                }
                 _waiting = false;
+                _view.TimeLeft(-1);
                 _view.Bar();
                 ClearFloor();
                 foreach (var s in _shown.Values) PhaseOneView.SetOdds(s.Sign, null, null);

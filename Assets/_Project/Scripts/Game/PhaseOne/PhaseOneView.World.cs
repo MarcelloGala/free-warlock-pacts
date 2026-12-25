@@ -14,9 +14,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
     public sealed partial class PhaseOneView
     {
         private VisualElement _world, _worldNear, _worldNight, _worldButtons, _placeCard;
-        private Label _worldTitle, _worldInfo, _worldStill, _worldVoice, _worldPower, _lordStats;
+        private Label _worldTitle, _worldInfo, _worldVoice, _worldPower, _lordStats;
         private Label _roadBubble;
-        private Button _pause, _roadSpeed, _worldNarrator;
+        private Button _tip, _roadSpeed, _worldNarrator;
         private readonly List<Button> _newsTabs = new List<Button>();
         private ScrollView _news;
         private bool _chronicle;
@@ -25,7 +25,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         public MapView WorldMap { get; private set; }
 
-        public event Action WarlockClicked, MapClicked, PauseClicked, RoadSpeedClicked;
+        public event Action WarlockClicked, MapClicked, TipClicked, RoadSpeedClicked;
         /// <summary>Aperto un menu: "compagnia", "patti", "missioni" o "cronaca".</summary>
         public event Action<string> BookAsked;
 
@@ -38,12 +38,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var top = Ui.El("panel topbar", left);
             _worldTitle = Ui.Text("", "f1-place-title", top);
             _worldInfo = Ui.Text("", "clock", top);
-            _worldStill = Ui.Text("mondo fermo", "paused-tag", top);
             Ui.El("spacer", top);
             Ui.Btn("Il mio warlock", () => WarlockClicked?.Invoke(), "btn--gold", top);
             Ui.Btn("Inventario", AskBag, null, top);
             Ui.Btn("Mappa", () => MapClicked?.Invoke(), null, top);
-            _pause = Ui.Btn("Pausa", () => PauseClicked?.Invoke(), null, top);
             _roadSpeed = Ui.Btn("1x", () => RoadSpeedClicked?.Invoke(), null, top);
             _worldNarrator = Ui.Btn("", () => NarratorClicked?.Invoke(), null, top);
             Ui.Btn("Salva ed esci", () => QuitClicked?.Invoke(), "btn--bad", top);
@@ -59,6 +57,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var bottom = Ignored(Ui.El("f1-bottom", main));
             _worldVoice = Ignored(Ui.Text("", "f1-voice", bottom));
             _worldButtons = Ignored(Ui.El("f1-row f1-world-buttons", bottom));
+
+            _tip = Ui.Btn("", () => TipClicked?.Invoke(), "f1-btn f1-tip-note", main);
+            Portraits.Face(new PixelCrop("f1-chip-face", _tip), Cast.Fosco);
+            var says = Ignored(Ui.El("f1-shrink", _tip));
+            Ignored(Ui.Text("Guardali camminare", "f1-btn-name f1-gold", says));
+            Ignored(Ui.Text("Clicca su Fosco, sulla mappa, per vederlo in viaggio da vicino.", "f1-small f1-tip-text", says));
 
             var bar = Ui.El("panel shopbar", left);
             foreach (var (id, label, open) in new[]
@@ -109,6 +113,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _onWorld = on;
             WorldNear(null);
             WorldVoice(null);
+            Tip(false);
             PlaceCard(null, null);
         }
 
@@ -121,14 +126,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (_worldInfo.text != info) _worldInfo.text = info;
         }
 
-        /// <param name="walking">Sono in cammino: solo allora il tempo passa, e si può fermare.</param>
-        public void WorldTime(bool walking, bool paused, int speed)
-        {
-            Ui.SetVisible(_worldStill, !walking || paused);
-            _pause.SetEnabled(walking);
-            _pause.text = paused ? "Riparti" : "Pausa";
-            _roadSpeed.text = speed + "x";
-        }
+        public void WorldTime(int speed) => _roadSpeed.text = speed + "x";
 
         /// <summary>Il fumetto di chi parla in cammino: <paramref name="at"/> è la punta, in pixel della mappa. Null lo toglie.</summary>
         public void RoadBubble(string text, Vector2 at)
@@ -142,6 +140,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         /// <summary>La notte scende sulla mappa: 0 giorno, 1 notte.</summary>
         public void WorldDark(float dark) => _worldNight.style.backgroundColor = new Color(0.03f, 0.04f, 0.16f, 0.55f * dark);
+
+        /// <summary>L'avviso in basso a destra della mappa: si possono guardare da vicino. Anche toccarlo porta lì.</summary>
+        public void Tip(bool on) => Ui.SetVisible(_tip, on);
 
         public void WorldVoice(string text) => SetText(_worldVoice, text);
 

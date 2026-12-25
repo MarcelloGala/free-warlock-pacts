@@ -10,14 +10,9 @@ namespace FreeWarlockPacts.Tests
     {
         private static TownDay NewDay(int seed = 1) => new TownDay(new TownState(), new SavedDice(seed));
 
-        private static string Pass(TownDay day, float seconds, float kx = 0, float kd = 0)
+        private static void Pass(TownDay day, float seconds)
         {
-            for (var t = 0f; t < seconds; t += 0.05f)
-            {
-                var arrived = day.Tick(0.05f, kx, kd);
-                if (arrived != null) return arrived;
-            }
-            return null;
+            for (var t = 0f; t < seconds; t += 0.05f) day.Tick(0.05f);
         }
 
         [Test]
@@ -38,7 +33,7 @@ namespace FreeWarlockPacts.Tests
         public void LeftAlone_TheDayPassesByItself_AndTheEveningTellsIt()
         {
             var day = NewDay();
-            Pass(day, (TownDay.End - TownDay.Start) * 18 + 1);
+            Pass(day, (TownDay.End - TownDay.Start) * Timing.TownHour + 1);
             Assert.That(day.Over, Is.True);
             day.Evening();
             Assert.That(TownStories.Scenes.All(s => day.S.Status(s.Id) == SceneStatus.Missed), Is.True);
@@ -52,71 +47,104 @@ namespace FreeWarlockPacts.Tests
         {
             var day = NewDay(5);
             var first = TownStories.Scenes.OrderBy(s => s.From).First();
-            Pass(day, (first.From - TownDay.Start) * 18 + 6);
+            Pass(day, (first.From - TownDay.Start) * Timing.TownHour + 6);
             Assert.That(day.ActiveAt(first.Place), Is.SameAs(first));
             foreach (var id in first.Cast) Assert.That(day.S.Find(id).At.To(TownMap.Find(first.Place).Door), Is.LessThan(2.5f), id);
         }
 
-        [Test]
-        public void WatchingAScene_CostsTime_AndIsNotToldAgain()
+        private static TownDay Before(TownScene s, int seed = 1)
         {
-            var day = NewDay();
-            var s = TownStories.Scenes.First(x => x.Place != "locanda" && x.With != null);
+            var day = NewDay(seed);
             day.S.hour = s.From + 0.1f;
             Pass(day, 0.1f);
+            return day;
+        }
+
+        [Test]
+        public void TheTownNeverStops_NotEvenWhileYouTakePart()
+        {
+            var s = TownStories.Scenes.First(x => x.Place != "locanda" && x.With != null);
+            var day = Before(s);
             day.Watch(day.ActiveAt(s.Place));
             Assert.That(day.TalkLines()[0], Is.SameAs(s.Lines[0]));
             var before = day.S.hour;
-            Assert.That(day.Tick(1), Is.Null);
-            Assert.That(day.S.hour, Is.EqualTo(before), "durante la scena il tempo sta fermo");
+            var talking = day.S.Find(s.Cast[0]).At;
+            Pass(day, Timing.TownHour);
+            Assert.That(day.S.hour, Is.EqualTo(before + 1).Within(0.02f));
+            Assert.That(day.S.Find(s.Cast[0]).At.To(talking), Is.Zero, "chi parla con te non se ne va");
             day.EndTalk();
-            Pass(day, 4);
-            Assert.That(day.S.hour, Is.EqualTo(before + 1.5f).Within(0.2f));
             day.Evening();
             Assert.That(day.EveningLines(), Has.No.Member(s.Gossip[0]));
         }
 
         [Test]
-        public void HeldFosco_WalksWhereYouSay_AndHisScenesWaitForHim()
+        public void EveryScene_IsSaidToTheEnd_WithoutYou()
         {
-            var day = NewDay();
-            day.Take(true);
-            Assert.That(day.SendToPlace("bacheca"), Is.False);
-            Assert.That(Pass(day, 30), Is.EqualTo("bacheca"));
-            Assert.That(day.Near, Is.EqualTo("bacheca"));
-            day.Visit("bacheca");
-            Assert.That(day.TalkLines(), Is.Not.Empty);
-            day.EndTalk();
-            var his = TownStories.Scenes.Where(s => s.Cast.Contains("fosco") && s.Place != "bacheca").ToList();
-            day.SendTo(new Spot(15, 1.5f));
-            Pass(day, 12);
-            day.S.hour = TownDay.End;
-            Pass(day, 0.1f);
-            day.Evening();
-            Assert.That(his.Where(s => TownMap.Find(s.Place).Door.To(new Spot(15, 1.5f)) > 5).All(s => day.S.Status(s.Id) == SceneStatus.Never), Is.True);
-            Assert.That(day.EveningLines().Any(l => l.Text.Contains("strano")), Is.True);
+            foreach (var s in TownStories.Scenes.Concat(TownStories.Later))
+            {
+                var day = NewDay();
+                day.S.hour = s.From - 0.3f;
+                if (TownStories.Later.Contains(s)) day.Again();
+                var last = -1;
+                while (day.S.hour < s.To - 0.01f)
+                {
+                    day.Tick(0.05f);
+                    var chat = day.Chats().Find(c => c.Talk == "scena:" + s.Id);
+                    if (chat == null) continue;
+                    Assert.That(chat.At, Is.InRange(last, last + 1), s.Id);
+                    last = chat.At;
+                }
+                Assert.That(last, Is.EqualTo(s.Lines.Length), s.Id);
+            }
         }
 
         [Test]
-        public void Arrows_StopAtWalls_AndTheInnHasItsOwnRoom()
+        public void YouJoinAtTheLineTheyAreAt_AndWhenYouLeaveTheyGoOn()
         {
-            var day = NewDay();
-            day.Take(true);
-            Pass(day, 10, 0, 1);
-            Assert.That(day.Fosco.d, Is.LessThan(9.3f));
-            day.Enter("locanda");
-            Pass(day, 10, 1);
-            Assert.That(day.Fosco.x, Is.LessThan(6.2f));
-            Assert.That(day.Fosco.inside, Is.True);
-            day.Take(false);
-            Assert.That(day.Fosco.inside, Is.False);
+            var s = TownStories.Scenes.First(x => x.Id == "spada");
+            var day = Before(s);
+            Pass(day, 12);
+            var chat = day.Chats().Find(c => c.Where == "fabbro");
+            Assert.That(chat.At, Is.GreaterThan(0));
+            day.Join(chat);
+            Assert.That(day.TalkLines(), Is.SameAs(s.Lines));
+            Assert.That(day.Chats().Any(c => c.Talk == chat.Talk), Is.False);
+            day.EndTalk(early: true);
+            Assert.That(day.Chats().Any(c => c.Talk == chat.Talk), Is.True);
+            Pass(day, (s.To - day.S.hour) * Timing.TownHour + 1);
+            Assert.That(day.Chats().Any(c => c.Talk == chat.Talk), Is.False);
+            Assert.That(day.S.Status(s.Id), Is.EqualTo(SceneStatus.Seen));
+        }
+
+        /// <summary>Da solo Fosco gira per le case, ci parla con chi c'è, e alle sue scene arriva lo stesso.</summary>
+        [Test]
+        public void FoscoLooksAroundByHimself([Range(1, 8)] int seed)
+        {
+            var day = NewDay(seed);
+            var seen = new System.Collections.Generic.HashSet<string>();
+            while (!day.Over)
+            {
+                day.Tick(0.05f);
+                foreach (var c in day.Chats().Where(c => c.Now != null))
+                {
+                    seen.Add(c.Talk);
+                    if (c.Talk.StartsWith("sala:")) Assert.That(TownRooms.Find(day.Fosco.room).Spots.Any(x => x.Id == c.Where), Is.True, c.Talk);
+                    var scene = TownStories.Scenes.FirstOrDefault(x => "scena:" + x.Id == c.Talk);
+                    if (scene == null || c.At < 1) continue;
+                    foreach (var who in scene.Cast.Append(scene.With).Where(w => w != null))
+                        if (scene.Place == "locanda") Assert.That(day.S.Find(who).room, Is.EqualTo("locanda"), scene.Id);
+                        else Assert.That(day.S.Find(who).room == "" ? day.S.Find(who).At.To(TownMap.Find(scene.Place).Door) : 99, Is.LessThan(3), $"{scene.Id}: {who} a {day.TimeText}");
+                }
+            }
+            Assert.That(seen.Count(x => !x.StartsWith("scena:")), Is.GreaterThan(2));
+            Assert.That(seen.Count(x => x.StartsWith("scena:")), Is.EqualTo(TownStories.Scenes.Length));
+            TestContext.WriteLine(string.Join(" ", seen));
         }
 
         [Test]
         public void EveryHouse_IsEntered_HasItsHostInside_AndSomethingToSay()
         {
             var day = NewDay();
-            day.Take(true);
             foreach (var room in TownRooms.All)
             {
                 Assert.That(TownMap.Places.Any(p => p.Id == room.Id), Is.True, room.Id);
@@ -124,15 +152,13 @@ namespace FreeWarlockPacts.Tests
                 Assert.That(day.S.Find(room.Host).room, Is.EqualTo(room.Id));
                 foreach (var spot in room.Spots.Where(s => s.Id != TownRooms.Exit))
                 {
-                    Assert.That(day.SendToPlace(spot.Id) || Pass(day, 20) == spot.Id, Is.True, $"{room.Id}: {spot.Name}");
-                    day.Visit(spot.Id);
+                    day.Join(new TownChat { Talk = "sala:" + spot.Id });
                     Assert.That(day.TalkPlace, Is.Null);
                     Assert.That(day.TalkInside, Is.SameAs(spot));
                     Assert.That(day.TalkLines(), Is.Not.Empty, spot.Id);
                     day.EndTalk();
                     Assert.That(day.Fosco.room, Is.EqualTo(room.Id));
                 }
-                Assert.That(day.Near, Is.Not.Null);
                 day.Leave();
                 Assert.That(day.Fosco.At.To(TownMap.Find(room.Id).Door), Is.LessThan(1), room.Id);
                 Assert.That(day.S.Find(room.Host).inside, Is.EqualTo(room.Host == "oste" || room.Host == "ortolana"), room.Host);
@@ -148,29 +174,11 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void ASceneAtTheDoor_IsOverheardFromInside()
-        {
-            var day = NewDay();
-            var s = TownStories.Scenes.First(x => x.Id == "spada");
-            day.Take(true);
-            day.Enter("fabbro");
-            day.S.hour = s.From + 0.1f;
-            Pass(day, 0.1f);
-            day.Watch(day.ActiveAt("fabbro"));
-            Assert.That(day.S.overheard, Is.True);
-            Assert.That(day.S.Find("fabbro").inside, Is.False);
-            day.EndTalk();
-            Assert.That(day.Fosco.room, Is.EqualTo("fabbro"));
-            Assert.That(day.S.Find("fabbro").room, Is.EqualTo("fabbro"));
-        }
-
-        [Test]
         public void OldSaves_WithOnlyTheInn_StillOpen()
         {
             var old = NewDay().S;
             old.people.RemoveAll(p => p.id == "ortolana");
             foreach (var p in old.people) p.room = "";
-            old.mine = true;
             old.Find("fosco").inside = true;
             old.talk = "visita:fabbro";
             var day = new TownDay(old, new SavedDice(1));
@@ -253,7 +261,7 @@ namespace FreeWarlockPacts.Tests
                 var day = NewDay();
                 day.S.hour = s.From - 0.3f;
                 day.Again();
-                Pass(day, 0.4f * 18);
+                Pass(day, 0.4f * Timing.TownHour);
                 Assert.That(day.ActiveAt(s.Place), Is.SameAs(s), s.Id);
                 day.Watch(s);
                 foreach (var l in day.TalkLines().Where(l => l.Who.Length > 0)) Assert.That(Cast.Name(l.Who), Is.Not.Empty, l.Who);
