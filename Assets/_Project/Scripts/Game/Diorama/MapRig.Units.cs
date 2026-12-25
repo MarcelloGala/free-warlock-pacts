@@ -137,6 +137,8 @@ namespace FreeWarlockPacts.Game.Scene3D
             var far = MapLand.Dist(gap.x, gap.z);
             if (!a.Placed || far > 5 || far > 0.5f && !Clear(a.At, to)) a.At = to;
             else a.At = Vector3.Lerp(a.At, to, 1 - Mathf.Exp(-dt * (walking ? 14 : 4)));
+            // Scivolando si può tagliare un angolo: meglio un passo più lungo che un piede nel muro.
+            if (!sea && Land.Cost(a.At.x, -a.At.z) >= MapLand.Blocked) a.At = to;
             var moving = walking || a.Placed && far > 0.12f;
             a.Placed = true;
             var way = walking ? side : gap.x;
