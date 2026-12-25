@@ -152,10 +152,37 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
+        public void InACity_TheySleepTheFirstNight_EvenIfTheyAreFine_AndNeverNap([Values] bool hurt)
+        {
+            var t = World();
+            var s = t.S;
+            t.W.since = Clock.Now(s);
+            t.W.jobs = 9;
+            s.Hour = 14;
+            if (hurt) Wound(s, Cast.Ottavia, 0.6f);
+            string next = null;
+            while (next == null) next = t.Stay(0.1f);
+            Assert.That((next, s.naps), Is.EqualTo((Steps.RiposoLungo, 0)));
+            Assert.That(s.Hour, Is.InRange(20.9f, 21.2f), "aspettano la sera");
+            s.GoTo(next);
+            Rest.WakeUp(s);
+            s.GoTo(Steps.Mondo);
+            next = null;
+            while (next == null) next = t.Stay(0.1f);
+            Assert.That(next, Is.EqualTo(Steps.VotoMondo), "una notte sola");
+            // Tornati da un lavoro dormono di nuovo, prima di ripartire.
+            Assert.That(Quests.EndOfDay(s), Is.EqualTo(Steps.Mondo));
+            next = null;
+            while (next == null) next = t.Stay(0.1f);
+            Assert.That(next, Is.EqualTo(Steps.RiposoLungo));
+        }
+
+        [Test]
         public void Hurt_TheyAreNotAmbushed()
         {
             var t = World();
             t.W.since = -99;
+            t.W.slept = true;
             t.W.jobs = 9;
             Assert.That(t.Stay(0), Is.EqualTo(Steps.VotoMondo));
             t.W.stay = false;
@@ -175,7 +202,7 @@ namespace FreeWarlockPacts.Tests
         [Test]
         public void AMonthAlone_FollowsTheRules()
         {
-            int shorts = 0, longs = 0, dreams = 0, fights = 0, stops = 0, jobs = 0, purchases = 0;
+            int shorts = 0, longs = 0, nights = 0, dreams = 0, fights = 0, stops = 0, jobs = 0, purchases = 0;
             float nightWalk = 0, days = 0;
             for (var seed = 1; seed <= 12; seed++)
             {
@@ -224,6 +251,7 @@ namespace FreeWarlockPacts.Tests
                                     fights++;
                                 }
                                 errand.Finish(s);
+                                Quests.EndOfDay(s);
                                 t.Enough();
                             }
                             next = Steps.Mondo;
@@ -249,13 +277,15 @@ namespace FreeWarlockPacts.Tests
                             Assert.That(t.Stop, Is.Not.Null, "per strada non si riposa");
                             Assert.That(t.Stop.CanRestHere, Is.True, t.Stop.Id);
                             Assert.That(Rest.Needed(s), Is.True);
+                            Assert.That(WorldTrip.IsCity(t.Stop) || t.Stop.Id == WorldTrip.Home, Is.False, "in città niente riposi brevi");
                             Read(s, () => Rest.Talk(s));
                             shorts++;
                             next = t.Rested();
                             break;
                         case Steps.RiposoLungo:
                             Assert.That(t.Stop.CanRestHere, Is.True);
-                            Assert.That(s.naps, Is.EqualTo(Rest.Shorts));
+                            if (WorldTrip.IsCity(t.Stop) || t.Stop.Id == WorldTrip.Home) nights++;
+                            else Assert.That(s.naps, Is.EqualTo(Rest.Shorts));
                             longs++;
                             next = Rest.FallAsleep(s);
                             // I sogni di livello hanno le loro prove.
@@ -300,7 +330,7 @@ namespace FreeWarlockPacts.Tests
                 purchases += s.notes.Count(n => n.Contains("comprato"));
             }
             days /= 24;
-            TestContext.WriteLine($"in {days:0} giorni: {stops} città, {jobs} lavori, {fights} scontri, {shorts} riposi brevi, {longs} lunghi con {dreams} sogni (uno ogni {days / longs:0.0} giorni), {nightWalk:0} ore di cammino di notte, {purchases} acquisti");
+            TestContext.WriteLine($"in {days:0} giorni: {stops} città, {jobs} lavori, {fights} scontri, {shorts} riposi brevi, {longs} lunghi, di cui {nights} in città, con {dreams} sogni (uno ogni {days / longs:0.0} giorni), {nightWalk:0} ore di cammino di notte, {purchases} acquisti");
             Assert.That(nightWalk, Is.GreaterThan(24));
             Assert.That(longs, Is.GreaterThan(12));
             Assert.That(stops, Is.GreaterThan(24));

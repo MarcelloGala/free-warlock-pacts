@@ -53,6 +53,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public float arrived = TownDay.MorningHour;
         /// <summary>Da quando sono qui, e da quando possono guardare la bacheca: in ore dall'inizio della partita (<see cref="Clock.Now"/>).</summary>
         public float since, boardFrom;
+        /// <summary>Hanno già dormito qui, da quando sono arrivati o tornati da un lavoro: in città lo fanno la prima notte.</summary>
+        public bool slept;
         /// <summary>Adesso a Gormash si vota se restare; e l'ultimo giorno in cui sono rimasti.</summary>
         public bool stay;
         public int stayedOn;
@@ -63,7 +65,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
     }
 
     /// <summary>
-    /// La vita sulla mappa del mondo. In ogni città stanno almeno un giorno: riposano se sono feriti, girano il mercato, prendono i lavori della
+    /// La vita sulla mappa del mondo. In ogni città stanno almeno un giorno: la prima notte dormono, girano il mercato, prendono i lavori della
     /// bacheca; poi votano la prossima meta e partono, a qualsiasi ora. La meta è sempre una città, e resta quella finché non arrivano. Per strada
     /// camminano giorno e notte: si fermano a un bivio per votare, e dove si può riposare se ne hanno bisogno. Decidono loro, la patrona può
     /// suggerire solo nel sogno, cioè nei riposi lunghi. Qui stanno regole e battute, la schermata mostra soltanto.
@@ -80,6 +82,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const float CityStay = 24, BoardAfter = 2;
         /// <summary>A quest'ora la gente è in giro: si guardano i fogli. E dopo quest'altra non si comincia a votare: aspettano il mattino.</summary>
         private const float PeopleFrom = 7, PeopleTo = 20, VotesTo = 22;
+        /// <summary>In città vanno a dormire tra queste ore.</summary>
+        private const float BedFrom = 21, BedTo = 5;
         /// <summary>Di quante città vicine si parla quando c'è da scegliere la meta.</summary>
         private const int Heard = 6;
         /// <summary>Una strada è un'alternativa se non è più lunga della più corta di così.</summary>
@@ -152,6 +156,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             W.arrived = S.Hour;
             W.since = Clock.Now(S);
             W.boardFrom = W.since + BoardAfter;
+            W.slept = false;
         }
 
         private void Visit(string id)
@@ -192,6 +197,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>Una città maggiore: solo queste si scelgono come meta.</summary>
         public static bool IsCity(Region r) => r != null && (r.SiteType == "capitale" || r.SiteType == "citta" || r.SiteType == "porto");
+        /// <summary>Una città per dormire: ci fanno solo riposi lunghi. Gormash conta.</summary>
+        private static bool InCity(Region r) => IsCity(r) || r?.Id == Home;
         /// <summary>Un luogo in cui si fermano almeno un giorno anche se è solo lungo la strada: una città, o un paesino in cui c'è ancora da conoscere qualcuno.</summary>
         private bool IsStop(Region r) => IsCity(r) || r != null && Villages.Unsettled(Villages.Find(S, r.Id));
         /// <summary>A Gormash, che è un villaggio, si torna solo finché restano fili da prendere; e così negli altri paesini.</summary>
@@ -837,6 +844,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var next = Deciding ? Steps.VotoMondo : Steps.Cammino;
             if (!Rest.Needed(S) || here == null || !here.CanRestHere) return next;
+            // Con un ordine passano anche dalle città senza fermarsi, ma se sono feriti ci dormono.
+            if (InCity(here)) return Rest.InTown(S, next, Deciding ? Steps.SognoMondo : Steps.SognoRiposo);
             if (Rest.LongIsNext(S) && !Deciding && !Marching)
             {
                 var ahead = NextFork(ForkAhead * UnitsPerHour);
@@ -850,7 +859,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public string Rested()
         {
             Rest.Short(S);
-            return Walking || Deciding ? Pause(Stop) : RestInTown() ?? Steps.Mondo;
+            return Walking || Deciding ? Pause(Stop) : RestHere() ?? Steps.Mondo;
         }
 
         // ---------------------------------------------------------------- un ordine
@@ -883,6 +892,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public string Doing =>
             W.fell && Clock.Now(S) < W.since + BoardAfter ? "Sono arrivati zoppicando. Fosco ha le gambe nuove, Ottavia non ha fatto domande."
             : S.Hour < PeopleFrom || S.Hour >= VotesTo ? "È notte. Stanno in locanda, svegli: Ottavia lucida la spada, Fosco la guarda lucidare."
+            : Rest.Needed(S) && Sleepy ? "Si fasciano, e fanno il meno possibile. Stasera si dorme."
             : Offers ? Market.Open(S) ? "Girano il mercato. Più tardi guarderanno i fogli in bacheca." : "Le botteghe sono chiuse. Aspettano che apra il mercato."
             : StayLeft > 0 ? Market.Open(S) ? "Girano il paese, ognuno per i fatti suoi. Poi si riparte." : "Cenano senza fretta. Domani si riparte."
             : "Si preparano a ripartire.";
@@ -891,31 +901,44 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private int JobsHere => Villages.Unsettled(Villages.Here(S)) ? Villages.Jobs : Quests.Enough(Here);
 
         /// <summary>Le ore che devono ancora passare qui prima di poter ripartire.</summary>
-        public float StayLeft => Deciding || Ordered || !(IsCity(Here) || W.at == Home || Villages.Here(S) is { taken: false }) ? 0 : Math.Max(0, W.since + CityStay - Clock.Now(S));
+        public float StayLeft => Deciding || Ordered || !(InCity(Here) || Villages.Here(S) is { taken: false }) ? 0 : Math.Max(0, W.since + CityStay - Clock.Now(S));
 
-        private string RestInTown() => !Rest.Needed(S) || Here == null || !Here.CanRestHere ? null
-            : Rest.Stop(S, Steps.Mondo, Offers ? Steps.SognoFogli : !Ordered && W.ideas.Count > 1 || W.fell ? Steps.SognoMondo : Steps.SognoRiposo);
+        /// <summary>In città devono ancora dormire: finché non l'hanno fatto non ripartono, e da feriti non prendono lavori.</summary>
+        private bool Sleepy => InCity(Here) && Here.CanRestHere && (!W.slept || Rest.Needed(S));
+
+        /// <summary>Riposano nel luogo in cui sono fermi: in città la notte, nei luoghi di passaggio appena arrivano, se sono feriti. Null se non tocca ancora.</summary>
+        private string RestHere()
+        {
+            if (Here == null || !Here.CanRestHere) return null;
+            var dream = Offers ? Steps.SognoFogli : !Ordered && W.ideas.Count > 1 || W.fell ? Steps.SognoMondo : Steps.SognoRiposo;
+            if (!InCity(Here)) return Rest.Needed(S) ? Rest.Stop(S, Steps.Mondo, dream) : null;
+            // Chi ha un ordine non aspetta la sera: dorme solo se è ferito, e subito.
+            if (Ordered ? !Rest.Needed(S) : !Sleepy || S.Hour >= BedTo && S.Hour < BedFrom) return null;
+            W.slept = true;
+            return Rest.InTown(S, Steps.Mondo, dream);
+        }
 
         /// <summary>
-        /// Passano delle ore mentre sono fermi in un luogo, e fanno da soli: riposano se serve, girano il mercato, guardano la bacheca, e quando hanno
+        /// Passano delle ore mentre sono fermi in un luogo, e fanno da soli: riposano, girano il mercato, guardano la bacheca, e quando hanno
         /// finito votano per ripartire. Rende la tappa che comincia, o null se per ora restano lì.
         /// </summary>
         public string Stay(float hours)
         {
             if (Deciding) return Steps.VotoMondo;
             if (Villages.Here(S) is { seen: false }) return Steps.Paesino;
-            var rest = RestInTown();
+            var rest = RestHere();
             if (rest != null) return rest;
             if (Ordered) return W.at == W.order ? Steps.Vigilia : March();
             Clock.Pass(S, hours);
             if (Here != null && Here.Inhabited && Clock.Now(S) > W.since + 1) News.AddRange(Market.Visit(S));
-            if (Offers)
+            var hurt = Sleepy && Rest.Needed(S);
+            if (Offers && !hurt)
             {
                 if (Clock.Now(S) < W.boardFrom || S.Hour < PeopleFrom || S.Hour >= PeopleTo) return null;
                 W.boardFrom = Clock.Now(S) + BoardAfter;
                 return Steps.Bacheca;
             }
-            return StayLeft > 0 || S.Hour < PeopleFrom || S.Hour >= VotesTo ? null : Vote();
+            return Sleepy || StayLeft > 0 || S.Hour < PeopleFrom || S.Hour >= VotesTo ? null : Vote();
         }
 
         private string WalkStory(float seconds)
