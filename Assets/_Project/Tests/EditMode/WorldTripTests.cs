@@ -644,4 +644,15 @@ namespace FreeWarlockPacts.Tests
             }
         }
     }
+
+    internal static class Hurry
+    {
+        /// <summary>Cammina fino in fondo a un viaggio del racconto.</summary>
+        public static string Skip(this WorldTrip trip)
+        {
+            string next = null;
+            while (next == null) next = trip.Walk(1);
+            return next;
+        }
+    }
 }

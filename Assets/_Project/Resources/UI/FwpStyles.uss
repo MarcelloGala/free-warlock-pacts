@@ -318,6 +318,14 @@
 .f1 .f1-bubble { background-color: rgba(243, 236, 220, 0.96); color: #241a33; border-radius: 6px; padding: 5px 12px; margin-bottom: 6px; max-width: 260px; white-space: normal; }
 .f1 .f1-road-bubble { position: absolute; translate: -50% -100%; margin-bottom: 0; }
 .f1-start { position: absolute; left: 0; right: 0; bottom: 22px; align-items: center; }
+.f1 .f1-join { margin-top: 8px; }
+.f1 .f1-overheard { font-size: 22px; max-width: 900px; }
+.f1-time { width: 420px; max-width: 100%; height: 6px; margin-top: 10px; background-color: rgba(12, 8, 22, 0.85); border-radius: 3px; align-self: center; align-items: center; }
+.f1-time-fill { height: 100%; background-color: #ffd890; border-radius: 3px; }
+.f1-time--last .f1-time-fill { background-color: #ff8f7d; }
+.f1-box .f1-time { width: 100%; }
+.f1 .f1-tip-note { position: absolute; right: 14px; bottom: 14px; width: 330px; flex-direction: row; align-items: center; justify-content: flex-start; padding: 8px 14px 8px 8px; border-color: #ffd890; }
+.f1-tip-text { white-space: normal; }
 .f1-drop { position: absolute; translate: -50% -100%; font-size: 17px; color: #ffc46e; text-shadow: 0 1px 4px #000000; }
 .f1-number { position: absolute; translate: -50% -100%; font-size: 31px; text-shadow: 0 2px 4px #000000; -unity-font-definition: resource("Fonts/Cinzel-Bold"); }
 .f1-order { position: absolute; top: 12px; left: 0; right: 0; flex-direction: row; justify-content: center; }

@@ -39,6 +39,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public int jobs;
         /// <summary>Quante volte più in fretta passa la strada: 1, 2, 4 o 8.</summary>
         public int speed = 1;
+        /// <summary>Li ha già guardati camminare da vicino: non serve più dirgli che si può.</summary>
+        public bool looked;
         /// <summary>L'ultimo giorno passato in giro per Gormash.</summary>
         public int strolledOn;
         /// <summary>Quanti pareggi di fila ha perso Fosco nei voti; negativo se li ha vinti.</summary>
@@ -715,14 +717,6 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var left = S.Hour >= Halt ? 24 - S.Hour + Wake : Wake - S.Hour;
             if (seconds * NightPace < left) Clock.Pass(S, seconds * NightPace);
             else Clock.Until(S, Wake);
-        }
-
-        /// <summary>Arriva subito in fondo a un viaggio del racconto.</summary>
-        public string Skip()
-        {
-            string next = null;
-            while (next == null) next = Walk(1);
-            return next;
         }
 
         /// <summary>Stasera si parla dei fogli in bacheca, non della strada: sono in un luogo abitato, senza una meta, e di lavori ne hanno presi ancora pochi.</summary>

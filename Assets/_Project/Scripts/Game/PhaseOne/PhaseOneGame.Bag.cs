@@ -291,7 +291,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         }
 
 #if FWP_URP
-        /// <summary>Mostra cosa si è guadagnato e aspetta che il giocatore abbia guardato.</summary>
+        /// <summary>Mostra per un po' cosa si è guadagnato; il giocatore può chiudere prima.</summary>
         private IEnumerator ShowSpoils(Spoils spoils)
         {
             if (spoils == null) yield break;
@@ -307,7 +307,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 spoils.Items.Select(i => Found(i, false)).Concat(spoils.Left.Select(i => Found(i, true))).ToList(),
                 spoils.Left.Count > 0 ? "L’inventario è pieno: quello in ombra resta a terra." : null,
                 () => _view.AskBag(), () => done = true);
-            while (!done) yield return null;
+            for (var left = Timing.Spoils; !done && left > 0; left -= Time.deltaTime) yield return null;
             _view.HideSpoils();
         }
 #endif

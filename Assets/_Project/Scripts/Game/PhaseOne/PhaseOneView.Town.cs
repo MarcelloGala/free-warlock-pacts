@@ -12,8 +12,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
     public sealed partial class PhaseOneView
     {
         private VisualElement _labels, _town, _sun, _townCorner;
-        private Label _clock, _townVoice, _holdName, _holdInfo;
-        private Button _hold, _enter, _roofs, _stop;
+        private Label _clock, _townVoice;
+        private Button _enter, _roofs;
         private readonly Dictionary<string, (Button button, Label who)> _places = new Dictionary<string, (Button, Label)>();
         private readonly Dictionary<string, (Button button, Label where)> _party = new Dictionary<string, (Button, Label)>();
 
@@ -21,7 +21,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public event Action<string> PlaceClicked;
         /// <summary>Toccato un compagno: lo si segue con la telecamera.</summary>
         public event Action<string> PartyClicked;
-        public event Action HoldClicked, RoofsClicked, StopClicked, EveningClicked;
+        public event Action RoofsClicked, EveningClicked;
 
         private void BuildTown()
         {
@@ -54,17 +54,14 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var middle = Ignored(Ui.El("f1-town-middle", bottom));
             _enter = Ui.Btn("", () => UsePressed?.Invoke(), "f1-btn f1-enter", middle);
             _townVoice = Ignored(Ui.Text("", "f1-voice", middle));
-            var right = Ignored(Ui.El("f1-row f1-third f1-third--right", bottom));
-            _hold = TwoLines(right, "", "", () => HoldClicked?.Invoke(), "f1-thread");
-            _holdName = (Label)_hold[0];
-            _holdInfo = (Label)_hold[1];
+            // Tiene il resto al centro.
+            Ignored(Ui.El("f1-third", bottom));
         }
 
         private void BuildTownCorner(VisualElement corner)
         {
             _townCorner = Ignored(Ui.El("f1-row", corner));
             _roofs = Ui.Btn("Tutto il paese", () => RoofsClicked?.Invoke(), "f1-btn", _townCorner);
-            _stop = Ui.Btn("Ferma il tempo", () => StopClicked?.Invoke(), "f1-btn", _townCorner);
             Ui.Btn("Salta alla sera", () => EveningClicked?.Invoke(), "f1-btn", _townCorner);
         }
 
@@ -89,28 +86,23 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public void TownVoice(string text) => SetText(_townVoice, text);
 
         /// <summary>Aggiorna la barra della giornata. Tocca solo quello che cambia.</summary>
-        public void Day(TownDay day, string followed, bool atHome, string enter)
+        /// <param name="join">Il bottone per partecipare a quello che si sta guardando, o null.</param>
+        public void Day(TownDay day, string followed, bool atHome, string join)
         {
             void Write(Label l, string t)
             {
                 if (l.text != t) l.text = t;
             }
-            var held = day.S.mine;
             Write(_clock, day.TimeText);
             _sun.style.width = Length.Percent(Mathf.Round(day.Progress * 200) / 2);
-            Write(_holdName, held ? "Lascia Fosco" : "Prendi Fosco");
-            Write(_holdInfo, held ? "torna a fare di testa sua" : "lo muovi tu per il paese");
-            _hold.EnableInClassList("f1-btn--on", held);
-            if (_stop.text != (day.S.stopped ? "Riparti" : "Ferma il tempo")) _stop.text = day.S.stopped ? "Riparti" : "Ferma il tempo";
-            _stop.EnableInClassList("f1-btn--on", day.S.stopped);
             Ui.SetVisible(_roofs, !atHome);
             foreach (var p in _party)
             {
                 Write(p.Value.where, day.Where(p.Key));
                 p.Value.button.EnableInClassList("f1-btn--on", followed == p.Key);
             }
-            if (enter != null && _enter.text != enter) _enter.text = enter;
-            Ui.SetVisible(_enter, enter != null);
+            if (join != null && _enter.text != join) _enter.text = join;
+            Ui.SetVisible(_enter, join != null);
         }
 
         /// <summary>

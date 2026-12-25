@@ -45,7 +45,6 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var town = new TownDay(s.town, s.dice);
             for (var i = 0; i < s.town.scenes.Count; i++)
                 if (s.town.scenes[i] != (int)SceneStatus.Seen) s.town.scenes[i] = (int)SceneStatus.Never;
-            s.town.mine = s.town.stopped = false;
             s.town.talk = "";
             s.Hour = TownDay.MorningHour;
             town.Morning();

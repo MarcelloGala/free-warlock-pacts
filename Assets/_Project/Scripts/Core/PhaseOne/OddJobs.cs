@@ -45,7 +45,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     Text = "Fai cadere il grembiule dal gancio.", Kind = "Mostrati", Note = "Hai fatto cadere il grembiule del garzone",
                     Then = new[] { new Line(Tale, "Il fabbro lo raccoglie, lo scuote e lo riappende. Dritto, stavolta."), new Line("fabbro", "Domani scrivo un foglio. Per il mantice, sia chiaro.") }
                 },
-                new Choice { Text = "Guarda e basta.", Kind = "Silenzio", Then = new[] { new Line(Tale, "Ottavia lavora fino a sera senza parlare. Il fabbro le dà una moneta in più, e fa finta di aver contato male.") } })
+                new Choice { Text = "Guarda e basta.", Kind = "Silenzio", Then = new[] { new Line(Tale, "Ottavia lavora fino a sera senza parlare. Il fabbro le dà una moneta in più, e fa finta di aver contato male.") } }).OnTheirOwn()
         };
 
         private static readonly Line[] Herbs =
@@ -59,7 +59,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     Text = "«Tienine un vaso per te, ragazzo. Ti servirà.»", Kind = "Sussurro", Note = "Hai provato a sussurrare a Nello",
                     Then = new[] { new Line(Tale, "Nello alza la testa. Non ha un patto, quindi non dovrebbe sentirti."), new Line(N, "Ha detto qualcosa?"), new Line("erborista", "Io no. E in questa stanza ci siamo solo noi due. Di solito.") }
                 },
-                new Choice { Text = "Guarda e basta.", Kind = "Silenzio", Then = new[] { new Line(Tale, "Nello finisce le etichette e lascia sulla mensola una moneta sua, per lo spettro. Non si sa mai.") } })
+                new Choice { Text = "Guarda e basta.", Kind = "Silenzio", Then = new[] { new Line(Tale, "Nello finisce le etichette e lascia sulla mensola una moneta sua, per lo spettro. Non si sa mai.") } }).OnTheirOwn()
         };
 
         private static readonly Line[] Garden =
@@ -77,7 +77,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 {
                     Text = "«Fermo, tesoro. Gli piaci.»", Kind = "Consola", Devotion = 1, Note = "Hai tenuto compagnia allo spaventapasseri",
                     Then = new[] { new Line(F, "Finalmente qualcuno a cui piaccio che non vuole la mia anima."), new Line(M, "Gelosa io? No."), new Line(Tale, "Il corvo rimane tutto il pomeriggio. L’orto non ha mai avuto così tanti corvi.") }
-                })
+                }).OnTheirOwn()
         };
 
         public static List<Line> Evening(PhaseOneState s)
