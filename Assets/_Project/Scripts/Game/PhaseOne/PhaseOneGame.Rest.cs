@@ -22,7 +22,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (State.line == 0) yield return new WaitForSeconds(0.9f);
             yield return Talk(() => Rest.Talk(State));
             var before = _shown.Keys.ToDictionary(who => who, who => Rest.Hp(State, who));
-            var next = Trip.Rested();
+            // Finché dura il racconto la mappa del mondo può non essere ancora aperta.
+            var next = State.InWorld ? Trip.Rested() : Rest.Again(State);
             foreach (var p in before)
             {
                 var gained = Rest.Hp(State, p.Key) - p.Value;

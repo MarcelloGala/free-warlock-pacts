@@ -310,7 +310,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>Un viaggio del racconto: la strada è decisa.</summary>
         private IEnumerator StoryWalk() => OnTheRoad(Trip.Leg?.Text);
 
-        private IEnumerator WorldWalk() => OnTheRoad(null);
+        private IEnumerator WorldWalk() => OnTheRoad(Trip.W.limping ? "Hai ricucito Fosco sul ciglio della strada. Vanno piano, fino al primo posto con una porta." : null);
 
         /// <summary>Dopo quanto compare l'avviso che si possono guardare da vicino, e quanto resta. Torna a ogni viaggio finché non lo si fa una volta.</summary>
         private const float TipAfter = 2, TipFor = 25;

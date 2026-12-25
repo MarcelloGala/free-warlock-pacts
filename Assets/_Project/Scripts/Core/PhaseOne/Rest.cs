@@ -92,6 +92,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
         }
 
+        /// <summary>Un riposo breve è finito, durante il racconto: se stanno ancora male ne fanno un altro, se no riprendono da dove erano.</summary>
+        public static string Again(PhaseOneState s)
+        {
+            Short(s);
+            return Stop(s, s.afterRest, s.afterDream);
+        }
+
         /// <summary>
         /// Il riposo lungo: si addormentano. Rende il sogno che comincia: prima quello del livello, se è pronto, se no quello che toccava.
         /// </summary>

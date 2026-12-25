@@ -37,7 +37,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public int trips, ambushes;
         /// <summary>I lavori presi da quando sono arrivati dove si trovano.</summary>
         public int jobs;
-        /// <summary>Quante volte più in fretta passa la strada: 1, 2, 4 o 8.</summary>
+        /// <summary>Quante volte più in fretta passa la strada: 1, 2 o 4.</summary>
         public int speed = 1;
         /// <summary>Li ha già guardati camminare da vicino: non serve più dirgli che si può.</summary>
         public bool looked;
@@ -56,6 +56,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public int stayedOn;
         /// <summary>Fosco si è appena rifatto: è caduto nell'ultimo agguato.</summary>
         public bool fell;
+        /// <summary>Hanno perso un agguato, e vanno piano fino al luogo più vicino.</summary>
+        public bool limping;
     }
 
     /// <summary>
@@ -108,6 +110,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             // Partite salvate quando si andava ovunque: chi è fermo sceglie una città, chi cammina finisce il viaggio.
             else if (S.step == Steps.Mondo && W.target.Length == 0 && W.goal.Length == 0 && !W.ideas.All(IsGoal)) Plan();
             if (W.target.Length > 0 && W.route.Count == 0) (W.goal, W.route) = (W.target, Map.Path(W.at, W.target));
+            SeekRefuge();
         }
 
         /// <summary>La strada del racconto, o di un lavoro, che si fa in questa tappa; null se sono in viaggio per conto loro.</summary>
@@ -622,7 +625,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         public bool Walking => Leg != null || W.target.Length > 0 && !Deciding;
         /// <summary>Dove vanno, per le scritte.</summary>
-        public string Title => Leg != null ? Leg.Title : "Verso " + NameOf(W.target);
+        public string Title => Leg != null ? Leg.Title : W.limping ? "Feriti, verso " + NameOf(W.target) : "Verso " + NameOf(W.target);
         public List<string> Path() => Leg != null ? Map.Path(Leg.A, Leg.B) : W.target.Length > 0 ? W.route : new List<string> { W.at };
 
         /// <summary>Dove sono adesso: posizione sulla mappa e ultima tappa superata della strada.</summary>
@@ -661,7 +664,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public string Walk(float seconds)
         {
             if (!Walking) return Steps.Mondo;
+            SeekRefuge();
             if (Leg != null) return WalkStory(seconds);
+            if (W.limping) return Limp(seconds);
             var before = W.walked;
             var length = Map.PathLength(W.route);
             W.walked = Math.Min(length, W.walked + seconds * Speed);
@@ -698,6 +703,63 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Settle();
             Bolas.Arrive(S);
             Plan();
+        }
+
+        // ---------------------------------------------------------------- dopo un agguato perso
+
+        /// <summary>Dopo un agguato perso la strada diventa quella fino al luogo più vicino, avanti o indietro.</summary>
+        private void SeekRefuge()
+        {
+            // Una strada di due luoghi che finisce dove vanno è già quella giusta: ci stanno andando.
+            if (!W.limping || W.decided == Refuge) return;
+            W.decided = Refuge;
+            var i = 1;
+            float at = 0, length = WorldMap.Distance(Map.Get(W.route[0]), Map.Get(W.route[1]));
+            while (i < W.route.Count - 1 && at + length < W.walked)
+            {
+                at += length;
+                i++;
+                length = WorldMap.Distance(Map.Get(W.route[i - 1]), Map.Get(W.route[i]));
+            }
+            var gone = W.walked - at;
+            string behind = W.route[i - 1], ahead = W.route[i];
+            var back = gone <= length - gone;
+            W.route = back ? new List<string> { ahead, behind } : new List<string> { behind, ahead };
+            W.walked = back ? length - gone : gone;
+            W.target = back ? behind : ahead;
+        }
+
+        /// <summary>Non è un luogo: segna in <see cref="WorldState.decided"/> che la strada è già stata cambiata.</summary>
+        private const string Refuge = "rifugio";
+
+        /// <summary>Camminano feriti. Non li assale nessuno, e quando arrivano si fermano lì; la meta resta quella.</summary>
+        private string Limp(float seconds)
+        {
+            var before = W.walked;
+            var length = Map.PathLength(W.route);
+            W.walked = Math.Min(length, W.walked + seconds * Speed);
+            Clock.Pass(S, (W.walked - before) / UnitsPerHour);
+            if (W.walked < length) return null;
+            W.limping = false;
+            W.fell = true;
+            W.last = W.target;
+            Visit(W.target);
+            var refuge = W.target;
+            W.route = Map.Path(refuge, W.goal);
+            if (refuge == W.goal) W.goal = "";
+            if (W.goal.Length == 0 || IsCity(Map.Get(refuge)))
+            {
+                Enter(refuge);
+                return Steps.Mondo;
+            }
+            W.at = refuge;
+            W.target = W.decided = "";
+            W.route.Clear();
+            W.walked = 0;
+            Settle();
+            W.ideas.Clear();
+            W.ideas.Add(W.goal);
+            return Steps.Mondo;
         }
 
         /// <summary>Segna i luoghi passati. Rende il primo in cui si fermano, o null: una città, un posto per riposare se ne hanno bisogno, un bivio.</summary>
@@ -754,7 +816,6 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public string Rested()
         {
             Rest.Short(S);
-            if (!S.InWorld) return Rest.Stop(S, S.afterRest, S.afterDream);
             return Walking || Deciding ? Pause(Stop) : RestInTown() ?? Steps.Mondo;
         }
 
@@ -765,7 +826,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>Cosa stanno facendo mentre sono fermi, in una riga.</summary>
         public string Doing =>
-            W.fell && Clock.Now(S) < W.since + BoardAfter ? "Fosco si è rifatto nella rovina e ha raggiunto Ottavia. Lei non ha fatto domande."
+            W.fell && Clock.Now(S) < W.since + BoardAfter ? "Sono arrivati zoppicando. Fosco ha le gambe nuove, Ottavia non ha fatto domande."
             : S.Hour < PeopleFrom || S.Hour >= VotesTo ? "È notte. Stanno in locanda, svegli: Ottavia lucida la spada, Fosco la guarda lucidare."
             : Offers ? Market.Open(S) ? "Girano il mercato. Più tardi guarderanno i fogli in bacheca." : "Le botteghe sono chiuse. Aspettano che apra il mercato."
             : StayLeft > 0 ? Market.Open(S) ? "Girano il paese, ognuno per i fatti suoi. Poi si riparte." : "Cenano senza fretta. Domani si riparte."
@@ -907,8 +968,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
 
         /// <summary>
-        /// Com'è andata. Se vincono riprendono la strada da lì; se perdono Fosco si rifà nella rovina e raggiunge Ottavia nell'ultimo luogo passato,
-        /// con i giorni che ci vogliono. La meta resta quella.
+        /// Com'è andata. Se vincono riprendono la strada da lì; se perdono la patrona ricuce Fosco dov'è caduto, e vanno a piedi fino al luogo più
+        /// vicino (<see cref="WorldTrip.Walk"/>). La meta resta quella.
         /// </summary>
         internal static string Close(PhaseOneState s, bool won)
         {
@@ -916,18 +977,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             w.ambushes++;
             w.ambushAt = -1;
             if (won) return Steps.Cammino;
-            if (w.last.Length > 0) w.at = w.last;
-            w.target = w.decided = w.fork = "";
-            w.route.Clear();
-            w.walked = 0;
-            w.ideas.Clear();
-            if (w.goal.Length > 0) w.ideas.Add(w.goal);
-            w.fell = true;
-            s.day += 3;
-            w.arrived = s.Hour;
-            w.since = w.boardFrom = Clock.Now(s);
-            s.notes.Add("Fosco è caduto in un agguato, e si è rifatto nella rovina");
-            return Steps.Mondo;
+            w.limping = true;
+            s.notes.Add("Fosco è caduto in un agguato, e lo hai ricucito sul ciglio della strada");
+            return Steps.Cammino;
         }
     }
 }

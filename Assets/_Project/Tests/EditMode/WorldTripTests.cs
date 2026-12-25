@@ -339,7 +339,7 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void LosingAnAmbush_BringsThemBackToTheLastPlace_ButTheGoalStays()
+        public void LosingAnAmbush_TheyLimpToTheNearestPlace_ButTheGoalStays()
         {
             var t = New();
             Dream(t, 0);
@@ -351,10 +351,21 @@ namespace FreeWarlockPacts.Tests
             var f = t.S.OpenFight();
             Play(f);
             f.S.won = false;
-            var (deaths, day, goal, last) = (t.S.deaths, t.S.day, t.W.goal, t.W.last);
+            var (deaths, goal, from) = (t.S.deaths, t.W.goal, t.Position());
+            var path = t.W.route.ToList();
             t.S.CloseFight();
-            Assert.That((t.S.step, t.W.at, t.W.target, t.W.goal, t.W.fell), Is.EqualTo((Steps.Mondo, last, "", goal, true)));
-            Assert.That((t.S.deaths, t.S.day), Is.EqualTo((deaths + 1, day + 3)));
+            Assert.That((t.S.step, t.S.deaths, t.W.limping), Is.EqualTo((Steps.Cammino, deaths + 1, true)));
+            // Si salva e si ricarica mentre zoppicano: la strada non cambia.
+            t = new WorldTrip(t.S, Map());
+            t.Open();
+            var start = t.Position();
+            Assert.That((start.x, start.y), Is.EqualTo((from.x, from.y)).Within(0.01f), "nessun salto");
+            var refuge = t.W.target;
+            float Far(string id) => (Map().Get(id).X - from.x) * (Map().Get(id).X - from.x) + (Map().Get(id).Y - from.y) * (Map().Get(id).Y - from.y);
+            Assert.That(Far(refuge), Is.EqualTo(path.Min(Far)).Within(0.1f));
+            Assert.That(WalkOn(t), Is.EqualTo(Steps.Mondo));
+            Assert.That((t.W.at, t.W.target, t.W.goal, t.W.fell, t.W.limping), Is.EqualTo((refuge, "", goal, true, false)));
+            t.S.GoTo(Steps.Mondo);
             Assert.That(t.W.ideas, Is.EqualTo(new[] { goal }));
             t.S.GoTo(Steps.SognoMondo);
             Read(t.S, t.Night);
