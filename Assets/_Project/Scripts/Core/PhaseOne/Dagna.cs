@@ -126,7 +126,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return Dialogues.Chain(s, open.ToArray(), new[]
             {
                 new Line(D, "Hai le mani strane. Non sono fredde. Non sono niente."),
-                new Line(Tale, "Dagna gli stringe la mano. Per un momento siete in tre.",
+                new Line(Tale, s.WithNello ? "Dagna gli stringe la mano. Per un momento il gruppo ha una persona in più." : "Dagna gli stringe la mano. Per un momento siete in tre.",
                     new Choice
                     {
                         Text = "Lasciale addosso un filo. Uno sottile.", Kind = "Lega", Cost = 1, Fact = Dreaming, Note = "Hai lasciato un filo addosso a Dagna",

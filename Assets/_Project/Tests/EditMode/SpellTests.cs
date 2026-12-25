@@ -225,8 +225,8 @@ namespace FreeWarlockPacts.Tests
                 TestContext.WriteLine($"{spell.Name}: " + string.Join(", ", rates.Select(r => $"{r.c.Name} {r.rate}%")));
                 foreach (var (c, rate) in rates) Assert.That(rate, Is.InRange(bare + 5, 92), $"{c.Name} e {spell.Name}");
             }
-            // In due contro tre lo strappo serve più spesso che in tre contro quattro.
-            Rate(seed => Learned(seed, Spells.Cantrips[seed % 5].Act, Spells.Common[seed % 5].Act), false);
+            // Lo strappo vuole un turno di tempo dopo il filo vivo: si vede più spesso in due contro tre.
+            Rate(seed => Learned(seed, Spells.Cantrips[seed % 5].Act, Act.FiloVivo), false);
             Assert.That(used, Is.SupersetOf(Spells.Cantrips.Concat(Spells.Common).Append(Spells.Web).Select(p => p.Act).Append(Act.Strappo)), "in automatico li usa tutti");
         }
 
