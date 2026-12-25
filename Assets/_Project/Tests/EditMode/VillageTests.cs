@@ -194,7 +194,7 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void AJobWellDone_TiesWhoAskedForIt_AndTwoAreEnough()
+        public void AJobWellDone_TiesWhoAskedForIt_AndThreeAreEnough()
         {
             var t = Settled(3, 0);
             var v = t.S.villages[0];
@@ -227,7 +227,12 @@ namespace FreeWarlockPacts.Tests
             var s = t.S;
             var v = s.villages[1];
             Assert.That(Villages.Order(s, v.id), Is.False, "nessun filo");
+            s.power = 40;
             v.threads.AddRange(new[] { "oste", "fabbro" });
+            Assert.That(Villages.Order(s, v.id), Is.False, "due fili non bastano");
+            s.power = 0;
+            v.threads.Clear();
+            v.threads.AddRange(new[] { "oste", "fabbro", "mugnaio" });
             Assert.That(Villages.Order(s, v.id), Is.False, "niente Potere");
             s.power = 40;
             s.devotion = 5;
@@ -241,7 +246,7 @@ namespace FreeWarlockPacts.Tests
             Assert.That(s.power, Is.EqualTo(40 - price));
             Assert.That((s.corruption, s.bond), Is.EqualTo((marks + 1, bond - 1)), "controvoglia resta un segno");
             Assert.That(Villages.Order(s, v.id), Is.False);
-            s.villages[2].threads.AddRange(new[] { "oste", "fabbro" });
+            s.villages[2].threads.AddRange(new[] { "oste", "fabbro", "mugnaio" });
             Assert.That(Villages.Order(s, s.villages[2].id), Is.False, "uno alla volta");
             Assert.That(Relic.Marks(s), Is.Not.EqualTo("Nessuno"));
         }
@@ -255,7 +260,7 @@ namespace FreeWarlockPacts.Tests
                 var s = t.S;
                 var v = s.villages[seed % Villages.Count];
                 v.seen = true;
-                v.threads.AddRange(new[] { "oste", "fabbro" });
+                v.threads.AddRange(new[] { "oste", "fabbro", "mugnaio" });
                 // Metà delle volte l'ordine arriva mentre stanno andando da un'altra parte.
                 if (seed % 2 == 0)
                 {
@@ -282,7 +287,7 @@ namespace FreeWarlockPacts.Tests
             var friends = new[] { "oste", "erborista", "fabbro", "ortolana", "mugnaio", Cast.Shepherd, "mercante", Cast.Trader };
             for (var seed = 0; seed < 24; seed++)
             {
-                var t = Settled(seed, seed % 3, friends[seed % 8], friends[(seed * 3 + 1) % 8 == seed % 8 ? (seed + 1) % 8 : (seed * 3 + 1) % 8]);
+                var t = Settled(seed, seed % 3, friends[seed % 8], friends[(seed + 1 + seed / 8) % 8], friends[(seed + 5) % 8]);
                 var s = t.S;
                 var v = s.villages[seed % 3];
                 s.devotion = seed % 2 == 0 ? 0 : -4;
@@ -342,8 +347,8 @@ namespace FreeWarlockPacts.Tests
             }
             for (var tale = 0; tale < 3; tale++)
             {
-                float alone = Wins(tale, false), day = Wins(tale, false, "oste", "mugnaio"), night = Wins(tale, true, "fabbro", "mercante");
-                TestContext.WriteLine($"{tale}: senza aiuti {alone:0.00}, di giorno con due fili {day:0.00}, di notte con due fili {night:0.00}");
+                float alone = Wins(tale, false), day = Wins(tale, false, "oste", "mugnaio", Cast.Shepherd), night = Wins(tale, true, "fabbro", "mercante", "erborista");
+                TestContext.WriteLine($"{tale}: senza aiuti {alone:0.00}, di giorno con tre fili {day:0.00}, di notte con tre fili {night:0.00}");
                 Assert.That(day, Is.InRange(0.6f, 0.97f));
                 Assert.That(night, Is.GreaterThanOrEqualTo(0.7f));
                 Assert.That(alone, Is.LessThan(night));
@@ -354,7 +359,7 @@ namespace FreeWarlockPacts.Tests
         [Test]
         public void ATakenVillage_GivesPowerEveryDay()
         {
-            var t = Settled(1, 0, "oste", "fabbro");
+            var t = Settled(1, 0, "oste", "fabbro", "mugnaio");
             var s = t.S;
             Villages.Order(s, s.villages[0].id);
             Villages.Take(s);
@@ -370,13 +375,13 @@ namespace FreeWarlockPacts.Tests
         [Test]
         public void ALostFight_CostsAThread_AndTheOrderFalls()
         {
-            var t = Settled(1, 2, "oste", "fabbro");
+            var t = Settled(1, 2, "oste", "mugnaio", "fabbro");
             var s = t.S;
             Assert.That(Villages.Order(s, s.villages[2].id), Is.True);
             s.Remember(Villages.ByDay);
             s.GoTo(Steps.Assalto);
             Decide(s, false);
-            Assert.That(s.villages[2].threads, Is.EqualTo(new[] { "oste" }));
+            Assert.That(s.villages[2].threads, Is.EqualTo(new[] { "oste", "mugnaio" }));
             Assert.That(s.world.order, Is.Empty);
             Assert.That(s.Has(Villages.ByDay), Is.False);
             Assert.That(Villages.Price(s, s.villages[2]), Is.Zero);

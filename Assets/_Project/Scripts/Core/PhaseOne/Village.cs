@@ -37,9 +37,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
     public static class Villages
     {
         /// <summary>Quanti paesini, e quanti fili servono per l'ordine.</summary>
-        public const int Count = 3, Needed = 2;
+        public const int Count = 3, Needed = 3;
         /// <summary>Quanti lavori prendono al massimo in una sosta, finché i fili non bastano.</summary>
-        public const int Jobs = 3;
+        public const int Jobs = 4;
         /// <summary>Quanto Potere torna quando è preso, quanto in più se l'ha visto tutto il paese, e quanto se lasci che si ricordino di te.</summary>
         public const int Reward = 3, Watched = 2, Remembered = 2;
         /// <summary>Quanto rende al giorno il nido di un paesino.</summary>
@@ -232,7 +232,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private const int Nap = 3;
 
         /// <summary>Quanta vita hanno tutti, rispetto alle schede qui sotto: è il numero da ritoccare se è troppo facile o troppo difficile.</summary>
-        private const float Tough = 0.92f;
+        private const float Tough = 1;
 
         public static List<Fighter> Party(PhaseOneState s)
         {
