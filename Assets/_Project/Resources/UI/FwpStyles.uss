@@ -419,6 +419,14 @@
 .f1-city-caravan { border-top-width: 1px; border-color: #3a3450; padding-top: 7px; }
 .f1 .f1-city .f1-city-goal { margin: 4px 8px 0 0; align-self: flex-start; }
 .f1-city .f1-row > .btn { margin-right: 8px; }
+.f1 .f1-wrap { white-space: normal; }
+.f1-goals { flex-wrap: wrap; }
+.f1-panel.f1-letters { width: 1320px; max-height: 94%; }
+.f1-letter-row { flex-direction: row; justify-content: center; margin-top: 12px; }
+.f1-letter { width: 298px; margin: 0 7px; padding: 10px 14px 14px 14px; background-color: #0d0a12; border-width: 1px; border-color: #5c4a86; border-radius: 4px; }
+.f1-letter-face { height: 190px; }
+.f1-letter-text { margin-top: 7px; }
+.f1-letter .f1-btn { margin-top: 12px; }
 .f1-world-buttons { margin-top: 8px; }
 .f1-world-buttons .f1-btn { margin: 0 5px; }
 

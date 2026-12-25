@@ -190,6 +190,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             while (State.step != Steps.Fine)
             {
+                // Se stanno per dormire, prima si va a vedere chi legge la lettera: i sogni si visitano uno dopo l’altro.
+                if (State.step == Steps.RiposoLungo && LetterCalls() is { } letter) State.GoTo(letter);
                 _game.SavePhaseOne();
                 yield return Chapter(State.step);
             }
@@ -306,6 +308,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.ScontroPaesino: return VillageBattle();
                 case Steps.CullaPaesino: return VillageCradle();
                 case Steps.RitirataPaesino: return VillageRetreat();
+                case Steps.Incontro: return Encounter();
+                case Steps.Lettera: return LetterNight();
+                case Steps.SognoPatto: return PactDream();
                 default: throw new InvalidOperationException("Tappa sconosciuta: " + step);
             }
         }

@@ -23,7 +23,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private void ListenCity()
         {
-            _view.WorksAsked += () => OpenCity(!_cityOpen);
+            ListenPact();
+            _view.WorksAsked += () =>
+            {
+                var closing = _cityOpen && _cityPage == PhaseOneView.WorksPage;
+                _cityPage = PhaseOneView.WorksPage;
+                OpenCity(!closing);
+            };
             _view.CityClosed += () => OpenCity(false);
             _view.PlaceClosed += () => OpenVillage(null);
             _view.WorkOrdered += id =>
@@ -56,6 +62,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void ShowCity()
         {
             if (!_cityOpen || !_onMap) return;
+            if (_cityPage != PhaseOneView.WorksPage)
+            {
+                if (_cityPage == PhaseOneView.NestPage) ShowNests();
+                else ShowRite();
+                return;
+            }
             var s = State;
             var works = City.Works.Select(w => new PhaseOneView.WorkRow
             {
@@ -71,7 +83,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void CityFrame()
         {
             if (!City.Open(State)) return;
+            var rite = State.rite.phase;
             var news = City.Tick(State, Trip.Map);
+            RiteFrame(rite);
             foreach (var n in news) _cityNews.Enqueue(n + ".");
             _view.WorldPower(State.power);
             var now = string.Join(" ", City.News(State, Trip.Map).Lines);

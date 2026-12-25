@@ -90,6 +90,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
             BuildBook();
             BuildBag();
+            BuildLetters();
             _menu = Ui.El("f1-fill f1-veil f1-center", Root);
             var panel = Ui.El("f1-panel", _menu);
             Ui.Text("Menu", "f1-title", panel);
@@ -201,6 +202,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 if (On(_slots)) HideSlots();
                 else if (On(_bag)) HideBag();
                 else if (On(_book)) HideBook();
+                else if (On(_letters)) HideLetters();
                 else ShowMenu(!On(_menu));
                 return;
             }
@@ -210,7 +212,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 else AskBag();
                 return;
             }
-            if (On(_menu) || On(_book) || On(_bag) || On(_slots) || On(_end)) return;
+            if (On(_menu) || On(_book) || On(_bag) || On(_slots) || On(_end) || On(_letters)) return;
             if (On(_spoils))
             {
                 if (e.keyCode == KeyCode.Space || e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter || e.keyCode == KeyCode.E) _closeSpoils?.Invoke();

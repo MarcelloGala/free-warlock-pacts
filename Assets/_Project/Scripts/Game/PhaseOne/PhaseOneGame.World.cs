@@ -88,6 +88,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
                     OpenVillage(null);
                     _view.PlaceCard("Carovana di Gormash", City.Caravan(State, Trip.Map));
                 };
+                _board.OtherTapped += (name, about) =>
+                {
+                    if (!_onMap) return;
+                    OpenCity(false);
+                    OpenVillage(null);
+                    _view.PlaceCard(name, about);
+                };
                 _view.WorldMap.Bind(_board);
                 return _board;
             }
@@ -98,7 +105,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _board = null;
             _map = null;
             _near = _onMap = _roadTried = _cityOpen = _peeking = false;
-            _villageOpen = null;
+            _villageOpen = _scout = null;
+            _cityPage = PhaseOneView.WorksPage;
             _peeked = null;
             _cityNews.Clear();
             if (_road != null) Destroy(_road.gameObject);
@@ -262,7 +270,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             while (next.Length == 0)
             {
                 yield return null;
-                next = Trip.Stay(Mathf.Min(0.1f, Time.deltaTime) * RoadSpeed / Timing.IdleHour) ?? next;
+                next = Trip.Stay(Mathf.Min(0.1f, Time.deltaTime) * RoadSpeed / Timing.IdleHour) ?? LetterCalls() ?? next;
                 Offer();
                 // Una notizia alla volta, il tempo di leggerla.
                 told -= Time.deltaTime;
@@ -371,7 +379,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                     waiting = true;
                     _view.WorldVoice(Trip.Leg.Waiting ?? voice);
                 }
-                next = Trip.Walk(Mathf.Min(0.1f, Time.deltaTime) * RoadSpeed);
+                next = Trip.Walk(Mathf.Min(0.1f, Time.deltaTime) * RoadSpeed) ?? LetterCalls();
             }
             _view.Tip(false);
             if (next == Steps.Agguato)

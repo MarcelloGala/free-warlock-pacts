@@ -40,6 +40,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _cityCard = Ui.El("f1-place-card f1-city", parent);
             _cityName = Ui.Text("", "f1-subtitle", _cityCard);
             _citySummary = Ui.Text("", "f1-card-text", _cityCard);
+            BuildCityTabs(_cityCard);
             _cityPage = new ScrollView();
             _cityPage.AddToClassList("f1-city-page");
             _cityCard.Add(_cityPage);
@@ -79,11 +80,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         public void ShowCity(string name, string summary, IReadOnlyList<WorkRow> works, string caravan, IReadOnlyList<(string id, string label, bool on)> cities)
         {
-            PlaceCard(null, null);
-            Ui.SetVisible(_cityCard, true);
-            if (_cityName.text != name) _cityName.text = name;
-            if (_citySummary.text != summary) _citySummary.text = summary;
-            Ui.Rebuild(_cityPage.contentContainer, page =>
+            CityPage(name, summary, WorksPage, page =>
             {
                 foreach (var w in works) Work(w, page);
                 Ui.Text("Carovana", "f1-btn-name f1-gold f1-city-caravan", page);

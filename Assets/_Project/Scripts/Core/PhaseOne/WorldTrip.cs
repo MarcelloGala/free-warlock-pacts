@@ -176,7 +176,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public IEnumerable<string> Told => Leg != null ? Enumerable.Empty<string>() : W.goal.Length > 0 ? W.ideas.Append(W.goal) : W.ideas;
 
         /// <summary>I luoghi conosciuti: dove sono stati, quelli in fondo alle strade che partono da lì, quelli di cui si parla, quelli raggiunti dalla carovana di Gormash, e i paesini lì attorno.</summary>
-        public HashSet<string> Known() => new HashSet<string>(W.visited.Concat(W.visited.SelectMany(Map.Neighbors)).Concat(Told).Concat(S.city.reached).Concat(S.villages.Select(v => v.id)));
+        public HashSet<string> Known() => new HashSet<string>(W.visited.Concat(W.visited.SelectMany(Map.Neighbors)).Concat(Told).Concat(S.city.reached).Concat(S.villages.Select(v => v.id)).Concat(S.brood.tips).Concat(S.rite.seats.Where(x => x.heard || x.met).Select(x => x.city)));
 
         public float Length(string to) => Map.PathLength(Way(to));
         /// <summary>Quante ore di cammino, giorno e notte.</summary>
@@ -277,6 +277,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 W.ideas.Add(W.goal);
                 return;
             }
+            Suggest();
+            if (S.brood.tips.Find(id => id != W.at && IsCity(Map.Get(id))) is { } tip) Scouts.Offer(W, tip);
+        }
+
+        /// <summary>Le idee di Fosco e di Ottavia, e una voce di strada.</summary>
+        private void Suggest()
+        {
             var all = Map.Regions.Where(r => IsCity(r) && r.Id != W.at).Select(r => (r, way: Route(W.at, r.Id))).Where(x => x.way.Count > 1)
                 .Select(x => (x.r.Id, length: Map.PathLength(x.way), threat: Threat(x.way), old: W.visited.Contains(x.r.Id)))
                 .OrderBy(x => x.length).ThenBy(x => x.Id, StringComparer.Ordinal).ToList();

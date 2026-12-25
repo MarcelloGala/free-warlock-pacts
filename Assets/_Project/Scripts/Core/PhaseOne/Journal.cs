@@ -59,7 +59,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>Quello che sa di sé la Tessitrice.</summary>
         public static string Lord(PhaseOneState s) =>
-            $"Un warlock: Fosco, livello {s.level}.\nVerso di te: {s.DevotionText}.\nFili di Gormash: {Conquest.Held(s)} su 5." + (s.deaths > 0 ? $"\nVolte che lo hai rifatto: {s.deaths}." : "") + (s.Has(Conquest.Planted) ? $"\nIl nido di Gormash rende {Nest.PerDay(s)} di Potere al giorno." : "") + (s.villages.Any(v => v.taken) ? $"\nPaesini presi: {s.villages.Count(v => v.taken)} su {s.villages.Count}. I loro nidi ne rendono {s.villages.Count(v => v.taken) * Villages.PerDay}." : "");
+            $"{(s.pacted.Count > 0 ? "I tuoi warlock" : "Un warlock")}: Fosco, livello {s.level}{string.Concat(s.pacted.Select(p => $"; {Cast.Name(p.who)}, livello {p.level}"))}.\nVerso di te: {s.DevotionText}.\nFili di Gormash: {Conquest.Held(s)} su 5." + (s.deaths > 0 ? $"\nVolte che lo hai rifatto: {s.deaths}." : "") + (s.Has(Conquest.Planted) ? $"\nIl nido di Gormash rende {Nest.PerDay(s)} di Potere al giorno." : "") + (s.villages.Any(v => v.taken) ? $"\nPaesini presi: {s.villages.Count(v => v.taken)} su {s.villages.Count}. I loro nidi ne rendono {s.villages.Count(v => v.taken) * Villages.PerDay}." : "");
 
         public static List<JournalEntry> Company(PhaseOneState s)
         {
@@ -99,6 +99,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (s.corruption > 0) pact.Lines.Add("Segni degli ordini: " + Relic.Marks(s).ToLowerInvariant() + ".");
             if (s.spells.Count > 0) pact.Lines.Add($"Cariche per le magie: {Spells.Charges(s.level)} a scontro.");
             foreach (var p in s.spells.Select(Spells.Find).Where(p => p != null)) all.Add(new JournalEntry(p.Name, p.Cost + ".", p.Text));
+            all.AddRange(s.pacted.Select(p => new JournalEntry("Il patto di " + Cast.Name(p.who), Rite.About(p).Split('\n').Append("Ha firmato il giorno " + p.signedOn + ".").ToArray()) { Who = p.who }));
             return all;
         }
 
@@ -124,6 +125,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 else Add("Il primo ordine", open, s.Has(Relic.Ordered) ? "La culla in casa del capo di Gormash. Un ordine si esegue sempre: manca solo il giorno." : "La pietra è tua. Il capo non lo sa, e Fosco nemmeno.");
             }
             if (s.Has(Conquest.Finished)) Add(Conquest.Title, done, Conquest.Outcome(s));
+            if (s.Has(Conquest.Finished))
+            {
+                var met = s.rite.seats.Where(x => x.met).ToList();
+                if (s.pacted.Count > 0) Add("Il secondo patto", done, $"{string.Join(" e ", s.pacted.Select(p => Cast.Name(p.who)))}: firma in seta, inchiostro viola.");
+                else
+                    Add("Il secondo patto", open, new[]
+                    {
+                        s.rite.phase == Rite.Running ? "Il rito è in corso, e Gormash ricama nel sonno." : s.rite.phase == Rite.Choosing ? "Il rito è finito. Manca il nome sulla lettera: si sceglie nella scheda di Gormash." : s.rite.phase.Length > 0 ? $"La lettera per {Cast.Name(s.rite.chosen)} è partita."
+                            : met.Count == 0 ? "Nelle città c’è gente che meriterebbe un filo. La si incontra facendo i lavori della bacheca, e i ragni sanno dove cercare." : "Con un rito, a Gormash, puoi scrivere a uno di loro."
+                    }.Concat(met.Select(x => Candidates.Report(s, x))).ToArray());
+            }
             foreach (var v in s.villages.Where(v => v.seen || v.taken)) Add(v.name, v.taken ? done : open, Villages.Report(s, v).ToArray());
             if (!s.Has(Conquest.Finished) && Siege.Contains(s.step)) Add(Conquest.Title, open, new[] { Conquest.Task(s) }.Concat(s.threads.Where(t => !s.broken.Contains(t)).Select(Conquest.Effect)).ToArray());
             if (!s.Has(Relic.Finished) && s.errand == Relic.Name) Add(Relic.Title, open, Relic.Task(s));
@@ -141,7 +153,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (s.threads.Contains(Dagna.MillThread)) Add("La ricerca di Dagna", done, Dagna.Outcome(s));
             else if (DagnaTalk.Contains(s.step) || DagnaHunt.Contains(s.step))
                 Add("La ricerca di Dagna", open, "La figlia del mugnaio non è tornata a casa.", DagnaHunt.Contains(s.step) ? "La cercano nel bosco di Gormash." : "Se andarci, lo decidono loro la mattina.");
-            if (!before) Add("I fili di Gormash", s.threads.Count >= 5 ? done : open, $"{Conquest.Held(s)} su 5 in mano tua." + (s.broken.Count > 0 ? $" Spezzati: {s.broken.Count}." : ""), "Li portano solo certe missioni, e arrivano poco a poco. Con 3 si può pensare a prenderlo.");
+            if (!before) Add("I fili di Gormash", s.threads.Count >= 5 || City.Open(s) ? done : open, City.Open(s) ? "Gormash è tua. I fili ormai li tengono loro." : $"{Conquest.Held(s)} su 5 in mano tua." + (s.broken.Count > 0 ? $" Spezzati: {s.broken.Count}." : ""), City.Open(s) ? "" : "Li portano solo certe missioni, e arrivano poco a poco. Con 3 si può pensare a prenderlo.");
             // Prima quello che c'è da fare.
             return all.OrderBy(e => e.State == done).ToList();
         }

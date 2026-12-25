@@ -27,6 +27,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>È sparito dalla bacheca, e la mattina dopo se ne accorgono.</summary>
         public bool missed;
 
+        /// <summary>L'ha scoperta un ragno (<see cref="Scouts"/>), e sa già dove guardare: è un po' più facile, e non invecchia finché non arrivano.</summary>
+        public bool whispered;
+        /// <summary>Il foglio è appeso a un filo: finito il lavoro incontrano questo candidato (<see cref="Candidates"/>).</summary>
+        public string meets = "";
+
         public bool Open => !done && !gone;
     }
 
@@ -56,6 +61,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private const float Reach = 0.8f * WorldTrip.DayWalk;
         /// <summary>E quello che si fa se è a due passi.</summary>
         private const float CloseBy = 0.25f * WorldTrip.DayWalk;
+        /// <summary>Quanto è più facile un lavoro di cui un ragno ha già visto i colpevoli.</summary>
+        private const float Easier = 0.3f;
         /// <summary>Quando comincia un lavoro che si fa di notte.</summary>
         private const float NightFalls = 21;
 
@@ -86,6 +93,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             foreach (var q in s.quests) q.missed = false;
             foreach (var q in Here(s).ToList())
             {
+                if (q.whispered && q.born == 0) q.born = s.day;
                 var age = s.day - q.born;
                 if (age >= GoneAfter)
                 {
@@ -105,6 +113,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 if (q == null) break;
                 s.quests.Add(q);
             }
+            Candidates.Hang(s, map);
         }
 
         /// <summary>Quanti lavori prendono in un luogo prima di aver voglia di ripartire: più è grande, più c'è da fare.</summary>
@@ -119,6 +128,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// </summary>
         public static string EndOfDay(PhaseOneState s)
         {
+            if (s.rite.passing.Length > 0) return Steps.Incontro;
             var next = Next(s);
             if (next == Steps.Bacheca && Silk.Propose(s)) return Steps.SeraFilo;
             return next == Steps.Mondo ? next : Rest.Stop(s, next, next == Steps.Bacheca ? Steps.SognoFogli : Steps.SognoRiposo);
@@ -144,12 +154,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// Un problema nuovo. Scarta le verità sentite da poco, un fatto uguale a uno già in bacheca e chi ha già un foglio appeso. Null se non
         /// resta niente di buono.
         /// </summary>
-        public static Quest Invent(PhaseOneState s, WorldMap map)
+        public static Quest Invent(PhaseOneState s, WorldMap map) => Invent(s, map, Town(s), false);
+
+        /// <param name="whispered">L'ha sentita un ragno, prima che ci arrivi il gruppo.</param>
+        internal static Quest Invent(PhaseOneState s, WorldMap map, string town, bool whispered)
         {
-            var town = Town(s);
             // In un paesino chi è già legato a un filo non ha altro da chiedere.
             var village = Villages.Find(s, town);
-            var open = Here(s).ToList();
+            var open = s.quests.Where(q => q.Open && q.town == town).ToList();
             var stories = new List<Story>();
             for (var memory = Memory; memory >= 0 && stories.Count == 0; memory--)
             {
@@ -164,7 +176,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var q1 = new Quest
             {
                 id = Prefix + (s.quests.Count + 1), story = story.Truth, town = town, giver = givers[s.dice.Range(0, givers.Count)].Id,
-                place = places[s.dice.Range(0, places.Length)], born = s.day
+                place = places[s.dice.Range(0, places.Length)], born = whispered ? 0 : s.day, whispered = whispered
             };
             q1.blame = Blame(s, story);
             var toward = Toward(map, town, q1.place, s.dice);
@@ -172,6 +184,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             // Di solito sono alla loro portata; ogni tanto uno è comodo, uno fa paura, e uno conviene lasciarlo lì finché non crescono.
             var roll = s.dice.NextDouble();
             var target = roll < 0.35 ? 1.75f : roll < 0.8 ? 1.25f : roll < 0.95 ? 0.85f : 0.55f;
+            if (whispered) target += Easier;
             q1.force = Story.Of(q1).ForceFor(s, target);
             return q1;
         }

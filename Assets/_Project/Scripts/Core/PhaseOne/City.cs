@@ -96,6 +96,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const float Robbery = 0.25f;
         public const int Potions = 2, Blankets = 2;
 
+        /// <summary>Quanto Potere manca, a parole.</summary>
+        internal static string Short(int missing) => missing == 1 ? "Ti manca 1 di Potere." : $"Ti mancano {missing} di Potere.";
+
         /// <summary>Gormash è della patrona, e si può governare.</summary>
         public static bool Open(PhaseOneState s) => s.Has(Conquest.Finished);
         public static bool Has(PhaseOneState s, string work) => s.city.built.Contains(work);
@@ -108,8 +111,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             : Has(s, w.Id) ? "È finita."
             : s.city.building == w.Id ? "Ci stanno lavorando."
             : w.Needs != null && !Has(s, w.Needs) ? $"Prima serve: {Find(w.Needs).Name.ToLowerInvariant()}."
+            : Rite.Busy(s) ? "C’è il rito: le opere aspettano."
             : s.city.building.Length > 0 ? "Finiscono prima l’altro lavoro."
-            : s.power < w.Cost ? $"Ti mancano {w.Cost - s.power} di Potere."
+            : s.power < w.Cost ? Short(w.Cost - s.power)
             : null;
 
         /// <summary>Il giocatore paga, gli abitanti cominciano. Falso se non si può.</summary>
@@ -132,7 +136,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static string TimeLeft(PhaseOneState s) => s.city.building.Length == 0 ? "" : Span(DoneAt(s) - Clock.Now(s));
 
         /// <summary>Ore, a parole: "3 giorni", "5 ore".</summary>
-        private static string Span(float hours)
+        internal static string Span(float hours)
         {
             var h = Math.Max(1, (int)Math.Ceiling(hours));
             var days = (int)Math.Round(h / 24f);
@@ -211,6 +215,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var told = new List<string>();
             if (!Open(s)) return told;
             var now = Clock.Now(s);
+            // Il rito viene prima: finché dura sposta avanti le opere.
+            Rite.Tick(s, map, told);
+            Scouts.Tick(s, map, told);
             if (s.city.building.Length > 0 && now >= DoneAt(s))
             {
                 var w = Find(s.city.building);
@@ -290,6 +297,6 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Cosa si legge nelle notizie.</summary>
         public static JournalEntry News(PhaseOneState s, WorldMap map) =>
             new JournalEntry("Gormash", s.city.building.Length > 0 ? $"{Find(s.city.building).Name}: ancora {TimeLeft(s)}." : s.city.built.Count < Works.Count ? "Nessuno sta costruendo niente. Clicca Gormash sulla mappa per scegliere un’opera." : null,
-                Has(s, Stable) ? Caravan(s, map) : null);
+                Has(s, Stable) ? Caravan(s, map) : null, s.rite.phase.Length > 0 ? Rite.Status(s, map) : null);
     }
 }
