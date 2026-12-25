@@ -313,9 +313,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             b.MoveTo(here);
             Tell(FightEventKind.Balza, a).Path = new List<Spot> { there };
             Tell(FightEventKind.Balza, b).Path = new List<Spot> { here };
-            var web = InWeb(here);
-            if (!web) b.stuck = false;
-            else if (!b.pacted && !b.stuck && !b.Has(Items.SpiderStep)) Catch(b);
+            if (!InWeb(here)) b.stuck = false;
+            else if (Snares(b, here)) Catch(b);
         }
 
         // ---------------------------------------------------------------- le altre

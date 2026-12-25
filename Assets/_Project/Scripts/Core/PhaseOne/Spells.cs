@@ -43,7 +43,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static readonly Spell Web = new Spell
         {
             Act = Act.Ragnatela, Name = "Ragnatela", Info = "blocca chi c’è dentro",
-            Text = "Copre un pezzo di terreno e blocca chi c’è dentro, amici compresi. Resta a terra. Fosco ci cammina."
+            Text = "Copre un pezzo di terreno e blocca chi c’è dentro, amici compresi: ognuno una volta sola per scontro. Resta a terra. Fosco ci cammina."
         };
 
         public static readonly Spell[] Cantrips =
