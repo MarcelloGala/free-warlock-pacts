@@ -77,7 +77,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             AddFosco(new Spot(door.X - 1.5f, door.D + 0.7f), 0);
             Add(Cast.Dagna, Cast.Dagna, door).Figure.Left = true;
             Add(Cast.Ottavia, Cast.Ottavia, new Spot(door.X + 1.7f, door.D + 0.6f)).Figure.Left = true;
-            if (State.WithNello) Add(Cast.Nello, Cast.Nello, new Spot(door.X - 0.2f, door.D + 1.5f));
+            if (State.WithNello) Add(Cast.Nello, Cast.Nello, new Spot(door.X - 2.7f, door.D + 1.2f));
             Look(Shot.Scene, door.X, door.D + 0.6f, Arena.Woods.DaisHeight, true);
             yield return Curtain(false);
             if (State.line == 0) yield return new WaitForSeconds(0.9f);
