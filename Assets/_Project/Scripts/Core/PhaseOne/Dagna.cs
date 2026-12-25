@@ -231,6 +231,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             if (s.threads.Contains(MillThread)) return;
             s.threads.Add(MillThread);
+            s.sinceSilk = 0;
             s.power += Reward;
             s.Learn(Xp);
         }

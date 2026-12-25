@@ -24,6 +24,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public override bool Dusk => true;
         public override string Prop => "refurtiva";
         public override (string, string, string) Arriving => (O, "Ancora qui.", "Le pecore ci salutano. Adesso siamo di casa.");
+        public override int Pay => 2;
+        public override int Heart => 2;
         public override string Found => G;
         public override Spot FoundAt => new Spot(5.6f, -2.9f);
 

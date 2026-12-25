@@ -60,14 +60,23 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return Curtain(true);
             LeaveTown();
             yield return Tell($"Fosco adesso porta {OddJobs.Potions} pozioni in ogni scontro. +{OddJobs.Xp} esperienza, e a te torna {OddJobs.Reward} di Potere.");
-            State.Sleep(Steps.SognoFogli);
+            State.Sleep(Quests.Next(State));
         }
 
         /// <summary>La notte prima della bacheca: l'unico momento in cui il giocatore può dire la sua.</summary>
         private IEnumerator SheetsNight()
         {
             yield return Curtain(true);
-            if (State.line == 0) Errands.Clear(State);
+            if (State.InWorld)
+            {
+                if (JustArrived) yield return EveningTogether(Steps.SognoFogli);
+                if (_gathered) yield break;
+            }
+            if (State.line == 0 && State.picks.Count == 0)
+            {
+                Errands.Clear(State);
+                Quests.Refresh(State, WorldMap);
+            }
             yield return DreamPlace();
             yield return Talk(() => Errands.Night(State));
             yield return Curtain(true);
@@ -80,18 +89,33 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator NoticeBoard()
         {
             yield return Curtain(true);
-            OpenDay();
-            _day.AtTheBoard();
-            ShowTown();
-            _rig.Hour = _day.S.hour;
-            var board = _day.TalkPlace;
-            LookAtTalk(board.Door, new Vector3(board.Camera.X, board.Camera.Y, board.Camera.D), true);
+            var home = Quests.Town(State) == WorldTrip.Home;
+            if (home)
+            {
+                OpenDay();
+                _day.AtTheBoard(State.WithNello);
+                ShowTown();
+                _rig.Hour = _day.S.hour;
+                var board = _day.TalkPlace;
+                LookAtTalk(board.Door, new Vector3(board.Camera.X, board.Camera.Y, board.Camera.D), true);
+            }
+            // Altrove i fogli sono appesi in locanda, e se ne parla a colazione.
+            else Gather(false);
             yield return Curtain(false);
             if (State.line == 0) yield return new WaitForSeconds(0.9f);
             yield return Talk(() => Errands.Board(State));
             yield return Curtain(true);
-            _day.S.talk = "";
-            LeaveTown();
+            if (home)
+            {
+                _day.S.talk = "";
+                LeaveTown();
+            }
+            if (State.errand == Errands.Leave)
+            {
+                Trip.Enough();
+                State.GoTo(Steps.Mondo);
+                yield break;
+            }
             if (State.errand == Relic.Name)
             {
                 State.GoTo(Steps.DalCapo);
@@ -120,7 +144,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             AddFosco(errand.FoscoAt, 0);
             Add(Cast.Ottavia, Cast.Ottavia, errand.OttaviaAt);
-            Add(Cast.Nello, Cast.Nello, errand.NelloAt);
+            if (State.WithNello) Add(Cast.Nello, Cast.Nello, errand.NelloAt);
             if (errand.Stays(State)) Add(errand.Found, errand.Found, errand.FoundAt).Figure.Left = true;
         }
 
@@ -135,7 +159,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Spot ottaviaAt = new Spot(trace.X + 2.9f, 1.7f), nelloAt = new Spot(trace.X + 1.5f, 2.7f);
             var fosco = AddFosco(fresh ? new Spot(-24.5f, 1) : trace, 0);
             var ottavia = Add(Cast.Ottavia, Cast.Ottavia, fresh ? new Spot(-22.4f, 1.7f) : ottaviaAt);
-            var nello = Add(Cast.Nello, Cast.Nello, fresh ? new Spot(-26, 2.2f) : nelloAt);
+            var nello = State.WithNello ? Add(Cast.Nello, Cast.Nello, fresh ? new Spot(-26, 2.2f) : nelloAt) : null;
             Look(Shot.Walk, trace.X - (fresh ? 3 : 0), 0.6f, 0, true);
             yield return Curtain(false);
             if (fresh)
@@ -144,7 +168,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 var (first, text, answer) = errand.Arriving;
                 StartCoroutine(Bubble(Find(first), text, 1.8f));
                 StartCoroutine(Walk(ottavia, ottaviaAt));
-                StartCoroutine(Walk(nello, nelloAt));
+                if (nello != null) StartCoroutine(Walk(nello, nelloAt));
                 yield return Walk(fosco, trace);
                 yield return Bubble(fosco, answer, 1.8f);
                 _eachFrame = null;
@@ -159,7 +183,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator ErrandChoice()
         {
             var errand = Errands.Of(State);
-            var walking = State.line == 0 && _rig.Place?.Id == errand.Place && Find(Cast.Nello) != null;
+            var walking = State.line == 0 && _rig.Place?.Id == errand.Place && Find(Cast.Ottavia) != null;
             if (walking)
             {
                 // Dalle tracce a chi le ha lasciate senza stacchi.
@@ -168,7 +192,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 ottavia.Figure.Left = false;
                 _eachFrame = _ => Look(Shot.Walk, Mathf.Clamp(fosco.Figure.At.X + 3, errand.TraceAt.X + 1.4f, -1), 0.6f);
                 StartCoroutine(Walk(ottavia, new Spot(-9.5f, 1.4f), errand.OttaviaAt));
-                StartCoroutine(Walk(nello, new Spot(-10, 2.4f), errand.NelloAt));
+                if (nello != null) StartCoroutine(Walk(nello, new Spot(-10, 2.4f), errand.NelloAt));
                 yield return Walk(fosco, new Spot(-10.5f, 0.8f), errand.FoscoAt);
                 _eachFrame = null;
             }
@@ -230,7 +254,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var (foscoAt, ottaviaAt, nelloAt) = errand.Around;
             AddFosco(Near(foscoAt), 0).Figure.Left = foscoAt.X > 0;
             Add(Cast.Ottavia, Cast.Ottavia, Near(ottaviaAt));
-            Add(Cast.Nello, Cast.Nello, Near(nelloAt)).Figure.Left = true;
+            if (State.WithNello) Add(Cast.Nello, Cast.Nello, Near(nelloAt)).Figure.Left = true;
             if (errand.Stays(State)) Add(errand.Found, errand.Found, at).Figure.Left = foscoAt.X < 0;
             Look(Shot.Scene, at.X + foscoAt.X * 0.4f, at.D + 0.6f, 0, true);
             yield return Curtain(false);
@@ -252,8 +276,32 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return Curtain(true);
             var errand = Errands.Of(State);
             if (State.line == 0) Clock.Until(State, TownDay.HomeHour);
+            var home = Quests.Town(State) == WorldTrip.Home;
+            if (home) BackInTown(errand);
+            else BackAtTheInn(errand);
+            yield return Curtain(false);
+            if (State.line == 0) yield return new WaitForSeconds(1.2f);
+            yield return Talk(() => errand.Home(State));
+            var (xp, power) = (State.Experience, State.power);
+            errand.Finish(State);
+            yield return Curtain(true);
+            _rig.Evening = false;
+            if (home)
+            {
+                _day.S.talk = "";
+                LeaveTown();
+            }
+            yield return Tell($"+{State.Experience - xp} esperienza." + (State.power > power ? $" A te {(State.power - power == 1 ? "torna" : "tornano")} {State.power - power} di Potere." : ""));
+            // In viaggio la sera si passa insieme: a dormire ci vanno da lì.
+            if (State.InWorld) State.GoTo(Quests.Next(State));
+            else State.Sleep(Quests.Next(State));
+        }
+
+        /// <summary>A Gormash: davanti alla porta di chi l'ha chiesto.</summary>
+        private void BackInTown(Errand errand)
+        {
             OpenDay();
-            var (giver, found) = _day.BackAt(errand.Door, errand.Giver);
+            var (giver, found) = _day.BackAt(errand.Door, errand.Giver, State.WithNello);
             ShowTown();
             void Beside(string who, Spot at)
             {
@@ -267,21 +315,14 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _rig.Hour = _day.S.hour;
             var door = _day.TalkPlace;
             LookAtTalk(door.Door, new Vector3(door.Camera.X, door.Camera.Y, door.Camera.D), true);
-            yield return Curtain(false);
-            if (State.line == 0) yield return new WaitForSeconds(1.2f);
-            yield return Talk(() => errand.Home(State));
-            errand.Finish(State);
-            yield return Curtain(true);
-            _day.S.talk = "";
-            LeaveTown();
-            yield return Tell($"+{Errand.Xp} esperienza. A te tornano {Errand.Reward} di Potere.");
-            if (Errands.Left(State).Count == 0)
-            {
-                // Resta solo la chiamata del capo: non c'è niente da scegliere.
-                Errands.Clear(State);
-                State.Sleep(Steps.Bacheca);
-            }
-            else State.Sleep(Steps.SognoFogli);
+        }
+
+        /// <summary>Altrove: al loro tavolo in locanda, dove chi ha appeso il foglio li sta aspettando.</summary>
+        private void BackAtTheInn(Errand errand)
+        {
+            Gather(true);
+            Add(errand.Giver, errand.Giver, new Spot(-1.2f, 0.3f));
+            if (errand.Returns(State)) Add(errand.Found, errand.Found, new Spot(-2.3f, 0.7f));
         }
     }
 }

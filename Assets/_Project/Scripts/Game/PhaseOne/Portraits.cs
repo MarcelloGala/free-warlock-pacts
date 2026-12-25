@@ -50,6 +50,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
             [Cast.Bolas] = new Body("bolas", 10, 11, 66, 68), ["albero-morto"] = new Body("albero-morto"),
             ["goblin"] = new Body("srd-goblin", 11, 6, 32, 34),
             ["lupo"] = new Body("srd-wolf", 10, 14, 57, 56),
+            // Chi si incontra nelle missioni generate: disegni presi in prestito.
+            ["ragazzo"] = new Body("popolano-umani-m", 19, 11, 49, 57), ["ragazza"] = new Body("popolano-umani-f"), ["affamata"] = new Body("popolano-halfling-f"), ["ladro"] = new Body("avv-ladro-umani-m"),
+            ["complice"] = new Body("popolano-dragonidi-m"), ["rivale"] = new Body("popolano-nani-m", 17, 11, 49, 57), ["fuggiasca"] = new Body("popolano-elfi-f"), ["contrabbandiere"] = new Body("avv-ladro-nani-m"),
+            ["sonnambulo"] = new Body("popolano-gnomi-m", 14, 9, 39, 47), ["domatore"] = new Body("popolano-tiefling-m"),
             // I nemici con un disegno tutto loro (tools/srd/sprite/prompt_fase1.csv).
             ["orsa"] = new Body("f1-orsa", 17, 19, 96, 92),
             ["cucciolo"] = new Body("f1-cucciolo", 8, 9, 38, 39),

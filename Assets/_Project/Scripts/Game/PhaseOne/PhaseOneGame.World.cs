@@ -59,15 +59,17 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private void TellTime() => _view.WorldTime(Trip.Walking, _paused, RoadSpeed);
 
-        /// <summary>La mappa si prepara la prima volta che serve: è grande.</summary>
+        private WorldMap _map;
+        /// <summary>Il mondo si legge la prima volta che serve: è grande.</summary>
+        private WorldMap WorldMap => _map ??= WorldAssets.CreateMap(WorldAssets.WorldId) ?? throw new InvalidOperationException("Manca la mappa del mondo (Resources/Map/world.json)");
+
+        /// <summary>La mappa da guardare, con sopra il gruppo.</summary>
         private WorldBoard Board
         {
             get
             {
                 if (_board != null) return _board;
-                var map = WorldAssets.CreateMap(WorldAssets.WorldId);
-                if (map == null) throw new InvalidOperationException("Manca la mappa del mondo (Resources/Map/world.json)");
-                _board = new WorldBoard(State, map);
+                _board = new WorldBoard(State, WorldMap);
                 _board.PlaceTapped += id =>
                 {
                     if (!_onMap || !Trip.Known().Contains(id)) _view.PlaceCard(null, null);
@@ -85,6 +87,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void DropWorld()
         {
             _board = null;
+            _map = null;
             _gathered = _near = _onMap = _roadTried = _paused = false;
             if (_road != null) Destroy(_road.gameObject);
             _road = null;
@@ -127,7 +130,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void TellNews()
         {
             var briefing = new List<JournalEntry>();
-            if (Trip.Walking) briefing.Add(new JournalEntry(Trip.Title, StoryRoad.For(State.step)?.Text ?? Trip.About(Trip.W.target) + "."));
+            if (Trip.Walking) briefing.Add(new JournalEntry(Trip.Title, Trip.Leg?.Text ?? Trip.About(Trip.W.target) + "."));
             else briefing.AddRange(Trip.W.ideas.Distinct().Select(id => new JournalEntry((Trip.Deciding ? "Per " : "Si parla di ") + Trip.NameOf(id), Trip.About(id) + ".", Trip.WhoWants(id))));
             briefing.AddRange(Journal.Quests(State).Where(e => e.State == JournalEntry.Mark.Open));
             _view.WorldNews(briefing, Journal.Chronicle(State), Journal.Lord(State), State.power);
@@ -212,13 +215,14 @@ namespace FreeWarlockPacts.Game.PhaseOne
             OpenMap();
             var next = "";
             // Prima la sera insieme, poi il sogno: se è ancora giorno, si salta fino ad allora.
-            var sleep = (State.Hour < 19 ? "Aspetta la sera e passala con loro" : "Passa la sera con loro", true, (Action)(() => next = Steps.SognoMondo));
+            var sleep = (State.Hour < 19 ? "Aspetta la sera e passala con loro" : "Passa la sera con loro", true, (Action)(() => next = Trip.Offers ? Steps.SognoFogli : Steps.SognoMondo));
             if (Trip.CanStroll) _view.WorldButtons(("Scendi a Gormash", false, () => next = Steps.Giro), sleep);
             else _view.WorldButtons(sleep);
             _view.WorldVoice(Trip.Deciding ? Trip.Stop != null ? "Qui la strada si divide. Si fermano a dormire, e domattina scelgono." : "Domani la strada si divide. Si accampano e ne parlano attorno al fuoco."
                 : Trip.W.fell ? "Fosco si è rifatto nella rovina e ha raggiunto Ottavia. Lei non ha fatto domande."
                 : Trip.W.stayedOn == State.day ? "Per oggi restano a Gormash."
                 : Trip.W.trips > 0 && Trip.StayChance > 0.4f ? "Sono arrivati tardi: in paese resta poco da sentire, e domani è facile che vogliano fermarsi."
+                : Trip.Offers && Trip.W.jobs == 0 && Trip.W.trips > 0 ? "In locanda c’è una bacheca, e un po’ di gente che spera la legga qualcuno."
                 : Trip.W.trips == 0 ? "Fuori da Gormash è quasi tutto nebbia. La prossima città la votano loro: tu puoi parlargli stanotte." : null);
             yield return Curtain(false);
             while (next.Length == 0) yield return null;
@@ -232,22 +236,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator WorldDream()
         {
             yield return Curtain(true);
-            if (State.line == 0 && State.picks.Count == 0 && !_gathered)
-            {
-                Gather(true);
-                yield return Curtain(false);
-                yield return Linger("Falli dormire");
-                yield return Curtain(true);
-                _rig.Evening = false;
-                if (State.LevelReady)
-                {
-                    // Prima il sogno del livello, poi si torna qui per quello sulla strada: la serata insieme l'hanno già fatta.
-                    _gathered = true;
-                    State.Sleep(Steps.SognoMondo);
-                    yield break;
-                }
-            }
-            _gathered = false;
+            if (JustArrived) yield return EveningTogether(Steps.SognoMondo);
+            if (_gathered) yield break;
             Enter("sogno");
             ClearFigures();
             var fosco = AddFosco(new Spot(0, 0.6f), 1);
@@ -260,6 +250,30 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return Curtain(true);
             Trip.EndNight();
             State.GoTo(Steps.VotoMondo);
+        }
+
+        /// <summary>La notte comincia adesso, e la serata insieme non l'hanno ancora fatta.</summary>
+        private bool JustArrived
+        {
+            get
+            {
+                var together = _gathered;
+                _gathered = false;
+                return State.line == 0 && State.picks.Count == 0 && !together;
+            }
+        }
+
+        /// <summary>Prima di sognare stanno insieme. Se è pronto un livello il suo sogno viene prima, e poi si torna a <paramref name="night"/> senza rifare la serata.</summary>
+        private IEnumerator EveningTogether(string night)
+        {
+            Gather(true);
+            yield return Curtain(false);
+            yield return Linger("Falli dormire");
+            yield return Curtain(true);
+            _rig.Evening = false;
+            if (!State.LevelReady) yield break;
+            _gathered = true;
+            State.Sleep(night);
         }
 
         /// <summary>Tutti insieme: al tavolo di una locanda, o attorno al fuoco. La sera acceso, la mattina spento.</summary>
@@ -308,7 +322,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator StoryWalk()
         {
             var skip = false;
-            yield return OnTheRoad(StoryRoad.For(State.step).Text, () => skip, ("Salta il viaggio", false, () => skip = true));
+            yield return OnTheRoad(Trip.Leg?.Text, () => skip, ("Salta il viaggio", false, () => skip = true));
         }
 
         private IEnumerator WorldWalk() => OnTheRoad(null, () => false);

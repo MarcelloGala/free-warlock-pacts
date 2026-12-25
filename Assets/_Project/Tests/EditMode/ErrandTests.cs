@@ -82,16 +82,20 @@ namespace FreeWarlockPacts.Tests
         [Test]
         public void Board_IsDecidedByTheirVotes_AndOnlyTheDreamCanWeighOnIt()
         {
+            void All(PhaseOneState x) => x.posted.AddRange(Errands.All.Select(e => e.Id));
             var s = At(Steps.Bacheca);
+            All(s);
             Assert.That(Errands.Board(s).All(l => l.Choices.Length == 0), Is.True);
-            // Con un voto a testa per Ottavia e Nello, quello di Fosco basta.
-            Assert.That(Vote(1), Is.EqualTo(StolenCart.Name));
-            Assert.That(Vote(2), Is.EqualTo(ShrineLights.Name));
-            // Ognuno il suo: si fidano di Fosco solo se gli vogliono bene.
-            Assert.That(Vote(3), Is.EqualTo(MissingBoy.Name));
-            Assert.That(Vote(3, x => x.bond = -2), Is.EqualTo(StolenCart.Name));
+            // Un sussurro sposta uno su tre: basta quando gli altri non hanno di molto un’altra idea.
+            Assert.That(Vote(1, All), Is.EqualTo(StolenCart.Name));
+            Assert.That(Vote(2, All), Is.EqualTo(ShrineLights.Name));
+            Assert.That(Vote(3, All), Is.EqualTo(MissingBoy.Name));
             // Chi non ti dà più retta fa il contrario.
-            Assert.That(Vote(2, x => x.devotion = -4), Is.EqualTo(StolenCart.Name));
+            Assert.That(Vote(3, x =>
+            {
+                All(x);
+                x.devotion = -4;
+            }), Is.Not.EqualTo(MissingBoy.Name));
         }
 
         [Test]

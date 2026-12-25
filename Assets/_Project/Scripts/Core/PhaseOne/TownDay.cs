@@ -640,7 +640,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>La mattina davanti alla bacheca, tutti e tre.</summary>
-        public void AtTheBoard()
+        /// <param name="nello">Nello viaggia già con loro.</param>
+        public void AtTheBoard(bool nello = true)
         {
             Around(MorningHour);
             S.mine = S.stopped = false;
@@ -649,12 +650,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var door = TalkPlace.Door;
             Put("fosco", door.X - 0.7f, door.D + 0.2f, false, false);
             Put("ottavia", door.X + 0.8f, door.D + 0.1f, false, true);
-            Put("nello", door.X + 1.9f, door.D + 0.5f, false, true);
+            if (nello) Put("nello", door.X + 1.9f, door.D + 0.5f, false, true);
             MillerAway();
         }
 
         /// <summary>Il ritorno da un lavoro, davanti alla porta di chi l'ha chiesto. Rende dove stanno chi l'ha chiesto, se non è uno del paese, e chi hanno riportato.</summary>
-        public (Spot giver, Spot found) BackAt(string place, string giver)
+        public (Spot giver, Spot found) BackAt(string place, string giver, bool nello = true)
         {
             Around(HomeHour);
             S.mine = S.stopped = false;
@@ -665,7 +666,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (S.Find(giver) != null) Put(giver, at.X, at.D, false, true);
             Put("fosco", door.X - 0.9f, door.D + 0.4f, false, false);
             Put("ottavia", door.X - 2, door.D + 0.1f, false, false);
-            Put("nello", door.X - 2.9f, door.D + 0.6f, false, false);
+            if (nello) Put("nello", door.X - 2.9f, door.D + 0.6f, false, false);
             if (place == "bacheca") MillerAway();
             return (at, new Spot(door.X + 2.4f, door.D + 0.6f));
         }

@@ -24,18 +24,21 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private const float Helped = 1.3f;
 
         /// <param name="threat">Il pericolo del luogo sulla mappa, da 0 a 100.</param>
-        public static Grade Of(PhaseOneState s, int threat)
+        public static Grade Of(PhaseOneState s, int threat) => Graded(Ratio(s, threat));
+
+        /// <summary>Lo stesso, contro nemici precisi.</summary>
+        public static Grade Of(PhaseOneState s, IReadOnlyList<Fighter> foes) => Graded(Ratio(s, foes));
+
+        private static Grade Graded(float r) => r >= Easy ? Grade.Easy : r >= Medium ? Grade.Medium : r >= Hard ? Grade.Hard : Grade.Impossible;
+
+        internal static float Ratio(PhaseOneState s, IReadOnlyList<Fighter> foes)
         {
-            var r = Ratio(s, threat);
-            return r >= Easy ? Grade.Easy : r >= Medium ? Grade.Medium : r >= Hard ? Grade.Hard : Grade.Impossible;
+            var party = Ambush.Party(s);
+            return Might(party, foes) / Might(foes, party) * (party.Count > 2 ? Helped : 1);
         }
 
         /// <summary>La forza del gruppo divisa per quella dei nemici, in media sugli incontri possibili.</summary>
-        public static float Ratio(PhaseOneState s, int threat)
-        {
-            var party = Ambush.Party(s);
-            return Enumerable.Range(0, Ambush.Kinds).Select(k => Ambush.Foes(k, threat)).Average(foes => Might(party, foes) / Might(foes, party)) * (party.Count > 2 ? Helped : 1);
-        }
+        public static float Ratio(PhaseOneState s, int threat) => Enumerable.Range(0, Ambush.Kinds).Average(k => Ratio(s, Ambush.Foes(k, threat)));
 
         /// <summary>Vita per danni a turno: conta quanto resistono e quanto fanno male a quelli che hanno davanti.</summary>
         private static float Might(IReadOnlyList<Fighter> side, IReadOnlyList<Fighter> against)

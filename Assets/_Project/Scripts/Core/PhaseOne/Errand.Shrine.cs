@@ -21,6 +21,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public override Arena Arena => Arena.Shrine;
         public override bool ByNight => true;
         public override (string, string, string) Arriving => (N, "Permesso?", "Non rispondere. Chiunque tu sia, non rispondere.");
+        public override int Pay => 1;
+        public override int Heart => 2;
+        public override int Fear => 2;
+        public override bool Holy => true;
         public override string Found => D;
         public override Spot FoundAt => new Spot(5.9f, -2.7f);
 
