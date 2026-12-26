@@ -21,6 +21,25 @@ namespace FreeWarlockPacts.Core.World
             public float[] Run;
             public bool Sea;
             public float Length => Run[Run.Length - 1];
+            /// <summary>I punti di riposo: a che parte (0-1) della strada stanno sulla mappa, e a che distanza qui.</summary>
+            internal readonly List<(float part, float run)> Halts = new List<(float, float)>();
+
+            /// <summary>
+            /// Quanta strada si è fatta a una certa parte (0-1) del viaggio. I giri attorno alle case allungano solo il loro pezzo: a ogni punto di
+            /// riposo si è davvero lì.
+            /// </summary>
+            public float RunAt(float part)
+            {
+                (float part, float run) from = (0, 0), to = (1, Length);
+                foreach (var h in Halts)
+                    if (h.part <= part) from = h;
+                    else
+                    {
+                        to = h;
+                        break;
+                    }
+                return from.run + (to.run - from.run) * (part - from.part) / Math.Max(1e-4f, to.part - from.part);
+            }
 
             /// <summary>Il punto a una certa distanza dalla partenza, e da che parte si va (di lato).</summary>
             public (float x, float y, float d, float side) At(float run)
@@ -61,7 +80,10 @@ namespace FreeWarlockPacts.Core.World
                     if (w > o.D0 - m) return Blocked;
                     if (!post) cost = 4;
                 }
-            if (Height(x, d) < 0.12f + spare * 0.2f && ToRoad(x, d) > 0.5f - spare) return Blocked;
+            var road = ToRoad(x, d);
+            // Sulla strada non cresce niente: non serve nemmeno sapere che alberi ci sono attorno.
+            if (road < 0.4f) return cost;
+            if (Height(x, d, road) < 0.12f + spare * 0.2f && road > 0.5f - spare) return Blocked;
             for (var j = (int)((d - 0.7f) / Tile); j <= (int)((d + 0.7f) / Tile); j++)
             for (var i = (int)((x - 0.7f) / Tile); i <= (int)((x + 0.7f) / Tile); i++)
                 foreach (var t in Trees(i, j))
@@ -81,24 +103,39 @@ namespace FreeWarlockPacts.Core.World
             var cost = new int[side * side];
             Point Of(int c) => new Point(s.X + (c % side - half) * grain, s.D + (c / side - half) * grain);
             for (var c = 0; c < cost.Length; c++) cost[c] = Cost(Of(c).X, Of(c).D, Spare + 0.1f); // un po' più stretto di chi cammina: così ci si arriva di sicuro
-            var reached = new bool[cost.Length];
-            var queue = new Queue<int>();
-            void Enter(int c)
+            bool[] From(IEnumerable<int> gates)
             {
-                if (reached[c] || cost[c] >= Blocked) return;
-                reached[c] = true;
-                queue.Enqueue(c);
+                var been = new bool[cost.Length];
+                var queue = new Queue<int>();
+                void Enter(int c)
+                {
+                    if (been[c] || cost[c] >= Blocked) return;
+                    been[c] = true;
+                    queue.Enqueue(c);
+                }
+                foreach (var c in gates) Enter(c);
+                while (queue.Count > 0)
+                {
+                    var c = queue.Dequeue();
+                    if (c % side > 0) Enter(c - 1);
+                    if (c % side < side - 1) Enter(c + 1);
+                    if (c >= side) Enter(c - side);
+                    if (c < side * (side - 1)) Enter(c + side);
+                }
+                return been;
             }
-            for (var k = 0; k < side; k++)
-                foreach (var c in new[] { k, k * side, (side - 1) * side + k, k * side + side - 1 }) Enter(c);
-            while (queue.Count > 0)
+            // Un luogo può essere diviso in due da un fiume o dalle case: ci si ferma dove arrivano più strade.
+            var roads = new List<int>();
+            foreach (var r in Roads)
             {
-                var c = queue.Dequeue();
-                if (c % side > 0) Enter(c - 1);
-                if (c % side < side - 1) Enter(c + 1);
-                if (c >= side) Enter(c - side);
-                if (c < side * (side - 1)) Enter(c + side);
+                if (r.Sea || r.A != s && r.B != s) continue;
+                var pts = r.A == s ? r.Points : Enumerable.Reverse(r.Points);
+                var p = pts.First(q => Dist(q.X - s.X, q.D - s.D) > s.R + 1.7f);
+                roads.Add((int)Math.Round((p.D - s.D) / grain + half) * side + (int)Math.Round((p.X - s.X) / grain + half));
             }
+            var reached = roads.Select(g => From(new[] { g })).OrderByDescending(been => roads.Count(g => been[g])).FirstOrDefault();
+            if (reached == null || !reached.Any(b => b))
+                reached = From(Enumerable.Range(0, side).SelectMany(k => new[] { k, k * side, (side - 1) * side + k, k * side + side - 1 }));
             var found = new List<Point>();
             // Un po' più avanti del centro, così le case non coprono chi si ferma.
             var all = Enumerable.Range(0, cost.Length).Where(c => reached[c]).OrderBy(c => Dist(Of(c).X - s.X, Of(c).D - s.D - s.R * 0.25f)).ToList();
@@ -122,14 +159,16 @@ namespace FreeWarlockPacts.Core.World
                 // Andata e ritorno sono la stessa strada.
                 var back = Walk(key.Item2, key.Item1);
                 float[] Flip(float[] v) => v.Reverse().ToArray();
-                return new Way { X = Flip(back.X), Y = Flip(back.Y), D = Flip(back.D), Run = back.Run.Reverse().Select(r => back.Length - r).ToArray(), Sea = back.Sea };
+                var way = new Way { X = Flip(back.X), Y = Flip(back.Y), D = Flip(back.D), Run = back.Run.Reverse().Select(r => back.Length - r).ToArray(), Sea = back.Sea };
+                foreach (var h in Enumerable.Reverse(back.Halts)) way.Halts.Add((1 - h.part, back.Length - h.run));
+                return way;
             }
             Point start = Spots(a)[0], end = Spots(b)[0];
             _roadOf.TryGetValue((a.Id, b.Id), out var road);
             var pts = road == null ? new List<Point> { start, end } : new List<Point>(road.Points);
             if (road != null && road.A != a) pts.Reverse();
             var sea = road == null || road.Sea;
-            var way = new List<Point> { start };
+            var steps = new List<Point> { start };
             if (!sea)
             {
                 // I pezzi liberi della strada restano com'è; dove c'è qualcosa in mezzo ci si gira attorno.
@@ -149,26 +188,37 @@ namespace FreeWarlockPacts.Core.World
                         continue;
                     }
                     // Tra due punti liberi può esserci lo spigolo di una casa: anche lì ci si gira attorno.
-                    if (!gap && Open(way[way.Count - 1], p)) way.Add(p);
+                    if (!gap && Open(steps[steps.Count - 1], p)) steps.Add(p);
                     // Un punto libero ma chiuso tutt'attorno (tra una casa e lo steccato) non serve: si prova più avanti.
-                    else if (!Around(way, p))
+                    else if (!Around(steps, p))
                     {
                         skip = 3;
                         continue;
                     }
                     gap = false;
                 }
-                // L'ultimo pezzo può finire in un angolo chiuso: si torna indietro finché si trova da dove passare.
-                var there = Around(way, end);
-                while (!there && way.Count > 1)
+                // L'ultimo pezzo può finire in un angolo chiuso, o davanti a una casa che chiude la strada: si prova un giro più largo,
+                // e se non basta si torna indietro finché si trova da dove passare.
+                var there = Around(steps, end) || Around(steps, end, 10, 0.02f) || Around(steps, end, 24);
+                while (!there && steps.Count > 1)
                 {
-                    way.RemoveRange(Math.Max(1, way.Count - 8), Math.Min(8, way.Count - 1));
-                    there = Around(way, end);
+                    steps.RemoveRange(Math.Max(1, steps.Count - 12), Math.Min(12, steps.Count - 1));
+                    there = Around(steps, end, 16);
                 }
-                if (!there && !Around(way, end, 26)) way.Add(end);
+                if (!there && !Around(steps, end, 40)) steps.Add(end);
             }
-            else way.Add(end);
-            return Paced(way, sea);
+            else steps.Add(end);
+            var paced = Paced(steps, sea);
+            float last = 0;
+            foreach (var h in Map.Halts(a.Id, b.Id))
+            {
+                var s = Find(h.Id);
+                if (s == null) continue;
+                var near = Enumerable.Range(0, paced.X.Length).OrderBy(i => Dist(paced.X[i] - s.X, paced.D[i] - s.D)).First();
+                if (paced.Run[near] <= last) continue;
+                paced.Halts.Add((h.At, last = paced.Run[near]));
+            }
+            return paced;
         });
 
         private Way Paced(List<Point> pts, bool sea)
@@ -207,7 +257,7 @@ namespace FreeWarlockPacts.Core.World
         }
 
         /// <summary>Aggiunge al cammino il giro più breve fino a un punto, passando dove si può. Falso se non ci si arriva.</summary>
-        private bool Around(List<Point> way, Point to, float margin = 10)
+        private bool Around(List<Point> way, Point to, float margin = 10, float spare = Spare)
         {
             var from = way[way.Count - 1];
             float x0 = Math.Min(from.X, to.X) - margin, d0 = Math.Min(from.D, to.D) - margin;
@@ -232,7 +282,7 @@ namespace FreeWarlockPacts.Core.World
                 {
                     if (u == 0 && v == 0 || i + u < 0 || i + u >= n || j + v < 0 || j + v >= m) continue;
                     var t = c + v * n + u;
-                    if (price[t] == 0) price[t] = (byte)Cost(x0 + (i + u) * Grain, d0 + (j + v) * Grain, Spare);
+                    if (price[t] == 0) price[t] = (byte)Cost(x0 + (i + u) * Grain, d0 + (j + v) * Grain, spare);
                     if (price[t] >= Blocked && t != goal) continue;
                     // In diagonale non si passa tra due spigoli che si toccano.
                     if (u != 0 && v != 0 && price[c + u] >= Blocked && price[c + v * n] >= Blocked) continue;
@@ -256,7 +306,7 @@ namespace FreeWarlockPacts.Core.World
                 for (var i = 1; i < path.Count - 1; i++)
                 {
                     var q = new Point((path[i - 1].X + path[i].X * 2 + path[i + 1].X) / 4, (path[i - 1].D + path[i].D * 2 + path[i + 1].D) / 4);
-                    if (Cost(q.X, q.D, Spare) < Blocked) path[i] = q;
+                    if (Cost(q.X, q.D, spare) < Blocked) path[i] = q;
                 }
             way.AddRange(path.Skip(1));
             return true;

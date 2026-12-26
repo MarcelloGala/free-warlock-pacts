@@ -49,7 +49,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Ui.Btn("Salva ed esci", () => QuitClicked?.Invoke(), "btn--bad", top);
 
             var main = Ui.El("panel main", left);
-            WorldMap = new MapView("Clicca un luogo per sapere cos’è. Trascina per spostarti, rotella per lo zoom.");
+            WorldMap = new MapView("Clicca il luogo in cui sono per entrarci, o un altro per sapere cos’è. Trascina per spostarti, rotella per lo zoom.");
             WorldMap.Root.AddToClassList("view");
             main.Add(WorldMap.Root);
             _worldNear = Ignored(Ui.El("f1-fill", main));
@@ -131,6 +131,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             // Sulla mappa la velocità è nella barra in alto.
             Ui.SetVisible(_sceneSpeed, !on);
             Ui.SetVisible(_peek, false);
+            Ui.SetVisible(_peekAct, false);
             // Sotto la mappa la scena può andare avanti, ma i fumetti si leggono solo guardandola.
             Ui.SetVisible(_signs, !on);
             _onWorld = on;
@@ -180,9 +181,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
         }
 
         /// <param name="note">È una notizia: si mette in risalto.</param>
-        public void WorldVoice(string text, bool note = false)
+        /// <param name="hint">Come si fa a vederli, sotto.</param>
+        public void WorldVoice(string text, bool note = false, string hint = null)
         {
-            SetText(_worldVoice, text);
+            SetText(_worldVoice, string.IsNullOrEmpty(hint) ? text : $"{text}\n<size=15><color=#ffd890>{hint}</color></size>");
             _worldVoice.EnableInClassList("f1-note", note);
         }
 

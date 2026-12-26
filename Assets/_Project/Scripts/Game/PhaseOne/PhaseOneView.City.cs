@@ -23,7 +23,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private VisualElement _cityCard, _peek;
         private ScrollView _cityPage;
-        private Label _cityName, _citySummary, _peekTitle, _peekText;
+        private Label _cityName, _citySummary, _peekTitle, _peekClock, _peekText;
+        private Button _peekAct;
+        private Action _onPeekAct;
 
         /// <summary>Toccato "Opere" nella barra della mappa.</summary>
         public event Action WorksAsked;
@@ -31,8 +33,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public event Action<string> WorkOrdered;
         /// <summary>Scelta la prossima città della carovana.</summary>
         public event Action<string> CaravanSent;
-        /// <summary>Guardare il paese dall'alto, o tornare alla mappa.</summary>
-        public event Action<bool> PeekAsked;
+        /// <summary>Entrare a guardare la città.</summary>
+        public event Action PeekAsked;
         public event Action CityClosed;
 
         private void BuildCity(VisualElement parent)
@@ -45,7 +47,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _cityPage.AddToClassList("f1-city-page");
             _cityCard.Add(_cityPage);
             var row = Ui.El("f1-row", _cityCard);
-            Ui.Btn("Guarda il paese", () => PeekAsked?.Invoke(true), "btn--small", row);
+            Ui.Btn("Guarda il paese", () => PeekAsked?.Invoke(), "btn--small", row);
             Ui.Btn("Chiudi", () => CityClosed?.Invoke(), "btn--small", row);
             HideCity();
         }
@@ -54,17 +56,22 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             _peek = Ignored(Ui.El("f1-fill", Root));
             var title = Ignored(Ui.El("f1-town-title", _peek));
-            _peekTitle = Ui.Text("Gormash", "f1-title", title);
+            _peekTitle = Ui.Text("", "f1-title", title);
+            _peekClock = Ui.Text("", "f1-clock", title);
             var bottom = Ignored(Ui.El("f1-bottom", _peek));
             _peekText = Ignored(Ui.Text("", "f1-voice", bottom));
-            var row = Ignored(Ui.El("f1-row f1-world-buttons", bottom));
-            Ui.Btn("Torna alla mappa", () => PeekAsked?.Invoke(false), "f1-btn f1-strong", row);
         }
 
-        /// <summary>Toglie la mappa e lascia vedere il paese, o la rimette com'era.</summary>
-        public void Peek(bool on)
+        private void BuildPeekCorner(VisualElement corner) => _peekAct = Ui.Btn("", () => _onPeekAct?.Invoke(), "f1-btn", corner);
+
+        /// <summary>Toglie la mappa e lascia vedere il luogo in cui si entra, o la rimette com'era.</summary>
+        /// <param name="act">Il bottone per quello che ci si può ordinare, se c'è.</param>
+        public void Peek(bool on, string act = null, Action go = null)
         {
             Ui.SetVisible(_peek, on);
+            _onPeekAct = go;
+            _peekAct.text = act ?? "";
+            Ui.SetVisible(_peekAct, on && act != null);
             Ui.SetVisible(_world, !on);
             Ui.SetVisible(_sceneSpeed, on);
             Ui.SetVisible(_signs, on);
@@ -73,10 +80,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
             PlaceWatch(!on);
         }
 
-        public void PeekText(string title, string text)
+        /// <summary>Il nome del luogo, l'ora, e cosa stanno facendo. Un titolo null = lo dice già il paese (<see cref="ShowTown"/>).</summary>
+        public void PeekText(string title, string clock, string text)
         {
-            if (_peekTitle.text != title) _peekTitle.text = title;
-            if (_peekText.text != text) _peekText.text = text;
+            _peekTitle.parent.style.visibility = title == null ? Visibility.Hidden : Visibility.Visible;
+            SetText(_peekTitle, title);
+            SetText(_peekClock, clock);
+            SetText(_peekText, text);
         }
 
         public void HideCity() => Ui.SetVisible(_cityCard, false);

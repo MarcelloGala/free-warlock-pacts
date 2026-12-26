@@ -27,7 +27,11 @@ namespace FreeWarlockPacts.Game.Scene3D
         private const float WebFrom = 0.87f, WebTo = 0.99f;
         /// <summary>Oltre questa distanza i riquadri non servono più: basta il mondo da lontano.</summary>
         private const float TilesTo = 190, TilesFade = 172;
-        private const int KeepTiles = 110, Workers = 2;
+        /// <summary>Lo stesso per la mezza distanza.</summary>
+        private const float MiddleTo = 950, MiddleFade = 860;
+        private const int KeepTiles = 110, KeepExpanses = 100, Workers = 2;
+        /// <summary>Più vicino di così la mezza distanza non si vede: non se ne costruisce altra, o chi scorre sentirebbe gli scatti.</summary>
+        private const float MiddleFrom = 110;
 
         public MapLand Land { get; private set; }
         public bool Ready { get; private set; }
@@ -43,6 +47,9 @@ namespace FreeWarlockPacts.Game.Scene3D
         /// <summary>Per le prove: la luce di quest'ora, qualunque ora sia nella partita.</summary>
         public float? ForcedHour { get; set; }
         public float Farthest => Land == null ? 900 : 1.06f * Mathf.Max(Land.Depth, Land.Width / Aspect) / (2 * Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad) * Back);
+        /// <summary>Da lontano le case si vedono più grandi del vero, o un paese sarebbe un puntino.</summary>
+        public float TownGrow => TownGrowAt(Now);
+        private static float TownGrowAt(float distance) => Mathf.Lerp(1, 3.6f, Mathf.Clamp01(Mathf.Log(distance / TilesTo) / Mathf.Log(16)));
         public float ViewHeight => ViewHeightAt(Now);
         public float ViewHeightAt(float distance) => 2 * Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad) * Back * distance * Roomy;
         public bool Failed { get; private set; }
@@ -129,10 +136,11 @@ namespace FreeWarlockPacts.Game.Scene3D
                 var heights = land.Overview();
                 var world = new World { Land = land, Heights = heights, Colors = land.OverviewColors(heights), Relief = land.Overview(Finer) };
                 Plant(world);
-                foreach (var skin in land.Sites.SelectMany(s => land.Town(s).Meshes).GroupBy(m => m.Key, m => m.Value))
+                foreach (var skin in land.Sites.Concat(land.Halts).SelectMany(s => land.Town(s).Meshes.Select(m => (m.Key, m.Value, s))).GroupBy(m => m.Key))
                 {
-                    var parts = skin.Select(Turned).ToList();
-                    world.Towns.Add((skin.Key, parts.SelectMany(p => p.pos).ToArray(), parts.SelectMany(p => p.normal).ToArray(), parts.SelectMany(p => p.uv).ToArray()));
+                    var parts = skin.Select(m => Turned(m.Value)).ToList();
+                    var feet = skin.SelectMany(m => Enumerable.Repeat(new Vector3(m.s.X, m.s.Y, -m.s.D), m.Value.Count));
+                    world.Towns.Add((skin.Key, parts.SelectMany(p => p.pos).ToArray(), parts.SelectMany(p => p.normal).ToArray(), parts.SelectMany(p => p.uv).ToArray(), feet.ToArray()));
                 }
                 return world;
             });
@@ -215,7 +223,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             Now = Mathf.Exp(Mathf.Lerp(Mathf.Log(Now), Mathf.Log(Distance), follow));
             Web = MapLand.Ease(WebFrom * Farthest, WebTo * Farthest, Now);
             _far = MapLand.Ease(38, 110, Now);
-            var pitch = 0.68f + 0.34f * MapLand.Ease(14, 80, Now) + 0.42f * MapLand.Ease(90, 500, Now);
+            var pitch = 0.68f + 0.34f * MapLand.Ease(14, 80, Now) + 0.42f * MapLand.Ease(150, 2400, Now);
             _pitch = Mathf.Lerp(_pitch < 0.1f ? pitch : _pitch, Mathf.Max(pitch, OverThePeaks()), follow);
             var far = Now * Roomy * Back;
             var look = new Vector3(_at.X, 1, -_at.D);
@@ -258,13 +266,16 @@ namespace FreeWarlockPacts.Game.Scene3D
         {
             Shader.SetGlobalFloat("_FwpTela", Web);
             // Una curva ogni mezza unità da vicino, sempre più rade allontanandosi.
-            Shader.SetGlobalFloat("_FwpContour", Mathf.Max(0, Mathf.Log(Now / 260, 2)));
+            Shader.SetGlobalFloat("_FwpContour", Mathf.Max(0, Mathf.Log(Now / (110 * MapLand.Grow), 2)));
             // La trama delle nuvole si ingrandisce a scatti: da lontano sarebbe solo rumore.
             Shader.SetGlobalFloat("_FwpFar", Mathf.Max(0, Mathf.Log(Now / 45, 2)));
             Shader.SetGlobalFloat("_FwpNear", 1 - MapLand.Ease(TilesFade, TilesTo - 2, Now));
+            Shader.SetGlobalFloat("_FwpMiddle", 1 - MapLand.Ease(MiddleFade, MiddleTo - 5, Now));
+            Shader.SetGlobalFloat("_FwpTownGrow", TownGrow);
             Shader.SetGlobalTexture("_FwpSeen", _seen);
             Shader.SetGlobalVector("_FwpWorld", new Vector4(Land.Width, Land.Depth, 0, 0));
-            Shader.SetGlobalTexture("_FwpTiles", _tiles);
+            Shader.SetGlobalTexture("_FwpTiles", _near.Mask);
+            Shader.SetGlobalTexture("_FwpExpanses", _middle.Mask);
             Shader.SetGlobalTexture("_FwpZone", _zone);
             Shader.SetGlobalVector("_FwpZoneRect", new Vector4(_web.ZoneX, _web.ZoneD, _web.ZoneWidth, _web.ZoneDepth));
             Shader.SetGlobalTexture("_FwpRealms", _realmTex);
@@ -399,7 +410,9 @@ namespace FreeWarlockPacts.Game.Scene3D
             Calm();
             Shader.SetGlobalFloat("_FwpLampCount", 0);
             Shader.SetGlobalFloat("_FwpFogDensity", 0);
-            foreach (var t in _built.Values) Drop(t);
+            foreach (var c in new[] { _near, _middle })
+                if (c != null)
+                    foreach (var t in c.Built.Values) Drop(t);
             foreach (var u in _units.Values) u.Drop();
             _silkMesh.Drop();
             _trailMesh.Drop();

@@ -1,17 +1,20 @@
+using System;
 using System.Linq;
+using FreeWarlockPacts.Core.World;
 
 namespace FreeWarlockPacts.Core.PhaseOne
 {
     /// <summary>
     /// Quello che il gruppo fa senza che nessuno lo guardi. Le missioni cominciano e finiscono da sole, scontri e scelte compresi: dalla mappa si
-    /// gestisce, e si va a vedere solo se si vuole. Restano scene da guardare per forza i sogni, dove il tempo aspetta, e il risveglio nella cripta; il paese si vede già dall'alto.
+    /// gestisce, e si va a vedere solo se si vuole, cliccando il luogo in cui sono. Restano scene da guardare per forza i sogni, dove il tempo aspetta, e il
+    /// risveglio nella cripta.
     /// </summary>
     public static class Away
     {
         private static readonly string[] Watched =
         {
             Steps.Buio, Steps.Risveglio, Steps.Patto, Steps.Soglia, Steps.Scontro, Steps.Rinascita, Steps.Vittoria,
-            Steps.Gormash, Steps.Giro, Steps.Lettera, Steps.Fine
+            Steps.Fine
         };
 
         /// <summary>In questa tappa sono sulla mappa: in cammino, o fermi in un posto del mondo.</summary>
@@ -30,6 +33,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case Steps.Strada: return "Sulla strada per Gormash c’è qualcuno. Più di uno.";
                 case Steps.Fuoco: return "Il primo fuoco insieme. Si studiano.";
                 case Steps.Arrivo: return "Sono alla porta di Gormash.";
+                case Steps.Gormash:
+                case Steps.Giro: return "Girano per Gormash, ognuno per i fatti suoi.";
+                case Steps.Lettera: return "Lontano da loro, qualcuno ha in mano la tua lettera.";
                 case Steps.Sera: return "Sono in locanda, a cena.";
                 case Steps.Colazione: return "Fanno colazione, e guardano quanto resta in tasca.";
                 case Steps.Pentole: return "Una giornata di pentole. Il bosco può aspettare.";
@@ -67,7 +73,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case Steps.RitirataPaesino: return "È andata male. Si leccano le ferite attorno a un fuoco.";
                 case Steps.VotoMondo: return "Votano dove andare.";
                 case Steps.Gufo: return "C’è un gufo sull’albero, e ha qualcosa da vendere.";
-                case Steps.Riposo: return "Si fermano un’ora a fasciarsi.";
+                case Steps.Riposo: return "Si fermano due ore a fasciarsi.";
                 case Steps.RiposoLungo:
                 case Steps.SeraFilo:
                 case Steps.FuocoScorta: return "Passano la sera insieme. Tra poco dormono.";
@@ -79,6 +85,25 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 default: return "Stanno parlando.";
             }
         }
+
+        /// <summary>
+        /// Il luogo in cui si vede quello che succede adesso: dove sono fermi, o la città in cui si legge la lettera. Null se sono per strada: lì si
+        /// tocca il gruppo.
+        /// </summary>
+        public static Region Where(WorldTrip trip)
+        {
+            var s = trip.S;
+            if (s.step == Steps.Lettera && s.rite.route.Count > 0) return trip.Map.Get(s.rite.route[s.rite.route.Count - 1]);
+            if (trip.Walking && !trip.Waiting) return null;
+            var (x, y, _) = trip.Position();
+            var near = trip.Map.Regions.OrderBy(r => Distance(r, x, y)).FirstOrDefault();
+            return near != null && Distance(near, x, y) < Close ? near : null;
+        }
+
+        /// <summary>Fino a che distanza dal suo centro si è ancora in un luogo, in unità di mappa.</summary>
+        private const float Close = 1;
+
+        private static float Distance(Region r, float x, float y) => (float)Math.Sqrt((r.X - x) * (r.X - x) + (r.Y - y) * (r.Y - y));
 
         private static string Job(PhaseOneState s) => Errands.Of(s) is { } e && e.Title.Length > 0 ? $"«{e.Title}». " : "";
     }

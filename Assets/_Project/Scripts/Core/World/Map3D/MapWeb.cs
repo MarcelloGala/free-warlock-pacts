@@ -8,9 +8,12 @@ namespace FreeWarlockPacts.Core.World
     /// La rete della Tessitrice sulla mappa: una sola, e solo sulle zone conquistate. Ogni paese suo è un nucleo da cui partono i fili, tesi fino al bordo
     /// della zona; dove due tele si toccano lo stesso filo passa dall'una all'altra; un luogo piccolo entra nella tela del paese vicino. Quando si
     /// conquista qualcosa la rete ci cresce sopra, partendo dal nucleo più vicino.
+    /// Si vede solo da lontanissimo, dove il mondo sembra piccolo: i conti si fanno su un mondo rimpicciolito (<see cref="MapLand.Grow"/>), e si
+    /// allargano quando si disegna.
     /// </summary>
     public sealed class MapWeb
     {
+        private const float Grow = MapLand.Grow;
         /// <summary>Quanto si allarga la zona di un luogo, e a che velocità crescono i fili (unità al secondo).</summary>
         public const float Reach = 13.5f, Speed = 7;
         private const float Px = 0.96f, StepLength = 0.8f, RopeWidth = 0.034f, Never = 1e9f, Already = -9;
@@ -74,17 +77,27 @@ namespace FreeWarlockPacts.Core.World
         private string _signature = "";
         private float _last;
 
-        public MapWeb(MapLand land) => _land = land;
+        private readonly Dictionary<string, MapLand.Site> _sites;
+
+        public MapWeb(MapLand land)
+        {
+            _land = land;
+            _sites = land.Sites.ToDictionary(s => s.Id, s => new MapLand.Site { Id = s.Id, Type = s.Type, Index = s.Index, X = s.X / Grow, D = s.D / Grow, R = s.R / Grow, Town = s.Town, Top = (s.Y + (s.Top - s.Y) * 3) / Grow });
+        }
+
+        private float Ground(float x, float d) => _land.Height(x * Grow, d * Grow, 9, 2) / Grow;
 
         /// <summary>La zona illuminata: luce 0-255 per ogni quadretto del rettangolo, riga per riga verso sud. Cambia quando <see cref="ZoneDirty"/> è vero.</summary>
         public byte[] Zone { get; private set; } = new byte[1];
         private float[] _light = new float[1];
         public int ZoneW { get; private set; } = 1;
         public int ZoneH { get; private set; } = 1;
-        public float ZoneX { get; private set; }
-        public float ZoneD { get; private set; }
-        public float ZoneWidth => ZoneW * Px;
-        public float ZoneDepth => ZoneH * Px;
+        private float _zoneX, _zoneD;
+        /// <summary>Dov'è il rettangolo nel mondo vero, e quanto è largo.</summary>
+        public float ZoneX => _zoneX * Grow;
+        public float ZoneD => _zoneD * Grow;
+        public float ZoneWidth => ZoneW * Px * Grow;
+        public float ZoneDepth => ZoneH * Px * Grow;
         public bool ZoneDirty { get; set; } = true;
 
         public int NodeCount => _now?.Nodes.Count ?? 0;
@@ -152,7 +165,7 @@ namespace FreeWarlockPacts.Core.World
             var sign = string.Join(",", owned.OrderBy(o => o, StringComparer.Ordinal));
             if (_now == null || sign != _signature)
             {
-                Weft(t, owned.Select(_land.Find).Where(s => s != null).OrderBy(s => s.Index).ToList(), _now == null);
+                Weft(t, owned.Where(_sites.ContainsKey).Select(id => _sites[id]).OrderBy(s => s.Index).ToList(), _now == null);
                 _signature = sign;
             }
             var front = (t - _now.Start) * Speed;
@@ -214,7 +227,7 @@ namespace FreeWarlockPacts.Core.World
                 if (!leaving)
                     foreach (var u in walkers)
                     {
-                        float dx = u.X - p.X, dd = u.D - p.D, far = dx * dx + dd * dd;
+                        float dx = u.X / Grow - p.X, dd = u.D / Grow - p.D, far = dx * dx + dd * dd;
                         if (far >= 12) continue;
                         var e = (1 - far / 12) * (1 - far / 12);
                         x += dx * e * 0.3f;
@@ -230,13 +243,13 @@ namespace FreeWarlockPacts.Core.World
             {
                 int a = s.A * 4, b = s.B * 4;
                 var f = Math.Min(live[a + 3], live[b + 3]) * s.Power;
-                if (f >= 0.015f) to.Add(live[a], live[a + 1], live[a + 2], live[b], live[b + 1], live[b + 2], s.Width, 0.85f * f, 0.45f * f, 1.6f * f);
+                if (f >= 0.015f) to.Add(live[a] * Grow, live[a + 1] * Grow, live[a + 2] * Grow, live[b] * Grow, live[b + 1] * Grow, live[b + 2] * Grow, s.Width * Grow, 0.85f * f, 0.45f * f, 1.6f * f);
             }
             if (leaving) return;
             // Chi passa sulla rete ci si aggancia: due fili corti, del suo colore.
             foreach (var u in walkers)
             foreach (var v in new[] { u.First, u.Second })
-                if (v >= 0 && live[v * 4 + 3] > 0.3f) to.Add(u.X, u.Y + 0.4f, u.D, live[v * 4], live[v * 4 + 1], live[v * 4 + 2], 0.045f, u.R, u.G, u.B);
+                if (v >= 0 && live[v * 4 + 3] > 0.3f) to.Add(u.X, u.Y + 0.4f * Grow, u.D, live[v * 4] * Grow, live[v * 4 + 1] * Grow, live[v * 4 + 2] * Grow, 0.045f * Grow, u.R, u.G, u.B);
         }
 
         // ---------------------------------------------------------------- tessere
@@ -311,11 +324,11 @@ namespace FreeWarlockPacts.Core.World
                 if (atOnce) light[c] = w.Mine[c] ? 1 : 0;
                 else
                 {
-                    int i = (int)Math.Round((w.Cx(c) - ZoneX) / Px - 0.5f), j = (int)Math.Round((w.Cd(c) - ZoneD) / Px - 0.5f);
+                    int i = (int)Math.Round((w.Cx(c) - _zoneX) / Px - 0.5f), j = (int)Math.Round((w.Cd(c) - _zoneD) / Px - 0.5f);
                     if (i >= 0 && j >= 0 && i < ZoneW && j < ZoneH) light[c] = _light[j * ZoneW + i];
                 }
             }
-            (_light, Zone, ZoneW, ZoneH, ZoneX, ZoneD) = (light, new byte[light.Length], w.N, w.M, w.X0, w.D0);
+            (_light, Zone, ZoneW, ZoneH, _zoneX, _zoneD) = (light, new byte[light.Length], w.N, w.M, w.X0, w.D0);
             _lighting = true;
         }
 
@@ -337,7 +350,7 @@ namespace FreeWarlockPacts.Core.World
             w.Mine = new bool[w.N * w.M];
             if (w.Owned.Count == 0) return;
             var mine = new HashSet<MapLand.Site>(w.Owned);
-            var near = _land.Sites.Where(s => s.X > w.X0 - Reach && s.D > w.D0 - Reach && s.X < w.X0 + w.N * Px + Reach && s.D < w.D0 + w.M * Px + Reach).ToList();
+            var near = _sites.Values.Where(s => s.X > w.X0 - Reach && s.D > w.D0 - Reach && s.X < w.X0 + w.N * Px + Reach && s.D < w.D0 + w.M * Px + Reach).ToList();
             for (var c = 0; c < w.Mine.Length; c++)
             {
                 float x = w.Cx(c), d = w.Cd(c), best = Never, far = Never;
@@ -347,7 +360,7 @@ namespace FreeWarlockPacts.Core.World
                     float l = MapLand.Dist(s.X - x, s.D - d), weigh = l * (s.Id == "gormash" ? 0.8f : 1);
                     if (weigh < best) (best, far, owner) = (weigh, l, s);
                 }
-                w.Mine[c] = owner != null && far < Reach && mine.Contains(owner) && (far < 2 || _land.Height(x, d) > 0.05f);
+                w.Mine[c] = owner != null && far < Reach && mine.Contains(owner) && (far < 2 || Ground(x, d) > 0.05f);
             }
         }
 
@@ -427,7 +440,7 @@ namespace FreeWarlockPacts.Core.World
         /// <summary>L'altezza dei fili: scendono dal tetto del nucleo e poi stanno poco sopra il terreno.</summary>
         private float Up(MapLand.Site core, float x, float d, float far)
         {
-            float ground = _land.Height(x, d) + 0.45f, k = Math.Min(1, far / 5);
+            float ground = Ground(x, d) + 0.45f, k = Math.Min(1, far / 5);
             return Math.Max(ground, core.Top * (1 - k) + ground * k);
         }
 
@@ -661,7 +674,7 @@ namespace FreeWarlockPacts.Core.World
                 {
                     float u = i / (float)n, s = (float)Math.Sin(u * Math.PI), turn = i * 0.62f + f * 2.094f, side = (float)Math.Sin(turn) * 0.3f * s;
                     float x = a.X + (b.X - a.X) * u + ux * side, d = a.D + (b.D - a.D) * u + ud * side;
-                    var y = Math.Max(_land.Height(x, d) + 0.8f, a.Top + (b.Top - a.Top) * u - s * 1.1f) + (float)Math.Cos(turn) * 0.2f * s;
+                    var y = Math.Max(Ground(x, d) + 0.8f, a.Top + (b.Top - a.Top) * u - s * 1.1f) + (float)Math.Cos(turn) * 0.2f * s;
                     var id = Knot(w, x, y, d, heart + length * u, born(length * u));
                     if (before >= 0) w.Strands.Add(new Strand { A = before, B = id, Width = RopeWidth, Power = 0.95f });
                     before = id;

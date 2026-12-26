@@ -13,14 +13,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
     }
 
     /// <summary>
-    /// Ferite e riposi. Le ferite restano finché non si riposano, e si riposano solo in un luogo di riposo, mai per strada. Nei luoghi di
-    /// passaggio fanno due riposi brevi, e il terzo è lungo; in città solo quello lungo, la prima notte, anche se stanno bene. Tutti ridanno la vita intera. In quello lungo dormono fino al mattino, ed è l'unico momento in cui sognano. I numeri da ritoccare sono tutti qui.
+    /// Ferite e riposi. Le ferite restano finché non si riposano, e si riposano solo dove c'è un posto per farlo. Nei luoghi di
+    /// passaggio e nei punti di riposo lungo le strade (<see cref="World.Halt"/>) fanno due riposi brevi; il terzo è lungo, e serve un luogo vero; in città solo quello lungo, la prima notte, anche se stanno bene. Tutti ridanno la vita intera. In quello lungo dormono fino al mattino, ed è l'unico momento in cui sognano. I numeri da ritoccare sono tutti qui.
     /// </summary>
     public static class Rest
     {
         /// <summary>Quanti riposi brevi prima di uno lungo, e quante ore dura uno breve.</summary>
         public const int Shorts = 2;
-        public const float Hours = 1;
+        public const float Hours = 2;
         /// <summary>Se qualcuno ha meno di questa parte della sua vita non comincia nessuno scontro.</summary>
         public const float Fit = 0.5f;
 
@@ -96,17 +96,18 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>È passato un riposo breve: hanno di nuovo tutta la vita.</summary>
-        public static void Short(PhaseOneState s)
+        /// <param name="waited">Le ore che sono già passate mentre si riposavano.</param>
+        public static void Short(PhaseOneState s, float waited = 0)
         {
-            Clock.Pass(s, Hours);
+            Clock.Pass(s, Hours - waited);
             s.naps++;
             s.wounds.Clear();
         }
 
         /// <summary>Un riposo breve è finito, durante il racconto: riprendono da dove erano.</summary>
-        public static string Again(PhaseOneState s)
+        public static string Again(PhaseOneState s, float waited = 0)
         {
-            Short(s);
+            Short(s, waited);
             return s.afterRest;
         }
 
@@ -151,7 +152,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 l.AddRange(new[] { new Line(O, "Sto bene."), new Line(F, "Stai perdendo sangue nella zuppa."), new Line(O, "Era sciapa.") });
             else
                 l.AddRange(new[] { new Line(N, "Curo gli altri tutto il giorno, e poi non so mai da che parte si comincia con me."), new Line(O, "Dal taglio, Nello. Si comincia dal taglio.") });
-            l.Add(new Line(s.WithNello && worst != N ? N : O, s.naps + 1 >= Shorts ? "Alla prossima si dorme. Un letto, una notte intera." : "Un’ora. Poi si riparte."));
+            l.Add(new Line(s.WithNello && worst != N ? N : O, s.naps + 1 >= Shorts ? "Alla prossima si dorme. Un letto, una notte intera." : "Due ore. Poi si riparte."));
             return l;
         }
 

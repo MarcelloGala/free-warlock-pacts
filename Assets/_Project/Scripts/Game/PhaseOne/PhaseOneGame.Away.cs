@@ -7,7 +7,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
 {
     /// <summary>
     /// Le missioni vanno avanti da sole. Finché non si va a vedere, sopra la scena resta la mappa: sotto, il capitolo gira come sempre, con le stesse
-    /// battute e gli stessi colpi, e chi entra lo trova al punto in cui è arrivato. Quali tappe lo dice <see cref="Away"/>.
+    /// battute e gli stessi colpi, e chi entra lo trova al punto in cui è arrivato. Si entra cliccando il luogo in cui sono, o loro se sono per strada.
+    /// Quali tappe lo dice <see cref="Away"/>.
     /// </summary>
     public sealed partial class PhaseOneGame
     {
@@ -27,9 +28,14 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private bool OnTheirOwn => _guest == null && Watched == null && Away.Goes(State.step);
         private bool CanStepAway => !_away && !_onMap && OnTheirOwn;
 
+        /// <summary>La scena che comincia adesso è nel luogo in cui il giocatore è già entrato: ci resta.</summary>
+        private bool _entered;
+
         private void ListenAway() => _view.AwayAsked += () =>
         {
-            if (Playing && CanStepAway) StepOut();
+            if (!Playing) return;
+            if (_peeking) LeavePlace();
+            else if (CanStepAway) StepOut();
         };
 
         /// <summary>Dalla scena alla mappa, senza stacchi: sotto, loro continuano.</summary>
@@ -42,6 +48,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _view.HideDark();
             _view.HideSpoils();
             _view.ShowFight(false);
+            // In paese chi smette di partecipare lascia che vadano avanti.
+            if (_outing != null) _left = true;
+            if (_day != null) _view.ShowTown(false, false);
+            _free = false;
             // Chi se ne va lascia il filo.
             if (_fight != null) State.taut = false;
             OpenMap();
@@ -54,7 +64,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator Stand(string step)
         {
             // La mappa se la apre la tappa, e se c'è già non si vede nessuno stacco.
-            if (Away.OnMap(step)) yield break;
+            var stays = _entered || step == Steps.Gormash && _day != null && !_away;
+            _entered = false;
+            if (Away.OnMap(step) || stays) yield break;
             if (_away && !Away.Goes(step))
             {
                 _away = false;
@@ -74,6 +86,14 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             if (Away.Goes(next))
             {
+                // Chi è già dentro a guardarli resta lì. La lettera invece si legge altrove.
+                if (_peeking && _withParty && next != Steps.Lettera)
+                {
+                    yield return Curtain(true);
+                    CloseMap();
+                    _entered = true;
+                    yield break;
+                }
                 StepAway();
                 yield break;
             }
@@ -88,7 +108,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _away = true;
             _veil = 1;
             _told = null;
-            _view.WorldButtons(("Vai a vedere", false, GoSee));
+            _view.WorldButtons();
         }
 
         /// <summary>Il giocatore va a vedere: la scena è già lì. Se combattono, prende il filo.</summary>
@@ -99,7 +119,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _wanted = _veil > 0.5f;
             if (_wanted)
             {
-                _view.WorldButtons(("Un attimo, arrivano", false, () => { }));
+                TellAway();
                 return;
             }
             _away = false;
@@ -118,7 +138,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void TellAway()
         {
             var now = _told ?? Away.Doing(State);
-            _view.WorldVoice(now, _told != null);
+            _view.WorldVoice(now, _told != null, _wanted ? "Un attimo, arrivano." : HowToSee);
             if (now == _awayNow) return;
             _awayNow = now;
             TellNews();

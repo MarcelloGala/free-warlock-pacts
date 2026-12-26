@@ -90,7 +90,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _party.MemberIds.AddRange(Journal.Party(Trip.S));
             _party.Path = Trip.Path().ToList();
             _party.TargetRegionId = _party.Path[_party.Path.Count - 1];
-            _party.State = Trip.Walking || Trip.Deciding ? PartyState.Viaggio : PartyState.Presidio;
+            // In mezzo alla strada ma fermi (un riposo, un agguato) non segnano il passo.
+            _party.State = Away.OnMap(Trip.S.step) && Trip.Walking && !Trip.Waiting ? PartyState.Viaggio : PartyState.Presidio;
             var goes = City.Travelling(Trip.S);
             if (!goes) S.Parties.Remove(_caravan);
             else if (!S.Parties.Contains(_caravan)) S.Parties.Add(_caravan);

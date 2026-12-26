@@ -473,6 +473,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Sono per strada.</summary>
         public static bool Walking(PactedState p) => p.band.route.Count > 1 && (p.band.phase == Travel || p.band.phase == Out || p.band.phase == Home);
 
+        /// <summary>Sono fermi in città, e li si può guardare.</summary>
+        public static bool InTown(PactedState p) => p.band.phase.Length == 0 || p.band.phase == Rest || p.band.phase == Sleep;
+
         /// <summary>La strada come la fanno: al ritorno si legge al contrario.</summary>
         public static List<string> Route(PactedState p)
         {

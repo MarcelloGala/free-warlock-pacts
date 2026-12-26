@@ -8,13 +8,13 @@ using UnityEngine;
 namespace FreeWarlockPacts.Game.PhaseOne
 {
     /// <summary>
-    /// Gormash da governare: si clicca sulla mappa, si sceglie cosa costruire, e si può guardare dall'alto mentre il viaggio continua.
+    /// Gormash da governare: si clicca sulla mappa, si sceglie cosa costruire, e si può guardare dentro mentre il viaggio continua (<see cref="EnterPlace"/>).
     /// Le regole sono in <see cref="City"/>.
     /// </summary>
     public sealed partial class PhaseOneGame
     {
-        /// <summary>La scheda della città è aperta (resta aperta anche se nel frattempo c'è un'altra scena), e il paese si sta guardando dall'alto.</summary>
-        private bool _cityOpen, _peeking;
+        /// <summary>La scheda della città è aperta: resta aperta anche se nel frattempo c'è un'altra scena.</summary>
+        private bool _cityOpen;
         /// <summary>Quello che è successo a Gormash e che non si è ancora letto.</summary>
         private readonly Queue<string> _cityNews = new Queue<string>();
         private float _cityTold;
@@ -45,9 +45,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 City.Send(State, Trip.Map, id);
                 ShowCity();
             };
-            _view.PeekAsked += on =>
+            _view.PeekAsked += () =>
             {
-                if (_onMap && on != _peeking) Peek(on);
+                if (_onMap && !_peeking) EnterPlace(WorldMap.Get(WorldTrip.Home));
             };
         }
 
@@ -100,14 +100,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _cityTold = Time.unscaledTime + seconds + 0.4f;
                 _view.Toast(text, seconds);
             }
-            if (!_peeking) return;
-            if (_peeked != null)
-            {
-                _view.PeekText(_peeked.name, string.Join(" ", Villages.Report(State, _peeked).Take(_peeked.taken ? 2 : 1)));
-                return;
-            }
-            ShowWorks();
-            _view.PeekText("Gormash", State.city.building.Length > 0 ? $"{City.Find(State.city.building).Name}: ancora {City.TimeLeft(State)}." : City.Summary(State));
         }
 
         /// <summary>In paese si vedono le opere finite, e il cantiere di quella a cui lavorano.</summary>
@@ -120,61 +112,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
         }
 
-        // ---------------------------------------------------------------- il paese dall'alto
-
-        /// <summary>Si guarda Gormash dai tetti (o la piazzetta di un paesino), mentre il gruppo fa quello che sta facendo; o si torna alla mappa.</summary>
-        private void Peek(bool on, VillageState village = null)
-        {
-            // La scena è una sola, e adesso ci stanno loro.
-            if (on && _away)
-            {
-                _view.Toast("Adesso no: il gruppo è nel mezzo di qualcosa.");
-                return;
-            }
-            SetNear(false);
-            _peeking = on;
-            _peeked = village;
-            _view.Peek(on);
-            ClearFigures();
-            _eachFrame = null;
-            if (!on)
-            {
-                _villageShown = null;
-                return;
-            }
-            if (village != null) PeekVillage(village);
-            else PeekGormash();
-            _rig.Pan = Vector2.zero;
-            _rig.Zoom = 1;
-            _rig.Pace = 0.05f;
-            if (village != null) Look(Shot.Above, 0, -0.6f, 0, true);
-            else Look(Shot.Roofs, cut: true);
-            _eachFrame = _ =>
-            {
-                _rig.Hour = State.Hour;
-                var keys = _view.Arrows;
-                if (keys == Vector2.zero) return;
-                Slide(_rig.Pan + keys * (16 * _rig.Zoom * Real));
-                _rig.Pace = 0.12f;
-            };
-            CityFrame();
-        }
-
-        /// <summary>La gente del posto; il gruppo no, che è in viaggio o sta in locanda.</summary>
-        private void PeekGormash()
-        {
-            Enter("gormash");
-            _rig.Evening = false;
-            _rig.ShowProp("culla", false);
-            foreach (var w in State.town.people.Where(w => w.room.Length == 0 && Cast.Fosco != w.id && Cast.Ottavia != w.id && Cast.Nello != w.id))
-            {
-                var f = Add(w.id, w.id, w.At, exact: true).Figure;
-                f.OpenSky = true;
-                f.Ground = TownMap.Height(w.At);
-                f.Left = w.left;
-                f.Shuffle();
-            }
-        }
     }
 }
 #endif

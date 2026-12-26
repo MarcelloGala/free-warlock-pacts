@@ -107,7 +107,6 @@ namespace FreeWarlockPacts.Tests
             Assert.That(t.W.at, Is.EqualTo("gormash"));
             Assert.That(t.W.visited, Does.Contain("resti_di_gorrok").And.Contain("picchi"));
             Assert.That(t.Known().Count, Is.LessThan(40));
-            Assert.That(t.CanStroll, Is.True);
         }
 
         private static int _split;
@@ -423,16 +422,20 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void AStrollInGormash_IsOnceADay_AndRepeatsNoScene()
+        public void AStrollInGormash_FindsThemWhereTheyWere_AndRepeatsNoScene()
         {
             var t = New();
             new TownDay(t.S.town, t.S.dice).Morning();
             t.S.town.scenes[0] = (int)SceneStatus.Seen;
             t.Stroll();
-            Assert.That(t.CanStroll, Is.False);
+            var fosco = t.S.town.Find("fosco");
+            (fosco.x, fosco.d) = (-9, 1.2f);
+            t.Stroll();
+            Assert.That(fosco.x, Is.EqualTo(-9), "lo stesso giorno sono dov’erano");
             Assert.That(t.S.town.scenes, Has.All.GreaterThan((int)SceneStatus.Active));
             Dream(t, 0);
-            Assert.That(t.CanStroll, Is.True);
+            t.Stroll();
+            Assert.That(fosco.x, Is.Not.EqualTo(-9), "un altro giorno si ricomincia");
         }
 
         // ---------------------------------------------------------------- i viaggi del racconto
@@ -708,7 +711,6 @@ namespace FreeWarlockPacts.Tests
             else
             {
                 Assert.That((next, t.W.target, t.W.stayedOn), Is.EqualTo((Steps.Mondo, "", day)));
-                Assert.That(t.CanStroll, Is.True);
                 Assert.That(t.StayChance, Is.LessThan(0.2f), "restati un giorno, poi di solito si parte");
             }
         }

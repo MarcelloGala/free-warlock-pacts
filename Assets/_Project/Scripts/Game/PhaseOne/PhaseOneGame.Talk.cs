@@ -58,7 +58,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator Talk(Func<IReadOnlyList<Line>> script, string main = Cast.Fosco, Action<Choice> picked = null, bool atOnce = false, bool town = false)
         {
             var still = Still;
-            _joined = !_away && (still || atOnce && !OnTheirOwn || !CanFly);
+            _joined = !_away && (still || town || atOnce && !OnTheirOwn || !CanFly);
             _left = false;
             if (!atOnce && State.line == 0 && State.picks.Count == 0)
             {
@@ -214,7 +214,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         }
 
         /// <summary>Lascia guardare in giro finché il giocatore non decide di cominciare, o finché dura. I personaggi intanto parlano nei fumetti.</summary>
-        private IEnumerator Linger(string start, float seconds = float.PositiveInfinity)
+        /// <param name="passing">Il tempo che passa intanto; con questo dura tutto quanto anche visto dalla mappa.</param>
+        private IEnumerator Linger(string start, float seconds = float.PositiveInfinity, System.Action<float> passing = null)
         {
             if (!_away && !CanFly) yield break;
             Hush();
@@ -233,9 +234,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
                         _view.ShowStart(start, () => go = true, null, null);
                     }
                     // Dalla mappa non c'è niente da guardare: si fa in fretta.
-                    else seconds = Mathf.Min(seconds, AwayRest);
+                    else if (passing == null) seconds = Mathf.Min(seconds, AwayRest);
                 }
                 yield return null;
+                passing?.Invoke(Time.deltaTime);
                 if (_away) continue;
                 FlyWithKeys();
                 ChatFrame(() => Around(spot), who => Speaker(who) != null, (who, text) => SayAloud(who, text), 1, 4);

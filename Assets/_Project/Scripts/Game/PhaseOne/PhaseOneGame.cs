@@ -209,7 +209,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ForgetTurn();
             _day = null;
             _outing = null;
-            _free = _open = _arriving = _flying = _away = _wanted = false;
+            _free = _open = _arriving = _flying = _away = _wanted = _entered = false;
             _join = null;
             DropWorld();
             _view.SetImage(null);
@@ -376,6 +376,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 if (!closed && _wanted) GoSee();
                 yield break;
             }
+            if (Mathf.Approximately(_view.Curtain, to)) yield break;
             // Finita una scena niente nero, e non si salta in quella dopo: si torna a vederli dall'alto. Per rivederli da vicino si toccano.
             if (closed && CanStepAway)
             {
@@ -383,7 +384,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _veil = 1;
                 yield break;
             }
-            if (Mathf.Approximately(_view.Curtain, to)) yield break;
             while (!Mathf.Approximately(_view.Curtain, to))
             {
                 yield return null;
@@ -514,7 +514,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _view.Diary(Started);
             BandFrame();
             if (!Playing) return;
-            _view.CanMap(CanStepAway);
+            _view.CanMap(CanStepAway || _peeking && _view.Curtain <= 0);
             if (WorldFrame()) return;
             if (_rig == null || _rig.Place == null) return;
             var size = _view.Stage.contentRect.size;

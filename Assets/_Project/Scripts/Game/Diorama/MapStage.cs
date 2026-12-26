@@ -13,6 +13,8 @@ namespace FreeWarlockPacts.Game.Scene3D
         public int Segment;
         public float Part;
         public bool Walking;
+        /// <summary>Il punto di riposo lungo la strada in cui è fermo (vedi <see cref="Halt"/>); null = nessuno.</summary>
+        public string Halt;
         /// <summary>I disegni di chi c'è (vedi SpriteLibrary) e la loro tinta, dal primo della fila.</summary>
         public readonly List<(string key, Color tint)> Figures = new List<(string, Color)>();
         /// <summary>Il colore del filo, oltre 1 perché brilla; null = nessun filo.</summary>
@@ -30,6 +32,8 @@ namespace FreeWarlockPacts.Game.Scene3D
         /// <summary>Non si è potuta costruire: va mostrata la mappa disegnata.</summary>
         bool Failed { get; }
         MapLand Land { get; }
+        /// <summary>Quanto si vedono più grandi del vero le case, a questa distanza.</summary>
+        float TownGrow { get; }
         RenderTexture Output { get; }
         /// <summary>Dove si vuole guardare e da quanto lontano: ci arriva scivolando.</summary>
         MapLand.Point Center { get; set; }

@@ -15,9 +15,11 @@ namespace FreeWarlockPacts.Game.UI
     public sealed partial class MapView
     {
         /// <summary>Più vicino di così non si va; "da vicino" si guarda da qui.</summary>
-        private const float Closest = 25, CloseUp = 30;
-        /// <summary>Oltre queste distanze i nomi dei posti piccoli e poi dei paesi spariscono.</summary>
-        private const float StopsTo = 60, VillagesTo = 210;
+        private const float Closest = 25, CloseUp = 30, Along = 58;
+        /// <summary>Oltre queste distanze spariscono i nomi dei posti piccoli, poi dei paesi, poi delle città.</summary>
+        private const float StopsTo = 170, VillagesTo = 1300, CitiesTo = 3000;
+        /// <summary>Quanto ci si avvicina a ogni scatto della rotella.</summary>
+        private const float Notch = 0.8f;
 
         private IMapStage _stage;
         private VisualElement _picture;
@@ -85,13 +87,16 @@ namespace FreeWarlockPacts.Game.UI
             _stage.Distance = Mathf.Clamp(Mathf.Max(wide, deep) * _stage.Distance / Mathf.Max(0.01f, _stage.ViewHeightAt(_stage.Distance)), CloseUp, _stage.Farthest);
         }
 
-        /// <summary>Va a guardare da vicino una compagnia, e la segue finché il giocatore non sposta la vista.</summary>
-        public void Close(string party, float x, float y)
+        /// <summary>
+        /// Va a guardare una compagnia, e la segue finché il giocatore non sposta la vista: da vicino, oppure con un po' di terra attorno
+        /// (<paramref name="around"/>).
+        /// </summary>
+        public void Close(string party, float x, float y, bool around = false)
         {
             Frame(new Rect(x - 30, y - 30, 60, 60));
             if (_stage == null) return;
             _follow = party;
-            _stage.Distance = CloseUp;
+            _stage.Distance = around ? Along : CloseUp;
         }
 
         private void DragStage(Vector2 delta)
@@ -106,7 +111,7 @@ namespace FreeWarlockPacts.Game.UI
             if (!_stage.Ready) return;
             var size = Root.contentRect.size;
             var under = _stage.Ground(new Vector2(local.x / size.x, local.y / size.y)) ?? _stage.Center;
-            var to = Mathf.Clamp(_stage.Distance * (nearer ? 0.85f : 1 / 0.85f), Closest, _stage.Farthest);
+            var to = Mathf.Clamp(_stage.Distance * (nearer ? Notch : 1 / Notch), Closest, _stage.Farthest);
             var k = to / _stage.Distance;
             _stage.Distance = to;
             // Si va verso il punto sotto il mouse; se si sta seguendo qualcuno resta lui al centro.
@@ -165,6 +170,7 @@ namespace FreeWarlockPacts.Game.UI
                     u.Part = Mathf.Clamp01(Vector2.Dot(new Vector2(party.X - a.X, party.Y - a.Y), all) / Mathf.Max(1e-4f, all.sqrMagnitude));
                 }
                 u.Walking = party.State == PartyState.Viaggio && party.RestTicks <= 0;
+                u.Halt = u.Walking || u.Segment >= party.Path.Count - 1 ? null : s.Map.Halts(party.Path[u.Segment], party.Path[u.Segment + 1]).FirstOrDefault(h => Mathf.Abs(h.At - u.Part) < 0.01f)?.Id;
                 u.Thread = _game.ThreadOf(party.Id);
                 u.Figures.Clear();
                 foreach (var h in s.Members(party)) u.Figures.Add((SpriteLibrary.KeyFor(h), SpriteLibrary.TintFor(h)));
@@ -182,7 +188,8 @@ namespace FreeWarlockPacts.Game.UI
         }
 
         /// <summary>Chi scrive il suo nome per primo: i luoghi tuoi, le città, i paesi, il resto.</summary>
-        private static int Rank(Region r, bool mine) => mine ? 0 : r.IsCapital ? 1 : r.IsRestStop ? 4 : r.Inhabited ? 2 : 3;
+        private static int Rank(Region r, bool mine) => mine ? 0 : r.IsCapital ? 1 : City(r) ? 2 : r.IsRestStop ? 5 : r.Inhabited ? 3 : 4;
+        private static bool City(Region r) => r.SiteType == "citta" || r.SiteType == "porto";
 
         private void Pin(Vector2 size)
         {
@@ -194,6 +201,7 @@ namespace FreeWarlockPacts.Game.UI
             }
             // Quanti pixel fa un'unità del plastico, al centro.
             var unit = size.y / Mathf.Max(0.01f, _stage.ViewHeight);
+            var grow = _stage.TownGrow;
             _busy.Clear();
 
             // Prima le compagnie: sono loro che si cercano.
@@ -245,20 +253,28 @@ namespace FreeWarlockPacts.Game.UI
                     continue;
                 }
                 var hover = _hoverRegion == r.Id;
-                var wide = Mathf.Clamp(unit * site.R * 1.7f, 24, 260);
+                var wide = Mathf.Clamp(unit * site.R * grow * 1.7f, 24, 260);
                 dot.style.width = wide;
                 dot.style.height = wide * 0.8f;
                 dot.style.translate = new Translate(-wide / 2, -wide * 0.45f);
                 (dot.style.left, dot.style.top) = (at.x, at.y);
 
                 // Il nome sta davanti al luogo, dove non copre le case.
-                var front = At(site.X, site.Y, site.D + site.R + 0.4f, out _);
+                var front = At(site.X, site.Y, site.D + (site.R + 0.4f) * grow, out _);
                 var spot = new Vector2(front.x, Mathf.Min(Mathf.Max(front.y, at.y + 9), Mathf.Max(at.y + 9, size.y - 90)));
                 var text = Around(parts[0], spot, 0);
                 var had = _named.Contains(r.Id);
                 // Chi c'era già ha un po' di margine: così i nomi non lampeggiano.
                 var tight = had ? new Rect(text.x + 4, text.y + 3, text.width - 8, text.height - 6) : new Rect(text.x - 2, text.y - 1, text.width + 4, text.height + 2);
-                var shown = hover || (owned.Contains(r.Id) || r.IsCapital || _stage.Now < (r.IsRestStop ? StopsTo : VillagesTo)) && !_busy.Any(b => b.Overlaps(tight));
+                // I tuoi luoghi e le città contano più delle compagnie: se il posto è preso, il nome scende un po' invece di sparire.
+                var big = owned.Contains(r.Id) || r.IsCapital || City(r);
+                for (var i = 0; i < 4 && big && _busy.Any(b => b.Overlaps(tight)); i++)
+                {
+                    spot.y += text.height + 2;
+                    text.y += text.height + 2;
+                    tight.y += text.height + 2;
+                }
+                var shown = hover || (owned.Contains(r.Id) || r.IsCapital || _stage.Now < (r.IsRestStop ? StopsTo : City(r) ? CitiesTo : VillagesTo)) && !_busy.Any(b => b.Overlaps(tight));
                 Ui.SetVisible(parts[0], shown);
                 if (shown)
                 {

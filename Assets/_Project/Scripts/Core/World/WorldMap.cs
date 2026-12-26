@@ -23,6 +23,17 @@ namespace FreeWarlockPacts.Core.World
         }
     }
 
+    /// <summary>
+    /// Un punto di riposo lungo una strada: un fuoco, due panche, una fonte. Non è un luogo della mappa (non ci si dirige, non si conquista): ci si
+    /// ferma passando.
+    /// </summary>
+    public sealed class Halt
+    {
+        public string Id, A, B;
+        /// <summary>A che punto della strada da A a B sta (0-1).</summary>
+        public float At;
+    }
+
     /// <summary>Regioni collegate da strade. Il percorso è il più corto per numero di tappe.</summary>
     public sealed class WorldMap
     {
@@ -60,6 +71,31 @@ namespace FreeWarlockPacts.Core.World
             _adjacency[a].Add(b);
             _adjacency[b].Add(a);
             _roads.Add((a, b));
+        }
+
+        /// <summary>Ogni quanta strada c'è un punto di riposo, in unità di mappa: circa quattro ore di cammino, due minuti a 1x.</summary>
+        private const float HaltEvery = 16;
+        private readonly Dictionary<(string, string), List<Halt>> _halts = new Dictionary<(string, string), List<Halt>>();
+
+        /// <summary>I punti di riposo della strada tra due luoghi vicini, dal primo al secondo: sempre gli stessi. In mare non ce ne sono.</summary>
+        public IReadOnlyList<Halt> Halts(string a, string b)
+        {
+            lock (_halts)
+            {
+                if (_halts.TryGetValue((a, b), out var found)) return found;
+                List<Halt> there = new List<Halt>(), back = new List<Halt>();
+                if (_adjacency.TryGetValue(a, out var near) && near.Contains(b) && !IsSeaRoad(a, b))
+                {
+                    // I nomi e i posti non dipendono dal verso in cui si cammina.
+                    var (first, last) = string.CompareOrdinal(a, b) < 0 ? (a, b) : (b, a);
+                    var n = (int)Math.Round(Distance(Get(a), Get(b)) / HaltEvery) - 1;
+                    for (var k = 1; k <= n; k++) there.Add(new Halt { Id = $"sosta:{first}:{last}:{k}", A = first, B = last, At = k / (n + 1f) });
+                    back = there.Select(h => new Halt { Id = h.Id, A = last, B = first, At = 1 - h.At }).Reverse().ToList();
+                    if (first != a) (there, back) = (back, there);
+                }
+                _halts[(b, a)] = back;
+                return _halts[(a, b)] = there;
+            }
         }
 
         public Region Get(string id) => id != null && _regions.TryGetValue(id, out var r) ? r : null;

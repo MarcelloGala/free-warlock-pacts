@@ -13,7 +13,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
     {
         private VisualElement _labels, _town, _sun, _townCorner;
         private Label _clock, _townVoice;
-        private Button _enter, _roofs;
+        private Button _enter, _roofs, _toNight;
         private readonly Dictionary<string, (Button button, Label who)> _places = new Dictionary<string, (Button, Label)>();
         private readonly Dictionary<string, (Button button, Label where)> _party = new Dictionary<string, (Button, Label)>();
 
@@ -62,7 +62,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             _townCorner = Ignored(Ui.El("f1-row", corner));
             _roofs = Ui.Btn("Tutto il paese", () => RoofsClicked?.Invoke(), "f1-btn", _townCorner);
-            Ui.Btn("Salta alla sera", () => EveningClicked?.Invoke(), "f1-btn", _townCorner);
+            _toNight = Ui.Btn("Salta alla sera", () => EveningClicked?.Invoke(), "f1-btn", _townCorner);
         }
 
         private void ResetTown()
@@ -74,8 +74,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         /// <param name="title">L'ora in alto a sinistra (resta anche la sera).</param>
         /// <param name="commands">I comandi della giornata.</param>
-        public void ShowTown(bool title, bool commands)
+        /// <param name="evening">Si può saltare alla sera: solo il primo giorno.</param>
+        public void ShowTown(bool title, bool commands, bool evening = true)
         {
+            Ui.SetVisible(_toNight, evening);
             Ui.SetVisible(_town, title);
             Ui.SetVisible(_town[1], commands);
             Ui.SetVisible(_townCorner, commands);
