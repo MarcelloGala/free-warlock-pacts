@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using FreeWarlockPacts.Core.Narration;
 using FreeWarlockPacts.Core.PhaseOne;
@@ -525,6 +526,8 @@ namespace FreeWarlockPacts.Game
             MarkDirty();
         }
 
+        public IEnumerable<string> Owned => S.Map.Regions.Where(r => r.OwnerLordId == S.Player.Id).Select(r => r.Id);
+        public Color? ThreadOf(string partyId) => null;
         public string DangerText(Core.World.Region r) => $"pericolo {r.Threat}";
 
         public void ShowInn(string regionId)

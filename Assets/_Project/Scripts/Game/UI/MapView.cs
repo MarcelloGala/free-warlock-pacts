@@ -16,10 +16,14 @@ namespace FreeWarlockPacts.Game.UI
         Simulation Sim { get; }
         void ShowInn(string regionId);
         void FocusParty(string partyId);
+        /// <summary>I luoghi conquistati: solo lì, nella Tela, si stende la rete.</summary>
+        IEnumerable<string> Owned { get; }
+        /// <summary>Il colore del filo che una compagnia si lascia dietro (oltre 1 perché brilla); null = non è legata alla patrona.</summary>
+        Color? ThreadOf(string partyId);
     }
 
     /// <summary>La mappa del mondo: regioni, strade, compagnie in viaggio. Trascina per spostarti, rotella per lo zoom.</summary>
-    public sealed class MapView
+    public sealed partial class MapView
     {
         public VisualElement Root { get; }
         private readonly VisualElement _canvas;
@@ -89,6 +93,7 @@ namespace FreeWarlockPacts.Game.UI
             _scene.style.bottom = 0;
             _scene.pickingMode = PickingMode.Ignore;
             _scene.generateVisualContent += DrawScene;
+            BuildPicture();
             _layer = Ui.El(null, Root);
             _layer.style.position = Position.Absolute;
             _layer.style.left = 0;
@@ -101,6 +106,7 @@ namespace FreeWarlockPacts.Game.UI
             {
                 _showKingdoms = !_showKingdoms;
                 _modeBtn.text = _showKingdoms ? "Terreno" : "Regni";
+                if (_stage != null) _stage.Realms = _showKingdoms;
                 _canvas.MarkDirtyRepaint();
             }, "btn--small map-mode", Root);
 
@@ -117,6 +123,9 @@ namespace FreeWarlockPacts.Game.UI
             _layer.Clear();
             _regions.Clear();
             _markers.Clear();
+            _units.Clear();
+            _named.Clear();
+            _ranked = null;
             foreach (var r in game.S.Map.Regions)
             {
                 var regionId = r.Id;
@@ -149,6 +158,12 @@ namespace FreeWarlockPacts.Game.UI
             var w = Root.contentRect.width;
             var h = Root.contentRect.height;
             if (float.IsNaN(w) || float.IsNaN(h) || w < 100 || h < 100) return;
+            if (_stage != null)
+            {
+                FrameStage();
+                Refresh();
+                return;
+            }
             if (_frame.HasValue && !_userMoved)
             {
                 FitFrame(w, h);
@@ -171,6 +186,7 @@ namespace FreeWarlockPacts.Game.UI
         {
             _frame = area;
             _userMoved = false;
+            _follow = null;
             Fit();
         }
 
@@ -229,7 +245,8 @@ namespace FreeWarlockPacts.Game.UI
             var s = _game.S;
             var player = s.Player;
             if (Fog) _game.Sim.UpdateDiscovery();
-            _overlay.Update(s, Fog);
+            if (_stage == null) _overlay.Update(s, Fog);
+            else ReadPlaces();
 
             foreach (var r in s.Map.Regions)
             {
@@ -238,33 +255,36 @@ namespace FreeWarlockPacts.Game.UI
                 var parts = (Label[])dot.userData;
                 // Sotto la nebbia il luogo non c'è ancora.
                 var hidden = Fog && ProvinceOverlay.Hidden(s, r.Id);
-                Ui.SetVisible(dot, !hidden);
+                if (_stage == null) Ui.SetVisible(dot, !hidden);
                 if (hidden)
                 {
                     foreach (var e in parts) Ui.SetVisible(e, false);
                     continue;
                 }
-                var icon = HasArt && WorldAssets.TryIcon(r, out _);
+                var icon = _stage != null || HasArt && WorldAssets.TryIcon(r, out _);
                 var hover = _hoverRegion == r.Id;
-                // Il nome sta appena sotto l'icona, che cresce con lo zoom; i dettagli sotto il nome.
-                var below = icon ? SiteSize(r) * 0.42f : 18f;
-                foreach (var e in new VisualElement[] { dot, parts[0], parts[1], parts[2] })
-                    e.style.left = p.x;
-                dot.style.top = p.y;
-                parts[2].style.top = p.y;
-                parts[0].style.top = p.y + below;
-                parts[1].style.top = p.y + below + (hover ? 22f : 18f);
-                if (icon)
+                if (_stage == null)
                 {
-                    // L'area cliccabile copre l'icona a ogni zoom.
-                    var hit = SiteSize(r) * 0.8f;
-                    dot.style.width = dot.style.height = hit;
-                    dot.style.translate = new Translate(-hit / 2f, -hit / 2f);
-                }
-                else
-                {
-                    dot.style.width = dot.style.height = StyleKeyword.Null;
-                    dot.style.translate = StyleKeyword.Null;
+                    // Il nome sta appena sotto l'icona, che cresce con lo zoom; i dettagli sotto il nome.
+                    var below = icon ? SiteSize(r) * 0.42f : 18f;
+                    foreach (var e in new VisualElement[] { dot, parts[0], parts[1], parts[2] })
+                        e.style.left = p.x;
+                    dot.style.top = p.y;
+                    parts[2].style.top = p.y;
+                    parts[0].style.top = p.y + below;
+                    parts[1].style.top = p.y + below + (hover ? 22f : 18f);
+                    if (icon)
+                    {
+                        // L'area cliccabile copre l'icona a ogni zoom.
+                        var hit = SiteSize(r) * 0.8f;
+                        dot.style.width = dot.style.height = hit;
+                        dot.style.translate = new Translate(-hit / 2f, -hit / 2f);
+                    }
+                    else
+                    {
+                        dot.style.width = dot.style.height = StyleKeyword.Null;
+                        dot.style.translate = StyleKeyword.Null;
+                    }
                 }
                 parts[0].EnableInClassList("region-label--hover", hover);
                 parts[0].EnableInClassList("region-label--small", r.IsRestStop && !hover);
@@ -280,7 +300,7 @@ namespace FreeWarlockPacts.Game.UI
                 dot.style.backgroundColor = HasArt ? new StyleColor(Color.clear) : KindColor[r.Kind];
                 var owner = s.Lord(r.OwnerLordId);
                 var siege = _game.Sim.SiegeAt(r.Id);
-                Ui.SetVisible(parts[0], hover || !HasArt || r.IsCapital || owner != null || siege != null || PixelSize >= (r.IsRestStop ? 4f : 2.6f));
+                if (_stage == null) Ui.SetVisible(parts[0], hover || !HasArt || r.IsCapital || owner != null || siege != null || PixelSize >= (r.IsRestStop ? 4f : 2.6f));
                 // Le zone conquistate prendono il colore del loro Lord (nome e bordo).
                 // Testo sempre chiaro (i colori scuri dei Lord non si leggerebbero): il colore del Lord fa da bordo della targhetta.
                 var ownerBorder = owner != null && !hover ? new StyleColor(Ui.Hex(owner.ColorHex)) : new StyleColor(StyleKeyword.Null);
@@ -290,13 +310,13 @@ namespace FreeWarlockPacts.Game.UI
                 dot.style.borderTopColor = dot.style.borderBottomColor = dot.style.borderLeftColor = dot.style.borderRightColor =
                     owner != null ? new StyleColor(Ui.Hex(owner.ColorHex)) : new StyleColor(StyleKeyword.Null);
                 // Sulla mappa disegnata i dettagli (pericolo, padrone, locanda) solo passandoci sopra: coprono meno.
-                Ui.SetVisible(parts[1], HasArt ? hover : detail);
+                if (_stage == null) Ui.SetVisible(parts[1], HasArt ? hover : detail);
                 dot.EnableInClassList("region--fallen", r.Fallen);
                 dot.EnableInClassList("region--owned", owner != null);
                 var idle = s.Alive.Count(h => h.RegionId == r.Id && h.PartyId == null && !h.IsHunter);
                 var relic = s.RelicQuests.FirstOrDefault(q => !q.Completed && q.RegionId == r.Id);
                 parts[1].text = (owner != null ? $"di {owner.Name} · " : "") + $"{_game.DangerText(r)}{(r.Fallen ? " · caduta" : "")}{(idle > 0 ? $" · {idle} in locanda" : "")}{(relic != null ? $"\n✦ {relic.Name} (liv. {Simulation.RecommendedLevel(relic.Difficulty)})" : "")}";
-                Ui.SetVisible(parts[2], player.Seals.Any(seal => !seal.Completed && seal.RegionId == r.Id));
+                if (_stage == null) Ui.SetVisible(parts[2], player.Seals.Any(seal => !seal.Completed && seal.RegionId == r.Id));
             }
 
             // Compagnie: crea, sposta, rimuovi.
@@ -313,22 +333,26 @@ namespace FreeWarlockPacts.Game.UI
                     Ui.Text("", "party-label", marker).pickingMode = PickingMode.Ignore;
                     _markers[party.Id] = marker;
                 }
-                var pos = ToScreen(party.X, party.Y);
-                Ui.SetVisible(marker, PartyVisible(party));
-                marker.style.left = pos.x;
-                marker.style.top = pos.y;
-                // Da vicino si vedono i personaggi (disegnati nella scena): il segnalino resta come area cliccabile.
+                if (_stage == null)
+                {
+                    var pos = ToScreen(party.X, party.Y);
+                    Ui.SetVisible(marker, PartyVisible(party));
+                    marker.style.left = pos.x;
+                    marker.style.top = pos.y;
+                    // Da vicino si vedono i personaggi (disegnati nella scena): il segnalino resta come area cliccabile.
+                    if (ShowCharacters)
+                    {
+                        marker.style.width = CharacterPx * (0.6f + 0.55f * System.Math.Max(1, s.Members(party).Count()));
+                        marker.style.height = CharacterPx;
+                    }
+                    else
+                    {
+                        marker.style.width = StyleKeyword.Null;
+                        marker.style.height = StyleKeyword.Null;
+                    }
+                }
                 marker.EnableInClassList("party-marker--ghost", ShowCharacters);
-                if (ShowCharacters)
-                {
-                    marker.style.width = CharacterPx * (0.6f + 0.55f * System.Math.Max(1, s.Members(party).Count()));
-                    marker.style.height = CharacterPx;
-                }
-                else
-                {
-                    marker.style.width = StyleKeyword.Null;
-                    marker.style.height = StyleKeyword.Null;
-                }
+                marker.EnableInClassList("party-marker--stage", _stage != null);
                 var lordId = _game.Sim.Allegiance(party);
                 var lord = s.Lord(lordId);
                 // Sulla mappa in pixel art niente pallino colorato: si vedono i personaggi, col nome senza sfondo.
@@ -340,7 +364,7 @@ namespace FreeWarlockPacts.Game.UI
                 marker.EnableInClassList("party-marker--dying", members.Any(h => h.Dying));
                 marker.EnableInClassList("party-marker--frozen", party.State == PartyState.Fermo);
                 var icon = party.State == PartyState.Battaglia || party.State == PartyState.Fermo ? "⚔ " : "";
-                marker.Q<Label>().text = icon + (party.Label ?? string.Join(" ", members.Select(h => h.FirstName).Take(3))) + (lord != null && lord.IsPlayer ? " ★" : "");
+                marker.Q<Label>().text = icon + (party.Label ?? string.Join(" ", members.Select(h => h.FirstName).Take(3))) + (_stage == null && lord != null && lord.IsPlayer ? " ★" : "");
             }
             foreach (var gone in _markers.Keys.Where(k => !alive.Contains(k)).ToList())
             {
@@ -362,6 +386,11 @@ namespace FreeWarlockPacts.Game.UI
         /// <summary>Ogni frame: da vicino i personaggi camminano, quindi la scena va ridisegnata.</summary>
         public void Animate()
         {
+            if (_stage != null)
+            {
+                AnimateStage();
+                return;
+            }
             if (WorldAssets.PollHd() | WorldAssets.PollDetail()) _canvas.MarkDirtyRepaint();
             if (ShowCharacters) _scene.MarkDirtyRepaint();
         }
@@ -553,6 +582,7 @@ namespace FreeWarlockPacts.Game.UI
             _dragMoved = false;
             _dragStart = e.position;
             _offsetStart = _offset;
+            if (_stage != null) _centerStart = _stage.Center;
         }
 
         private void OnMove(PointerMoveEvent e)
@@ -561,8 +591,13 @@ namespace FreeWarlockPacts.Game.UI
             var delta = (Vector2)e.position - _dragStart;
             if (delta.magnitude > 4) _dragMoved = true;
             if (!_dragMoved) return;
-            _offset = _offsetStart + delta;
             _userMoved = true;
+            if (_stage != null)
+            {
+                DragStage(delta);
+                return;
+            }
+            _offset = _offsetStart + delta;
             Refresh();
         }
 
@@ -575,6 +610,12 @@ namespace FreeWarlockPacts.Game.UI
         private void OnWheel(WheelEvent e)
         {
             var local = Root.WorldToLocal(e.mousePosition);
+            if (_stage != null)
+            {
+                ZoomStage(local, e.delta.y < 0);
+                e.StopPropagation();
+                return;
+            }
             // Da vicino si arriva a 48 pixel di schermo per cella (il terreno HD è a 8): tutto si ingrandisce insieme.
             var maxZoom = HasArt ? 48f / _game.S.Map.PixelScale : 2.5f;
             var newZoom = Mathf.Clamp(_zoom * (e.delta.y < 0 ? 1.12f : 0.89f), _minZoom, Mathf.Max(_minZoom, maxZoom));

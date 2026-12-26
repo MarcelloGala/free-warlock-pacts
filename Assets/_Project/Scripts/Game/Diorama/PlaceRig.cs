@@ -648,7 +648,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         /// Il diaframma che sfoca come la demo: quasi niente entro <paramref name="sharp"/> unità dal punto a fuoco, circa 3 pixel
         /// tre unità più in là. (URP: sfocatura = (1 - fuoco/distanza) · focale² / diaframma / (fuoco - focale), da 0 a 1.)
         /// </summary>
-        private static float Aperture(float focus, float sharp, float soft)
+        internal static float Aperture(float focus, float sharp, float soft)
         {
             const float focal = 300, wanted = 0.24f;
             var beyond = (sharp + 3) / (focus + sharp + 3);
