@@ -267,8 +267,8 @@ namespace FreeWarlockPacts.Game.Scene3D
             Shader.SetGlobalTexture("_FwpTiles", _tiles);
             Shader.SetGlobalTexture("_FwpZone", _zone);
             Shader.SetGlobalVector("_FwpZoneRect", new Vector4(_web.ZoneX, _web.ZoneD, _web.ZoneWidth, _web.ZoneDepth));
-            Shader.SetGlobalTexture("_FwpRealms", WorldAssets.Kingdoms != null ? WorldAssets.Kingdoms : Texture2D.blackTexture);
-            _realms = Mathf.MoveTowards(_realms, Realms && WorldAssets.Kingdoms != null ? 1 : 0, Time.unscaledDeltaTime * 4);
+            Shader.SetGlobalTexture("_FwpRealms", _realmTex);
+            _realms = Mathf.MoveTowards(_realms, Realms ? 1 : 0, Time.unscaledDeltaTime * 4);
             Shader.SetGlobalFloat("_FwpRealmsOn", _realms);
         }
 

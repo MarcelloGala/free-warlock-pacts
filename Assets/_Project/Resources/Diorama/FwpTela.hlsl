@@ -78,7 +78,8 @@ half3 FwpToTela(half3 color, float3 positionWS, float normalY, float contour)
         // La tinta del regno tiene la luce di quello che c'è sotto, così case e strade si leggono ancora; l'acqua resta acqua.
         float3 grey = float3(0.3, 0.59, 0.11);
         float3 hue = realm.rgb * min(4.0, dot(color, grey) / max(0.02, dot(realm.rgb, grey)));
-        color = lerp(color, lerp(hue, realm.rgb, 0.3), 0.72 * _FwpRealmsOn * smoothstep(0.0, 0.2, positionWS.y));
+        // a: 0 = nessun regno, 0,5 = dentro, 1 = sul confine
+        color = lerp(color, lerp(hue, realm.rgb, 0.3) * (1.0 - 0.7 * saturate(realm.a * 2.0 - 1.0)), 0.72 * saturate(realm.a * 2.0) * _FwpRealmsOn * smoothstep(0.0, 0.2, positionWS.y));
     }
     if (_FwpTela <= 0) return color;
     float l = dot(color, float3(0.3, 0.59, 0.11)), zone = FwpZone(positionWS);

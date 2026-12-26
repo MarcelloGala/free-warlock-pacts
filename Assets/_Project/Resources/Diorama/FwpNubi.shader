@@ -34,7 +34,7 @@ Shader "FWP/Nubi"
             float Puff(float2 p, float t)
             {
                 // Prima si spostano un po' a caso: le macchie non hanno tutte la stessa forma e la stessa distanza.
-                p += (float2(FwpNoise(p * 0.019), FwpNoise(p * 0.019 + 31.0)) - 0.5) * 46.0;
+                p += (float2(FwpNoise(p * 0.019), FwpNoise(p * 0.019 + 31.0)) - 0.5) * 13.0;
                 p *= 0.2 * exp2(-floor(_FwpFar) * 0.62);
                 float2 a = p + float2(t * 0.045 + _Layer * 7.0, _Layer * 3.0);
                 float2 b = float2(p.x * 0.80 - p.y * 0.60, p.x * 0.60 + p.y * 0.80) * 2.1 - float2(t * 0.06, _Layer * 5.0);

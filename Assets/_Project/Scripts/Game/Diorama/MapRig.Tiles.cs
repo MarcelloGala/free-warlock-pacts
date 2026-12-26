@@ -50,7 +50,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         }
 
         private Task<World> _making;
-        private Texture2D _tiles, _zone, _seen;
+        private Texture2D _tiles, _zone, _seen, _realmTex;
         private Color32[] _tileMask;
         private Material _worldMat, _waterMat, _farGlass;
         private Texture2D _cliff;
@@ -103,6 +103,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             _tiles.Apply(false);
             _zone = Own(Data(1, 1, FilterMode.Bilinear));
             _seen = Own(Data(Land.Grid.W, Land.Grid.H, FilterMode.Bilinear));
+            _realmTex = Own(RealmColors());
             BuildWorld(w);
             BuildClouds();
             BuildMill();
@@ -233,6 +234,35 @@ namespace FreeWarlockPacts.Game.Scene3D
                 if (skin == MapSkin.Vetro) _farGlass = m;
                 DioramaRig.Show(Child("luoghi lontani"), Own(Upload("luoghi", p, n, u, null, InOrder(p.Length))), m, false, true);
             }
+        }
+
+        /// <summary>
+        /// Il colore del regno di ogni cella, con i confini segnati (alfa 255 invece di 128). Nell'acqua continua quello della riva accanto, o lungo le coste si vedrebbero i quadretti;
+        /// dove non c'è nessun regno è trasparente.
+        /// </summary>
+        private Texture2D RealmColors()
+        {
+            var g = Land.Grid;
+            var colors = Land.Map.Kingdoms.Select(k => WorldGrid.ParseColor(k.ColorHex)).ToList();
+            int Realm(int x, int y) => g.In(x, y) && g.IsLand(x, y) ? g.Kingdom[y * g.W + x] : 0;
+            var px = new Color32[g.W * g.H];
+            for (var y = 0; y < g.H; y++)
+            for (var x = 0; x < g.W; x++)
+            {
+                var k = Realm(x, y);
+                for (var r = 1; r <= 2 && k == 0; r++)
+                for (var j = -r; j <= r && k == 0; j++)
+                for (var i = -r; i <= r && k == 0; i++) k = Realm(x + i, y + j);
+                if (k == 0 || k > colors.Count) continue;
+                int east = Realm(x + 1, y), south = Realm(x, y + 1);
+                var border = Realm(x, y) != 0 && (east != 0 && east != k || south != 0 && south != k);
+                var c = colors[k - 1];
+                px[(g.H - 1 - y) * g.W + x] = new Color32((byte)(c >> 16), (byte)(c >> 8), (byte)c, (byte)(border ? 255 : 128));
+            }
+            var tex = new Texture2D(g.W, g.H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return tex;
         }
 
         private void BuildClouds()
