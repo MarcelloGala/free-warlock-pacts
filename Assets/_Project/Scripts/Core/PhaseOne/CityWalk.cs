@@ -30,6 +30,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Quanto passeggia piano la gente del posto.</summary>
         private const float Idle = 1.5f;
 
+        /// <summary>Quanto più in là si mette chi arriva dopo.</summary>
+        private static readonly float[] Beside = { 0, 1.3f, -1.3f, 2.6f, -2.6f };
+
         private readonly TownLife _life;
         private readonly Random _random;
         private readonly TownMap _map;
@@ -104,7 +107,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var key = p.Place + "!";
             if (p.StandAt == key) return p.Stand;
             p.StandAt = key;
-            return p.Stand = _map.Stand(door, Everyone.Where(o => o != p && o.StandAt == key).Select(o => o.Stand).ToList());
+            var others = Everyone.Where(o => o != p && o.StandAt == key).Select(o => o.Stand).ToList();
+            // Uno di fianco all'altro: uno davanti all'altro, visti da sopra, si coprono.
+            var spots = Beside.Select(x => _map.Stand(new Spot(door.X + x, door.D), others)).ToList();
+            var free = spots.FindIndex(s => others.All(o => Math.Abs(o.X - s.X) > 1.1f || Math.Abs(o.D - s.D) > 2));
+            return p.Stand = spots[Math.Max(0, free)];
         }
 
         private void Show(Person p, Spot to, bool walking, float step)

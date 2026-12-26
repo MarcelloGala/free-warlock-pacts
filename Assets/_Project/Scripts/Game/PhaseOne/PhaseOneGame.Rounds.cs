@@ -20,9 +20,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private TownLife _walkLife;
         /// <summary>Il giro disegnato a terra, per non ridisegnarlo a ogni frame.</summary>
         private string _drawn;
+        /// <summary>Fino a quando si legge la risposta di un edificio, in secondi veri.</summary>
+        private float _answered;
 
         private static readonly string[] Folk = { "p1", "p2", "p3", "guardia", "musica" };
-        private const string CityHint = "Ognuno fa il suo giro fino a sera. Tocca qualcuno per seguirlo e vedere la sua strada.";
+        private const string CityHint = "Ognuno fa il suo giro fino a sera. Tocca qualcuno per vedere la sua strada.";
         private static readonly Color32 RoadDone = new Color32(190, 160, 230, 70), RoadAhead = new Color32(214, 170, 255, 190), RoadStop = new Color32(255, 216, 144, 220);
 
         /// <summary>La giornata di chi si guarda, se è quella di questa città; se no una vuota.</summary>
@@ -46,7 +48,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
             StartWalk();
             _view.PeekText(null, null, null);
             _view.ShowTown(true, true, false);
-            _view.TownVoice(_withParty ? CityHint : null);
             _eachFrame = WalkFrame;
             FollowInCity(null);
             _rig.Cut();
@@ -83,6 +84,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void FollowInCity(string id)
         {
             _followed = id;
+            _view.TownVoice(_withParty ? CityHint : null);
             _rig.Zoom = 1;
             _rig.Pan = Vector2.zero;
             _rig.Pace = 0.05f;
@@ -104,6 +106,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 s.Figure.Visible = !p.Hidden;
                 s.Figure.Play(p.Walking ? "walk" : "idle");
                 if (p.Hidden) Ui.SetVisible(s.Sign.Bubble, false);
+            }
+            if (_answered > 0 && Time.unscaledTime > _answered)
+            {
+                _answered = 0;
+                _view.TownVoice(_withParty ? CityHint : null);
             }
             var keys = _view.Arrows;
             if (_followed == null && keys != Vector2.zero)
@@ -130,6 +137,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
             spot.Present = near.Where(o => Speaker(o).Figure.At.To(Speaker(first).Figure.At) < Chatter.Earshot).ToList();
             return spot;
         }
+
+        /// <summary>In città ognuno va per la sua strada: chi si allontana troppo smette di parlare. Altrove sempre vero.</summary>
+        private bool InEarshot(IReadOnlyList<string> who) =>
+            _walk == null || who.All(w => Speaker(w) is { } s && s.Figure.Visible && Speaker(who[0]) is { } first && s.Figure.At.To(first.Figure.At) < Chatter.Earshot * 1.6f);
 
         // ---------------------------------------------------------------- il giro di uno
 
@@ -184,7 +195,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 var stops = path.Select((x, i) => (x, i)).Where(s => s.x.place == p.Id).Select(s => $"{s.i + 1}ª tappa, {Routine.Hour(s.x.from)}").ToList();
                 var who = here.Count > 0 ? string.Join(", ", here) : stops.Count > 0 ? string.Join("\n", stops) : null;
                 var at = _rig.Project(new Vector3(p.Door.X, p.Sign, 1.4f - p.Door.D));
-                if (at.x < -0.05f || at.x > 1.05f || at.y < 0 || at.y > 0.95f) continue;
+                if (at.x < 0.05f || at.x > 0.95f || at.y < 0.03f || at.y > 0.9f) continue;
                 list.Add((p.Id, at, who));
             }
             return list;
@@ -206,6 +217,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (p == null) return;
             var here = _walk.Party.Where(w => w.Place == id).Select(w => $"{Cast.Name(w.Id)} {Routine.Doing(_walkLife, w.Id, NowHere)}.").ToList();
             var uses = Habits.All.Where(h => (h.Uses & p.Uses) != 0).Select(h => h.Name.ToLowerInvariant()).ToList();
+            _answered = Time.unscaledTime + 7;
             _view.TownVoice(here.Count > 0 ? string.Join(" ", here) : $"{p.Name}. Qui si viene per {string.Join(", ", uses.Take(5))}{(uses.Count > 5 ? "…" : "")}");
         }
     }

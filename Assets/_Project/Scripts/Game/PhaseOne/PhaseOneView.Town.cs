@@ -77,6 +77,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public void TownName(string name, IReadOnlyList<string> who)
         {
             _townName.text = name;
+            _roofs.text = name == "Gormash" ? "Tutto il paese" : "Tutta la città";
             Chips(who);
         }
 

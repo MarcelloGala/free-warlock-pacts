@@ -80,7 +80,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 if (_writing.Status == TaskStatus.RanToCompletion) chat = _chatter.Read(_writing.Result, _writingFor, _writingAbout);
                 _writing = null;
                 // Intanto se ne può essere andato qualcuno.
-                if (chat != null && (chat.Who.Any(w => !here(w) || _speaking.Contains(w)) || town && !Together(chat.Who))) chat = null;
+                if (chat != null && (chat.Who.Any(w => !here(w) || _speaking.Contains(w)) || town && !Together(chat.Who) || !InEarshot(chat.Who))) chat = null;
             }
             _generated = chat != null;
             if (chat == null && spot != null) chat = _chatter.Next(spot);
@@ -106,7 +106,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var who = chat.Who;
             var held = town && who.Count > 1 ? who.Select(WalkerOf).ToList() : new List<string>();
             if (held.Count > 0) _day.Hold(held);
-            bool Staying() => held.Count == 0 || _day != null && held.All(_day.Held);
+            bool Staying() => (held.Count == 0 || _day != null && held.All(_day.Held)) && InEarshot(who);
             foreach (var w in who) _speaking.Add(w);
             foreach (var l in chat.Lines)
             {

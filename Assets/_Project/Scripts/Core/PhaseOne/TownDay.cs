@@ -331,8 +331,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 {
                     // In locanda la scena è dentro. Se è in un'altra casa finisce quello che guarda, finché ha tempo.
                     if (p.room == s.Place) return;
-                    if (S.visit.Length > 0 && !going && S.hour < VisitEnd) return;
-                    Leave();
+                    if (p.id == "fosco" && S.visit.Length > 0 && !going && S.hour < VisitEnd) return;
+                    GoOut(p);
                 }
                 if (p.id == "fosco") S.visit = "";
                 var door = TownMap.Find(s.Place).Door;

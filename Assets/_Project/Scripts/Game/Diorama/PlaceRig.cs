@@ -595,7 +595,8 @@ namespace FreeWarlockPacts.Game.Scene3D
                 case Shot.Follow:
                     var near = Mathf.Min(1.6f, roomy) * Zoom;
                     look = c + new Vector3(0, 0.8f, 0.6f);
-                    eye = c + new Vector3(0, 9.6f * near, -13.2f * near);
+                    // In città le case sono alte e fitte: da più in alto non coprono chi si segue.
+                    eye = c + (Place.Id == "citta" ? new Vector3(0, 13.9f, -8.6f) : new Vector3(0, 9.6f, -13.2f)) * near;
                     (fov, lean, sharp) = (32, 0.25f, 3.6f);
                     break;
                 case Shot.Room:

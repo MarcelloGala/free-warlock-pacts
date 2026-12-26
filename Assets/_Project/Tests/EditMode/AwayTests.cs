@@ -83,7 +83,7 @@ namespace FreeWarlockPacts.Tests
             foreach (var hour in new[] { 3f, 12, 22 })
             {
                 var place = Visits.Place(r, hour);
-                Assert.That(place == "locanda" || place == "gormash" || Arena.Of(place) != null, $"{r.Name}: {place}");
+                Assert.That(place == "locanda" || place == "gormash" || place == CityMap.Scene && WorldTrip.IsCity(r) || Arena.Of(place) != null, $"{r.Name}: {place}");
                 Assert.That(place != "gormash" || r.Id == WorldTrip.Home);
                 Assert.That(File.Exists(Path.Combine(Resources(), "Luoghi", place + ".bytes")), place);
                 var spot = Visits.Talk(r, place, hour, false);

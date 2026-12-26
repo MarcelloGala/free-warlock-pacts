@@ -309,8 +309,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (b.phase != Fight) return g;
             var fighters = Party(p).Concat(Foes(p)).ToList();
             var arena = BandTales.Jobs[b.job].Arena;
-            // Nessuno comincia dentro una roccia, o fuori dal campo.
-            for (var i = 0; i < fighters.Count; i++) PhaseOneState.Put(fighters[i], arena.Stand(fighters[i].At, fighters.Take(i).Select(f => f.At)));
+            // Nessuno comincia dentro una roccia, o nella fossa.
+            for (var i = 0; i < fighters.Count; i++)
+            {
+                var at = fighters[i].At;
+                if (arena.Pit.Has(at, 0.2f)) at = new Spot(at.X, arena.Pit.D0 - 0.4f > arena.Room.D0 + 0.4f ? arena.Pit.D0 - 0.4f : arena.Pit.D1 + 0.4f);
+                PhaseOneState.Put(fighters[i], arena.Stand(at, fighters.Take(i).Select(f => f.At)));
+            }
             g.fight = Core.PhaseOne.Fight.Start(arena, g.dice, fighters, p.who).S;
             g.fighting = true;
             return g;
@@ -481,7 +486,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>Quanta vita hanno i nemici a ogni livello, e quanto colpiscono meglio: lavori leggeri, da solo ne vince circa nove su dieci.</summary>
-        private static readonly float[] Force = { 1, 1.2f, 1.6f, 1.8f, 2.4f };
+        private static readonly float[] Force = { 1, 1.2f, 1.6f, 1.95f, 2.4f };
         private static readonly int[] Harder = { 1, 1, 2, 2, 3 };
 
         public static List<Fighter> Foes(PactedState p)

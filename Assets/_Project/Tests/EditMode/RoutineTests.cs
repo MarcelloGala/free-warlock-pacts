@@ -162,5 +162,66 @@ namespace FreeWarlockPacts.Tests
             Assert.That((s.Count("gemma"), s.Count(rare.Id)), Is.EqualTo((0, 1)));
             Assert.That(s.KitOf(Cast.Fosco).coins, Is.GreaterThanOrEqualTo(25));
         }
+
+        [Test]
+        public void PerStrada_NessunoStaDentroLeCose_NeAddossoAgliAltri([Values(1, 2, 3)] int seed)
+        {
+            var (s, life) = At("altamura", Routine.Starts, seed);
+            var now = Clock.Now(s);
+            var walk = new CityWalk(life, Party, new[] { "p1", "p2", "p3", "guardia", "musica" }, now, seed);
+            const float dt = 0.1f;
+            var still = walk.Everyone.ToDictionary(p => p, p => 0);
+            var seen = new HashSet<string>();
+            for (var end = now + Routine.Gather - Routine.Starts; now < end; now += dt / Timing.TownHour)
+            {
+                walk.Tick(dt, now, _ => false);
+                foreach (var p in walk.Everyone)
+                {
+                    still[p] = p.Walking || p.Hidden ? 0 : still[p] + 1;
+                    Assert.That(p.At.X, Is.InRange(-20f, 20f), p.Id);
+                    if (p.Place.Length > 0 && walk.Party.Contains(p)) seen.Add(p.Id + p.Place);
+                }
+                var here = walk.Everyone.Where(p => still[p] > 10).ToList();
+                foreach (var p in here)
+                {
+                    Assert.That(Standing.Inside(CityMap.Scene, p.At), Is.False, $"{p.Id} dentro qualcosa al {p.Place}");
+                    foreach (var o in here.Where(o => o != p)) Assert.That(Standing.Overlap(p.At, o.At), Is.False, $"{p.Id} e {o.Id} al {p.Place}");
+                }
+            }
+            foreach (var who in Party)
+                foreach (var stop in Routine.Path(life, who))
+                    Assert.That(seen, Does.Contain(who + stop.place), "non c’è mai arrivato");
+        }
+
+        [Test]
+        public void AGormash_IlPaeseSegueIlGiro([Values(1, 2, 3)] int seed)
+        {
+            var (s, life) = At(WorldTrip.Home, Routine.Starts, seed);
+            var town = new TownDay(s.town, s.dice);
+            town.Again();
+            // Le scene scritte li fermano per strada: qui si guarda un giorno in cui non ce ne sono.
+            for (var i = 0; i < s.town.scenes.Count; i++) s.town.scenes[i] = (int)SceneStatus.Seen;
+            for (var i = 0; i < s.town.laterScenes.Count; i++) s.town.laterScenes[i] = (int)SceneStatus.Seen;
+            var day = 24f * s.day;
+            town.Rounds = who => Party.Contains(who) ? Routine.Heading(life, who, day + town.S.hour) : "";
+            town.S.hour = Routine.Starts;
+            var late = 0;
+            var checks = 0;
+            while (town.S.hour < Routine.Gather)
+            {
+                town.Tick(0.1f, true);
+                foreach (var who in new[] { Cast.Fosco, Cast.Ottavia })
+                {
+                    // Un'ora dopo l'inizio della tappa ci deve essere, dentro o lì davanti.
+                    var stop = Routine.Path(life, who).Find(x => x.from + 0.6f < day + town.S.hour && day + town.S.hour < x.until);
+                    if (stop == null) continue;
+                    var w = town.S.Find(who);
+                    checks++;
+                    if (w.inside ? w.room != stop.place : w.At.To(TownMap.Find(stop.place).Door) > 3) late++;
+                }
+            }
+            Assert.That(checks, Is.GreaterThan(100));
+            Assert.That(late, Is.LessThan(checks / 10));
+        }
     }
 }
