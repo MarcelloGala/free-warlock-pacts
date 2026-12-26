@@ -25,6 +25,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public List<string> own = new List<string>();
         /// <summary>Le monete sono di chi le ha: la patrona non le spende.</summary>
         public int coins;
+        /// <summary>I compagni: le pozioni che si portano dietro. Quelle di Fosco stanno nell'inventario.</summary>
+        public int potions;
         /// <summary>Il dono del livello 4 già diventato oggetto.</summary>
         public string gift = "";
 
@@ -130,6 +132,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         private static double Worth(Item i, Body body) =>
             (i.Slot == Slot.Corpo ? (i.Base + Math.Min(body.Dex, i.DexMax)) * 1.1 : 0) + i.Defense * 1.1 + i.Life * 0.3 + i.Stride * 0.5 + Extra(i) + 0.01;
+
+        /// <summary>Di quanto starebbe meglio con questo addosso, al posto di quello che ha. Zero o meno se non gli serve, o se non lo sa usare.</summary>
+        public static double Gain(Kit kit, Item i, Body body)
+        {
+            if (i == null || !i.Wearable || i.Slot == Slot.Reliquia || !body.CanUse(i)) return 0;
+            Item weapon = kit.At(Slot.Arma), left = kit.At(Slot.Sinistra);
+            if (i.Slot == Slot.Arma) return Worth(i, i.TwoHanded ? null : left, body) - Worth(weapon, left, body);
+            if (i.Slot == Slot.Sinistra) return weapon != null && weapon.TwoHanded ? 0 : Worth(weapon, i, body) - Worth(weapon, left, body);
+            var old = kit.At(i.Slot);
+            return Worth(i, body) - (old == null ? 0 : Worth(old, body));
+        }
 
         /// <summary>Si veste con il meglio di quello che possiede. Le reliquie della patrona non le tocca: senza patto non rispondono.</summary>
         public static void Choose(Kit kit, Body body)

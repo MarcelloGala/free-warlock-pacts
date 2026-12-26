@@ -40,6 +40,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public int nights;
         /// <summary>Il lavoro è andato male: tornano a mani vuote.</summary>
         public bool failed;
+        /// <summary>La loro giornata nella città in cui sono (vedi <see cref="Routine"/>).</summary>
+        public TownLife life = new TownLife();
     }
 
     /// <summary>
@@ -123,9 +125,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 if (to < b.until)
                 {
                     b.clock = Math.Max(b.clock, to);
+                    if (b.phase == Rest) Routine.Advance(s, b.life, b.clock);
                     break;
                 }
                 b.clock = b.until;
+                if (b.phase == Rest) Routine.Advance(s, b.life, b.clock);
                 Next(s, p, map, told);
             }
             return told;
@@ -169,7 +173,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     b.hp = MaxHp(p);
                     foreach (var m in b.mates) m.hp = Guild.Fighter(m.id, p.level).maxHp;
                     if (b.mates.Count < Mates) told.AddRange(Hire(s, p).Select(m => $"Alla gilda di {p.cityName} {name} ha trovato {m.Name}, {m.Trade}"));
-                    if (b.jobs >= JobsPerCity) Leave(s, p, map);
+                    if (b.life.town != p.city) Routine.Arrive(b.life, p.city);
+                    // Prima il giro della città, poi i lavori; e quando hanno finito, un altro giorno se a qualcuno manca qualcosa.
+                    if (!Routine.Toured(b.life, Party(b, p.who))) Roam(s, p);
+                    else if (b.jobs >= JobsPerCity && !b.life.stayed && Party(b, p.who).Count(who => Routine.Misses(s, who, (int)(b.clock / 24)).Count > 0) * 2 > Mates + 1)
+                    {
+                        b.life.stayed = true;
+                        told.Add($"{name} e i suoi restano ancora un giorno a {p.cityName}: hanno votato, e ha vinto chi non aveva voglia di camminare");
+                        Roam(s, p);
+                    }
+                    else if (b.jobs >= JobsPerCity) Leave(s, p, map);
                     else TakeJob(s, p, map);
                     break;
                 case Travel:
@@ -178,7 +191,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     b.jobs = 0;
                     b.route.Clear();
                     told.Add($"{name} è a {p.cityName}{Swap(s, p)}");
-                    Go(b, Rest, Evening(b));
+                    Roam(s, p);
                     break;
                 case Out:
                     Go(b, Ask, 0);
@@ -186,7 +199,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case Home:
                     b.jobs++;
                     b.route.Clear();
-                    Go(b, Rest, Evening(b));
+                    Roam(s, p);
                     if (b.failed)
                     {
                         b.failed = false;
@@ -205,6 +218,21 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 default: throw new InvalidOperationException("Fase sconosciuta: " + b.phase);
             }
         }
+
+        private static List<string> Party(BandState b, string who) => b.mates.Select(m => m.id).Prepend(who).ToList();
+
+        /// <summary>Girano la città fino a sera, ognuno per conto suo.</summary>
+        private static void Roam(PhaseOneState s, PactedState p)
+        {
+            var b = p.band;
+            if (b.life.town != p.city) Routine.Arrive(b.life, p.city);
+            // Di notte non c'è niente da girare: ci pensano domattina.
+            if (b.clock % 24 >= LateUntil) Routine.Plan(s, b.life, Party(b, p.who), b.clock);
+            Go(b, Rest, Evening(b));
+        }
+
+        /// <summary>Chi c'è nel gruppo, lui per primo.</summary>
+        public static List<string> Company(PactedState p) => Party(p.band, p.who);
 
         private static void TakeJob(PhaseOneState s, PactedState p, WorldMap map)
         {
@@ -279,7 +307,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
             g.spells.AddRange(SpellsOf(p));
             foreach (var (slot, item) in BandTales.Voice(p.who).Wears) g.KitOf(p.who)[slot] = item;
             if (b.phase != Fight) return g;
-            g.fight = Core.PhaseOne.Fight.Start(BandTales.Jobs[b.job].Arena, g.dice, Party(p).Concat(Foes(p)), p.who).S;
+            var fighters = Party(p).Concat(Foes(p)).ToList();
+            var arena = BandTales.Jobs[b.job].Arena;
+            // Nessuno comincia dentro una roccia, o fuori dal campo.
+            for (var i = 0; i < fighters.Count; i++) PhaseOneState.Put(fighters[i], arena.Stand(fighters[i].At, fighters.Take(i).Select(f => f.At)));
+            g.fight = Core.PhaseOne.Fight.Start(arena, g.dice, fighters, p.who).S;
             g.fighting = true;
             return g;
         }
@@ -503,6 +535,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             switch (b.phase)
             {
                 case "": return $"{name} dorme a {p.cityName}. Domani passa dalla gilda.";
+                case Rest when Routine.Now(b.life, p.who, b.clock) != null: return $"{name} è a {p.cityName}: {Routine.Doing(b.life, p.who, b.clock)}.";
                 case Rest: return $"{name} è in locanda a {p.cityName}. {BandTales.Voice(p.who).Evenings[b.nights % 2]}";
                 case Dream: return $"{name} sogna, e guarda in alto.";
                 case Sleep: return $"{name} dorme a {p.cityName}.";
@@ -518,7 +551,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Cosa sta facendo, in due parole.</summary>
         public static string Short(PactedState p) => p.band.phase switch
         {
-            "" => "dorme", Rest => "in locanda", Dream => "sogna", Sleep => "dorme", Travel => "in viaggio", Out => "va a un lavoro", Ask => "ti chiede una cosa", Fight => "combatte", Home => "torna a casa", _ => "sta morendo"
+            "" => "dorme", Rest => "in città", Dream => "sogna", Sleep => "dorme", Travel => "in viaggio", Out => "va a un lavoro", Ask => "ti chiede una cosa", Fight => "combatte", Home => "torna a casa", _ => "sta morendo"
         };
 
         /// <summary>Come stanno, una riga ciascuno.</summary>

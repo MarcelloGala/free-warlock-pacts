@@ -85,7 +85,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             PlaceFrame();
         }
 
-        private string SceneNow => _withParty ? Visits.Place(_place, HourNow, Watched == null && Trip.Waiting) : _place.Id == WorldTrip.Home ? "gormash" : "paesino";
+        private string SceneNow => _withParty ? Visits.Place(_place, HourNow, Watched == null && Trip.Waiting) : _place.Id == WorldTrip.Home ? "gormash" : WorldTrip.IsCity(_place) ? CityMap.Scene : "paesino";
 
         private void ShowPlace()
         {
@@ -97,6 +97,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 ClearFigures();
                 Trip.Stroll();
                 OpenDay();
+                Trip.Guide(_day);
+                _view.TownName(_place.Name, Journal.Party(State));
                 _open = true;
                 _outing = null;
                 ShowTown();
@@ -104,6 +106,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _view.TownVoice(TownHint);
                 Follow(Cast.Fosco);
                 _rig.Cut();
+                return;
+            }
+            if (_placeNow == CityMap.Scene)
+            {
+                OpenCityWalk();
                 return;
             }
             var village = Villages.Find(State, _place.Id);
@@ -204,7 +211,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 ShowPlace();
             }
             if (_placeNow == "gormash") ShowWorks();
-            if (_day != null) return;
+            if (_day != null || _walk != null) return;
             var village = Villages.Find(State, _place.Id);
             var mine = _place.Id == WorldTrip.Home && City.Open(State);
             var text = _withParty ? Watched is { } p ? Bands.Doing(p, WorldMap) : Trip.Waiting ? Trip.Leg.Waiting ?? "" : Trip.Doing
@@ -218,6 +225,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             _leaving = false;
             _walkabout = null;
+            CloseCityWalk();
             if (_day != null)
             {
                 LeaveTown();

@@ -55,7 +55,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public float since, boardFrom;
         /// <summary>Hanno già dormito qui, da quando sono arrivati o tornati da un lavoro: in città lo fanno la prima notte.</summary>
         public bool slept;
-        /// <summary>Adesso a Gormash si vota se restare; e l'ultimo giorno in cui sono rimasti.</summary>
+        /// <summary>Adesso si vota se restare un altro giorno in città; e l'ultimo giorno in cui sono rimasti.</summary>
         public bool stay;
         public int stayedOn;
         /// <summary>Fosco si è appena rifatto: è caduto nell'ultimo agguato.</summary>
@@ -68,8 +68,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
     }
 
     /// <summary>
-    /// La vita sulla mappa del mondo. In ogni città stanno almeno un giorno: la prima notte dormono, girano il mercato, prendono i lavori della
-    /// bacheca; poi votano la prossima meta e partono, a qualsiasi ora. La meta è sempre una città, e resta quella finché non arrivano. Per strada
+    /// La vita sulla mappa del mondo. In ogni città ognuno fa il suo giro degli edifici fino a sera (<see cref="Routine"/>), si ritrovano,
+    /// dormono, e la mattina dopo decidono: un lavoro della bacheca, un altro giorno lì, o la prossima meta. La meta è sempre una città, e resta quella finché non arrivano. Per strada
     /// camminano giorno e notte: si fermano a un bivio per votare, e dove si può riposare se ne hanno bisogno. Decidono loro, la patrona può
     /// suggerire solo nel sogno, cioè nei riposi lunghi. Qui stanno regole e battute, la schermata mostra soltanto.
     /// </summary>
@@ -81,12 +81,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const float UnitsPerHour = DayWalk / 11;
         /// <summary>Unità di mappa al secondo, a 1x: una tappa dura quasi cinque minuti.</summary>
         public const float Speed = UnitsPerHour / Timing.IdleHour;
-        /// <summary>Quante ore stanno almeno in una città, e dopo quante da quando arrivano (o tornano da un lavoro) guardano la bacheca.</summary>
+        /// <summary>Quante ore stanno almeno in un paesino, e dopo quante da quando arrivano (o tornano da un lavoro) guardano la bacheca.</summary>
         public const float CityStay = 24, BoardAfter = 2;
         /// <summary>A quest'ora la gente è in giro: si guardano i fogli. E dopo quest'altra non si comincia a votare: aspettano il mattino.</summary>
         private const float PeopleFrom = 7, PeopleTo = 20, VotesTo = 22;
         /// <summary>In città vanno a dormire tra queste ore.</summary>
-        private const float BedFrom = 21, BedTo = 5;
+        internal const float BedFrom = 21, BedTo = 5;
         /// <summary>Di quante città vicine si parla quando c'è da scegliere la meta.</summary>
         private const int Heard = 6;
         /// <summary>Una strada è un'alternativa se non è più lunga della più corta di così.</summary>
@@ -495,15 +495,52 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return Deciding ? Steps.VotoMondo : Steps.Mondo;
         }
 
-        /// <summary>Si comincia a votare. A Gormash, prima, può venirgli voglia di restare: si decide qui, una volta per voto.</summary>
+        /// <summary>Si comincia a votare. In città, prima, si guarda se a qualcuno manca qualcosa: se è almeno la metà si vota se restare.</summary>
         private string Vote()
         {
-            W.stay = !Deciding && S.dice.NextDouble() < StayChance;
+            W.stay = !Deciding && InTown && !S.life.stayed && Party.Count(Misses) * 2 >= Party.Count;
             return Steps.VotoMondo;
         }
 
-        /// <summary>Quanto è facile che restino a Gormash un altro giorno: poco se hanno avuto la giornata, molto se sono arrivati di sera.</summary>
-        public float StayChance => W.at != Home || Deciding ? 0 : 0.1f + 0.65f * Math.Max(0, Math.Min(1, (W.arrived - 10) / 9));
+        // ---------------------------------------------------------------- la vita in città
+
+        /// <summary>Chi c'è nel gruppo.</summary>
+        private List<string> Party => S.WithNello ? new List<string> { F, O, Cast.Nello } : new List<string> { F, O };
+        /// <summary>Sono in una città, e ci vivono: fanno il loro giro, dormono, e decidono la mattina.</summary>
+        public bool InTown => S.InWorld && !Walking && !Deciding && !Ordered && InCity(Here) && Here.CanRestHere;
+        /// <summary>Hanno finito il giro e ci hanno dormito su: è ora di decidere.</summary>
+        private bool Ready => !Sleepy && !S.life.extra && Routine.Toured(S.life, Party);
+
+        private bool Misses(string who) => Routine.Misses(S, who, S.day).Count > 0;
+        /// <summary>Chi vota per restare. Fosco no, se nel sogno l'hai convinto a partire.</summary>
+        private bool Stays(string who) => Misses(who) && !(who == F && Convinced);
+
+        /// <summary>Com'è finito il voto se restare: decide la maggioranza, e se sono pari se la vedono tra loro.</summary>
+        private bool Staying
+        {
+            get
+            {
+                var yes = Party.Count(Stays) * 2;
+                return yes == Party.Count ? FoscoWins == Stays(F) : yes > Party.Count;
+            }
+        }
+
+        /// <summary>Il tempo passa in città: finiscono quello che facevano, e se la giornata è libera decidono il giro.</summary>
+        private void Live()
+        {
+            var life = S.life;
+            if (life.town != W.at) Routine.Arrive(life, W.at);
+            foreach (var x in Routine.Advance(S, life, Clock.Now(S)))
+            {
+                var told = Routine.Settle(S, x);
+                News.AddRange(told);
+                S.notes.AddRange(told.Where(_ => !Habits.Find(x.habit).Gamble));
+            }
+            if (Ready || life.plannedOn == S.day || S.Hour < BedTo) return;
+            // Un altro giorno in giro, e un'altra notte: poi si decide.
+            W.slept = false;
+            Routine.Plan(S, life, Party, Clock.Now(S));
+        }
 
         // ---------------------------------------------------------------- il voto
 
@@ -520,7 +557,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public List<Line> Morning()
         {
             string his = NameOf(FoscoVote), hers = NameOf(OttaviaVote);
-            if (W.stay) return StayTalk(his);
+            if (W.stay) return StayTalk();
             var moment = Clock.Moment(S.Hour);
             if (W.ideas.Count == 1 && !W.fell)
                 return new List<Line>
@@ -569,44 +606,58 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         private string Trip(string id) => char.ToUpper(Time(id)[0]) + Time(id).Substring(1) + " di strada";
 
-        /// <summary>Ottavia vuole un altro giorno in paese. Fosco anche, a meno che tu non l'abbia convinto a partire: allora la decidono tra loro.</summary>
-        private List<Line> StayTalk(string his)
+        /// <summary>A qualcuno manca qualcosa che non fa da troppo, e vuole restare un giorno intero.</summary>
+        private List<Line> StayTalk()
         {
-            var talk = new List<Line>
+            var talk = new List<Line> { new Line(Tale, "La mattina la zuppa è la stessa della sera, con meno speranze.") };
+            foreach (var who in Party.OrderBy(who => !Stays(who)))
             {
-                new Line(Tale, "La mattina la zuppa è la stessa della sera, con meno speranze."),
-                new Line(O, W.arrived >= 17 ? "Ieri siamo arrivati che chiudevano le porte. Io voto per restare un giorno. Uno vero, con la luce." : "Voto per restare un altro giorno. Ho un conto aperto con il fabbro.")
-            };
-            if (!Convinced)
-            {
-                talk.Add(new Line(F, "Un giorno senza camminare. Posso votare due volte?"));
-                talk.Add(new Line(Tale, "Per oggi restano a Gormash."));
-                return Dialogues.Chain(S, talk.ToArray());
+                if (who == F && Convinced)
+                {
+                    talk.Add(new Line(F, W.how == Dreams.Fear ? $"{NameOf(FoscoVote)}. Subito, se non vi dispiace. Finché ho tutte le dita." : $"Io dico {NameOf(FoscoVote)}. Non so perché, ma lo dico con convinzione."));
+                    continue;
+                }
+                if (!Misses(who))
+                {
+                    talk.Add(new Line(who, who == F ? "Io ho fatto tutto quello che dovevo. Mi sembra strano anche dirlo." : who == O ? "Io ho finito quello che dovevo fare. Per me si va." : "A me non manca niente. Cioè, mi manca tutto, ma non qui."));
+                    continue;
+                }
+                var first = Routine.Misses(S, who, S.day)[0];
+                var habit = char.ToLower(first.Name[0]) + first.Name.Substring(1);
+                var days = Habits.Of(S, who, S.day).Since(first.Id, S.day);
+                talk.Add(new Line(who, who == F ? $"Restiamo un giorno? Sono {days} giorni che vorrei {habit}. E non mi insegue nessuno, oggi."
+                    : who == O ? $"Voto per restare un giorno intero. Sono {days} giorni che dico: {habit}. E poi si cammina."
+                    : $"Io resterei. {char.ToUpper(habit[0]) + habit.Substring(1)}: non succede da {days} giorni, e il mio dio dice di avere pazienza. Lui."));
             }
-            talk.Add(new Line(F, W.how == Dreams.Fear ? $"{his}. Subito, se non vi dispiace. Finché ho tutte le dita." : $"Io dico {his}. Non so perché, ma lo dico con convinzione."));
-            return Dialogues.Chain(S, talk.ToArray(), Votes.Settle(S, his, "restano a Gormash", Pushed, W.yielded));
+            string stay = $"restano a {NameOf(W.at)}", go = NameOf(Chosen);
+            if (Party.Count(Stays) * 2 == Party.Count)
+                return Dialogues.Chain(S, talk.ToArray(), Votes.Settle(S, Stays(F) ? stay : go, Stays(F) ? go : stay, Pushed, W.yielded));
+            talk.Add(new Line(Tale, Staying ? $"Per oggi {stay}." : $"Si parte: {go}."));
+            return Dialogues.Chain(S, talk.ToArray());
         }
+
+        /// <summary>Dove si va, se si parte.</summary>
+        private string Chosen => FoscoWins || FoscoVote == OttaviaVote ? FoscoVote : OttaviaVote;
 
         /// <summary>Il voto è chiuso: partono, o restano un altro giorno. Da chiamare prima di cambiare tappa: rende quella che comincia.</summary>
         public string Depart()
         {
-            if (W.stay)
+            var tied = W.stay && Party.Count(Stays) * 2 == Party.Count;
+            var wins = FoscoWins;
+            if (W.stay && Staying)
             {
-                if (!Convinced || !FoscoWins)
-                {
-                    if (Convinced) W.yielded = Math.Max(1, W.yielded + 1);
-                    W.stay = false;
-                    W.push = W.how = "";
-                    W.stayedOn = S.day;
-                    Settle();
-                    return Steps.Mondo;
-                }
+                if (tied) W.yielded = wins ? Math.Min(-1, W.yielded - 1) : Math.Max(1, W.yielded + 1);
+                W.stay = false;
+                W.push = W.how = "";
+                W.stayedOn = S.day;
+                W.slept = false;
+                S.life.extra = S.life.stayed = true;
+                return Steps.Mondo;
             }
-            var (wins, stayed) = (FoscoWins, W.stay);
+            var chosen = Chosen;
             W.stay = W.fell = false;
-            var chosen = wins || FoscoVote == OttaviaVote ? FoscoVote : OttaviaVote;
             // Chi l'ha avuta vinta, la prossima volta cede un po' prima.
-            if (stayed || FoscoVote != OttaviaVote) W.yielded = wins ? Math.Min(-1, W.yielded - 1) : Math.Max(1, W.yielded + 1);
+            if (tied || FoscoVote != OttaviaVote) W.yielded = wins ? Math.Min(-1, W.yielded - 1) : Math.Max(1, W.yielded + 1);
             if (Deciding)
             {
                 // Fino al bivio la strada è quella; da lì si cambia.
@@ -898,6 +949,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Cosa stanno facendo mentre sono fermi, in una riga.</summary>
         public string Doing =>
             W.fell && Clock.Now(S) < W.since + BoardAfter ? "Sono arrivati zoppicando. Fosco ha le gambe nuove, Ottavia non ha fatto domande."
+            : InTown && S.life.town == W.at && S.Hour >= BedTo && S.Hour < BedFrom && !Ready ? string.Join(" ", Party.Select(who => $"{Cast.Name(who)} {Routine.Doing(S.life, who, Clock.Now(S))}."))
             : S.Hour < PeopleFrom || S.Hour >= VotesTo ? "È notte. Stanno in locanda, svegli: Ottavia lucida la spada, Fosco la guarda lucidare."
             : Rest.Needed(S) && Sleepy ? "Si fasciano, e fanno il meno possibile. Stasera si dorme."
             : Offers ? Market.Open(S) ? "Girano il mercato. Più tardi guarderanno i fogli in bacheca." : "Le botteghe sono chiuse. Aspettano che apra il mercato."
@@ -907,8 +959,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Quanti lavori prendono al massimo qui: in un paesino, finché non hanno abbastanza fili.</summary>
         private int JobsHere => Villages.Unsettled(Villages.Here(S)) ? Villages.Jobs : Quests.Enough(Here);
 
-        /// <summary>Le ore che devono ancora passare qui prima di poter ripartire.</summary>
-        public float StayLeft => Deciding || Ordered || !(InCity(Here) || Villages.Here(S) is { taken: false }) ? 0 : Math.Max(0, W.since + CityStay - Clock.Now(S));
+        /// <summary>Le ore che devono ancora passare qui prima di poter ripartire: in città almeno fino a domattina, altrove un giorno intero.</summary>
+        public float StayLeft => InTown ? Ready ? 0 : (24 + TownDay.MorningHour - S.Hour) % 24 : Deciding || Ordered || !(InCity(Here) || Villages.Here(S) is { taken: false }) ? 0 : Math.Max(0, W.since + CityStay - Clock.Now(S));
 
         /// <summary>In città devono ancora dormire: finché non l'hanno fatto non ripartono, e da feriti non prendono lavori.</summary>
         private bool Sleepy => InCity(Here) && Here.CanRestHere && (!W.slept || Rest.Needed(S));
@@ -917,11 +969,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private string RestHere()
         {
             if (Here == null || !Here.CanRestHere) return null;
-            var dream = Offers ? Steps.SognoFogli : !Ordered && W.ideas.Count > 1 || W.fell ? Steps.SognoMondo : Steps.SognoRiposo;
+            // Chi domani è ancora in giro non ha niente da decidere stanotte: sogna e basta.
+            var free = InTown && !Routine.Toured(S.life, Party);
+            var dream = free && !W.fell ? Steps.SognoRiposo : !free && Offers ? Steps.SognoFogli : !Ordered && W.ideas.Count > 1 || W.fell ? Steps.SognoMondo : Steps.SognoRiposo;
             if (!InCity(Here)) return Rest.Needed(S) ? Rest.Stop(S, Steps.Mondo, dream) : null;
             // Chi ha un ordine non aspetta la sera: dorme solo se è ferito, e subito.
             if (Ordered ? !Rest.Needed(S) : !Sleepy || S.Hour >= BedTo && S.Hour < BedFrom) return null;
             W.slept = true;
+            S.life.extra = false;
             return Rest.InTown(S, Steps.Mondo, dream);
         }
 
@@ -933,10 +988,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             if (Deciding) return Steps.VotoMondo;
             if (Villages.Here(S) is { seen: false }) return Steps.Paesino;
+            if (InTown) Live();
             var rest = RestHere();
             if (rest != null) return rest;
             if (Ordered) return W.at == W.order ? Steps.Vigilia : March();
             Clock.Pass(S, hours);
+            if (InTown)
+            {
+                Live();
+                if (!Ready || S.Hour < PeopleFrom) return null;
+                return !Offers ? S.Hour < VotesTo ? Vote() : null : S.Hour < PeopleTo ? Steps.Bacheca : null;
+            }
             if (Here != null && Here.Inhabited && Clock.Now(S) > W.since + 1) News.AddRange(Market.Visit(S));
             var hurt = Sleepy && Rest.Needed(S);
             if (Offers && !hurt)
@@ -1009,6 +1071,18 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var town = new TownDay(S.town, S.dice);
             S.Hour = hour;
             town.Again();
+        }
+
+        /// <summary>In paese ognuno segue il suo giro, e parte da dov'è adesso.</summary>
+        public void Guide(TownDay town)
+        {
+            if (!InTown || S.life.town != Home) return;
+            town.Rounds = who => InTown && S.life.town == Home && Party.Contains(who) ? Routine.Heading(S.life, who, Clock.Now(S)) : "";
+            foreach (var who in Party)
+            {
+                var w = Routine.Where(S.life, who, Clock.Now(S));
+                town.Join(who, w.At, w.Place);
+            }
         }
     }
 

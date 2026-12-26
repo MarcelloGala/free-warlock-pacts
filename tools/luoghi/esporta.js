@@ -27,9 +27,9 @@ const server = http.createServer((q, r) => {
 async function leggi(quale) {
   const THREE = await import('/three.module.min.js'), { creaScena } = await import('/motore.js'), c = document.createElement('canvas');
   let sc, fuochi, extra = {}, camini = [], nomi = new Map();
-  if (quale === 'cripta' || quale === 'strada' || quale === 'bosco' || quale === 'pascoli' || quale === 'santuario' || quale === 'porta' || quale === 'paesino' || quale === 'sogno') {
-    const L = { cripta: async () => (await import('/cripta.js')).CRIPTA, strada: async () => (await import('/strada.js')).STRADA, bosco: async () => (await import('/bosco.js')).BOSCO, pascoli: async () => (await import('/pascoli.js')).PASCOLI, santuario: async () => (await import('/santuario.js')).SANTUARIO, porta: async () => (await import('/porta.js')).PORTA, paesino: async () => (await import('/paesino.js')).PAESINO, sogno: async () => (await import('/sogno.js')).SOGNO }, S = await creaScena(c, await L[quale]());
-    sc = S.sc; fuochi = S.fuochi; if (S.posto.chiuso) extra = { 'bozzolo-chiuso': S.posto.chiuso, 'bozzolo-aperto': S.posto.aperto };
+  if (quale === 'cripta' || quale === 'strada' || quale === 'bosco' || quale === 'pascoli' || quale === 'santuario' || quale === 'porta' || quale === 'paesino' || quale === 'citta' || quale === 'sogno') {
+    const L = { cripta: async () => (await import('/cripta.js')).CRIPTA, strada: async () => (await import('/strada.js')).STRADA, bosco: async () => (await import('/bosco.js')).BOSCO, pascoli: async () => (await import('/pascoli.js')).PASCOLI, santuario: async () => (await import('/santuario.js')).SANTUARIO, porta: async () => (await import('/porta.js')).PORTA, paesino: async () => (await import('/paesino.js')).PAESINO, citta: async () => (await import('/metropoli.js')).METROPOLI, sogno: async () => (await import('/sogno.js')).SOGNO }, S = await creaScena(c, await L[quale]());
+    sc = S.sc; fuochi = S.fuochi; camini = S.posto.camini ?? []; for (const k in S.posto.mat ?? {}) nomi.set(S.posto.mat[k], k); if (S.posto.chiuso) extra = { 'bozzolo-chiuso': S.posto.chiuso, 'bozzolo-aperto': S.posto.aperto };
   } else {
     const S = await (window.paeseE ??= (await import('/citta.js')).creaCitta(c)); S.ora(10); sc = S.sale[quale] ?? S.sc; fuochi = S.fuochi; camini = S.sale[quale] ? [] : S.camini; for (const k in S.mat) nomi.set(S.mat[k], k);
   }
@@ -84,7 +84,7 @@ server.listen(0, async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage();
   try {
     p.on('pageerror', e => console.log('pagina:', e.message)); await p.goto(`http://localhost:${server.address().port}/`); fs.mkdirSync(fuori, { recursive: true });
-    for (const l of process.argv.length > 3 ? process.argv.slice(3) : ['cripta', 'strada', 'bosco', 'pascoli', 'santuario', 'porta', 'paesino', 'sogno', 'gormash', 'locanda', 'fabbro', 'erborista', 'capo', 'mulino', 'ortolana']) {
+    for (const l of process.argv.length > 3 ? process.argv.slice(3) : ['cripta', 'strada', 'bosco', 'pascoli', 'santuario', 'porta', 'paesino', 'citta', 'sogno', 'gormash', 'locanda', 'fabbro', 'erborista', 'capo', 'mulino', 'ortolana']) {
       const d = await p.evaluate(leggi, l), x = scrivi(d); fs.writeFileSync(path.join(fuori, l + '.bytes'), x);
       console.log(l, Math.round(x.length / 1024) + ' KB', 'pezzi', d.pezzi.length, 'triangoli', d.pezzi.reduce((s, q) => s + q.p.length / 9, 0), 'piante', d.piante.length, 'luci', d.luci.length, 'fiamme', d.fiamme.length, 'nodi', d.nodi.map(n => n.nome).join(' '), 'materiali', d.materiali.map(m => m.nome + ':' + m.tipo).join(' '));
     }

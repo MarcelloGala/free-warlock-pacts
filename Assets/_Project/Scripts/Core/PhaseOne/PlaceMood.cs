@@ -98,6 +98,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case "porta":
                 case "piazza":
                 case "paesino":
+                case CityMap.Scene:
                 case "gormash": return Outside(hour);
                 case "salone": return Inside(Outside(hour));
                 default:

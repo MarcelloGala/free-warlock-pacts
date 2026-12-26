@@ -81,6 +81,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     e.Lines.AddRange(Bolas.Pockets(s));
                 }
                 else e.Lines.Add("Con Fosco: " + (who == Cast.Ottavia ? s.BondText : s.NelloText) + ".");
+                if (s.InWorld)
+                {
+                    e.Lines.Add("In città, oltre a vendere, comprare e cercare missioni: " + string.Join(", ", Habits.Of(s, who, s.day).mine.Select(id => Habits.Find(id).Name.ToLowerInvariant())) + ".");
+                    if (s.life.plannedOn == s.day) e.Lines.AddRange(Routine.Lines(s.life, who, Clock.Now(s)));
+                }
                 all.Add(e);
             }
             return all;

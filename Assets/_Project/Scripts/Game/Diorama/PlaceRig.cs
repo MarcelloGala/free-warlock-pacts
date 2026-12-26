@@ -295,7 +295,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             // L’arco e lo steccato a sud stanno proprio davanti a chi guarda la piazza.
             ShowProp("ingresso", Arena == null);
             SetCocoon(true);
-            _dust.SetActive(id == "gormash" || id == "piazza");
+            _dust.SetActive(id == "gormash" || id == "piazza" || id == CityMap.Scene);
             Goal(null);
             return true;
         }
@@ -822,7 +822,7 @@ namespace FreeWarlockPacts.Game.Scene3D
                 var p = ray.origin + ray.direction * k;
                 return k > 0 ? new Spot(p.x, -p.z) : (Spot?)null;
             }
-            if (TownRooms.Find(Place.Id) != null) return At(0);
+            if (TownRooms.Find(Place.Id) != null || Place.Id == CityMap.Scene) return At(0);
             if (Arena == null)
             {
                 var up = At(1.5f);

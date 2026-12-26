@@ -110,7 +110,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
             foreach (var p in TownMap.Places)
                 _rig.Thread(p.Id, outside && _day.ActiveAt(p.Id) != null ? new Vector3(p.Door.X, p.Top, 1.4f - p.Door.D) : (Vector3?)null);
             if (!_free) return;
-            _view.Day(_day, _followed, _followed == null && _rig.Pan == Vector2.zero, Near() is { } chat ? "Partecipa: " + Talkers(chat) : null);
+            var round = State.step == Steps.Mondo && _day.Rounds != null && State.life.town == WorldTrip.Home;
+            _view.Day(_day, _followed, _followed == null && _rig.Pan == Vector2.zero, Near() is { } chat ? "Partecipa: " + Talkers(chat) : null, round ? who => Routine.Brief(State.life, who, Clock.Now(State)) : (Func<string, string>)null);
+            ShowTrail(round ? State.life : null, Clock.Now(State));
             TownChatter();
             _view.Labels(outside ? OutsideLabels() : RoomLabels());
         }
@@ -221,9 +223,21 @@ namespace FreeWarlockPacts.Game.PhaseOne
             {
                 if (Strolling && _outing == null) go();
             }
-            _view.PlaceClicked += id => IfFree(() => Touch(id));
-            _view.PartyClicked += id => IfFree(() => Follow(_followed == id ? null : id));
-            _view.RoofsClicked += () => IfFree(() => Follow(null));
+            _view.PlaceClicked += id =>
+            {
+                if (_walk != null) AskPlace(id);
+                else IfFree(() => Touch(id));
+            };
+            _view.PartyClicked += id =>
+            {
+                if (_walk != null) FollowInCity(_followed == id ? null : id);
+                else IfFree(() => Follow(_followed == id ? null : id));
+            };
+            _view.RoofsClicked += () =>
+            {
+                if (_walk != null) FollowInCity(null);
+                else IfFree(() => Follow(null));
+            };
             _view.EveningClicked += () => IfFree(() => _toEvening = true);
             _view.UsePressed += () => IfFree(() =>
             {
@@ -415,6 +429,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void LeaveTown()
         {
             _view.ShowTown(false, false);
+            _view.Trail(null, null);
             _rig.ClearThreads();
             _open = false;
             _eachFrame = null;

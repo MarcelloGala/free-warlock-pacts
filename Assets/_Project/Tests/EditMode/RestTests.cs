@@ -182,7 +182,7 @@ namespace FreeWarlockPacts.Tests
         {
             var t = World();
             t.W.since = -99;
-            t.W.slept = true;
+            t.Toured();
             t.W.jobs = 9;
             Assert.That(t.Stay(0), Is.EqualTo(Steps.VotoMondo));
             t.W.stay = false;
@@ -202,7 +202,7 @@ namespace FreeWarlockPacts.Tests
         [Test]
         public void AMonthAlone_FollowsTheRules()
         {
-            int shorts = 0, longs = 0, nights = 0, dreams = 0, fights = 0, stops = 0, jobs = 0, purchases = 0;
+            int shorts = 0, longs = 0, nights = 0, dreams = 0, fights = 0, stops = 0, jobs = 0, purchases = 0, votes = 0, stayed = 0;
             float nightWalk = 0, days = 0;
             for (var seed = 1; seed <= 12; seed++)
             {
@@ -298,7 +298,12 @@ namespace FreeWarlockPacts.Tests
                             break;
                         case Steps.VotoMondo:
                             Read(s, t.Morning);
-                            if (!t.Deciding && WorldTrip.IsCity(t.Here)) Assert.That(Clock.Now(s) - since, Is.GreaterThanOrEqualTo(WorldTrip.CityStay - 0.2f), $"{t.W.at}: almeno un giorno in città");
+                            if (!t.Deciding && WorldTrip.IsCity(t.Here)) 
+                            {
+                                Assert.That(Clock.Now(s) - since, Is.GreaterThan(9), $"{t.W.at}: almeno una sera e una notte in città");
+                                votes++;
+                                if (t.W.stay) stayed++;
+                            }
                             next = t.Depart();
                             break;
                         case Steps.Cammino:
@@ -330,7 +335,7 @@ namespace FreeWarlockPacts.Tests
                 purchases += s.notes.Count(n => n.Contains("comprato"));
             }
             days /= 24;
-            TestContext.WriteLine($"in {days:0} giorni: {stops} città, {jobs} lavori, {fights} scontri, {shorts} riposi brevi, {longs} lunghi, di cui {nights} in città, con {dreams} sogni (uno ogni {days / longs:0.0} giorni), {nightWalk:0} ore di cammino di notte, {purchases} acquisti");
+            TestContext.WriteLine($"in {days:0} giorni: {stops} città, {jobs} lavori, {fights} scontri, {shorts} riposi brevi, {longs} lunghi, di cui {nights} in città, con {dreams} sogni (uno ogni {days / longs:0.0} giorni), {nightWalk:0} ore di cammino di notte, {purchases} acquisti, {stayed} voti su {votes} per restare in città");
             Assert.That(nightWalk, Is.GreaterThan(24));
             Assert.That(longs, Is.GreaterThan(12));
             Assert.That(stops, Is.GreaterThan(24));
@@ -356,7 +361,7 @@ namespace FreeWarlockPacts.Tests
             s.Hour = 10;
             var told = Market.Visit(s);
             TestContext.WriteLine(string.Join("\n", told));
-            Assert.That((s.Count("gemma"), s.Count("zanna"), s.Count("pugnale"), s.Count("razione"), s.Count("lettera")), Is.EqualTo((0, 0, 1, 1, 1)), "quello che si indossa lo decide il giocatore");
+            Assert.That((s.Count("gemma"), s.Count("zanna"), s.Count("pugnale"), s.Count("razione"), s.Count("lettera")), Is.EqualTo((0, 0, 1, 1, 1)), "il pugnale è meglio di quello che ha in mano: non lo vende");
             Assert.That(s.Count(Items.Potion), Is.EqualTo(s.PotionsWanted));
             Assert.That(s.kits.All(k => k.coins >= 0));
             Assert.That(Market.Visit(s), Is.Empty);

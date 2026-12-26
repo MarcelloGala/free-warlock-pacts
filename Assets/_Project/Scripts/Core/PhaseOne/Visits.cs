@@ -32,7 +32,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case "caverna": return "cripta";
             }
             if (night && r.Inhabited) return "locanda";
-            return r.Id == WorldTrip.Home ? "gormash" : r.Inhabited ? "paesino" : "strada";
+            return r.Id == WorldTrip.Home ? "gormash" : WorldTrip.IsCity(r) && r.Inhabited ? CityMap.Scene : r.Inhabited ? "paesino" : "strada";
         }
 
         /// <summary>Qui si sta seduti insieme: al tavolo, o attorno al fuoco acceso.</summary>

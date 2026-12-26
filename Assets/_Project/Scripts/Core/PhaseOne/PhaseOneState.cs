@@ -151,6 +151,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public WorldState world = new WorldState();
         /// <summary>Gli incontri e gli scambi con il gufo dell'alba.</summary>
         public BolasState bolas = new BolasState();
+        /// <summary>Le abitudini di ognuno, e la giornata nella città in cui sono (vedi <see cref="Routine"/>).</summary>
+        public List<Habits> habits = new List<Habits>();
+        public TownLife life = new TownLife();
 
         /// <summary>Le ferite che si portano dietro (vedi <see cref="Rest"/>), e quanti riposi brevi hanno già fatto.</summary>
         public List<Wound> wounds = new List<Wound>();
@@ -312,7 +315,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public Fighter Ottavia() => Grown(Dressed(Bestiary.Ottavia(), Cast.Ottavia));
         public Fighter Nello() => Grown(Dressed(Bestiary.Nello(), Cast.Nello));
 
-        private Fighter Dressed(Fighter f, string who) => Wardrobe.Dress(f, KitOf(who), Wardrobe.BodyOf(this, who));
+        private Fighter Dressed(Fighter f, string who)
+        {
+            f.potions = KitOf(who).potions;
+            return Wardrobe.Dress(f, KitOf(who), Wardrobe.BodyOf(this, who));
+        }
+
+        private static bool Friend(string id) => id == Cast.Ottavia || id == Cast.Nello;
 
         private Fighter Grown(Fighter f)
         {
@@ -370,6 +379,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             // Al primo scontro si impara: se Fosco si disfa, al secondo tentativo la pozione c'è di nuovo.
             if (fosco != null && (won || step != Steps.Scontro))
                 for (var left = Count(Items.Potion) - fosco.potions; left > 0; left--) Take(Items.Potion);
+            foreach (var f in fight.fighters.Where(f => f.mine && !f.pacted && Friend(f.id))) KitOf(f.id).potions = f.potions;
             Clock.Pass(this, Clock.Fight);
             var afterAmbush = ambush ? Ambush.Close(this, won) : null;
             if (woods)
