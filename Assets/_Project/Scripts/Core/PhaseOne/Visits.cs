@@ -31,12 +31,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case "dungeon":
                 case "caverna": return "cripta";
             }
-            if (night && r.Inhabited) return "locanda";
-            return r.Id == WorldTrip.Home ? "gormash" : r.Inhabited ? "paesino" : "strada";
+            var city = r.Id != WorldTrip.Home && WorldTrip.IsCity(r) && r.Inhabited;
+            if (night && r.Inhabited) return city ? CityMap.RoomOf(r.Id, CityMap.Inn(r.Id).Id) : "locanda";
+            return r.Id == WorldTrip.Home ? "gormash" : city ? CityMap.SceneOf(r.Id) : r.Inhabited ? "paesino" : "strada";
         }
 
         /// <summary>Qui si sta seduti insieme: al tavolo, o attorno al fuoco acceso.</summary>
-        public static bool Seated(string place, float hour) => place == "locanda" || place == "strada" && IsNight(hour);
+        public static bool Seated(string place, float hour) => CityMap.KindOf(place) == "locanda" || place == "strada" && IsNight(hour);
 
         /// <summary>Di cosa si parla qui. <paramref name="band"/>: è il gruppo di un altro warlock, che ha i suoi discorsi.</summary>
         public static ChatSpot Talk(Region r, string place, float hour, bool band)
@@ -44,7 +45,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var kind = WorldTrip.KindName(r);
             var spot = new ChatSpot { Place = $"{r.Name}, {kind}. Sono fermi qui, senza fretta" };
             if (band) spot.Where = ChatSpot.Band;
-            else if (place == "locanda") spot.Where = ChatSpot.Table;
+            else if (CityMap.KindOf(place) == "locanda") spot.Where = ChatSpot.Table;
             else if (place == "strada") spot.Where = Seated(place, hour) ? ChatSpot.Fire : ChatSpot.Pause;
             else if (place == "cripta" || place == "santuario") spot.Where = ChatSpot.Ruin;
             else spot.Where = place == "bosco" ? ChatSpot.Pause : ChatSpot.Square;

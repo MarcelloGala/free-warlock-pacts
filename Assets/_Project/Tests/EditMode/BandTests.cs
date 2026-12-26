@@ -220,6 +220,27 @@ namespace FreeWarlockPacts.Tests
             Assert.That(p.band.phase, Is.EqualTo(Bands.Home).Or.EqualTo(Bands.Plea));
         }
 
+        [Test]
+        public void AncheLoro_GuadagnanoVendonoEComprano_DavveroComeGliAltri()
+        {
+            var (s, p) = Signed(3, level: 2);
+            for (var i = 0; i < 8; i++)
+            {
+                Until(s, p, Bands.Fight);
+                Rigged(s, p, true);
+                Until(s, p, Bands.Dream);
+            }
+            var kits = Bands.Company(p).Select(who => Bands.KitOf(p, who)).ToList();
+            Assert.That(kits.All(k => k.coins > 0), "a ognuno le sue monete");
+            Assert.That(kits.Sum(k => k.potions), Is.GreaterThan(1), "le pozioni comprate");
+            Assert.That(kits[0].worn.Count(i => i.Length > 0), Is.GreaterThan(BandTales.Voice(p.who).Wears.Length), "roba nuova addosso");
+            Assert.That(kits.All(k => k.worn.Where(i => i.Length > 0).All(k.own.Contains)), "indossano solo cose loro");
+            // Quello che hanno comprato arriva nello scontro.
+            Until(s, p, Bands.Fight);
+            var f = Bands.Stage(s, p).fight.fighters;
+            foreach (var who in Bands.Company(p)) Assert.That(f.Find(x => x.id == who).potions, Is.EqualTo(Bands.KitOf(p, who).potions), who);
+        }
+
         // ---------------------------------------------------------------- la morte e la supplica
 
         [Test]

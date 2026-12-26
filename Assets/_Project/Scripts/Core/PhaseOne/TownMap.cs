@@ -4,16 +4,26 @@ using System.Linq;
 
 namespace FreeWarlockPacts.Core.PhaseOne
 {
-    /// <summary>Uno dei luoghi di Gormash.</summary>
+    /// <summary>Uno dei luoghi di Gormash, o della città (<see cref="CityMap"/>).</summary>
     public sealed class TownPlace
     {
         public string Id, Name;
+        /// <summary>Come si dice che uno è qui: "al mulino".</summary>
+        public string Where;
+        /// <summary>Per quali abitudini va bene (vedi <see cref="TownHabit.Uses"/>).</summary>
+        public Use Uses;
+        /// <summary>È all'aperto: chi ci va resta lì davanti, e si vede.</summary>
+        public bool Open;
         /// <summary>Dove si ferma chi entra.</summary>
         public Spot Door;
         /// <summary>Altezza a cui arriva il filo che vibra, e altezza del cartello.</summary>
         public float Top, Sign;
         /// <summary>Da dove si guarda una scena che succede qui, rispetto alla porta.</summary>
         public Spot3 Camera;
+
+        /// <summary>Lo stesso edificio, con la porta in un altro punto.</summary>
+        internal TownPlace At(Spot door) =>
+            new TownPlace { Id = Id, Name = Name, Where = Where, Uses = Uses, Open = Open, Door = door, Top = Top, Sign = Sign, Camera = Camera };
     }
 
     /// <summary>
@@ -24,18 +34,18 @@ namespace FreeWarlockPacts.Core.PhaseOne
     {
         public static readonly IReadOnlyList<TownPlace> Places = new[]
         {
-            Place("locanda", "Locanda", -5.2f, 1, 5.4f, 4.2f, 0, 4.6f, 9.5f),
-            Place("fabbro", "Fabbro", -13, 0.7f, 4.2f, 3.2f, 5, 4.4f, 5.2f),
-            Place("erborista", "Erborista", -12, -6.9f, 5.8f, 4.7f, 2.6f, 7.6f, 8.6f),
-            Place("capo", "Casa del capo", 1.5f, -6.8f, 7, 5.4f, 0, 5.6f, 11),
-            Place("bacheca", "Bacheca", 4.3f, -0.5f, 2.6f, 2.9f, -1, 4, 8.6f),
-            Place("mulino", "Mulino", 7.2f, -0.2f, 7, 5.6f, 0, 5, 11),
-            Place("santuario", "Santuario", 15.8f, -2.6f, 4, 3.8f, -1, 4.6f, 9.5f),
-            Place("ortolana", "Ortolana", -12.7f, 8, 4, 3, 0, 4.6f, 8.6f)
+            Place("locanda", "Locanda", "in locanda", Use.Table | Use.Games | Use.Stage | Use.Trade, -5.2f, 1, 5.4f, 4.2f, 0, 4.6f, 9.5f),
+            Place("fabbro", "Fabbro", "dal fabbro", Use.Arms | Use.Trade | Use.Training, -13, 0.7f, 4.2f, 3.2f, 5, 4.4f, 5.2f),
+            Place("erborista", "Erborista", "dall’erborista", Use.Potions | Use.Bath, -12, -6.9f, 5.8f, 4.7f, 2.6f, 7.6f, 8.6f),
+            Place("capo", "Casa del capo", "dal capo", Use.Books | Use.Games, 1.5f, -6.8f, 7, 5.4f, 0, 5.6f, 11),
+            Place("bacheca", "Bacheca", "alla bacheca", Use.Board, 4.3f, -0.5f, 2.6f, 2.9f, -1, 4, 8.6f, true),
+            Place("mulino", "Mulino", "al mulino", Use.Bath | Use.Stage, 7.2f, -0.2f, 7, 5.6f, 0, 5, 11),
+            Place("santuario", "Santuario", "al santuario", Use.Prayer | Use.Books, 15.8f, -2.6f, 4, 3.8f, -1, 4.6f, 9.5f, true),
+            Place("ortolana", "Ortolana", "dall’ortolana", Use.Green | Use.Training | Use.Trade, -12.7f, 8, 4, 3, 0, 4.6f, 8.6f, true)
         };
 
-        private static TownPlace Place(string id, string name, float x, float d, float top, float sign, float cx, float cy, float cd) =>
-            new TownPlace { Id = id, Name = name, Door = new Spot(x, d), Top = top, Sign = sign, Camera = new Spot3(cx, cy, cd) };
+        internal static TownPlace Place(string id, string name, string where, Use uses, float x, float d, float top, float sign, float cx, float cy, float cd, bool open = false) =>
+            new TownPlace { Id = id, Name = name, Where = where, Uses = uses, Open = open, Door = new Spot(x, d), Top = top, Sign = sign, Camera = new Spot3(cx, cy, cd) };
 
         public static TownPlace Find(string id) => Places.First(p => p.Id == id);
 
@@ -96,8 +106,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return !Standing.Inside(room, p);
         }, _ => 0, 0.2f);
 
-        private const float Cell = 0.4f, OriginX = -17, OriginD = -12;
-        private const int Width = 90, Depth = 55;
+        /// <summary>Un posto tutto piano, dentro questi bordi: libero ovunque tranne dove c'è qualcosa.</summary>
+        internal static TownMap Flat(string place, Area floor) => new TownMap(place, (p, room) =>
+        {
+            // Tra due file di case si passa anche stretti.
+            var margin = room * 0.75f;
+            return floor.Has(p) && !Standing.Inside(place, p) && !Standing.Inside(place, new Spot(p.X + margin, p.D)) && !Standing.Inside(place, new Spot(p.X - margin, p.D))
+                   && !Standing.Inside(place, new Spot(p.X, p.D + margin)) && !Standing.Inside(place, new Spot(p.X, p.D - margin));
+        }, _ => 0, 0.25f);
+
+        private const float Cell = 0.4f, OriginX = -21, OriginD = -12;
+        private const int Width = 105, Depth = 55;
 
         private readonly Func<Spot, float, bool> _free;
         private readonly Func<Spot, float> _height;

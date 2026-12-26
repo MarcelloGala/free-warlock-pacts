@@ -21,10 +21,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public string who = "";
         /// <summary>Un posto per ogni <see cref="Slot"/>, vuoto se non c'è niente.</summary>
         public List<string> worn = new List<string>();
-        /// <summary>I compagni senza patto: tutto quello che è loro, indossato o no. Fosco usa l'inventario.</summary>
+        /// <summary>Tutto quello che è suo, indossato o no. Fosco usa l'inventario.</summary>
         public List<string> own = new List<string>();
         /// <summary>Le monete sono di chi le ha: la patrona non le spende.</summary>
         public int coins;
+        /// <summary>Le pozioni che si porta dietro. Quelle di Fosco stanno nell'inventario.</summary>
+        public int potions;
         /// <summary>Il dono del livello 4 già diventato oggetto.</summary>
         public string gift = "";
 
@@ -66,6 +68,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 return new Body { Might = 3, Aim = 1, Dex = 1, Initiative = 1, Knows = new[] { Training.Semplici, Training.Guerra, Training.Leggere, Training.Medie, Training.Pesanti, Training.Scudi } };
             if (who == Cast.Nello)
                 return new Body { Might = 2, Knows = new[] { Training.Semplici, Training.Leggere, Training.Medie, Training.Scudi } };
+            if (Bands.BodyOf(who) is { } other) return other;
             var knows = new List<Training> { Training.Semplici, Training.Leggere };
             if (s.gift == Gifts.Shields) knows.Add(Training.Scudi);
             if (s.gift == Gifts.Weapons) knows.Add(Training.Guerra);
@@ -130,6 +133,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         private static double Worth(Item i, Body body) =>
             (i.Slot == Slot.Corpo ? (i.Base + Math.Min(body.Dex, i.DexMax)) * 1.1 : 0) + i.Defense * 1.1 + i.Life * 0.3 + i.Stride * 0.5 + Extra(i) + 0.01;
+
+        /// <summary>Di quanto starebbe meglio con questo addosso, al posto di quello che ha. Zero o meno se non gli serve, o se non lo sa usare.</summary>
+        public static double Gain(Kit kit, Item i, Body body)
+        {
+            if (i == null || !i.Wearable || i.Slot == Slot.Reliquia || !body.CanUse(i)) return 0;
+            Item weapon = kit.At(Slot.Arma), left = kit.At(Slot.Sinistra);
+            if (i.Slot == Slot.Arma) return Worth(i, i.TwoHanded ? null : left, body) - Worth(weapon, left, body);
+            if (i.Slot == Slot.Sinistra) return weapon != null && weapon.TwoHanded ? 0 : Worth(weapon, i, body) - Worth(weapon, left, body);
+            var old = kit.At(i.Slot);
+            return Worth(i, body) - (old == null ? 0 : Worth(old, body));
+        }
 
         /// <summary>Si veste con il meglio di quello che possiede. Le reliquie della patrona non le tocca: senza patto non rispondono.</summary>
         public static void Choose(Kit kit, Body body)

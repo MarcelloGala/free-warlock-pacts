@@ -186,12 +186,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private void Home(string id)
         {
             var h = Homes.First(o => o.id == id);
-            // Chi abita dove è entrato Fosco sta dentro con lui; gli altri stanno al loro posto.
+            // Chi abita dove è entrato qualcuno del gruppo sta dentro con lui; gli altri stanno al loro posto.
             var room = TownRooms.Of(id);
-            var p = room != null && Fosco.room == room.Id ? Put(id, room.HostAt.X, room.HostAt.D, room.Id, true) : Put(id, h.x, h.d, h.room, h.room.Length > 0);
+            var p = room != null && Guests(room.Id) ? Put(id, room.HostAt.X, room.HostAt.D, room.Id, true) : Put(id, h.x, h.d, h.room, h.room.Length > 0);
             p.left = id == "guardia" || id == "viandante" || room != null && p.room == room.Id;
             p.sitting = id == "mercante" || id == "viandante";
         }
+
+        /// <summary>In questa casa c'è qualcuno del gruppo.</summary>
+        private bool Guests(string room) => S.people.Any(p => p.room == room && Actors.Contains(p.id));
 
         /// <param name="still">Sta seduto, o dietro al suo banco: proprio lì. Gli altri si mettono dove non finiscono dentro niente e nessuno.</param>
         private Walker Put(string id, float x, float d, string room = "", bool still = false)
@@ -276,7 +279,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool CanStay(string id)
         {
             var p = S.Find(id);
-            return !Engaged(id) && !Wanted(p, ChatHours) && !(Actors.Contains(id) && p.Walking) && !(id == "fosco" && (S.visit.Length > 0 || p.goal.IndexOf(':') >= 0));
+            return !Engaged(id) && !Wanted(p, ChatHours) && !(Actors.Contains(id) && p.Walking) && !(id == "fosco" && (S.visit.Length > 0 || p.goal.IndexOf(':') >= 0 && !p.goal.StartsWith(Round)));
         }
 
         /// <summary>Si fermano a parlare, uno di fronte all'altro.</summary>
@@ -331,8 +334,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 {
                     // In locanda la scena è dentro. Se è in un'altra casa finisce quello che guarda, finché ha tempo.
                     if (p.room == s.Place) return;
-                    if (S.visit.Length > 0 && !going && S.hour < VisitEnd) return;
-                    Leave();
+                    if (p.id == "fosco" && S.visit.Length > 0 && !going && S.hour < VisitEnd) return;
+                    GoOut(p);
                 }
                 if (p.id == "fosco") S.visit = "";
                 var door = TownMap.Find(s.Place).Door;
@@ -347,11 +350,96 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 else if (!p.Walking) p.left = seat > 0;
                 return;
             }
+            if (OnRound(p)) return;
             if (p.id == "fosco" && Browse(p)) return;
             if (p.goal.IndexOf(':') < 0) p.goal = "";
             if (p.Walking || S.hour <= p.rest) return;
             p.rest = S.hour + 0.25f + (float)_dice.NextDouble() * 0.4f;
             Go(p, Corners[_dice.Range(0, Corners.Length)]);
+        }
+
+        // ---------------------------------------------------------------- il giro della giornata
+
+        /// <summary>Per chi gira il mondo: in quale edificio va uno a quest'ora (vedi <see cref="Routine"/>); vuoto se fa come gli pare. Null = nessuno ha un giro.</summary>
+        public Func<string, string> Rounds;
+        private const string Round = "giro:";
+
+        /// <summary>Va dove lo porta il suo giro, ed entra se è una casa. Falso se non ne ha uno.</summary>
+        private bool OnRound(Walker p)
+        {
+            var place = Rounds?.Invoke(p.id);
+            if (string.IsNullOrEmpty(place)) return false;
+            if (p.inside)
+            {
+                if (p.room == place)
+                {
+                    if (p.id == "fosco") Browse(p);
+                    else LookAround(p);
+                    return true;
+                }
+                GoOut(p);
+            }
+            var door = TownMap.Find(place).Door;
+            if (p.goal != Round + place)
+            {
+                p.goal = Round + place;
+                Go(p, new Spot(door.X, door.D + 0.3f));
+            }
+            else if (!p.Walking && TownRooms.Find(place) != null) GoIn(p, place);
+            return true;
+        }
+
+        private void GoIn(Walker p, string place)
+        {
+            if (p.id == "fosco") Enter(place);
+            else
+            {
+                var room = TownRooms.Find(place);
+                Put(p.id, room.Enter.X, room.Enter.D, place);
+                Home(room.Host);
+            }
+            p.goal = "";
+        }
+
+        /// <summary>Un compagno in una casa: ogni tanto va a vedere qualcos'altro. Senza dadi, che sono della storia.</summary>
+        private void LookAround(Walker p)
+        {
+            if (p.Walking || S.hour <= p.rest) return;
+            p.rest = S.hour + 0.35f;
+            var spots = TownRooms.Find(p.room).Spots.Where(x => x.Id != TownRooms.Exit && x.Door.To(p.At) > 1).ToList();
+            var at = spots[((int)(S.hour * 10) + p.id.Length) % spots.Count];
+            Go(p, TownRooms.Find(p.room).Map.Stand(at.Door, Others(p, p.room)));
+        }
+
+        private void GoOut(Walker p)
+        {
+            var door = TownMap.Find(p.room).Door;
+            if (p.id == "fosco")
+            {
+                S.visit = "";
+                Leave();
+            }
+            else
+            {
+                var host = TownRooms.Find(p.room).Host;
+                Put(p.id, door.X, door.D + 0.4f);
+                Home(host);
+            }
+            p.goal = "";
+        }
+
+        /// <summary>Lo mette dov'è adesso nel suo giro: in una casa, o in un punto del paese.</summary>
+        public void Join(string id, Spot at, string place)
+        {
+            var p = S.Find(id);
+            if (p.inside && p.room != place) GoOut(p);
+            if (p.inside) return;
+            if (TownRooms.Find(place) != null) GoIn(p, place);
+            else
+            {
+                Put(id, at.X, at.D);
+                p.goal = "";
+            }
         }
 
         private void Wander(Walker p)
@@ -369,6 +457,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (room != null && Fosco.room == room.Id) return;
             var i = Marks.Count - 1;
             while (i >= 0 && !(Going(i) && Scenes[i].With == p.id && Scenes[i].Place != "locanda")) i--;
+            if (i < 0 && room != null && Guests(room.Id))
+            {
+                p.goal = "";
+                if (p.room != room.Id) Home(p.id);
+                return;
+            }
             var goal = i < 0 ? "" : Scenes[i].Id;
             if (p.goal == goal)
             {
@@ -423,6 +517,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 var next = spots.FirstOrDefault(x => !S.visited.Contains("sala:" + x.Id));
                 if (next == null || Wanted(p.room) || S.visited.Count > 0 && S.visited.Count - S.entered >= PerHouse)
                 {
+                    // Chi ha un giro esce quando è ora, non quando ha finito di guardare.
+                    if (Rounds != null)
+                    {
+                        p.rest = S.hour + 0.3f;
+                        return true;
+                    }
                     Leave();
                     p.rest = S.hour + 0.2f;
                     return true;

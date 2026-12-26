@@ -1,5 +1,6 @@
 #if FWP_URP
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using FreeWarlockPacts.Core.PhaseOne;
 using FreeWarlockPacts.Game.Scene3D;
@@ -128,7 +129,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             {
                 _day.S.talk = "";
                 LeaveTown();
-                var market = Market.Visit(State);
+                // Nel mondo ci va ognuno per conto suo, durante il suo giro (Routine).
+                var market = State.InWorld ? new List<string>() : Market.Visit(State);
                 if (market.Count > 0) yield return Tell("Prima passano dal mercato. " + string.Join(". ", market) + ".");
             }
             if (State.errand == Errands.Leave)

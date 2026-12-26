@@ -12,7 +12,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
     public sealed partial class PhaseOneView
     {
         private VisualElement _labels, _town, _sun, _townCorner;
-        private Label _clock, _townVoice;
+        private Label _clock, _townVoice, _townName, _trailTitle;
+        private VisualElement _townChips, _trail, _trailRows;
         private Button _enter, _roofs, _toNight;
         private readonly Dictionary<string, (Button button, Label who)> _places = new Dictionary<string, (Button, Label)>();
         private readonly Dictionary<string, (Button button, Label where)> _party = new Dictionary<string, (Button, Label)>();
@@ -28,7 +29,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _labels = Ignored(Ui.El("f1-fill f1-clip", Root));
             // I fumetti stanno sopra i nomi dei luoghi.
             _labels.PlaceBehind(_signs);
-            foreach (var (id, name) in TownMap.Places.Select(p => (p.Id, p.Name)).Concat(TownRooms.All.SelectMany(r => r.Spots).Select(p => (p.Id, p.Name)).Distinct()))
+            foreach (var (id, name) in TownMap.Places.Select(p => (p.Id, p.Name)).Concat(CityMap.Names).Concat(TownRooms.All.SelectMany(r => r.Spots).Select(p => (p.Id, p.Name)).Distinct()))
             {
                 var b = Ui.Btn("", () => PlaceClicked?.Invoke(id), "f1-btn f1-place", _labels);
                 Ignored(Ui.Text(name, "f1-place-name", b));
@@ -37,25 +38,64 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
             _town = Ignored(Ui.El("f1-fill", Root));
             var title = Ignored(Ui.El("f1-town-title", _town));
-            Ui.Text("Gormash", "f1-title", title);
+            _townName = Ui.Text("Gormash", "f1-title", title);
             _clock = Ui.Text("", "f1-clock", title);
             _sun = Ui.El("f1-sun-fill", Ui.El("f1-sun", title));
 
             var bottom = Ignored(Ui.El("f1-town-bottom", _town));
-            var party = Ignored(Ui.El("f1-row f1-third", bottom));
-            foreach (var id in new[] { Cast.Fosco, Cast.Ottavia })
-            {
-                var b = Ui.Btn("", () => PartyClicked?.Invoke(id), "f1-btn f1-chip", party);
-                Portraits.Face(new PixelCrop("f1-chip-face", b), id);
-                var texts = Ignored(Ui.El(null, b));
-                Ignored(Ui.Text(Cast.Name(id), "f1-btn-name", texts));
-                _party[id] = (b, Ignored(Ui.Text("", "f1-small", texts)));
-            }
+            _townChips = Ignored(Ui.El("f1-row f1-third", bottom));
+            Chips(new[] { Cast.Fosco, Cast.Ottavia });
             var middle = Ignored(Ui.El("f1-town-middle", bottom));
             _enter = Ui.Btn("", () => UsePressed?.Invoke(), "f1-btn f1-enter", middle);
             _townVoice = Ignored(Ui.Text("", "f1-voice", middle));
             // Tiene il resto al centro.
             Ignored(Ui.El("f1-third", bottom));
+
+            _trail = Ignored(Ui.El("f1-trail", _town));
+            _trailTitle = Ignored(Ui.Text("", "f1-trail-title", _trail));
+            _trailRows = Ignored(Ui.El(null, _trail));
+            Ui.SetVisible(_trail, false);
+        }
+
+        /// <summary>I bottoni di chi si può seguire, uno per persona.</summary>
+        private void Chips(IReadOnlyList<string> who)
+        {
+            if (_party.Count == who.Count && who.All(_party.ContainsKey)) return;
+            _townChips.Clear();
+            _party.Clear();
+            foreach (var id in who)
+            {
+                var b = Ui.Btn("", () => PartyClicked?.Invoke(id), "f1-btn f1-chip", _townChips);
+                Portraits.Face(new PixelCrop("f1-chip-face", b), id);
+                var texts = Ignored(Ui.El("f1-chip-texts", b));
+                Ignored(Ui.Text(Cast.Name(id), "f1-btn-name", texts));
+                _party[id] = (b, Ignored(Ui.Text("", "f1-small", texts)));
+            }
+        }
+
+        /// <summary>In che città siamo, e chi ci gira.</summary>
+        public void TownName(string name, IReadOnlyList<string> who)
+        {
+            _townName.text = name;
+            _roofs.text = name == "Gormash" ? "Tutto il paese" : "Tutta la città";
+            Chips(who);
+        }
+
+        /// <summary>Il giro di oggi di uno: una riga per tappa, con quelle già fatte più chiare. Null lo toglie.</summary>
+        public void Trail(string title, IReadOnlyList<(string text, bool done, bool now)> stops)
+        {
+            Ui.SetVisible(_trail, title != null);
+            if (title == null) return;
+            SetText(_trailTitle, title);
+            while (_trailRows.childCount > stops.Count) _trailRows.RemoveAt(_trailRows.childCount - 1);
+            while (_trailRows.childCount < stops.Count) Ignored(Ui.Text("", "f1-small f1-trail-row", _trailRows));
+            for (var i = 0; i < stops.Count; i++)
+            {
+                var row = (Label)_trailRows[i];
+                if (row.text != stops[i].text) row.text = stops[i].text;
+                row.EnableInClassList("f1-trail-row--done", stops[i].done);
+                row.EnableInClassList("f1-trail-row--now", stops[i].now);
+            }
         }
 
         private void BuildTownCorner(VisualElement corner)
@@ -89,18 +129,22 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         /// <summary>Aggiorna la barra della giornata. Tocca solo quello che cambia.</summary>
         /// <param name="join">Il bottone per partecipare a quello che si sta guardando, o null.</param>
-        public void Day(TownDay day, string followed, bool atHome, string join)
+        /// <param name="where">Cosa sta facendo ognuno, se ha un giro da seguire; null = dov'è.</param>
+        public void Day(TownDay day, string followed, bool atHome, string join, Func<string, string> where = null) => Day(day.TimeText, day.Progress, where ?? day.Where, followed, atHome, join);
+
+        /// <param name="progress">Quanta giornata è passata, da 0 a 1.</param>
+        public void Day(string time, float progress, Func<string, string> where, string followed, bool atHome, string join)
         {
             void Write(Label l, string t)
             {
                 if (l.text != t) l.text = t;
             }
-            Write(_clock, day.TimeText);
-            _sun.style.width = Length.Percent(Mathf.Round(day.Progress * 200) / 2);
+            Write(_clock, time);
+            _sun.style.width = Length.Percent(Mathf.Round(progress * 200) / 2);
             Ui.SetVisible(_roofs, !atHome);
             foreach (var p in _party)
             {
-                Write(p.Value.where, day.Where(p.Key));
+                Write(p.Value.where, where(p.Key));
                 p.Value.button.EnableInClassList("f1-btn--on", followed == p.Key);
             }
             if (join != null && _enter.text != join) _enter.text = join;
@@ -110,7 +154,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>
         /// I nomi sui luoghi: dove stanno (0..1 dello schermo) e chi c'è, se lì il filo vibra. Quelli che si coprirebbero scendono un po'.
         /// </summary>
-        public void Labels(IReadOnlyList<(string id, Vector2 at, string who)> shown)
+        /// <param name="still">Qui non c'è nessun filo che vibra.</param>
+        public void Labels(IReadOnlyList<(string id, Vector2 at, string who)> shown, bool still = false)
         {
             var size = Root.contentRect.size;
             if (float.IsNaN(size.x) || size.x <= 0) return;
@@ -131,7 +176,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                     if (Mathf.Abs(x - r.center.x) < (w + r.width) / 2 && Mathf.Abs(y - r.center.y) < (h + r.height) / 2 + 2) y = r.center.y + (h + r.height) / 2 + 4;
                 placed.Add(new Rect(x - w / 2, y - h / 2, w, h));
                 // Il filo vibra, e il cartello con lui.
-                b.style.left = x + (who != null ? Mathf.Sin(Time.time * 40) * 0.8f : 0);
+                b.style.left = x + (who != null && !still ? Mathf.Sin(Time.time * 40) * 0.8f : 0);
                 b.style.top = y;
             }
         }

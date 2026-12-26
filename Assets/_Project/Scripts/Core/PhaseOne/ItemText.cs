@@ -86,7 +86,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 ("Punti vita", f.maxHp.ToString()), ("Difesa", f.armor.ToString()), (Capital(f.weapon), $"{Plus(f.toHit)}, {f.DamageText}"),
                 ("Movimento", $"{(f.speed * 1.5f).ToString("0.#", CultureInfo.InvariantCulture).Replace('.', ',')} m")
             };
-            if (f.pacted) l.Add(("Pozioni", f.potions.ToString()));
+            if (f.pacted || f.potions > 0) l.Add(("Pozioni", f.potions.ToString()));
             return l;
         }
     }

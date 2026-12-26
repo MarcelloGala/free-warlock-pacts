@@ -43,7 +43,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>Chi sta in piedi qui è dentro qualcosa. Dove non c'è una mappa (il sogno) non c'è niente contro cui finire.</summary>
-        public static bool Inside(string place, Spot p) => Maps.TryGetValue(place, out var map) && map.Full(p);
+        public static bool Inside(string place, Spot p) => Maps.TryGetValue(CityMap.KindOf(place), out var map) && map.Full(p);
 
         public static bool Overlap(Spot a, Spot b) => Math.Abs(a.X - b.X) < Apart && Math.Abs(a.D - b.D) < Deep;
 

@@ -235,7 +235,7 @@ namespace FreeWarlockPacts.Tests
             s.fight.won = true;
             var spoils = s.CloseFight();
             Assert.That(spoils.Items, Is.Not.Empty);
-            Assert.That(spoils.Items.All(i => s.Count(i) > 0));
+            Assert.That(spoils.Items.All(i => s.Count(i) > 0 || s.kits.Any(k => k.own.Contains(i))));
             Assert.That(spoils.Xp, Is.EqualTo(75));
             Assert.That(s.Experience, Is.EqualTo(75));
             Assert.That(s.KitOf(Cast.Fosco).coins, Is.InRange(1, 7));

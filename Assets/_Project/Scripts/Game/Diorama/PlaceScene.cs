@@ -38,7 +38,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         private readonly int _layer;
 
         /// <summary>La piazza e la sala dello scontro finale sono il paese e la casa del capo: stesso file, ma ci si combatte.</summary>
-        private static string FileOf(string id) => id == "piazza" ? "gormash" : id == "salone" ? "capo" : id;
+        private static string FileOf(string id) => id == "piazza" ? "gormash" : id == "salone" ? "capo" : CityMap.KindOf(id);
 
         /// <summary>Costruisce il luogo, o rende null se il file non c'è.</summary>
         public static PlaceScene Load(string id, Transform parent, int layer, Shaders shaders)
@@ -97,11 +97,20 @@ namespace FreeWarlockPacts.Game.Scene3D
             foreach (var p in model.Pieces)
                 DioramaRig.Show(Child("pezzo", At(p.Node)), Own(DioramaMeshes.From(p, id)), materials[p.Material], p.Casts, p.Receives);
 
-            BuildPlants(textures, shaders.Standing, FileOf(id) == "gormash" ? TownLean : 0);
+            BuildPlants(textures, shaders.Standing, FileOf(id) == "gormash" || CityMap.IsCity(id) ? TownLean : 0);
+            if (CityMap.IsCity(id))
+            {
+                // Qui si disegna il giro di chi si segue.
+                var ground = CityMap.Ground;
+                Marks = new GroundMarks(ground.X0, ground.X1, ground.D0, ground.D1);
+                Own(Marks.Texture);
+                BuildMarks(shaders.Sign, ground, (ground, 0));
+            }
             if (Arena == null || id == "sogno") return;
             Marks = new GroundMarks(Arena.Room.X0, Arena.Room.X1, Arena.Room.D0, Arena.Room.D1);
             Own(Marks.Texture);
-            BuildMarks(shaders.Sign);
+            // Pedana, gradini e pavimento (che passa sotto agli altri due).
+            BuildMarks(shaders.Sign, Arena.Room, (new Area(Mathf.Max(Arena.Room.X0, Arena.Dais.X0), Arena.Dais.X1, Arena.Room.D0, Arena.Dais.D1), Arena.DaisHeight), (Arena.Steps, Arena.StepsHeight), (Arena.Room, 0));
         }
 
         // ---------------------------------------------------------------- costruzione
@@ -124,7 +133,7 @@ namespace FreeWarlockPacts.Game.Scene3D
 
         private Material Make(PlaceModel.Material m, Texture2D[] textures, Shaders shaders)
         {
-            var color = new Vector4(m.Color[0], m.Color[1], m.Color[2], m.Color[3]);
+            var color = Vector4.Scale(new Vector4(m.Color[0], m.Color[1], m.Color[2], m.Color[3]), RoomPaint.Of(Id, m.Name));
             var glow = new Vector4(m.Glow[0], m.Glow[1], m.Glow[2], 0);
             var texture = m.Texture < 0 ? Texture2D.whiteTexture : textures[m.Texture];
             var shader = m.Kind == PlaceModel.Kind.Water ? shaders.Water : m.Kind == PlaceModel.Kind.Transparent ? shaders.Sign : shaders.Terrain;
@@ -167,10 +176,9 @@ namespace FreeWarlockPacts.Game.Scene3D
                 DioramaRig.Show(Child("piante", Root.transform), Own(g.Value.Build("piante").Upload()), Own(DioramaRig.Textured(shader, textures[g.Key])), true, false);
         }
 
-        /// <summary>Tre piani per i segni a terra: pedana, gradini e pavimento (che passa sotto agli altri due).</summary>
-        private void BuildMarks(Shader shader)
+        /// <summary>I piani per i segni a terra, ognuno alla sua altezza: tutti insieme mostrano il foglio che copre <paramref name="room"/>.</summary>
+        private void BuildMarks(Shader shader, Area room, params (Area at, float height)[] planes)
         {
-            var a = Arena;
             var m = new Core.World.DioramaMesh();
             void Plane(float x0, float x1, float d0, float d1, float h)
             {
@@ -182,13 +190,11 @@ namespace FreeWarlockPacts.Game.Scene3D
                     m.Normal.Add(0);
                     m.Normal.Add(1);
                     m.Normal.Add(0);
-                    m.Uv.Add((x - a.Room.X0) / (a.Room.X1 - a.Room.X0));
-                    m.Uv.Add(1 - (d - a.Room.D0) / (a.Room.D1 - a.Room.D0));
+                    m.Uv.Add((x - room.X0) / (room.X1 - room.X0));
+                    m.Uv.Add(1 - (d - room.D0) / (room.D1 - room.D0));
                 }
             }
-            Plane(Mathf.Max(a.Room.X0, a.Dais.X0), a.Dais.X1, a.Room.D0, a.Dais.D1, a.DaisHeight);
-            Plane(a.Steps.X0, a.Steps.X1, a.Steps.D0, a.Steps.D1, a.StepsHeight);
-            Plane(a.Room.X0, a.Room.X1, a.Room.D0, a.Room.D1, 0);
+            foreach (var (at, height) in planes) Plane(at.X0, at.X1, at.D0, at.D1, height);
             var mat = Own(new Material(shader) { hideFlags = HideFlags.DontSave });
             mat.SetTexture("_BaseMap", Marks.Texture);
             DioramaRig.Show(Child("segni", Root.transform), Own(DioramaMeshes.From(m, "segni").Upload()), mat, false, false);

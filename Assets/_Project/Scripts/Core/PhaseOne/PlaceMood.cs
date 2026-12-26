@@ -101,6 +101,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case "gormash": return Outside(hour);
                 case "salone": return Inside(Outside(hour));
                 default:
+                    if (CityMap.IsCity(place)) return Outside(hour);
                     if (TownRooms.Find(place) != null) return Inside(Outside(hour));
                     throw new ArgumentException("Luogo sconosciuto: " + place);
             }

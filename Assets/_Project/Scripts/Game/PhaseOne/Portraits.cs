@@ -93,7 +93,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ["p1"] = new Body("popolano-orchi-m"), ["p2"] = new Body("popolano-orchi-f"), ["p3"] = new Body("popolano-orchi-f")
         };
 
-        public static string Sprite(string who) => Bodies[who].Sprite;
+        /// <summary>Chi non ha una riga qui sopra si chiama come il suo disegno: la gente delle città.</summary>
+        public static string Sprite(string who) => Bodies.TryGetValue(who, out var b) ? b.Sprite : who;
 
         /// <summary>Tinta e misura di chi usa il disegno di un altro.</summary>
         public static (Color tint, float size) Look(string who) => who switch

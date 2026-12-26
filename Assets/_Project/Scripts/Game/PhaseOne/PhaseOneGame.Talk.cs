@@ -266,6 +266,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             var room = TownRooms.Find(place);
             if (room != null) return (Vector2.zero, new Vector2(Mathf.Max(2, room.Width / 2 - 5), 1.6f));
+            if (CityMap.IsCity(place)) return (Vector2.zero, new Vector2(16, 8));
             switch (place)
             {
                 case "cripta": return (Vector2.zero, new Vector2(6.5f, 2.5f));

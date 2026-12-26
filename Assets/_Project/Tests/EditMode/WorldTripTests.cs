@@ -673,32 +673,59 @@ namespace FreeWarlockPacts.Tests
             Assert.That((Heard(8.4f), Heard(13.5f), Heard(19), Heard(21)), Is.EqualTo((9, 6, 3, 1)));
         }
 
-        [Test]
-        public void ArrivingLate_TheyOftenStayAnotherDay()
+        /// <summary>A quelli in elenco le loro abitudini mancano da un mese; gli altri le hanno fatte ieri.</summary>
+        private static void Longing(PhaseOneState s, params string[] who)
         {
-            int Stays(float arrived)
+            s.day = 40;
+            foreach (var one in new[] { Cast.Fosco, Cast.Ottavia, Cast.Nello })
             {
-                var n = 0;
-                for (var seed = 1; seed <= 300; seed++)
-                {
-                    var t = New(seed);
-                    t.W.arrived = arrived;
-                    t.W.jobs = 9;
-                    t.W.since = -99;
-                    t.W.slept = true;
-                    Assert.That(t.Stay(0), Is.EqualTo(Steps.VotoMondo));
-                    if (t.W.stay) n++;
-                }
-                return n * 100 / 300;
+                var h = Habits.Of(s, one, 40);
+                for (var i = 0; i < h.last.Count; i++) h.last[i] = who.Contains(one) ? 10 : 39;
             }
-            Assert.That(Stays(9), Is.InRange(4, 17));
-            Assert.That(Stays(19.5f), Is.InRange(65, 85));
+        }
+
+        [Test]
+        public void TheyVoteToStay_OnlyIfTheyMissTheirHabits()
+        {
+            foreach (var (who, stay) in new[] { (new string[0], false), (new[] { Cast.Fosco }, true), (new[] { Cast.Fosco, Cast.Ottavia }, true) })
+            {
+                var t = New();
+                Longing(t.S, who);
+                t.W.jobs = 9;
+                t.Toured();
+                Assert.That(t.Stay(0), Is.EqualTo(Steps.VotoMondo));
+                Assert.That(t.W.stay, Is.EqualTo(stay), string.Join(" ", who));
+            }
+        }
+
+        [Test]
+        public void Staying_LastsAWholeDay_AndThenTheyLeave()
+        {
+            var t = New();
+            Longing(t.S, Cast.Fosco, Cast.Ottavia);
+            t.W.jobs = 9;
+            t.Toured();
+            t.S.Hour = TownDay.MorningHour;
+            t.S.GoTo(t.Stay(0));
+            Read(t.S, t.Morning);
+            Assert.That((t.Depart(), t.W.target, t.W.stayedOn), Is.EqualTo((Steps.Mondo, "", 40)));
+            t.S.GoTo(Steps.Mondo);
+            Assert.That(StayOn(t), Is.EqualTo(Steps.RiposoLungo), "un giorno intero, fino a sera");
+            Assert.That((t.S.day, t.S.Hour), Is.EqualTo((40, 21f)).Within(0.1f));
+            foreach (var who in new[] { Cast.Fosco, Cast.Ottavia }) Assert.That(Routine.Misses(t.S, who, 40), Is.Empty, "adesso le hanno fatte");
+            Rest.WakeUp(t.S);
+            t.S.GoTo(Steps.Mondo);
+            Assert.That(StayOn(t), Is.EqualTo(Steps.VotoMondo));
+            Assert.That((t.W.stay, t.S.day), Is.EqualTo((false, 41)), "una volta per città, e la mattina dopo si parte");
+            Read(t.S, t.Morning);
+            Assert.That(t.Depart(), Is.EqualTo(Steps.Cammino));
         }
 
         [Test]
         public void Staying_IsVoted_AndYouCanStillMakeThemLeave([Values(0, 1, 2)] int how)
         {
             var t = New();
+            Longing(t.S, Cast.Fosco, Cast.Ottavia);
             Dream(t, how == 0 ? new[] { 0 } : new[] { 1, 2 });
             t.W.stay = true;
             var (his, day) = (t.FoscoVote, t.S.day);
@@ -708,16 +735,44 @@ namespace FreeWarlockPacts.Tests
             var next = t.Depart();
             Assert.That(t.W.stay, Is.False);
             if (how == 1) Assert.That((next, t.W.target), Is.EqualTo((Steps.Cammino, his)));
-            else
+            else Assert.That((next, t.W.target, t.W.stayedOn), Is.EqualTo((Steps.Mondo, "", day)));
+        }
+
+        [Test]
+        public void ArrivingInACity_EveryoneDoesTheirRound_ThenTheySleep_ThenTheyDecide([Values(2f, 10f, 15f, 19.5f)] float hour)
+        {
+            var t = New(5);
+            t.S.Hour = hour;
+            var day = t.S.day;
+            var nights = 0;
+            for (var next = StayOn(t); ; next = StayOn(t))
             {
-                Assert.That((next, t.W.target, t.W.stayedOn), Is.EqualTo((Steps.Mondo, "", day)));
-                Assert.That(t.StayChance, Is.LessThan(0.2f), "restati un giorno, poi di solito si parte");
+                if (next != Steps.RiposoLungo)
+                {
+                    Assert.That(next, Is.EqualTo(Steps.Bacheca).Or.EqualTo(Steps.VotoMondo));
+                    break;
+                }
+                nights++;
+                Rest.WakeUp(t.S);
+                t.S.GoTo(Steps.Mondo);
             }
+            Assert.That(Routine.Toured(t.S.life, new[] { Cast.Fosco, Cast.Ottavia }));
+            Assert.That(t.S.Hour, Is.EqualTo(TownDay.MorningHour).Within(0.2f), "si decide la mattina");
+            Assert.That(nights, Is.EqualTo(hour == 2 || hour > 19 ? 2 : 1), $"arrivati alle {hour}");
+            Assert.That(t.S.day - day, Is.LessThanOrEqualTo(2));
         }
     }
 
     internal static class Hurry
     {
+        /// <summary>In città hanno già fatto il loro giro, e ci hanno dormito su: possono decidere.</summary>
+        public static void Toured(this WorldTrip t)
+        {
+            Routine.Arrive(t.S.life, t.W.at);
+            foreach (var who in new[] { Cast.Fosco, Cast.Ottavia, Cast.Nello }) t.S.life.did.AddRange(Habits.Musts.Select(h => who + ":" + h.Id));
+            t.W.slept = true;
+        }
+
         /// <summary>Cammina fino in fondo a un viaggio del racconto.</summary>
         public static string Skip(this WorldTrip trip)
         {

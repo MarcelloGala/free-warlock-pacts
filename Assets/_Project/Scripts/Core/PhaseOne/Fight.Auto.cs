@@ -15,6 +15,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static readonly string[] Prayers = { "Per favore. Solo stavolta.", "Sono sempre io.", "Se sei occupato faccio in fretta." };
         /// <summary>Quante volte il dio di Nello risponde.</summary>
         private const double Answered = 0.75;
+        /// <summary>Sotto questa parte della vita chi ha una pozione la beve.</summary>
+        private const float Hurting = 0.45f;
 
         /// <summary>Gioca tutto quello che resta del turno di chi è di turno.</summary>
         public List<FightEvent> AutoTurn() => Collect(() =>
@@ -34,7 +36,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private void Coward(Fighter a)
         {
             var scared = Crowded(a);
-            if (S.bonus && a.potions > 0 && !Vanishes(a) && a.hp < a.maxHp * 0.45f)
+            if (S.bonus && a.potions > 0 && !Vanishes(a) && a.hp < a.maxHp * Hurting)
             {
                 S.bonus = false;
                 Drink(a);
@@ -141,6 +143,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Va dritto dal nemico più vicino (i mostri preferiscono di poco chi ha un patto) e picchia.</summary>
         private void Brawler(Fighter a)
         {
+            if (S.bonus && a.potions > 0 && a.hp < a.maxHp * Hurting)
+            {
+                S.bonus = false;
+                Drink(a);
+            }
             if (a.prayers > 0) Pray(a);
             if (a.mine && AutoRaise(a, false)) return;
             // Chi è manovrato se la prende con il più vicino, chiunque sia. Gli altri lasciano stare chi dorme, se c'è altro da fare.

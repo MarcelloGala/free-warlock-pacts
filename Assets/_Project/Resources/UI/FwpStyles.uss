@@ -388,6 +388,13 @@
 .f1-town-middle { align-items: center; flex-shrink: 1; }
 .f1 .f1-chip { flex-direction: row; align-items: center; justify-content: flex-start; padding: 5px 13px 5px 5px; margin-right: 7px; min-width: 154px; }
 .f1-chip-face { width: 50px; height: 50px; background-color: #0d0a12; border-radius: 3px; margin-right: 10px; }
+.f1-chip-texts { flex-shrink: 1; max-width: 150px; }
+.f1-trail { position: absolute; right: 14px; top: 78px; width: 372px; background-color: rgba(23, 17, 31, 0.93); border-width: 1px; border-color: #c9a35c; border-radius: 6px; padding: 9px 15px 11px 15px; }
+.f1-trail--aside { right: 262px; }
+.f1 .f1-trail-title { font-size: 19px; color: #ffd890; margin-bottom: 4px; -unity-font-definition: resource("Fonts/Cinzel-Bold"); }
+.f1-trail-row { white-space: normal; color: #efe8f7; padding: 2px 0; }
+.f1-trail-row--done { color: #8d82a3; }
+.f1-trail-row--now { color: #ffd890; }
 .f1 .f1-enter { background-color: rgba(107, 68, 18, 0.95); border-color: #ffd890; -unity-text-align: middle-center; }
 .f1 .f1-place { position: absolute; translate: -50% -50%; min-height: 34px; padding: 3px 11px; align-items: center; background-color: rgba(18, 13, 27, 0.72); border-color: rgba(0, 0, 0, 0); }
 .f1 .f1-place--alive { min-height: 50px; padding: 5px 16px; background-color: rgba(75, 47, 134, 0.95); border-color: #e3ccff; }

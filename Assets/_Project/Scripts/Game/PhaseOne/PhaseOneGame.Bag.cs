@@ -18,20 +18,23 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _view.BagAsked += () =>
             {
                 if (!Playing) return;
-#if FWP_URP
-                if (_guest != null)
-                {
-                    _view.Toast($"{Cast.Name(_guest.guest)} la sua roba se la guarda da sé. L’inventario è quello di Fosco.", 3.5f);
-                    return;
-                }
-#endif
-                if (!Journal.Party(State).Any(w => _bagTab == "tab:" + w)) _bagTab = "tab:" + Cast.Fosco;
+                if (!BagParty.Any(w => _bagTab == "tab:" + w)) _bagTab = "tab:" + BagParty[0];
                 _held = null;
                 ShowBag();
             };
             _view.CellTapped += TapCell;
             _view.CellDropped += DropCell;
         }
+
+#if FWP_URP
+        /// <summary>Se si guarda il gruppo di un altro warlock, l'inventario mostra il loro. La partita vera è sempre quella di tutti.</summary>
+        private PactedState OtherBand => Watched;
+        private PhaseOneState BagGame => _main ?? State;
+#else
+        private PactedState OtherBand => null;
+        private PhaseOneState BagGame => State;
+#endif
+        private List<string> BagParty => OtherBand is { } p ? Bands.Company(p) : Journal.Party(BagGame);
 
         private static (string Zone, int Index) Read(string cell)
         {
@@ -49,7 +52,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _held = null;
             }
             else if (twice && zone == "bag") Wear(index);
-            else if (twice && zone == "worn") State.TakeOff((Slot)index);
+            else if (twice && zone == "worn" && _bagTab == "tab:" + Cast.Fosco) State.TakeOff((Slot)index);
             // Con qualcosa in mano, toccare una casella vuota ce lo posa.
             else if (_held != null && zone == "bag" && _held.StartsWith("bag:") && State.Bag[index].Empty)
             {
@@ -106,22 +109,23 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private void ShowBag()
         {
-            var s = State;
+            var s = BagGame;
             s.PackStory();
-            var party = Journal.Party(s);
+            var party = BagParty;
             var page = new PhaseOneView.BagPage { Coins = null };
             foreach (var w in party) page.Tabs.Add(("tab:" + w, Cast.Name(w), _bagTab == "tab:" + w));
-            page.Tabs.Add((SpellTab, "Magie", _bagTab == SpellTab));
-            page.Xp = s.LevelText;
-            page.XpFraction = s.LevelProgress;
+            var other = OtherBand;
+            if (other == null) page.Tabs.Add((SpellTab, "Magie", _bagTab == SpellTab));
+            page.Xp = other != null ? $"Livello {other.level}" : s.LevelText;
+            page.XpFraction = other != null ? 0 : s.LevelProgress;
 
             var who = _bagTab == SpellTab ? Cast.Fosco : _bagTab.Substring(4);
             var kit = s.KitOf(who);
             page.Who = who;
             page.Worn = kit.Worn.ToList();
             page.Coins = $"{kit.coins} " + (who == Cast.Fosco ? "di Fosco" : "di " + Cast.Name(who));
-            page.WhoInfo = who == Cast.Fosco ? "Il tuo warlock" : "Senza patto: si veste da " + (who == Cast.Ottavia ? "sola" : "solo");
-            page.Sheet = ItemText.Sheet(who == Cast.Fosco ? s.Fosco() : who == Cast.Ottavia ? s.Ottavia() : s.Nello());
+            page.WhoInfo = who == Cast.Fosco ? "Il tuo warlock" : other != null && who == other.who ? $"Il tuo warlock, livello {other.level}" : "Senza patto: si veste da sé";
+            page.Sheet = ItemText.Sheet(other != null ? Bands.Party(other).Find(f => f.id == who) : who == Cast.Fosco ? s.Fosco() : who == Cast.Ottavia ? s.Ottavia() : s.Nello());
             if (_bagTab == SpellTab) SpellPage(page);
             else
             {
@@ -187,7 +191,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
             if (held.Id == Items.Potion)
             {
-                page.Lines.Add($"Fosco vuole averne {s.PotionsWanted} di scorta: quelle che mancano le compra al mercato, a {Market.PotionPrice} monete l’una.");
+                page.Lines.Add($"Come tutti, Fosco ne tiene di scorta: {Market.PotionsWanted(s, Cast.Fosco)}. Quelle che mancano le compra al mercato, a {Market.PotionPrice} monete l’una.");
                 foreach (var w in party)
                     page.Buttons.Add(($"La beve {Cast.Name(w)} ({Rest.Hp(s, w)}/{Rest.MaxHp(s, w)})", s.WhyNotDrink(w) == null, false, () => Then(() =>
                     {
@@ -247,18 +251,17 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private void CompanionPage(PhaseOneView.BagPage page, Kit kit, string who)
         {
-            var spare = kit.own.ToList();
-            foreach (var w in kit.worn) spare.Remove(w);
+            var spare = Market.Spare(BagGame, who);
             for (var i = 0; i < Math.Max(PhaseOneState.BagSize, spare.Count); i++)
             {
                 var item = i < spare.Count ? Items.Find(spare[i]) : null;
                 page.Grid.Add(new PhaseOneView.Cell { Id = "own:" + i, Icon = item?.Icon, Frame = item == null ? "casella-chiusa" : FrameOf(item), On = _held == "own:" + i, Fixed = true });
             }
-            page.Note = $"Sceglie sempre il meglio di quello che ha e che sa usare. Tu puoi solo passargli qualcosa dall’inventario di Fosco.";
+            page.Note = "Sceglie sempre il meglio di quello che ha e che sa usare." + (OtherBand == null ? " Tu puoi solo passargli qualcosa dall’inventario di Fosco." : "");
             if (_held == null)
             {
                 page.Title = "La roba di " + Cast.Name(who);
-                page.Lines.Add("Sa usare: " + string.Join(", ", Wardrobe.BodyOf(State, who).Knows.Select(Items.Name)) + ".");
+                page.Lines.Add("Sa usare: " + string.Join(", ", Wardrobe.BodyOf(BagGame, who).Knows.Select(Items.Name)) + ".");
                 return;
             }
             var (zone, index) = Read(_held);
