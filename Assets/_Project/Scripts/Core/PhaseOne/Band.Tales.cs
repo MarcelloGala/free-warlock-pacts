@@ -20,7 +20,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
     public sealed class BandVoice
     {
         public bool Female;
-        public (Slot slot, string item)[] Wears;
+        public string[] Wears;
         public Body Body;
         public string Branch;
         /// <summary>Le magie, nell'ordine in cui le impara.</summary>
@@ -86,7 +86,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             [Candidates.Isotta] = new BandVoice
             {
-                Female = true, Wears = new[] { (Slot.Arma, "bastone"), (Slot.Corpo, Items.Padded) }, Body = Of(1, 2, 2), Branch = Spells.Nightmare,
+                Female = true, Wears = new[] { "bastone", Items.Padded }, Body = Of(1, 2, 2), Branch = Spells.Nightmare,
                 Learns = new[] { Act.Voce, Act.TreNodi, Act.NinnaNanna, Act.PassoSogno, Act.GuardaDietro, Act.StessoIncubo, Act.Doppi },
                 Evenings = new[] { "Sta riscrivendo il regolamento della gilda. Non gliel’ha chiesto nessuno.", "Legge a tavola, e tiene il segno con il coltello." },
                 Asks = new[] { "Ho contato le uscite, i nemici e gli errori. Vince il terzo. Hai qualcosa da aggiungere?", "In teoria so già come va a finire. In pratica vorrei un secondo parere." },
@@ -98,7 +98,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             },
             [Candidates.Grumo] = new BandVoice
             {
-                Wears = new[] { (Slot.Arma, "martello"), (Slot.Sinistra, Items.Shield), (Slot.Corpo, Items.ChainShirt) }, Body = Of(3, 1, 0, Training.Guerra, Training.Medie, Training.Scudi), Branch = Spells.Puppeteer,
+                Wears = new[] { "martello", Items.Shield, Items.ChainShirt }, Body = Of(3, 1, 0, Training.Guerra, Training.Medie, Training.Scudi), Branch = Spells.Puppeteer,
                 Learns = new[] { Act.FiloCheTira, Act.Bozzolo, Act.CambioPosto, Act.Marchio, Act.Strattone, Act.Teatrino, Act.InPosa },
                 Evenings = new[] { "Lucida lo scudo dalla parte che non si vede.", "È sull’attenti accanto al camino. Dice che è più comodo." },
                 Asks = new[] { "Sono pronto. Mi manca solo l’ordine. Di solito c’è un ordine.", "Padrona? Signora? Ragno? Come devo chiamarti quando ho bisogno di sapere cosa fare?" },
@@ -110,7 +110,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             },
             [Candidates.Pepita] = new BandVoice
             {
-                Female = true, Wears = new[] { (Slot.Arma, "stocco"), (Slot.Corpo, "cuoio-borchiato") }, Body = Of(0, 3, 3, Training.Guerra), Branch = Spells.Puppeteer,
+                Female = true, Wears = new[] { "stocco", "cuoio-borchiato" }, Body = Of(0, 3, 3, Training.Guerra), Branch = Spells.Puppeteer,
                 Learns = new[] { Act.Ronzio, Act.TreNodi, Act.CambioPosto, Act.OttoZampe, Act.NodoDoppio, Act.Teatrino, Act.InPosa },
                 Evenings = new[] { "Racconta la battaglia di oggi. I nemici sono già diventati nove.", "Canta. La sala è mezza piena, e lei guarda l’altra metà." },
                 Asks = new[] { "Il pubblico è scarso ma armato. Qualche suggerimento per l’entrata?", "Dimmi una frase a effetto. Io ci metto il resto." },
@@ -122,7 +122,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             },
             [Candidates.Corvino] = new BandVoice
             {
-                Wears = new[] { (Slot.Arma, "spada-corta"), (Slot.Corpo, "cuoio-borchiato") }, Body = Of(1, 3, 3, Training.Guerra), Branch = Spells.Widow,
+                Wears = new[] { "spada-corta", "cuoio-borchiato" }, Body = Of(1, 3, 3, Training.Guerra), Branch = Spells.Widow,
                 Learns = new[] { Act.MorsoAffamato, Act.Marchio, Act.MorsoVedova, Act.FiloVivo, Act.VelenoRitorno, Act.BacioAmaro, Act.LameSeta },
                 Evenings = new[] { "È seduto con le spalle al muro. Ha cambiato tre tavoli per trovarne uno giusto.", "Controlla la serratura della sua stanza, poi quella degli altri." },
                 Asks = new[] { "Posso entrare da dietro, o da davanti facendo finta che sia dietro. Preferenze?", "Di solito a questo punto scappo. Dimmi tu." },
@@ -135,6 +135,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
 
         public static BandVoice Voice(string who) => Voices[who];
+        internal static bool Speaks(string who) => Voices.ContainsKey(who);
 
         /// <summary>Arrivati sul posto: cosa si vede, e il warlock si rivolge alla patrona. Se non dice niente fa da solo.</summary>
         public static List<Line> Asks(PactedState p, PhaseOneState guest)

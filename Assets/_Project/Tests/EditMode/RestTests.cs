@@ -421,7 +421,7 @@ namespace FreeWarlockPacts.Tests
             var told = Market.Visit(s);
             TestContext.WriteLine(string.Join("\n", told));
             Assert.That((s.Count("gemma"), s.Count("zanna"), s.Count("pugnale"), s.Count("razione"), s.Count("lettera")), Is.EqualTo((0, 0, 1, 1, 1)), "il pugnale è meglio di quello che ha in mano: non lo vende");
-            Assert.That(s.Count(Items.Potion), Is.EqualTo(s.PotionsWanted));
+            Assert.That(s.Count(Items.Potion), Is.EqualTo(Market.PotionsWanted(s, Cast.Fosco)));
             Assert.That(s.kits.All(k => k.coins >= 0));
             Assert.That(Market.Visit(s), Is.Empty);
         }

@@ -62,11 +62,11 @@ namespace FreeWarlockPacts.Tests
         public void EachTrade_GivesBackWhatHeGotTheTimeBefore([Values(0, 1, 2)] int trinket)
         {
             var s = New(1);
-            var potions = s.PotionsWanted;
+            var potions = Market.PotionsWanted(s, Cast.Fosco);
             Meet(s, trinket);
             Assert.That(s.bolas.trinket, Is.EqualTo(trinket));
             Assert.That(s.bolas.things, Is.EquivalentTo(new[] { Bolas.Flask }));
-            Assert.That(s.PotionsWanted, Is.EqualTo(potions + 1));
+            Assert.That(Market.PotionsWanted(s, Cast.Fosco), Is.EqualTo(potions + 1));
 
             Assert.That(Bolas.CanCome(s), Is.False, "senza lampada non torna");
             Bolas.Arrive(s);

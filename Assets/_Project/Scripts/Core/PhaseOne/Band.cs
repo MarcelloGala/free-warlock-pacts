@@ -30,6 +30,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Quanta vita ha il warlock.</summary>
         public int hp;
         public List<Mate> mates = new List<Mate>();
+        /// <summary>La roba, le monete e le pozioni di ognuno: con le stesse regole del gruppo di Fosco (<see cref="Market"/>).</summary>
+        public List<Kit> kits = new List<Kit>();
         /// <summary>Chi è morto: alla gilda non si trova più.</summary>
         public List<string> fallen = new List<string>();
         /// <summary>I segni lasciati dalle suppliche pagate (<see cref="Bands.Marks"/>).</summary>
@@ -61,6 +63,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const float Patience = 14, PleaHours = 24, PleaPatience = 30;
         /// <summary>Il Potere di un lavoro riuscito, e quanti ce ne vogliono per salire di livello. Non supera mai Fosco.</summary>
         public const int Pay = 1, WinsPerLevel = 3;
+        /// <summary>Le monete a testa per un lavoro: come quelle del gruppo di Fosco.</summary>
+        private static int Fee(int level) => 3 + 2 * level;
         /// <summary>Quante volte su cento muore un compagno rimasto a terra in uno scontro vinto.</summary>
         private const int Mortal = 20;
         /// <summary>Con «Comincia tu» i nemici partono con questa parte della vita; con un filo in più il warlock ha questa vita in più per livello.</summary>
@@ -125,15 +129,19 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 if (to < b.until)
                 {
                     b.clock = Math.Max(b.clock, to);
-                    if (b.phase == Rest) Routine.Advance(s, b.life, b.clock);
+                    if (b.phase == Rest) told.AddRange(Live(s, b));
                     break;
                 }
                 b.clock = b.until;
-                if (b.phase == Rest) Routine.Advance(s, b.life, b.clock);
+                if (b.phase == Rest) told.AddRange(Live(s, b));
                 Next(s, p, map, told);
             }
             return told;
         }
+
+        /// <summary>Quello che finiscono di fare in città lo fanno davvero: vendono, comprano, giocano. Agli altri si racconta solo cosa hanno comprato.</summary>
+        private static List<string> Live(PhaseOneState s, BandState b) =>
+            Routine.Advance(s, b.life, b.clock).Select(x => (x, told: Routine.Settle(s, x))).Where(x => x.x.habit == Habits.Buy).SelectMany(x => x.told).ToList();
 
         private static void Go(BandState b, string phase, float hours)
         {
@@ -171,7 +179,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     break;
                 case Sleep:
                     b.hp = MaxHp(p);
-                    foreach (var m in b.mates) m.hp = Guild.Fighter(m.id, p.level).maxHp;
+                    foreach (var m in b.mates) m.hp = Fighter(p, m.id).maxHp;
                     if (b.mates.Count < Mates) told.AddRange(Hire(s, p).Select(m => $"Alla gilda di {p.cityName} {name} ha trovato {m.Name}, {m.Trade}"));
                     if (b.life.town != p.city) Routine.Arrive(b.life, p.city);
                     // Prima il giro della città, poi i lavori; e quando hanno finito, un altro giorno se a qualcuno manca qualcosa.
@@ -207,6 +215,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                         break;
                     }
                     b.wins++;
+                    foreach (var who in Party(b, p.who)) KitOf(p, who).coins += Fee(p.level);
                     s.power += Pay;
                     told.Add($"{name} è di nuovo a {p.cityName}. {BandTales.Jobs[b.job].Done}. A te torna {Pay} di Potere");
                     if (b.wins % WinsPerLevel == 0 && p.level < s.level)
@@ -257,6 +266,36 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         // ---------------------------------------------------------------- la gilda
 
+        /// <summary>Il gruppo di un altro warlock in cui sta questa persona; null se sta con Fosco.</summary>
+        public static PactedState With(PhaseOneState s, string who) => s.pacted.Find(p => p.who == who || p.band.mates.Any(m => m.id == who));
+
+        /// <summary>Quello che ha uno del gruppo; la prima volta, la roba con cui è arrivato.</summary>
+        public static Kit KitOf(PactedState p, string who)
+        {
+            var kit = p.band.kits.Find(k => k.who == who);
+            if (kit != null) return kit;
+            var mate = Guild.Find(who);
+            // Il warlock parte con una pozione, come Fosco.
+            p.band.kits.Add(kit = new Kit { who = who, potions = mate == null ? 1 : 0 });
+            for (var i = Slot.Arma; i < Slot.Nessuno; i++) kit[i] = "";
+            kit.own.AddRange(mate != null ? mate.Wears : BandTales.Voice(who).Wears);
+            Wardrobe.Choose(kit, BodyOf(who));
+            return kit;
+        }
+
+        /// <summary>Di cosa è capace uno che non sta con Fosco; null se non è nessuno di questi.</summary>
+        internal static Body BodyOf(string who) => Guild.Find(who)?.Body ?? (BandTales.Speaks(who) ? BandTales.Voice(who).Body : null);
+
+        /// <summary>Uno della gilda pronto a combattere, con quello che ha addosso.</summary>
+        public static Fighter Fighter(PactedState p, string who)
+        {
+            var kit = KitOf(p, who);
+            var f = Wardrobe.Dress(Guild.Fighter(who, p.level), kit, BodyOf(who));
+            Guild.Grow(f, p.level);
+            f.potions = kit.potions;
+            return f;
+        }
+
         /// <summary>Riempie i posti vuoti con chi è libero alla gilda. Rende i nuovi.</summary>
         private static List<GuildMember> Hire(PhaseOneState s, PactedState p)
         {
@@ -272,7 +311,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     continue;
                 }
                 var one = free[s.dice.Range(0, free.Count)];
-                b.mates.Add(new Mate { id = one.Id, hp = Guild.Fighter(one.Id, p.level).maxHp });
+                b.mates.Add(new Mate { id = one.Id, hp = Fighter(p, one.Id).maxHp });
                 hired.Add(one);
             }
             return hired;
@@ -305,7 +344,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 branch = BandTales.Voice(p.who).Branch, dice = new SavedDice(s.dice.Range(1, int.MaxValue)), errand = b.job.ToString(), day = (int)(b.clock / 24), Hour = b.clock % 24, potionsPacked = true
             };
             g.spells.AddRange(SpellsOf(p));
-            foreach (var (slot, item) in BandTales.Voice(p.who).Wears) g.KitOf(p.who)[slot] = item;
+            // Nella partita finta porta le cose vere: si leggono e basta, quello che consuma lo riporta Finish.
+            g.kits.Add(KitOf(p, p.who));
             if (b.phase != Fight) return g;
             var fighters = Party(p).Concat(Foes(p)).ToList();
             var arena = BandTales.Jobs[b.job].Arena;
@@ -359,12 +399,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 var f = guest.fight;
                 b.clock += Clock.Fight;
                 b.hp = Math.Max(1, Math.Min(MaxHp(p), f.fighters.Find(o => o.id == p.who).hp));
+                foreach (var o in f.fighters.Where(o => Company(p).Contains(o.id))) KitOf(p, o.id).potions = o.potions;
                 if (!f.won)
                 {
                     Go(b, Plea, PleaHours);
                     told.Add($"{name} e i suoi sono a terra. {BandTales.Voice(p.who).Begs}");
                     return told;
                 }
+                Loot.Collect(s, f);
                 foreach (var m in b.mates.ToList())
                 {
                     m.hp = Math.Max(0, f.fighters.Find(o => o.id == m.id).hp);
@@ -382,6 +424,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static void Bury(BandState b, Mate m)
         {
             b.mates.Remove(m);
+            b.kits.RemoveAll(k => k.who == m.id);
             b.fallen.Add(m.id);
         }
 
@@ -445,11 +488,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static Fighter Warlock(PactedState p)
         {
             var v = BandTales.Voice(p.who);
-            var kit = new Kit { who = p.who };
-            for (var i = Slot.Arma; i < Slot.Nessuno; i++) kit[i] = "";
-            foreach (var (slot, item) in v.Wears) kit[slot] = item;
+            var kit = KitOf(p, p.who);
             var life = 8 + 6 * p.level;
-            var f = Bestiary.Fosco(life, life, 1);
+            var f = Bestiary.Fosco(life, life, kit.potions);
             (f.id, f.kind, f.name) = (p.who, p.who, Cast.Name(p.who));
             f = Wardrobe.Dress(f, kit, v.Body);
             f.spells.AddRange(SpellsOf(p));
@@ -478,7 +519,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var all = new List<Fighter> { lead };
             for (var i = 0; i < b.mates.Count; i++)
             {
-                var f = PhaseOneState.Put(Guild.Fighter(b.mates[i].id, p.level), MatesAt[i]);
+                var f = PhaseOneState.Put(Fighter(p, b.mates[i].id), MatesAt[i]);
                 f.hp = Math.Max(1, Math.Min(f.maxHp, b.mates[i].hp));
                 all.Add(f);
             }
@@ -486,7 +527,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>Quanta vita hanno i nemici a ogni livello, e quanto colpiscono meglio: lavori leggeri, da solo ne vince circa nove su dieci.</summary>
-        private static readonly float[] Force = { 1, 1.2f, 1.6f, 1.95f, 2.4f };
+        private static readonly float[] Force = { 1, 1.2f, 1.6f, 1.95f, 2.6f };
         private static readonly int[] Harder = { 1, 1, 2, 2, 3 };
 
         public static List<Fighter> Foes(PactedState p)
@@ -562,8 +603,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Come stanno, una riga ciascuno.</summary>
         public static List<string> Report(PactedState p)
         {
-            var l = new List<string> { $"{Cast.Name(p.who)}, livello {p.level}: {(p.band.phase.Length == 0 ? MaxHp(p) : p.band.hp)} / {MaxHp(p)} punti vita." };
-            l.AddRange(p.band.mates.Select(m => $"{Cast.Name(m.id)}: {m.hp} / {Guild.Fighter(m.id, p.level).maxHp} punti vita."));
+            string Purse(string who) => KitOf(p, who) is var k ? $"{(k.coins == 1 ? "una moneta" : k.coins + " monete")}, {(k.potions == 1 ? "una pozione" : k.potions + " pozioni")}" : "";
+            var l = new List<string> { $"{Cast.Name(p.who)}, livello {p.level}: {(p.band.phase.Length == 0 ? MaxHp(p) : p.band.hp)} / {MaxHp(p)} punti vita, {Purse(p.who)}." };
+            l.AddRange(p.band.mates.Select(m => $"{Cast.Name(m.id)}: {m.hp} / {Fighter(p, m.id).maxHp} punti vita, {Purse(m.id)}."));
             l.AddRange(Marks.Where(m => p.band.marks.Contains(m.Id)).Select(m => "Segno: " + m.Name.ToLowerInvariant() + "."));
             return l;
         }
@@ -574,6 +616,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
     {
         public string Id, Name, Trade;
         public Func<Fighter> Make;
+        public Body Body;
+        /// <summary>Con cosa arriva: poi si veste con quello che trova e che compra.</summary>
+        public string[] Wears;
     }
 
     /// <summary>
@@ -581,44 +626,55 @@ namespace FreeWarlockPacts.Core.PhaseOne
     /// </summary>
     public static class Guild
     {
-        private static Fighter Sword(string weapon, int die, int bonus, int armor, int hp)
+        private static readonly Training[] Fights = { Training.Semplici, Training.Guerra, Training.Leggere, Training.Medie, Training.Pesanti, Training.Scudi };
+        private static readonly Training[] Prays = { Training.Semplici, Training.Leggere, Training.Medie, Training.Scudi };
+
+        private static GuildMember Fighter(string id, string name, string trade, int hp, Body body, params string[] wears) =>
+            new GuildMember { Id = id, Name = name, Trade = trade, Make = () => Sturdy(hp, body), Body = body, Wears = wears };
+
+        private static Fighter Sturdy(int hp, Body body)
         {
             var f = Bestiary.Ottavia();
-            (f.weapon, f.damageDie, f.damageBonus, f.armor) = (weapon, die, bonus, armor);
             f.hp = f.maxHp = hp;
+            // Chi tira da lontano è leggero.
+            if (body.Aim > body.Might) f.weight = 0;
             return f;
         }
 
-        private static Fighter Bow(string weapon)
-        {
-            var f = Sword(weapon, 8, 2, 14, 14);
-            (f.archer, f.initiative, f.weight) = (true, 3, 0);
-            return f;
-        }
+        private static GuildMember Priest(string id, string name, string trade) =>
+            new GuildMember { Id = id, Name = name, Trade = trade, Make = Bestiary.Nello, Body = new Body { Might = 2, Knows = Prays }, Wears = new[] { Items.OldMace, Items.ChainShirt, Items.Shield } };
+
+        private static Body Strong(int dex) => new Body { Might = 3, Aim = 1, Dex = dex, Initiative = 1, Knows = Fights };
+        private static Body Sharp() => new Body { Might = 1, Aim = 3, Dex = 2, Initiative = 3, Knows = new[] { Training.Semplici, Training.Guerra, Training.Leggere, Training.Medie } };
 
         public static readonly GuildMember[] All =
         {
-            new GuildMember { Id = "brunilde", Name = "Brunilde", Trade = "guerriera, allergica ai cavalli", Make = () => Sword("l’ascia", 8, 3, 16, 18) },
-            new GuildMember { Id = "teofilo", Name = "Teofilo", Trade = "chierico di un dio che non risponde", Make = Bestiary.Nello },
-            new GuildMember { Id = "zanna", Name = "Zanna", Trade = "barbara, molto educata a tavola", Make = () => Sword("l’ascia bipenne", 12, 3, 13, 22) },
-            new GuildMember { Id = "silvano", Name = "Silvano", Trade = "ranger che si perde", Make = () => Bow("l’arco") },
-            new GuildMember { Id = "ardesia", Name = "Ardesia", Trade = "chierica, e lo fa pesare", Make = Bestiary.Nello },
-            new GuildMember { Id = "baldo", Name = "Baldo", Trade = "guerriero alto un metro, dice lui", Make = () => Sword("la spada corta", 6, 3, 17, 16) },
-            new GuildMember { Id = "ombretta", Name = "Ombretta", Trade = "cacciatrice di taglie, quasi mai della taglia giusta", Make = () => Bow("la balestra") }
+            Fighter("brunilde", "Brunilde", "guerriera, allergica ai cavalli", 18, Strong(1), "ascia", Items.ChainMail),
+            Priest("teofilo", "Teofilo", "chierico di un dio che non risponde"),
+            Fighter("zanna", "Zanna", "barbara, molto educata a tavola", 22, Strong(1), "ascia-bipenne", Items.Padded),
+            Fighter("silvano", "Silvano", "ranger che si perde", 14, Sharp(), "arco-corto", "cuoio-borchiato"),
+            Priest("ardesia", "Ardesia", "chierica, e lo fa pesare"),
+            Fighter("baldo", "Baldo", "guerriero alto un metro, dice lui", 16, Strong(2), "spada-corta", Items.ChainShirt, Items.Shield),
+            Fighter("ombretta", "Ombretta", "cacciatrice di taglie, quasi mai della taglia giusta", 14, Sharp(), "balestra-leggera", "cuoio-borchiato")
         };
 
         public static GuildMember Find(string id) => Array.Find(All, m => m.Id == id);
 
-        /// <summary>Pronto a combattere: cresce insieme al warlock.</summary>
+        /// <summary>Il suo corpo, ancora da vestire: cresce insieme al warlock (vedi <see cref="Bands.Fighter"/>).</summary>
         public static Fighter Fighter(string id, int level)
         {
             var m = Find(id);
             var f = m.Make();
             (f.id, f.kind, f.name, f.mine, f.pacted) = (id, id, m.Name, true, false);
             f.hp = f.maxHp += 4 * (level - 1);
+            return f;
+        }
+
+        /// <summary>Quello che impara dopo il quarto livello, sopra a quello che ha in mano.</summary>
+        internal static void Grow(Fighter f, int level)
+        {
             if (level >= 4) f.toHit++;
             if (level >= 5) f.damageBonus++;
-            return f;
         }
     }
 }

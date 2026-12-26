@@ -21,11 +21,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public string who = "";
         /// <summary>Un posto per ogni <see cref="Slot"/>, vuoto se non c'è niente.</summary>
         public List<string> worn = new List<string>();
-        /// <summary>I compagni senza patto: tutto quello che è loro, indossato o no. Fosco usa l'inventario.</summary>
+        /// <summary>Tutto quello che è suo, indossato o no. Fosco usa l'inventario.</summary>
         public List<string> own = new List<string>();
         /// <summary>Le monete sono di chi le ha: la patrona non le spende.</summary>
         public int coins;
-        /// <summary>I compagni: le pozioni che si portano dietro. Quelle di Fosco stanno nell'inventario.</summary>
+        /// <summary>Le pozioni che si porta dietro. Quelle di Fosco stanno nell'inventario.</summary>
         public int potions;
         /// <summary>Il dono del livello 4 già diventato oggetto.</summary>
         public string gift = "";
@@ -68,6 +68,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 return new Body { Might = 3, Aim = 1, Dex = 1, Initiative = 1, Knows = new[] { Training.Semplici, Training.Guerra, Training.Leggere, Training.Medie, Training.Pesanti, Training.Scudi } };
             if (who == Cast.Nello)
                 return new Body { Might = 2, Knows = new[] { Training.Semplici, Training.Leggere, Training.Medie, Training.Scudi } };
+            if (Bands.BodyOf(who) is { } other) return other;
             var knows = new List<Training> { Training.Semplici, Training.Leggere };
             if (s.gift == Gifts.Shields) knows.Add(Training.Scudi);
             if (s.gift == Gifts.Weapons) knows.Add(Training.Guerra);

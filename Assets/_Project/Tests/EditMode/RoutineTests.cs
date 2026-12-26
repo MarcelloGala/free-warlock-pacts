@@ -127,7 +127,7 @@ namespace FreeWarlockPacts.Tests
                     var before = kit.worn.ToList();
                     var told = new List<string>();
                     Market.Buy(s, who, told);
-                    Assert.That(who == Cast.Fosco ? s.Count(Items.Potion) : kit.potions, Is.EqualTo(who == Cast.Fosco ? s.PotionsWanted : Market.FriendPotions));
+                    Assert.That(Market.Potions(s, who), Is.EqualTo(Market.PotionsWanted(s, who)));
                     Assert.That(kit.coins, Is.GreaterThanOrEqualTo(Market.PotionPrice));
                     if (kit.worn.SequenceEqual(before)) continue;
                     better++;
@@ -149,6 +149,18 @@ namespace FreeWarlockPacts.Tests
             Market.Buy(s, Cast.Ottavia, new List<string>());
             Assert.That((kit.potions, kit.coins), Is.EqualTo((1, 5)));
             Assert.That(kit.worn, Is.EqualTo(worn));
+        }
+
+        [Test]
+        public void SeQualcosaServeAUnCompagno_GlieloDa_InveceDiVenderla()
+        {
+            var s = PhaseOneState.New(3);
+            s.Give(Items.Longsword);
+            var told = new List<string>();
+            Market.Sell(s, Cast.Fosco, told);
+            Assert.That(s.KitOf(Cast.Ottavia)[Slot.Arma], Is.EqualTo(Items.Longsword));
+            Assert.That(s.Count(Items.Longsword), Is.EqualTo(0));
+            Assert.That(told, Has.Count.EqualTo(1));
         }
 
         [Test]

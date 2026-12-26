@@ -48,14 +48,18 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         private static bool Boss(Fighter f) => !f.beast && (f.extraBlows > 0 && f.weight > 1 || f.yields > 0);
 
-        /// <summary>Calcola e consegna le ricompense dello scontro appena vinto.</summary>
+        /// <summary>
+        /// Calcola e consegna le ricompense dello scontro appena vinto, a chi l'ha combattuto. Monete e cianfrusaglie si dividono; il resto Fosco lo mette
+        /// nell'inventario, mentre negli altri gruppi va a chi sta meglio con quello addosso.
+        /// </summary>
         public static Spoils Collect(PhaseOneState s, FightState fight)
         {
             // Dadi a parte, ricavati da quelli della partita: il bottino non cambia il resto della storia.
             var dice = new SavedDice { state = s.dice.state ^ 0x5DEECE66DL };
             var spoils = new Spoils();
             var foes = fight.fighters.Where(f => !f.mine).ToList();
-            var party = Members.Where(m => fight.fighters.Any(f => f.mine && f.id == m)).ToList();
+            var party = fight.fighters.Where(f => f.mine && (Members.Contains(f.id) || Bands.With(s, f.id) != null)).Select(f => f.id).ToList();
+            var ours = party.Any(Members.Contains);
 
             var purse = foes.Where(f => !f.beast).Sum(f => Boss(f) ? dice.Die(6) + dice.Die(6) + dice.Die(6) + 5 : 1 + dice.Die(6));
             for (var i = 0; i < party.Count; i++)
@@ -67,7 +71,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
 
             spoils.Xp = foes.Sum(XpOf) / Math.Max(1, party.Count);
-            spoils.Gained = s.Learn(spoils.Xp);
+            if (ours) spoils.Gained = s.Learn(spoils.Xp);
 
             var found = new List<string>();
             foreach (var f in foes)
@@ -79,9 +83,20 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             if (found.Count == 0 && foes.Any(f => !f.beast)) found.Add(One(s, dice, found));
             else if (found.Count == 0 && foes.Any(f => !f.Alive)) found.Add(Pick(dice, Trophies));
-            foreach (var item in found) (s.Give(item) ? spoils.Items : spoils.Left).Add(item);
+            var turn = 0;
+            foreach (var item in found)
+            {
+                var kept = Market.IsJunk(item) ? Market.Own(s, party[turn++ % party.Count], item)
+                    : ours ? s.Give(item)
+                    : item == Items.Potion ? Market.Pocket(s, party.OrderBy(who => Market.Potions(s, who)).First())
+                    : Market.Own(s, Fittest(s, party, Items.Find(item)), item);
+                (kept ? spoils.Items : spoils.Left).Add(item);
+            }
             return spoils;
         }
+
+        /// <summary>A chi serve di più; se non serve a nessuno, a chi guida.</summary>
+        private static string Fittest(PhaseOneState s, List<string> party, Item i) => party.OrderByDescending(who => Wardrobe.Gain(s.KitOf(who), i, Wardrobe.BodyOf(s, who))).First();
 
         /// <summary>Una cosa da indossare, come se ne trovano al mercato.</summary>
         internal static string Ware(SavedDice dice) => Pick(dice, dice.NextDouble() < 0.6 ? Common : Better);
@@ -95,7 +110,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         private static string Special(PhaseOneState s, SavedDice dice, List<string> found)
         {
-            var free = Rare.Where(i => !found.Contains(i) && s.Count(i) == 0 && !s.kits.Any(k => k.worn.Contains(i) || k.own.Contains(i))).ToArray();
+            var free = Rare.Where(i => !found.Contains(i) && s.Count(i) == 0 && !s.kits.Concat(s.pacted.SelectMany(p => p.band.kits)).Any(k => k.worn.Contains(i) || k.own.Contains(i))).ToArray();
             return Pick(dice, free.Length > 0 ? free : Better);
         }
 

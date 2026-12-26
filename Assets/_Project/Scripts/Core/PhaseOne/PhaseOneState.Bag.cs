@@ -94,9 +94,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         // ---------------------------------------------------------------- vestirsi
 
-        /// <summary>Quello che ha addosso qualcuno del gruppo. Le partite di prima dell'equipaggiamento partono dalla roba di sempre.</summary>
+        /// <summary>Quello che ha addosso qualcuno, di qualunque gruppo. Le partite di prima dell'equipaggiamento partono dalla roba di sempre.</summary>
         public Kit KitOf(string who)
         {
+            if (Bands.With(this, who) is { } p) return Bands.KitOf(p, who);
             var kit = kits.Find(k => k.who == who);
             if (kit == null)
             {
@@ -107,7 +108,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     kit[Slot.Arma] = Items.RustyBlade;
                     kit[Slot.Corpo] = Items.Padded;
                 }
-                else
+                else if (who == Cast.Ottavia || who == Cast.Nello)
                 {
                     kit.own.AddRange(who == Cast.Ottavia ? new[] { Items.BentSword, Items.ChainMail, Items.Boots } : new[] { Items.OldMace, Items.ChainShirt, Items.Shield, Items.Boots });
                     Wardrobe.Choose(kit, Wardrobe.BodyOf(this, who));
@@ -194,8 +195,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Le pozioni che porta in uno scontro: quelle che ha, e quelle che beve sono finite. In sogno ne ha sempre almeno quante le tasche.</summary>
         public int PotionsForFight => Clock.Dreams(step) ? Math.Max(potions, Count(Items.Potion)) : Count(Items.Potion);
 
-        /// <summary>Quante ne vuole avere di scorta: al mercato compra quelle che mancano.</summary>
-        public int PotionsWanted => 1 + potions + KitOf(Cast.Fosco).Worn.Sum(i => i.Potions) + (Bolas.Has(this, Bolas.Flask) ? 1 : 0);
+        /// <summary>I posti per le pozioni che non sono cose da indossare: la cintura e la fiaschetta di Bolas.</summary>
+        internal int Pockets => potions + (Bolas.Has(this, Bolas.Flask) ? 1 : 0);
 
         private void PackPotions()
         {
