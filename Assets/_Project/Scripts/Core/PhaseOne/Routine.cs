@@ -208,24 +208,65 @@ namespace FreeWarlockPacts.Core.PhaseOne
             public Whereabouts(Spot at, string place, bool walking = false, bool left = false) => (At, Place, Walking, Left) = (at, place, walking, left);
         }
 
-        /// <summary>Dov'è uno a quest'ora: parte in tempo per arrivare, e quando ha finito torna in locanda.</summary>
+        /// <summary>Quanto resta in un posto: da quando ci arriva a quando ne riparte.</summary>
+        public readonly struct Stay
+        {
+            /// <summary>L'edificio; vuoto = alla porta della città.</summary>
+            public readonly string Place;
+            public readonly float From, Until;
+
+            public Stay(string place, float from, float until) => (Place, From, Until) = (place, from, until);
+        }
+
+        /// <summary>Dove sta oggi uno, in ordine: tra un posto e il successivo cammina. Parte in tempo per arrivare, e quando ha finito torna in locanda.</summary>
+        public static List<Stay> Stays(TownLife life, string who)
+        {
+            var inn = CityMap.Inn(life.town).Id;
+            var all = new List<Stay>();
+            void Next(string place, float from, float until, float leaves)
+            {
+                var last = all.Count > 0 ? all[all.Count - 1] : default;
+                if (all.Count == 0) all.Add(new Stay(place, from, until));
+                // Due cose nello stesso edificio: ci resta.
+                else if (last.Place == place) all[all.Count - 1] = new Stay(place, last.From, until);
+                else
+                {
+                    all[all.Count - 1] = new Stay(last.Place, last.From, leaves);
+                    all.Add(new Stay(place, from, until));
+                }
+            }
+            foreach (var x in Path(life, who))
+            {
+                if (all.Count == 0) Next(x.came, float.NegativeInfinity, x.from, 0);
+                Next(x.place, x.from, x.until, x.from - CityMap.Walk(life.town, x.came, x.place));
+            }
+            if (all.Count == 0) Next(inn, float.NegativeInfinity, float.PositiveInfinity, 0);
+            else
+            {
+                var end = all[all.Count - 1];
+                Next(inn, end.Until + CityMap.Walk(life.town, end.Place, inn), float.PositiveInfinity, end.Until);
+            }
+            return all;
+        }
+
+        /// <summary>L'edificio in cui è adesso, e da quando a quando; null se è per strada.</summary>
+        public static Stay? Inside(TownLife life, string who, float now)
+        {
+            foreach (var s in Stays(life, who))
+                if (now < s.Until) return now >= s.From && s.Place.Length > 0 ? s : (Stay?)null;
+            return null;
+        }
+
+        /// <summary>Dov'è uno a quest'ora.</summary>
         public static Whereabouts Where(TownLife life, string who, float now)
         {
             var town = life.town;
-            Whereabouts Still(string place) => new Whereabouts(CityMap.Find(place)?.Door ?? CityMap.GateOf(town), place);
-            var at = CityMap.Inn(town).Id;
-            var free = 0f;
-            foreach (var x in Path(life, who))
-            {
-                var walk = CityMap.Walk(town, x.came, x.place);
-                if (now < x.from - walk) return Still(x.came);
-                if (now < x.from) return Along(CityMap.Way(town, x.came, x.place), 1 - (x.from - now) / walk);
-                if (now < x.until) return Still(x.place);
-                (at, free) = (x.place, x.until);
-            }
-            var inn = CityMap.Inn(town).Id;
-            var home = CityMap.Walk(town, at, inn);
-            return now < free + home ? Along(CityMap.Way(town, at, inn), (now - free) / home) : Still(inn);
+            var stays = Stays(life, who);
+            var i = stays.FindIndex(s => now < s.Until);
+            var at = stays[i];
+            if (now >= at.From) return new Whereabouts(CityMap.Find(town, at.Place)?.Door ?? CityMap.GateOf(town), at.Place);
+            var left = stays[i - 1];
+            return Along(CityMap.Way(town, left.Place, at.Place), (now - left.Until) / (at.From - left.Until));
         }
 
         private static Whereabouts Along(List<Spot> way, float part)
@@ -256,7 +297,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var x = Now(life, who, now);
             if (x == null) return now % 24 >= WorldTrip.BedFrom || now % 24 < WorldTrip.BedTo ? "va a dormire" : "aspetta gli altri in locanda";
-            var place = CityMap.Find(x.place);
+            var place = CityMap.Find(life.town, x.place);
             return x.from > now ? $"cammina: adesso va {place.Where}" : $"{Habits.Find(x.habit).Now}, {place.Where}";
         }
 
@@ -264,12 +305,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static string Brief(TownLife life, string who, float now)
         {
             var w = Where(life, who, now);
-            return w.Place.Length > 0 ? CityMap.Find(w.Place).Where : w.Walking ? "va " + CityMap.Find(Heading(life, who, now)).Where : "appena in città";
+            return w.Place.Length > 0 ? CityMap.Find(life.town, w.Place).Where : w.Walking ? "va " + CityMap.Find(life.town, Heading(life, who, now)).Where : "appena in città";
         }
 
         /// <summary>Il giro di oggi a parole, una riga per tappa.</summary>
         public static List<string> Lines(TownLife life, string who, float now) =>
-            Path(life, who).Select(x => $"{Hour(x.from)}  {CityMap.Find(x.place).Name}: {(x.done ? Habits.Find(x.habit).Done : x.from <= now ? Habits.Find(x.habit).Now : char.ToLower(Habits.Find(x.habit).Name[0]) + Habits.Find(x.habit).Name.Substring(1))}")
+            Path(life, who).Select(x => $"{Hour(x.from)}  {CityMap.Find(life.town, x.place).Name}: {(x.done ? Habits.Find(x.habit).Done : x.from <= now ? Habits.Find(x.habit).Now : char.ToLower(Habits.Find(x.habit).Name[0]) + Habits.Find(x.habit).Name.Substring(1))}")
                 .ToList();
 
         public static string Hour(float at) => $"{(int)(at % 24)}:{(int)(at % 1 * 6) * 10:00}";

@@ -85,7 +85,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             PlaceFrame();
         }
 
-        private string SceneNow => _withParty ? Visits.Place(_place, HourNow, Watched == null && Trip.Waiting) : _place.Id == WorldTrip.Home ? "gormash" : WorldTrip.IsCity(_place) ? CityMap.Scene : "paesino";
+        private string SceneNow => _withParty ? Visits.Place(_place, HourNow, Watched == null && Trip.Waiting) : _place.Id == WorldTrip.Home ? "gormash" : WorldTrip.IsCity(_place) ? CityMap.SceneOf(_place.Id) : "paesino";
 
         private void ShowPlace()
         {
@@ -108,7 +108,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _rig.Cut();
                 return;
             }
-            if (_placeNow == CityMap.Scene)
+            if (CityMap.IsCity(_placeNow))
             {
                 OpenCityWalk();
                 return;
@@ -122,7 +122,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (_rig.Arena != null) _rig.SetLamp(true);
             if (_placeNow == "paesino") VillagePeople(PeopleAt.Length);
             else if (_placeNow == "gormash") Townsfolk();
-            if (_withParty) Gather(night, _placeNow == "locanda");
+            if (_withParty) Gather(night, CityMap.KindOf(_placeNow) == "locanda");
             if (_placeNow == "gormash")
             {
                 _rig.Pan = Vector2.zero;

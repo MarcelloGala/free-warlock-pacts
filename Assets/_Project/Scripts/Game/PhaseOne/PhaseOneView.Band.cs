@@ -50,6 +50,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public void Watching(IReadOnlyList<WatchChip> chips)
         {
             Ui.SetVisible(_watch, chips != null);
+            // La lista delle tappe fa posto ai ritratti.
+            _trail.EnableInClassList("f1-trail--aside", chips != null);
             if (chips == null) return;
             var who = string.Join(" ", chips.Select(c => c.Who));
             if (_watched != who)

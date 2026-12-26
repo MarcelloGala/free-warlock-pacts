@@ -38,7 +38,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         private readonly int _layer;
 
         /// <summary>La piazza e la sala dello scontro finale sono il paese e la casa del capo: stesso file, ma ci si combatte.</summary>
-        private static string FileOf(string id) => id == "piazza" ? "gormash" : id == "salone" ? "capo" : id;
+        private static string FileOf(string id) => id == "piazza" ? "gormash" : id == "salone" ? "capo" : CityMap.KindOf(id);
 
         /// <summary>Costruisce il luogo, o rende null se il file non c'è.</summary>
         public static PlaceScene Load(string id, Transform parent, int layer, Shaders shaders)
@@ -97,11 +97,11 @@ namespace FreeWarlockPacts.Game.Scene3D
             foreach (var p in model.Pieces)
                 DioramaRig.Show(Child("pezzo", At(p.Node)), Own(DioramaMeshes.From(p, id)), materials[p.Material], p.Casts, p.Receives);
 
-            BuildPlants(textures, shaders.Standing, FileOf(id) == "gormash" || id == CityMap.Scene ? TownLean : 0);
-            if (id == CityMap.Scene)
+            BuildPlants(textures, shaders.Standing, FileOf(id) == "gormash" || CityMap.IsCity(id) ? TownLean : 0);
+            if (CityMap.IsCity(id))
             {
                 // Qui si disegna il giro di chi si segue.
-                var ground = new Area(-18, 18, -8, 9.4f);
+                var ground = CityMap.Ground;
                 Marks = new GroundMarks(ground.X0, ground.X1, ground.D0, ground.D1);
                 Own(Marks.Texture);
                 BuildMarks(shaders.Sign, ground, (ground, 0));
@@ -133,7 +133,7 @@ namespace FreeWarlockPacts.Game.Scene3D
 
         private Material Make(PlaceModel.Material m, Texture2D[] textures, Shaders shaders)
         {
-            var color = new Vector4(m.Color[0], m.Color[1], m.Color[2], m.Color[3]);
+            var color = Vector4.Scale(new Vector4(m.Color[0], m.Color[1], m.Color[2], m.Color[3]), RoomPaint.Of(Id, m.Name));
             var glow = new Vector4(m.Glow[0], m.Glow[1], m.Glow[2], 0);
             var texture = m.Texture < 0 ? Texture2D.whiteTexture : textures[m.Texture];
             var shader = m.Kind == PlaceModel.Kind.Water ? shaders.Water : m.Kind == PlaceModel.Kind.Transparent ? shaders.Sign : shaders.Terrain;

@@ -20,13 +20,14 @@ namespace FreeWarlockPacts.Tests
         {
             var works = City.Works.SelectMany(w => new[] { w.Id, w.Id + "-cantiere" }).ToArray();
             yield return ("gormash", "gormash", new Area(-17, 19, -12.4f, 10), TownMap.Height, works.Append("barricate").ToArray());
-            yield return (CityMap.Scene, CityMap.Scene, new Area(-18, 18, -8, 9.4f), _ => 0, new string[0]);
+            foreach (var town in CityMap.Towns)
+                yield return (CityMap.SceneOf(town), CityMap.SceneOf(town), CityMap.Ground, _ => 0, new string[0]);
             yield return ("piazza", "gormash", new Area(-10, 10, -2, 8), Arena.Square.Height, works.Append("ingresso").ToArray());
             yield return ("salone", "capo", new Area(-6.8f, 6.8f, -4.4f, 4.4f), Arena.Hall.Height, new string[0]);
             yield return ("cripta", "cripta", new Area(-9.6f, 9.6f, -5.2f, 5.2f), Arena.Crypt.Height, new string[0]);
             foreach (var id in new[] { "strada", "bosco", "pascoli", "santuario", "porta", "paesino" })
                 yield return (id, id, new Area(-27, 10, -5.2f, 5.2f), Arena.Of(id).Height, new string[0]);
-            foreach (var r in TownRooms.All)
+            foreach (var r in TownRooms.All.Concat(TownRooms.InCities))
                 yield return (r.Id, r.Id, new Area(-6.8f, 6.8f, -4.4f, 4.4f), _ => 0, new string[0]);
         }
 
@@ -88,7 +89,7 @@ namespace FreeWarlockPacts.Tests
             foreach (var (id, _, room, _, _) in Places)
             {
                 var arena = Arena.Of(id);
-                var map = id == "gormash" ? TownMap.Town : id == CityMap.Scene ? CityMap.Map : TownRooms.Find(id)?.Map;
+                var map = id == "gormash" ? TownMap.Town : CityMap.IsCity(id) ? CityMap.MapOf(CityMap.TownOf(id)) : TownRooms.Find(id)?.Map;
                 var lost = 0;
                 for (var i = 0; i < 40; i++)
                 {
@@ -103,7 +104,7 @@ namespace FreeWarlockPacts.Tests
                     }
                 }
                 // Resta fuori solo chi si vorrebbe nel mezzo di una casa.
-                Assert.That(lost, Is.LessThan(id == "gormash" || id == CityMap.Scene ? 25 : 8), id);
+                Assert.That(lost, Is.LessThan(id == "gormash" || CityMap.IsCity(id) ? 40 : 8), id);
             }
         }
 

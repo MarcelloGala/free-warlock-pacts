@@ -129,9 +129,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             yield return Curtain(true);
             var who = State.rite.chosen;
-            var city = WorldMap.Get(State.rite.route[State.rite.route.Count - 1]).Name;
+            var town = WorldMap.Get(State.rite.route[State.rite.route.Count - 1]);
+            var city = town.Name;
             if (State.line == 0) yield return Tell(Rite.ReadLate(State, WorldMap) ? $"La lettera è rimasta chiusa un giorno intero. Poi, di notte, a {city}." : $"Quella stessa notte, a {city}.");
-            Enter("locanda");
+            Enter(InnOf(town));
             _rig.Evening = true;
             _rig.Hour = 22;
             ClearFigures();

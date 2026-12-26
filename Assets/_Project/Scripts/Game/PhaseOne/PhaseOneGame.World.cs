@@ -377,10 +377,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var who = new List<string> { Cast.Fosco, Cast.Ottavia };
             if (State.WithNello) who.Add(Cast.Nello);
             var indoors = !State.InWorld || Trip.Indoors;
-            Enter(indoors ? "locanda" : "strada");
+            Enter(indoors ? InnOf(State.InWorld ? Trip.Stop : null) : "strada");
             if (indoors) _rig.Hour = evening ? 21 : Mathf.Clamp(State.Hour, TownDay.MorningHour, 18);
             Sit(indoors, who);
         }
+
+        /// <summary>La locanda di un luogo: nelle città ha i colori della gente di lì.</summary>
+        private static string InnOf(Region r) => r != null && r.Id != WorldTrip.Home && WorldTrip.IsCity(r) ? CityMap.RoomOf(r.Id, CityMap.Inn(r.Id).Id) : "locanda";
 
         /// <summary>Seduti insieme, al massimo in tre: al tavolo o attorno al fuoco.</summary>
         private void Sit(bool indoors, IReadOnlyList<string> who)

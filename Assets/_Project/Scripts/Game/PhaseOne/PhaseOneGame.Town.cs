@@ -189,13 +189,16 @@ namespace FreeWarlockPacts.Game.PhaseOne
             foreach (var p in TownMap.Places)
             {
                 var chat = chats.Find(c => c.Where == p.Id);
-                var who = chat != null ? Talkers(chat) : _day.Fosco.room == p.Id ? Cast.Name(Cast.Fosco) : null;
+                var who = chat != null ? Talkers(chat) : Guests(p.Id) is var g && g.Count > 0 ? string.Join(", ", g.Select(w => Cast.Name(_chatter.Voice(w)))) : null;
                 var at = _rig.Project(new Vector3(p.Door.X, who != null ? p.Top : p.Sign, 1.4f - p.Door.D));
                 if (who == null && (at.x < -0.05f || at.x > 1.05f || at.y < 0 || at.y > 0.95f)) continue;
                 list.Add((p.Id, at, who));
             }
             return list;
         }
+
+        /// <summary>Chi del gruppo è in questa casa.</summary>
+        private List<string> Guests(string room) => _day.S.people.Where(w => w.room == room && Journal.Party(State).Contains(_chatter.Voice(w.id))).Select(w => w.id).ToList();
 
         /// <summary>In una casa: quello di cui si sta parlando, e l'uscita.</summary>
         private List<(string, Vector2, string)> RoomLabels()
@@ -245,7 +248,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             });
         }
 
-        /// <summary>Toccato un cartello: si partecipa a quello che succede lì, oppure si va a vedere dov'è entrato Fosco.</summary>
+        /// <summary>Toccato un cartello: si partecipa a quello che succede lì, oppure si va a vedere chi del gruppo è entrato lì.</summary>
         private void Touch(string id)
         {
             var room = Indoors;
@@ -253,7 +256,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (!(room != null ? room.Spots.Any(p => p.Id == id) : TownMap.Places.Any(p => p.Id == id))) return;
             if (id == TownRooms.Exit) Follow(null);
             else if (_day.Chats().Find(c => c.Where == id || room != null && id == room.HostSpot && c.Where == room.Id) is { } chat) _outing = TakePart(chat);
-            else if (room == null && _day.Fosco.room == id) Follow(Cast.Fosco);
+            else if (room == null && Guests(id) is var g && g.Count > 0) Follow(g[0]);
             else if (room == null) _view.TownVoice($"{TownMap.Find(id).Name}: adesso è tutto tranquillo.");
         }
 

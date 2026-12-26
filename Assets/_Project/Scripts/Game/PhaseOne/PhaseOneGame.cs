@@ -462,7 +462,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             var others = _shown.Values.Where(s => s != me && s.Figure.Visible).Select(s => s.To).ToList();
             var place = _rig.Place.Id;
-            return _rig.Arena != null ? _rig.Arena.Stand(want, others) : (place == "gormash" ? TownMap.Town : place == CityMap.Scene ? CityMap.Map : TownRooms.Find(place)?.Map)?.Stand(want, others) ?? want;
+            return _rig.Arena != null ? _rig.Arena.Stand(want, others) : (place == "gormash" ? TownMap.Town : CityMap.IsCity(place) ? CityMap.MapOf(CityMap.TownOf(place)) : TownRooms.Find(place)?.Map)?.Stand(want, others) ?? want;
         }
 
         private IEnumerator Walk(Shown s, IReadOnlyList<Spot> path)

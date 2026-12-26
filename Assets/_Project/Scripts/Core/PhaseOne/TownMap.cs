@@ -20,6 +20,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public float Top, Sign;
         /// <summary>Da dove si guarda una scena che succede qui, rispetto alla porta.</summary>
         public Spot3 Camera;
+
+        /// <summary>Lo stesso edificio, con la porta in un altro punto.</summary>
+        internal TownPlace At(Spot door) =>
+            new TownPlace { Id = Id, Name = Name, Where = Where, Uses = Uses, Open = Open, Door = door, Top = Top, Sign = Sign, Camera = Camera };
     }
 
     /// <summary>
@@ -103,12 +107,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }, _ => 0, 0.2f);
 
         /// <summary>Un posto tutto piano, dentro questi bordi: libero ovunque tranne dove c'è qualcosa.</summary>
-        internal static TownMap Flat(string place, Area floor) => new TownMap(place, (p, margin) =>
-            floor.Has(p) && !Standing.Inside(place, p) && !Standing.Inside(place, new Spot(p.X + margin, p.D)) && !Standing.Inside(place, new Spot(p.X - margin, p.D))
-            && !Standing.Inside(place, new Spot(p.X, p.D + margin)) && !Standing.Inside(place, new Spot(p.X, p.D - margin)), _ => 0, 0.25f);
+        internal static TownMap Flat(string place, Area floor) => new TownMap(place, (p, room) =>
+        {
+            // Tra due file di case si passa anche stretti.
+            var margin = room * 0.75f;
+            return floor.Has(p) && !Standing.Inside(place, p) && !Standing.Inside(place, new Spot(p.X + margin, p.D)) && !Standing.Inside(place, new Spot(p.X - margin, p.D))
+                   && !Standing.Inside(place, new Spot(p.X, p.D + margin)) && !Standing.Inside(place, new Spot(p.X, p.D - margin));
+        }, _ => 0, 0.25f);
 
-        private const float Cell = 0.4f, OriginX = -17, OriginD = -12;
-        private const int Width = 90, Depth = 55;
+        private const float Cell = 0.4f, OriginX = -21, OriginD = -12;
+        private const int Width = 105, Depth = 55;
 
         private readonly Func<Spot, float, bool> _free;
         private readonly Func<Spot, float> _height;

@@ -49,7 +49,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             foreach (var id in folk)
             {
                 var p = new Person { Id = id, Place = Any(""), Rest = Between(0, 12) };
-                p.At = CityMap.Find(p.Place).Door;
+                p.At = CityMap.Find(_life.town, p.Place).Door;
                 Folk.Add(p);
             }
             Tick(0, now, _ => false);
@@ -78,7 +78,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 if (p.To == null)
                 {
-                    Show(p, Before(p, CityMap.Find(p.Place).Door), false, dt * Idle * 1.6f);
+                    Show(p, Before(p, CityMap.Find(_life.town, p.Place).Door), false, dt * Idle * 1.6f);
                     if ((p.Rest -= dt) > 0 || talks(p.Id)) continue;
                     (p.From, p.To, p.Gone, p.Place) = (p.Place, Any(p.Place), 0, "");
                     continue;
@@ -102,7 +102,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Il posto di uno fermo davanti a un edificio: all'aperto ognuno il suo, alla porta di una casa basta la porta.</summary>
         private Spot Before(Person p, Spot door)
         {
-            var place = CityMap.Find(p.Place);
+            var place = CityMap.Find(_life.town, p.Place);
             if (place != null && !place.Open) return door;
             var key = p.Place + "!";
             if (p.StandAt == key) return p.Stand;
@@ -117,7 +117,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private void Show(Person p, Spot to, bool walking, float step)
         {
             if (walking) p.StandAt = null;
-            var place = CityMap.Find(p.Place);
+            var place = CityMap.Find(_life.town, p.Place);
             var l = p.At.To(to);
             p.At = l <= step || l > Lost ? to : p.At.Toward(to, step / l);
             p.Walking = walking || p.At.To(to) > 0.02f;

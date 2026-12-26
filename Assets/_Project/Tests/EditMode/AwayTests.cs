@@ -24,6 +24,15 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
+        public void OgniCittaDellaMappa_HaLaSuaPianta_ENessunaEUgualeAUnAltra()
+        {
+            foreach (var r in Map().Regions.Where(r => WorldTrip.IsCity(r) && r.Inhabited && r.Id != WorldTrip.Home)) Assert.That(CityMap.Towns, Does.Contain(r.Id));
+            var plans = CityMap.Towns.Select(t => string.Join(" ", CityMap.PlacesOf(t).Select(p => $"{p.Door.X:0.0},{p.Door.D:0.0}"))).ToList();
+            Assert.That(plans.Distinct().Count(), Is.EqualTo(plans.Count));
+            Assert.That(CityMap.Towns.Select(CityMap.SceneOf).Distinct().Count(), Is.EqualTo(plans.Count));
+        }
+
+        [Test]
         public void LeMissioniVannoDaSole_ISogniEIlBozzoloNo()
         {
             foreach (var step in new[] { Steps.Strada, Steps.ScontroStrada, Steps.Fuoco, Steps.Sera, Steps.Bosco, Steps.ScontroBosco, Steps.Capanna, Steps.Ritorno, Steps.Pascoli, Steps.Bivio, Steps.ScontroLavoro, Steps.Cripta, Steps.ScontroSalone, Steps.Agguato, Steps.Assalto, Steps.VotoMondo, Steps.Gormash, Steps.Lettera })
@@ -83,9 +92,9 @@ namespace FreeWarlockPacts.Tests
             foreach (var hour in new[] { 3f, 12, 22 })
             {
                 var place = Visits.Place(r, hour);
-                Assert.That(place == "locanda" || place == "gormash" || place == CityMap.Scene && WorldTrip.IsCity(r) || Arena.Of(place) != null, $"{r.Name}: {place}");
+                Assert.That(CityMap.KindOf(place) == "locanda" || place == "gormash" || place == CityMap.SceneOf(r.Id) && WorldTrip.IsCity(r) || Arena.Of(place) != null, $"{r.Name}: {place}");
                 Assert.That(place != "gormash" || r.Id == WorldTrip.Home);
-                Assert.That(File.Exists(Path.Combine(Resources(), "Luoghi", place + ".bytes")), place);
+                Assert.That(File.Exists(Path.Combine(Resources(), "Luoghi", CityMap.KindOf(place) + ".bytes")), place);
                 var spot = Visits.Talk(r, place, hour, false);
                 spot.Present = pair;
                 Assert.That(new Chatter(s, new FreeWarlockPacts.Core.Util.SeededRandom(1)).Next(spot)?.Who.Count, Is.EqualTo(2), $"{r.Name}, {place}");

@@ -30,9 +30,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Il primo è chi abita qui, l'ultimo l'uscita (<see cref="TownRooms.Exit"/>).</summary>
         public RoomSpot[] Spots;
         public TownMap Map;
+        /// <summary>Dove si ferma chi viene in una città: il punto, e verso dove guarda.</summary>
+        public (Spot At, float Look)[] Visitors = new (Spot, float)[0];
 
         public RoomSpot Find(string id) => Spots.First(s => s.Id == id);
         public string HostSpot => Spots[0].Id;
+
+        internal TownRoom For(params (float x, float d, float look)[] visitors)
+        {
+            Visitors = visitors.Select(v => (new Spot(v.x, v.d), v.look)).ToArray();
+            return this;
+        }
     }
 
     /// <summary>
@@ -56,7 +64,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 At("viandante", "Viandante", 2.6f, 2.5f, 4, 1.9f, 2.1f, "Parla: Viandante"),
                 At("camino", "Camino", 1.6f, -2.3f, 1.6f, 2.9f, -3.4f, "Guarda il camino"),
                 At("scale", "Stanze", 5.2f, 0.9f, 5.4f, 2.4f, -1.6f, "Guarda le scale"),
-                At(Exit, "Esci", 0, 3.5f, 2.3f, 0.2f, 3.3f, "Esci dalla locanda")),
+                At(Exit, "Esci", 0, 3.5f, 2.3f, 0.2f, 3.3f, "Esci dalla locanda")).For(
+                (-4, -1.1f, -4), (-1.5f, 2.3f, -2.4f), (2.6f, 2.5f, 3.7f), (1.6f, -2.3f, 1.6f), (0.1f, 0.7f, 1.6f), (-2.4f, 0.3f, -2.4f), (4.9f, 3, 3.7f), (0.6f, 2.4f, 0)),
 
             Room("fabbro", "dal fabbro", 11, 8, "fabbro", new Spot(1.35f, -1.1f), 0, new Spot(0, 2.2f),
                 new[]
@@ -118,6 +127,37 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 At(Exit, "Esci", 0.2f, 2.9f, 2.2f, 0.2f, 2.6f, "Esci dall’ortolana"))
         };
 
+        /// <summary>
+        /// Le stanze delle città (interni.js): uguali per tutte, ma ognuna le ha dei suoi colori e col segno della sua gente. La locanda è quella di Gormash.
+        /// I mobili non servono: dove si può stare lo dice <see cref="Standing"/>.
+        /// </summary>
+        public static readonly IReadOnlyList<TownRoom> InCities = new[]
+        {
+            City("biblioteca", "in biblioteca", 13, 8.4f, new Spot(-4.9f, -0.2f),
+                (-4.9f, 2, -5), (-4.1f, -2.6f, -4.5f), (-1.6f, -2.5f, -3), (3.1f, -2.5f, 2.5f), (5, -2.4f, 5.5f), (-1.4f, 1.4f, -1), (2.9f, -0.1f, 2.5f), (4.6f, 2.2f, 5.6f)),
+            City("tempio", "al tempio", 13, 8.4f, new Spot(1, -1.5f),
+                (-0.6f, -1.2f, 0.5f), (-4.5f, 0.9f, -5.6f), (4.6f, 1.6f, 5.6f), (-2.7f, -0.9f, 0), (2.8f, -0.9f, 0), (0, 2.9f, 0.1f), (-3.2f, 2.8f, 0), (3.2f, 2.8f, 0)),
+            City("terme", "alle terme", 13, 8.4f, new Spot(-2.3f, -2),
+                (-4.3f, -1.4f, -5), (0.2f, -1.5f, 1), (2.6f, -0.5f, 1.5f), (3.7f, -1.9f, 2), (1.5f, -2.2f, 0.5f), (-4.5f, 0.6f, -5.7f), (4.4f, 2.2f, 5.7f), (-1.4f, 2.4f, 1)),
+            City("speziale", "dallo speziale", 11, 8, new Spot(0, -2.4f),
+                (-0.9f, -0.2f, 0), (1.1f, -0.2f, 0.5f), (-3.6f, -2.2f, -3.2f), (3.6f, -2.2f, 3.9f), (-2.2f, 1.5f, -3.4f), (2.9f, 1.2f, 4.2f), (0.4f, 2.2f, 0)),
+            City("gilda", "alla gilda", 13, 8.4f, new Spot(4.6f, -2.8f),
+                (4.2f, -0.6f, 4.6f), (-1.4f, -2.7f, -1), (0.2f, -2.7f, 0.5f), (1.7f, -2.7f, 1), (-3.5f, 0.6f, 0), (-1.2f, 2.5f, 0), (1.5f, 2.5f, 0), (3.6f, 1, 0)),
+            City("armaiolo", "dal fabbro", 12, 8, new Spot(1.7f, -1),
+                (0.3f, -0.4f, 1.7f), (-3.1f, 1.3f, -3), (-4.2f, -2.4f, -4.5f), (-0.7f, -2, -0.6f), (3.4f, 1.1f, 3), (-1, 2.4f, -2), (1.6f, 2.2f, 2.9f)),
+            City("bisca", "alla bisca", 12, 8, new Spot(4, -2.5f),
+                (1.5f, -1.4f, 1.7f), (-1.2f, -2.4f, -1.3f), (-3.4f, -1.4f, -3.3f), (0, -0.9f, 0.1f), (-3.4f, 1.8f, -3.3f), (3.5f, -1.1f, 3.4f), (0, 2.7f, 0.1f), (3.5f, 2.1f, 3.4f))
+        };
+
+        /// <summary>Chi serve in una stanza di città: cambia da una all'altra, ma ce n'è sempre uno.</summary>
+        public const string Keeper = "padrone";
+
+        private static TownRoom City(string id, string where, float width, float depth, Spot host, params (float x, float d, float look)[] visitors)
+        {
+            var room = Room(id, where, width, depth, Keeper, host, 0, new Spot(0, depth / 2 - 1.2f), new Area[0], At("da-" + id, "", visitors[0].x, visitors[0].d, host.X, 2.2f, host.D, ""), At(Exit, "Esci", 0, depth / 2 - 0.7f, 2.3f, 0.2f, depth / 2 - 0.9f, "Esci"));
+            return room.For(visitors);
+        }
+
         private static TownRoom Room(string id, string where, float width, float depth, string host, Spot hostAt, float hostHeight, Spot enter, Area[] furniture, params RoomSpot[] spots) =>
             new TownRoom
             {
@@ -131,7 +171,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             new RoomSpot { Id = id, Name = name, Door = new Spot(x, d), Sign = new Spot3(sx, sy, sd), Use = use };
 
         /// <summary>L'interno con questo nome, o null: la bacheca e il santuario sono all'aperto.</summary>
-        public static TownRoom Find(string id) => All.FirstOrDefault(r => r.Id == id);
+        public static TownRoom Find(string id) => All.FirstOrDefault(r => r.Id == CityMap.KindOf(id)) ?? InCities.FirstOrDefault(r => r.Id == CityMap.KindOf(id));
         /// <summary>La casa in cui qualcuno abita, o null.</summary>
         public static TownRoom Of(string host) => All.FirstOrDefault(r => r.Host == host);
     }

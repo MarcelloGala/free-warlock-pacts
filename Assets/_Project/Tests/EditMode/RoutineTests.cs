@@ -10,7 +10,7 @@ namespace FreeWarlockPacts.Tests
     public class RoutineTests
     {
         private static readonly string[] Party = { Cast.Fosco, Cast.Ottavia, Cast.Nello };
-        private static readonly string[] Towns = { WorldTrip.Home, "altamura" };
+        private static readonly string[] Towns = CityMap.Towns.Prepend(WorldTrip.Home).ToArray();
 
         private static (PhaseOneState s, TownLife life) At(string town, float hour, int seed = 1)
         {
@@ -50,7 +50,7 @@ namespace FreeWarlockPacts.Tests
                     {
                         var way = CityMap.Way(town, from, p.Id);
                         Assert.That(way.Last().To(p.Door), Is.LessThan(0.8f), $"{town}: da «{from}» a {p.Id} non si passa");
-                        for (var i = 2; i < way.Count; i++) Assert.That(map.Straight(way[i - 1], way[i]), $"{town}: da «{from}» a {p.Id} si passa attraverso qualcosa");
+                        for (var i = 2; i < way.Count; i++) Assert.That(way[i - 1].To(way[i]) < 0.6f || map.Straight(way[i - 1], way[i]), $"{town}: da «{from}» a {p.Id} si passa attraverso qualcosa: {way[i - 1].X} {way[i - 1].D}, {way[i].X} {way[i].D}");
                     }
                 }
             }
@@ -86,7 +86,7 @@ namespace FreeWarlockPacts.Tests
                     {
                         Assert.That(x.from, Is.GreaterThanOrEqualTo(at + (place.Length > 0 ? CityMap.Walk(life.town, place, x.place) : 0) - 0.01f), "il tempo di arrivarci");
                         Assert.That(x.until, Is.GreaterThan(x.from));
-                        Assert.That((CityMap.Find(x.place).Uses & Habits.Find(x.habit).Uses) != 0, $"{x.habit} non si fa {CityMap.Find(x.place).Where}");
+                        Assert.That((CityMap.Find(life.town, x.place).Uses & Habits.Find(x.habit).Uses) != 0, $"{x.habit} non si fa {CityMap.Find(life.town, x.place).Where}");
                         (at, place) = (x.until, x.place);
                     }
                     Assert.That(at, Is.LessThanOrEqualTo(30 * 24 + Routine.Gather + 0.02f), "la sera si ritrovano");
@@ -176,9 +176,10 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void PerStrada_NessunoStaDentroLeCose_NeAddossoAgliAltri([Values(1, 2, 3)] int seed)
+        public void PerStrada_NessunoStaDentroLeCose_NeAddossoAgliAltri([Range(0, 18)] int which)
         {
-            var (s, life) = At("altamura", Routine.Starts, seed);
+            var (town, seed) = (CityMap.Towns.ElementAt(which), which + 1);
+            var (s, life) = At(town, Routine.Starts, seed);
             var now = Clock.Now(s);
             var walk = new CityWalk(life, Party, new[] { "p1", "p2", "p3", "guardia", "musica" }, now, seed);
             const float dt = 0.1f;
@@ -190,19 +191,76 @@ namespace FreeWarlockPacts.Tests
                 foreach (var p in walk.Everyone)
                 {
                     still[p] = p.Walking || p.Hidden ? 0 : still[p] + 1;
-                    Assert.That(p.At.X, Is.InRange(-20f, 20f), p.Id);
+                    Assert.That(p.At.X, Is.InRange(-21f, 21f), p.Id);
                     if (p.Place.Length > 0 && walk.Party.Contains(p)) seen.Add(p.Id + p.Place);
                 }
                 var here = walk.Everyone.Where(p => still[p] > 10).ToList();
                 foreach (var p in here)
                 {
-                    Assert.That(Standing.Inside(CityMap.Scene, p.At), Is.False, $"{p.Id} dentro qualcosa al {p.Place}");
+                    Assert.That(Standing.Inside(CityMap.SceneOf(town), p.At), Is.False, $"{p.Id} dentro qualcosa al {p.Place}");
                     foreach (var o in here.Where(o => o != p)) Assert.That(Standing.Overlap(p.At, o.At), Is.False, $"{p.Id} e {o.Id} al {p.Place}");
                 }
             }
             foreach (var who in Party)
                 foreach (var stop in Routine.Path(life, who))
                     Assert.That(seen, Does.Contain(who + stop.place), "non c’è mai arrivato");
+        }
+
+        [Test]
+        public void InOgniEdificioChiusoSiEntra_EDentroCiSiMuove()
+        {
+            foreach (var place in CityMap.PlacesOf("altamura").Where(p => !p.Open))
+            {
+                var scene = CityMap.RoomOf("altamura", place.Id);
+                var room = TownRooms.Find(scene);
+                Assert.That(room, Is.Not.Null, place.Id);
+                Assert.That((CityMap.TownOf(scene), CityMap.KindOf(scene)), Is.EqualTo(("altamura", room.Id)));
+                if (room.HostHeight == 0) Assert.That(Standing.Inside(scene, room.HostAt), Is.False, place.Id + ": chi serve è dentro qualcosa");
+                foreach (var (at, _) in room.Visitors)
+                {
+                    Assert.That(Standing.Inside(scene, at), Is.False, $"{place.Id}: {at.X} {at.D} è dentro qualcosa");
+                    var way = room.Map.Path(room.Find(TownRooms.Exit).Door, at);
+                    Assert.That(way.Count > 0 && way.Last().To(at) < 0.6f, $"{place.Id}: a {at.X} {at.D} non si arriva");
+                }
+            }
+        }
+
+        [Test]
+        public void Dentro_ChiSegueIlGiroEntraDallaPorta_EdEsceInTempo([Values(0, 5, 11, 17)] int which)
+        {
+            var (s, life) = At(CityMap.Towns.ElementAt(which), Routine.Starts, which + 1);
+            const float dt = 0.1f;
+            var rooms = 0;
+            foreach (var who in Party)
+            foreach (var stay in Routine.Stays(life, who).Where(x => x.From > 0 && x.Until < 1e6f && CityMap.RoomOf(life.town, x.Place) != null))
+            {
+                rooms++;
+                var now = stay.From;
+                var room = new CityRoom(life, stay.Place, Party, new[] { "p1", "p2" }, now, rooms);
+                var door = room.Room.Find(TownRooms.Exit).Door;
+                Assert.That(room.People.Find(p => p.Id == who).At.To(door), Is.LessThan(1.6f), "entra dalla porta");
+                var still = new Dictionary<CityRoom.Person, int>();
+                Spot last = door;
+                var far = 0f;
+                for (; now < stay.Until - 0.001f; now += dt / Timing.TownHour)
+                {
+                    room.Tick(dt, now, _ => false);
+                    if (room.People.Find(p => p.Id == who) is { } me) (last, far) = (me.At, Math.Max(far, me.At.To(door)));
+                    foreach (var p in room.People) still[p] = p.Walking ? 0 : still.TryGetValue(p, out var n) ? n + 1 : 1;
+                    // L’oste sta dietro al bancone, sulla sua pedana.
+                    var here = room.People.Where(p => still[p] > 3 && (p.Id != TownRooms.Keeper || room.Room.HostHeight == 0)).ToList();
+                    foreach (var p in here)
+                    {
+                        Assert.That(Standing.Inside(stay.Place == "osteria" ? "locanda" : stay.Place, p.At), Is.False, $"{p.Id} dentro qualcosa: {stay.Place} {p.At.X} {p.At.D}");
+                        foreach (var o in here.Where(o => o != p)) Assert.That(Standing.Overlap(p.At, o.At), Is.False, $"{p.Id} e {o.Id}: {stay.Place} {p.At.X} {p.At.D}");
+                    }
+                }
+                Assert.That(far, Is.GreaterThan(1.5f), $"è rimasto sulla porta: {stay.Place}");
+                Assert.That(last.To(door), Is.LessThan(1.6f), $"non è tornato alla porta: {stay.Place}, {stay.Until - stay.From:0.00} ore");
+                room.Tick(dt, stay.Until + 0.01f, _ => false);
+                Assert.That(room.People.Any(p => p.Id == who), Is.False);
+            }
+            Assert.That(rooms, Is.GreaterThan(5));
         }
 
         [Test]

@@ -253,16 +253,16 @@ namespace FreeWarlockPacts.Game.Scene3D
         // ---------------------------------------------------------------- luoghi
 
         /// <summary>
-        /// Mostra un luogo, costruendolo se serve. Gormash e gli interni già visti restano pronti, perché si entra e si esce
+        /// Mostra un luogo, costruendolo se serve. Una città e i suoi interni già visti restano pronti, perché si entra e si esce
         /// di continuo; gli altri si buttano via. Falso se il luogo non si può costruire.
         /// </summary>
         public bool Open(string id)
         {
             if (Place?.Id == id) return true;
-            bool Town(string p) => p == "gormash" || TownRooms.Find(p) != null;
+            var town = CityMap.TownOf(id);
             foreach (var other in new List<string>(_places.Keys))
             {
-                if (other == id || Town(other) && Town(id)) continue;
+                if (other == id || town != null && CityMap.TownOf(other) == town) continue;
                 _places[other].Drop();
                 _places.Remove(other);
             }
@@ -286,6 +286,8 @@ namespace FreeWarlockPacts.Game.Scene3D
             // In paese e dal capo barricate, campana e lampadario ci sono solo quando ci si combatte; pietra e culla le accende il racconto.
             foreach (var prop in new[] { "barricate", "lampadario", "catena" }) ShowProp(prop, Arena != null);
             foreach (var prop in new[] { "reliquia", "culla" }) ShowProp(prop, false);
+            // Al muro c’è il segno della gente di questa città.
+            foreach (var people in CityMap.Peoples) ShowProp("segno-" + people, town != null && CityMap.PeopleOf(town) == people);
             // Le opere di Gormash le mostra chi apre il paese, se ci sono.
             foreach (var w in City.Works)
             {
@@ -295,7 +297,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             // L’arco e lo steccato a sud stanno proprio davanti a chi guarda la piazza.
             ShowProp("ingresso", Arena == null);
             SetCocoon(true);
-            _dust.SetActive(id == "gormash" || id == "piazza" || id == CityMap.Scene);
+            _dust.SetActive(id == "gormash" || id == "piazza" || CityMap.IsCity(id));
             Goal(null);
             return true;
         }
@@ -596,7 +598,7 @@ namespace FreeWarlockPacts.Game.Scene3D
                     var near = Mathf.Min(1.6f, roomy) * Zoom;
                     look = c + new Vector3(0, 0.8f, 0.6f);
                     // In città le case sono alte e fitte: da più in alto non coprono chi si segue.
-                    eye = c + (Place.Id == "citta" ? new Vector3(0, 13.9f, -8.6f) : new Vector3(0, 9.6f, -13.2f)) * near;
+                    eye = c + (CityMap.IsCity(Place.Id) ? new Vector3(0, 13.9f, -8.6f) : new Vector3(0, 9.6f, -13.2f)) * near;
                     (fov, lean, sharp) = (32, 0.25f, 3.6f);
                     break;
                 case Shot.Room:
@@ -823,7 +825,7 @@ namespace FreeWarlockPacts.Game.Scene3D
                 var p = ray.origin + ray.direction * k;
                 return k > 0 ? new Spot(p.x, -p.z) : (Spot?)null;
             }
-            if (TownRooms.Find(Place.Id) != null || Place.Id == CityMap.Scene) return At(0);
+            if (TownRooms.Find(Place.Id) != null || CityMap.IsCity(Place.Id)) return At(0);
             if (Arena == null)
             {
                 var up = At(1.5f);

@@ -221,7 +221,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static ChatSpot Before(PhaseOneState s, string place, bool evening, IReadOnlyList<string> present)
         {
             var spot = new ChatSpot { Present = present };
-            switch (place)
+            switch (CityMap.KindOf(place))
             {
                 case "sogno":
                     (spot.Where, spot.Place) = (ChatSpot.Dream, "Dentro il sogno di Fosco: una grande ragnatela nel buio. È solo, e parla tra sé");
