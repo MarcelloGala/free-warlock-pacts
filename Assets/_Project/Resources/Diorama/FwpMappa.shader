@@ -125,7 +125,8 @@ Shader "FWP/Mappa"
                     float3 w = i.positionWS;
                     // Sul piano la roccia si guarda da sopra, sulle pareti di lato: così non si stira mai.
                     float2 q = n.y > 0.66 ? float2(w.x, w.z * 0.75) : abs(n.x) > abs(n.z) ? float2(w.z, w.y) : float2(w.x, w.y);
-                    float steep = w.y < 0.35 ? 0 : smoothstep(0.80, 0.72, n.y);
+                    // Le rive basse restano erba e sabbia: con la roccia si vedrebbero i triangoli del terreno.
+                    float steep = smoothstep(0.80, 0.72, n.y) * smoothstep(0.6, 1.3, w.y);
                     half3 rock = Pixels(TEXTURE2D_ARGS(_CliffMap, sampler_CliffMap), float2(q.x / 5.33, q.y / 4.0), _CliffMap_TexelSize);
                     float snow = smoothstep(13.9, 14.3, w.y + n.y * 1.3 + (FwpHash(floor(w.xz * 3.0)) - 0.5) * 0.7);
                     float2 grain = floor(w.xz * 24.0) / 24.0;
@@ -140,7 +141,8 @@ Shader "FWP/Mappa"
                 if (ground && _Kind > 1.5 && i.positionWS.y < 0.02) lit = FwpWater(float2(i.positionWS.x, -i.positionWS.z), saturate(-i.positionWS.y / 1.6)) * _FwpWaterTint.rgb;
                 lit = FwpFog(lit, i.positionWS);
                 // Le cime che nessuno ha ancora raggiunto spuntano dalle nuvole velate.
-                if (ground) lit = lerp(lit, _FwpFog.rgb, 0.55 * (1.0 - smoothstep(0.05, 0.5, FwpSeen(i.positionWS).g)));
+                // Alla base sono dello stesso bianco delle nuvole, così non c'è un taglio netto.
+                if (ground) lit = lerp(lit, _FwpFog.rgb * 1.25, lerp(1.0, 0.5, smoothstep(4.0, 9.0, i.positionWS.y)) * (1.0 - smoothstep(0.05, 0.5, FwpSeen(i.positionWS).g)));
                 return half4(FwpToTela(lit, i.positionWS, n.y, ground ? 1 : 0), 1);
             }
             ENDHLSL

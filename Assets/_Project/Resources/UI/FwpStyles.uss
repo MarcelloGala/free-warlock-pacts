@@ -326,11 +326,11 @@
 .f1-time-fill { height: 100%; background-color: #ffd890; border-radius: 3px; }
 .f1-time--last .f1-time-fill { background-color: #ff8f7d; }
 .f1-box .f1-time { width: 100%; }
-.f1 .f1-tip-note { position: absolute; right: 14px; bottom: 14px; width: 330px; flex-direction: row; align-items: center; justify-content: flex-start; padding: 8px 14px 8px 8px; border-color: #ffd890; }
+.f1 .f1-tip-note { position: absolute; right: 14px; bottom: 92px; width: 330px; flex-direction: row; align-items: center; justify-content: flex-start; padding: 8px 14px 8px 8px; border-color: #ffd890; }
 .f1-tip-text { white-space: normal; }
 .f1-watch { position: absolute; top: 74px; right: 14px; align-items: flex-end; }
 .f1-watch--map { top: auto; bottom: 14px; }
-.f1-watch--up { bottom: 104px; }
+.f1-watch--up { bottom: 182px; }
 .f1 .f1-watch-chip { width: 232px; flex-direction: row; align-items: center; justify-content: flex-start; padding: 4px 10px 4px 4px; margin-top: 6px; }
 .f1 .f1-watch-chip--calls { border-color: #ffd890; border-width: 2px; }
 .f1-watch-says { flex-grow: 1; flex-shrink: 1; }

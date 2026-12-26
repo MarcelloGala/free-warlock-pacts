@@ -16,8 +16,8 @@ namespace FreeWarlockPacts.Game.UI
     {
         /// <summary>Più vicino di così non si va; "da vicino" si guarda da qui.</summary>
         private const float Closest = 25, CloseUp = 30, Along = 58;
-        /// <summary>Oltre queste distanze i nomi dei posti piccoli e poi dei paesi spariscono.</summary>
-        private const float StopsTo = 170, VillagesTo = 900;
+        /// <summary>Oltre queste distanze spariscono i nomi dei posti piccoli, poi dei paesi, poi delle città.</summary>
+        private const float StopsTo = 170, VillagesTo = 1300, CitiesTo = 3000;
         /// <summary>Quanto ci si avvicina a ogni scatto della rotella.</summary>
         private const float Notch = 0.8f;
 
@@ -188,7 +188,8 @@ namespace FreeWarlockPacts.Game.UI
         }
 
         /// <summary>Chi scrive il suo nome per primo: i luoghi tuoi, le città, i paesi, il resto.</summary>
-        private static int Rank(Region r, bool mine) => mine ? 0 : r.IsCapital ? 1 : r.IsRestStop ? 4 : r.Inhabited ? 2 : 3;
+        private static int Rank(Region r, bool mine) => mine ? 0 : r.IsCapital ? 1 : City(r) ? 2 : r.IsRestStop ? 5 : r.Inhabited ? 3 : 4;
+        private static bool City(Region r) => r.SiteType == "citta" || r.SiteType == "porto";
 
         private void Pin(Vector2 size)
         {
@@ -265,7 +266,15 @@ namespace FreeWarlockPacts.Game.UI
                 var had = _named.Contains(r.Id);
                 // Chi c'era già ha un po' di margine: così i nomi non lampeggiano.
                 var tight = had ? new Rect(text.x + 4, text.y + 3, text.width - 8, text.height - 6) : new Rect(text.x - 2, text.y - 1, text.width + 4, text.height + 2);
-                var shown = hover || (owned.Contains(r.Id) || r.IsCapital || _stage.Now < (r.IsRestStop ? StopsTo : VillagesTo)) && !_busy.Any(b => b.Overlaps(tight));
+                // I tuoi luoghi e le città contano più delle compagnie: se il posto è preso, il nome scende un po' invece di sparire.
+                var big = owned.Contains(r.Id) || r.IsCapital || City(r);
+                for (var i = 0; i < 4 && big && _busy.Any(b => b.Overlaps(tight)); i++)
+                {
+                    spot.y += text.height + 2;
+                    text.y += text.height + 2;
+                    tight.y += text.height + 2;
+                }
+                var shown = hover || (owned.Contains(r.Id) || r.IsCapital || _stage.Now < (r.IsRestStop ? StopsTo : City(r) ? CitiesTo : VillagesTo)) && !_busy.Any(b => b.Overlaps(tight));
                 Ui.SetVisible(parts[0], shown);
                 if (shown)
                 {

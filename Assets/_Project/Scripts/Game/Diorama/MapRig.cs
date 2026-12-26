@@ -30,6 +30,8 @@ namespace FreeWarlockPacts.Game.Scene3D
         /// <summary>Lo stesso per la mezza distanza.</summary>
         private const float MiddleTo = 950, MiddleFade = 860;
         private const int KeepTiles = 110, KeepExpanses = 100, Workers = 2;
+        /// <summary>Più vicino di così la mezza distanza non si vede: non se ne costruisce altra, o chi scorre sentirebbe gli scatti.</summary>
+        private const float MiddleFrom = 110;
 
         public MapLand Land { get; private set; }
         public bool Ready { get; private set; }

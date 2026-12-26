@@ -193,7 +193,7 @@ namespace FreeWarlockPacts.Core.World
                     if (lot > chance) continue;
                     if (Math.Min(ToRoad(x, d), Math.Min(ToRoad(x, d - 1.3f), ToRoad(x, d - 2.3f) + 0.35f)) < 1.25f) continue;
                     var near = In(_sitesNear, x, d);
-                    if (near != null && near.Exists(s => Dist(x - s.X, d - s.D) < s.R + 0.5f)) continue;
+                    if (near != null && near.Exists(s => Dist(x - s.X, Math.Max(0, d - s.D - 0.9f) + Math.Min(0, d - s.D)) < s.R + 0.5f)) continue;
                     var h = Height(x, d);
                     if (h < 0.42f || h > 4.4f || Math.Abs(Height(x + 0.4f, d) - h) + Math.Abs(Height(x, d + 0.4f) - h) > 0.42f) continue;
                     var kind = Kind(id, x, d, h);

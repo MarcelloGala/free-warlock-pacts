@@ -28,7 +28,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         /// </summary>
         private sealed class Carpet
         {
-            public float Size, To;
+            public float Size, From, To;
             public int NX, ND, Keep;
             public System.Func<int, int, Draft> Sketch;
             public Texture2D Mask;
@@ -117,6 +117,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             _expanseIx = Grid(MapExpanse.Side, MapExpanse.Side);
             _near = Lay(MapLand.Tile, TilesTo, KeepTiles, (i, j) => Sketch(land, i, j));
             _middle = Lay(MapExpanse.Size, MiddleTo, KeepExpanses, (i, j) => SketchExpanse(land, i, j));
+            _middle.From = MiddleFrom;
             _zone = Own(Data(1, 1, FilterMode.Bilinear));
             _seen = Own(Data(Land.Grid.W, Land.Grid.H, FilterMode.Bilinear));
             _realmTex = Own(RealmColors());
@@ -406,7 +407,7 @@ namespace FreeWarlockPacts.Game.Scene3D
                     }
                     else
                     {
-                        if (c.Drafts.Count < Workers) c.Drafts[key] = Task.Run(() => c.Sketch(i, j));
+                        if (c.Drafts.Count < Workers && Now >= c.From) c.Drafts[key] = Task.Run(() => c.Sketch(i, j));
                         continue;
                     }
                 }
