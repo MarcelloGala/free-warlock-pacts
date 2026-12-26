@@ -57,7 +57,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
             else
             {
-                // A spasso per Gormash si può smettere quando si vuole.
+                // A spasso per Gormash si può smettere quando si vuole (partite salvate quando era una tappa).
                 if (_main.step == Steps.Giro) _main.GoTo(Steps.Mondo);
                 if (!Autopilot.Knows(_main.step))
                 {
@@ -151,7 +151,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 Hear(Bands.Advance(_main, p, WorldMap, p.band.clock + Step(0.1f) / Timing.IdleHour, Real, true));
                 var now = Bands.Doing(p, WorldMap);
                 if (now == voice) continue;
-                _view.WorldVoice(voice = now);
+                voice = now;
+                _view.WorldVoice(now, hint: HowToSee);
                 TellNews();
             }
             yield return Curtain(true);

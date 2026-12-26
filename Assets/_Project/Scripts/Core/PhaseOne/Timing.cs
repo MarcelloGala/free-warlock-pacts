@@ -19,8 +19,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const float Spoils = 9, Cocoon = 12;
         /// <summary>Quanto dura la sera insieme prima che vadano a dormire, in un riposo lungo; e quanto dura un riposo breve oltre alle parole.</summary>
         public const float Evening = 60, Nap = 12;
-        /// <summary>Secondi veri per un'ora di gioco: in paese, e quando sono fermi sulla mappa.</summary>
-        public const float TownHour = 26, IdleHour = 5.5f;
+        /// <summary>
+        /// Secondi veri per un'ora di gioco, a 1x: l'orologio è uno solo, in paese, fermi sulla mappa e per strada, così niente corre più del resto.
+        /// </summary>
+        public const float TownHour = 26, IdleHour = TownHour;
 
         /// <summary>In questa tappa il tempo sta fermo e aspetta il giocatore.</summary>
         public static bool Waits(string step) => Clock.Dreams(step);

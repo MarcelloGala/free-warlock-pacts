@@ -13,9 +13,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
     /// </summary>
     public sealed partial class PhaseOneGame
     {
-        /// <summary>Il paesino di cui è aperta la scheda, o null; e quello che si guarda dall'alto (null = Gormash).</summary>
+        /// <summary>Il paesino di cui è aperta la scheda, o null.</summary>
         private string _villageOpen;
-        private VillageState _peeked;
         /// <summary>Quello che c'è scritto adesso nella scheda: si rifà solo se cambia.</summary>
         private string _villageShown;
 
@@ -45,7 +44,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (now == _villageShown) return;
             _villageShown = now;
             var order = v.taken || State.world.order == v.id ? default : (label: price == 0 ? "Ordina di riprovarci" : $"Ordina di prenderlo · {price} Potere", on: why == null, strong: true, go: (System.Action)(() => GiveOrder(v.id)));
-            _view.PlaceCard(v.name, text, order, here || v.taken ? ("Guarda il paese", true, false, () => Peek(true, v)) : default);
+            _view.PlaceCard(v.name, text, order, here || v.taken ? ("Guarda il paese", true, false, () => EnterPlace(WorldMap.Get(v.id))) : default);
         }
 
         private static string Capital(string t) => char.ToUpper(t[0]) + t.Substring(1);
@@ -65,17 +64,23 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>La piazzetta, con le cose di questo paesino e la sua culla se c'è già.</summary>
         private void EnterVillage(VillageState v)
         {
-            Enter("paesino");
+            EnterSquare(v);
             _rig.Evening = false;
-            for (var i = 0; i < VillageTales.Count; i++) _rig.ShowProp("paesino" + i, i == v.tale);
-            _rig.ShowProp("culla", v.taken);
             _rig.Hour = State.Hour;
+        }
+
+        /// <summary>Una piazzetta. Null = non è uno dei paesini del racconto, e non ha le loro cose.</summary>
+        private void EnterSquare(VillageState v)
+        {
+            Enter("paesino");
+            for (var i = 0; i < VillageTales.Count; i++) _rig.ShowProp("paesino" + i, v != null && i == v.tale);
+            _rig.ShowProp("culla", v != null && v.taken);
         }
 
         /// <summary>Chi ci abita. Di notte sono in casa.</summary>
         private void VillagePeople(int count)
         {
-            if (Clock.Dark(State.Hour) > 0.6f) return;
+            if (Clock.Dark(HourNow) > 0.6f) return;
             for (var i = 0; i < count; i++)
             {
                 var f = Add("abitante" + i, PeopleLook[i], PeopleAt[i]).Figure;
@@ -204,21 +209,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
             State.GoTo(Steps.Mondo);
         }
 
-        // ---------------------------------------------------------------- dall'alto
-
-        /// <summary>Il paesino dall'alto: chi ci abita, e il gruppo se è lì.</summary>
-        private void PeekVillage(VillageState v)
-        {
-            EnterVillage(v);
-            _rig.SetLamp(true);
-            VillagePeople(PeopleAt.Length);
-            if (Trip.Stop?.Id == v.id && !Trip.Walking && Clock.Dark(State.Hour) <= 0.6f)
-            {
-                AddFosco(new Spot(-0.4f, 1.4f), 0);
-                Add(Cast.Ottavia, Cast.Ottavia, new Spot(1.2f, 1.9f)).Figure.Left = true;
-                if (State.WithNello) Add(Cast.Nello, Cast.Nello, new Spot(-2.6f, 1.8f));
-            }
-        }
     }
 }
 #endif

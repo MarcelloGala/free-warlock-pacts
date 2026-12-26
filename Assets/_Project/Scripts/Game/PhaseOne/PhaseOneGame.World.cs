@@ -72,18 +72,26 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _board = new WorldBoard(_main, WorldMap);
                 _board.PlaceTapped += id =>
                 {
-                    var mine = _onMap && id == WorldTrip.Home && City.Open(State);
+                    if (!_onMap) return;
+                    // Ci sono loro: si entra, e li si vede.
+                    if (PartyPlace?.Id == id)
+                    {
+                        GoIn();
+                        return;
+                    }
+                    var mine = id == WorldTrip.Home && City.Open(State);
                     OpenCity(mine);
                     if (mine) return;
-                    OpenVillage(_onMap && Villages.Find(State, id) != null ? id : null);
+                    OpenVillage(Villages.Find(State, id) != null ? id : null);
                     if (_villageOpen != null) return;
-                    if (!_onMap || !Trip.Known().Contains(id)) _view.PlaceCard(null, null);
-                    else _view.PlaceCard(Trip.NameOf(id), !Trip.Walking && id == Trip.Stop?.Id ? "Sono qui." : Trip.W.ideas.Contains(id) ? $"{Trip.About(id)}.\n{Trip.WhoWants(id)}" : Trip.About(id) + ".");
+                    if (!Trip.Known().Contains(id)) _view.PlaceCard(null, null);
+                    else _view.PlaceCard(Trip.NameOf(id), Trip.W.ideas.Contains(id) ? $"{Trip.About(id)}.\n{Trip.WhoWants(id)}" : Trip.About(id) + ".");
                 };
                 _board.PartyTapped += () =>
                 {
-                    if (_away) GoSee();
-                    else if (_onMap && Watched == null && Trip.Walking) SetNear(!_near);
+                    if (!_onMap) return;
+                    if (_away || PartyPlace != null) GoIn();
+                    else if (Watched == null && Trip.Walking) SetNear(!_near);
                 };
                 _board.CaravanTapped += () =>
                 {
@@ -95,6 +103,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _board.OtherTapped += (name, about) =>
                 {
                     if (!_onMap) return;
+                    if (Watched is { } p && name == Cast.Name(p.who) && PartyPlace != null)
+                    {
+                        GoIn();
+                        return;
+                    }
                     OpenCity(false);
                     OpenVillage(null);
                     _view.PlaceCard(name, about);
@@ -117,7 +130,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _near = _onMap = _roadTried = _cityOpen = _peeking = false;
             _villageOpen = _scout = null;
             _cityPage = PhaseOneView.WorksPage;
-            _peeked = null;
+            _place = null;
             _cityNews.Clear();
             if (_road != null) Destroy(_road.gameObject);
             _road = null;
@@ -238,6 +251,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             {
                 _mapRefresh = 0.2f;
                 CityFrame();
+                if (_peeking) PlaceFrame();
             }
             // Il paese dall'alto è una scena come le altre; la mappa intanto è nascosta.
             if (_peeking) return false;
@@ -324,17 +338,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             yield return Curtain(true);
             OpenMap();
+            _view.WorldButtons();
             var next = "";
-            bool? offered = null;
-            void Offer()
-            {
-                var stroll = Trip.CanStroll && State.Hour > 6;
-                if (offered == stroll) return;
-                offered = stroll;
-                if (stroll) _view.WorldButtons(("Scendi a Gormash", false, () => next = Steps.Giro));
-                else _view.WorldButtons();
-            }
-            Offer();
             var news = "";
             var told = 0f;
             string voice = null;
@@ -342,8 +347,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
             while (next.Length == 0)
             {
                 yield return null;
+                // Chi sta partecipando a un discorso in paese lo finisce.
+                if (_outing != null) yield return Outing();
                 next = Trip.Stay(Step(0.1f) / Timing.IdleHour) ?? LetterCalls() ?? next;
-                Offer();
                 // Una notizia alla volta, il tempo di leggerla.
                 told -= Real;
                 if (told <= 0)
@@ -354,11 +360,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 }
                 var now = news.Length > 0 ? news : Trip.Doing;
                 if (now == voice) continue;
-                _view.WorldVoice(voice = now);
+                voice = now;
+                _view.WorldVoice(now, hint: HowToSee);
                 TellNews();
             }
             yield return LeaveMap(next);
-            if (next == Steps.Giro) Trip.Stroll();
             State.GoTo(next);
         }
 
@@ -376,30 +382,29 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void Gather(bool evening)
         {
             _rig.Evening = evening;
-            Shown fosco, ottavia;
-            if (!State.InWorld || Trip.Indoors)
+            var who = new List<string> { Cast.Fosco, Cast.Ottavia };
+            if (State.WithNello) who.Add(Cast.Nello);
+            var indoors = !State.InWorld || Trip.Indoors;
+            Enter(indoors ? "locanda" : "strada");
+            if (indoors) _rig.Hour = evening ? 21 : Mathf.Clamp(State.Hour, TownDay.MorningHour, 18);
+            Sit(indoors, who);
+        }
+
+        /// <summary>Seduti insieme, al massimo in tre: al tavolo o attorno al fuoco.</summary>
+        private void Sit(bool indoors, IReadOnlyList<string> who)
+        {
+            ClearFigures();
+            var fire = RoadFight.CampAt;
+            var seats = indoors ? new[] { new Spot(0.35f, -0.5f), new Spot(2.85f, -0.5f), new Spot(4.3f, 0.3f) }
+                : new[] { new Spot(fire.X - 1.75f, fire.D + 0.35f), new Spot(fire.X + 1.75f, fire.D + 0.35f), new Spot(fire.X + 3, fire.D + 0.9f) };
+            for (var i = 0; i < who.Count && i < seats.Length; i++)
             {
-                Enter("locanda");
-                ClearFigures();
-                _rig.Hour = evening ? 21 : Mathf.Clamp(State.Hour, TownDay.MorningHour, 18);
-                fosco = AddFosco(new Spot(0.35f, -0.5f), 0);
-                ottavia = Add(Cast.Ottavia, Cast.Ottavia, new Spot(2.85f, -0.5f));
-                if (State.WithNello) Add(Cast.Nello, Cast.Nello, new Spot(4.3f, 0.3f)).Figure.Left = true;
-                LookAtTalk(new Spot(1.6f, -0.6f), new Vector3(-0.4f, 3.9f, 9.2f), true);
+                var f = Add(who[i], who[i], seats[i]).Figure;
+                f.Left = i > 0;
+                if (i < 2 && SpriteLibrary.Has(Portraits.Sprite(who[i]), "sit")) f.Play("sit");
             }
-            else
-            {
-                Enter("strada");
-                ClearFigures();
-                var at = RoadFight.CampAt;
-                fosco = AddFosco(new Spot(at.X - 1.75f, at.D + 0.35f), 0);
-                ottavia = Add(Cast.Ottavia, Cast.Ottavia, new Spot(at.X + 1.75f, at.D + 0.35f));
-                if (State.WithNello) Add(Cast.Nello, Cast.Nello, new Spot(at.X + 3, at.D + 0.9f)).Figure.Left = true;
-                Look(Shot.Scene, at.X, at.D, 0, true);
-            }
-            ottavia.Figure.Left = true;
-            fosco.Figure.Play("sit");
-            ottavia.Figure.Play("sit");
+            if (indoors) LookAtTalk(new Spot(1.6f, -0.6f), new Vector3(-0.4f, 3.9f, 9.2f), true);
+            else Look(Shot.Scene, fire.X, fire.D, 0, true);
         }
 
         /// <summary>Votano: al tavolo di una locanda, o attorno a un fuoco.</summary>
@@ -448,7 +453,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 if (Trip.Waiting && !waiting)
                 {
                     waiting = true;
-                    _view.WorldVoice(Trip.Leg.Waiting ?? voice);
+                    _view.WorldVoice(Trip.Leg.Waiting ?? voice, hint: HowToSee);
                 }
                 next = Trip.Walk(Step(0.1f)) ?? LetterCalls();
             }

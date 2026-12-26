@@ -9,7 +9,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
     /// <summary>Dove si chiacchiera, e chi c'è: tutto quello che serve per scegliere (o far scrivere) due battute.</summary>
     public sealed class ChatSpot
     {
-        public const string Road = "strada", Town = "paese", Fire = "fuoco", Table = "tavola", Dream = "sogno", Pause = "sosta";
+        public const string Road = "strada", Town = "paese", Fire = "fuoco", Table = "tavola", Dream = "sogno", Pause = "sosta", Square = "piazza", Ruin = "rovina", Band = "banda";
 
         /// <summary>Uno dei posti qui sopra.</summary>
         public string Where = Pause;

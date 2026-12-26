@@ -31,10 +31,21 @@ namespace FreeWarlockPacts.Core.PhaseOne
             ["cacciatore"] = ("Cacciatore", "orco, torna sempre a mani vuote e ha sempre una spiegazione"),
             ["p1"] = ("Boscaiolo", "orco di Gormash, pettegolo"),
             ["p2"] = ("Lavandaia", "orchessa di Gormash, sa i panni sporchi di tutti"),
-            ["p3"] = ("Contadina", "orchessa di Gormash, pessimista")
+            ["p3"] = ("Contadina", "orchessa di Gormash, pessimista"),
+            [Candidates.Isotta] = ("Isotta", "maga senza cattedra, precisa e permalosa. Corregge tutti, anche i cartelli"),
+            [Candidates.Grumo] = ("Grumo", "ex paladino enorme e ubbidiente. Senza un ordine non sa cosa fare"),
+            [Candidates.Pepita] = ("Pepita", "barda quasi famosa. Vive di applausi e ingigantisce tutto"),
+            [Candidates.Corvino] = ("Corvino", "ladro diffidente e asciutto. Sta sempre con le spalle al muro"),
+            ["brunilde"] = ("Brunilde", "guerriera, allergica ai cavalli"),
+            ["teofilo"] = ("Teofilo", "chierico di un dio che non risponde"),
+            ["zanna"] = ("Zanna", "barbara, molto educata a tavola"),
+            ["silvano"] = ("Silvano", "ranger che si perde"),
+            ["ardesia"] = ("Ardesia", "chierica, e lo fa pesare"),
+            ["baldo"] = ("Baldo", "guerriero alto un metro, dice lui"),
+            ["ombretta"] = ("Ombretta", "cacciatrice di taglie, quasi mai della taglia giusta")
         };
 
-        public static readonly string[] Passersby = { "p1", "p2", "p3", "cacciatore", "musica", "fabbro", "erborista", "ortolana" };
+        public static readonly string[] Passersby = { "p1", "p2", "p3", "cacciatore", "musica", "fabbro", "erborista", "ortolana", "brunilde", "teofilo", "zanna", "silvano", "ardesia", "baldo", "ombretta" };
         public static bool IsAnyone(string role) => role == "uno" || role == "altro";
 
         private static readonly Func<PhaseOneState, bool> Alone = s => !Journal.Party(s).Contains(Cast.Ottavia);
@@ -293,7 +304,55 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Talk("sosta", null, "Sussurrare", "chierico: Ottavia, dite che qui si può sussurrare?", "ottavia: Nello, stai urlando.", "chierico: Questo è il mio sussurro da chiesa.", "fosco: Le chiese di Nello dovevano essere grandi.",
                 "chierico: Era una sola, Fosco. Ma c’era molto vento.", "ottavia: Qui non c’è vento, Nello. Parla con le mani.", "chierico: Con le mani so dire solo amen."),
             Talk("sosta", null, "Il presentimento di Nello", "chierico: Fosco, ho un buon presentimento.", "fosco: Io ne ho uno normale, Nello.", "ottavia: L’ultimo buon presentimento di Nello era un ponte.", "chierico: Il ponte era quasi buono, Ottavia.",
-                "ottavia: Era quasi un ponte.", "fosco: Io dal ponte sono caduto bene.", "chierico: Vedi, Ottavia? Il presentimento era per Fosco.")
+                "ottavia: Era quasi un ponte.", "fosco: Io dal ponte sono caduto bene.", "chierico: Vedi, Ottavia? Il presentimento era per Fosco."),
+
+            // ------------------------------------------------ in giro per una città o un paesino, tra quello che resta di una rovina, e chi gira con un altro warlock
+            Talk("piazza", null, "La statua",
+                "fosco: Ottavia, chi è quello di pietra?", "ottavia: Il fondatore, credo. Lo mettono sempre in mezzo.", "fosco: Gli manca una mano.", "ottavia: L’avrà persa in guerra.", "fosco: La statua è andata in guerra?", "ottavia: Fosco, la mano. Quella vera.", "fosco: Allora sono stati precisi."),
+            Talk("piazza", null, "Quanto costa il pane",
+                "ottavia: Tre monete per una pagnotta. Tre.", "fosco: È una pagnotta grande, Ottavia.", "ottavia: È una pagnotta con il buco. Il buco me l’hanno fatto pagare.", "fosco: Il buco però non pesa. Si porta bene.", "ottavia: Domani tratto io.", "fosco: Hai trattato tu anche oggi.", "ottavia: Allora domani tratto con la spada, Fosco."),
+            Talk("piazza", null, "Da che parte si esce",
+                "fosco: Ottavia, siamo entrati da lì o da là?", "ottavia: Da là. Mi segno sempre da dove si esce, Fosco.", "fosco: In ogni paese?", "ottavia: In ogni stanza.", "fosco: Anche quando si mangia?", "ottavia: Soprattutto quando si mangia.", "fosco: Adesso lo faccio anch’io. Ecco. Ho perso la porta."),
+            Talk("piazza", null, "Qualcuno li guarda",
+                "fosco: Ottavia, ci guardano tutti.", "ottavia: Guardano la spada, Fosco. È normale.", "fosco: Quella signora guarda me.", "ottavia: Sei bianco come un lenzuolo steso.", "fosco: Devo dirle qualcosa?", "ottavia: Dille buongiorno. Se risponde, sei vivo.", "fosco: Ha risposto. Ha detto poverino."),
+            Talk("piazza", null, "Il cane del posto",
+                "fosco: Questo cane ci segue da un’ora.", "ottavia: Non dargli niente, Fosco.", "fosco: Non gli ho dato niente. Gli ho solo parlato.", "ottavia: E cosa gli hai detto?", "fosco: Dove andiamo dopo. Mi sembrava giusto.", "ottavia: Allora adesso lo sa mezza città.", "fosco: Ottavia, è un cane.", "ottavia: Appunto. Ha tempo."),
+            Talk("piazza", null, "Restare a vivere qui",
+                "fosco: Tu vivresti in un posto così, Ottavia?", "ottavia: Due giorni sì. Poi mi conoscono.", "fosco: E farsi conoscere è brutto?", "ottavia: Dopo ti salutano. Dopo ancora ti chiedono come stai.", "fosco: A me piacerebbe, che me lo chiedessero.", "ottavia: Come stai, Fosco?", "fosco: Non lo so. Fammici abitare due giorni."),
+            Talk("piazza", null, "La questua di Nello",
+                "chierico: Fosco, ho chiesto un’offerta per il mio dio.", "fosco: E quanto ti hanno dato, Nello?", "chierico: Un consiglio. E un ravanello.", "ottavia: Il ravanello tienilo, Nello. Il consiglio qual era?", "chierico: Di cambiare dio.", "fosco: E il tuo dio cosa ne dice?", "chierico: Come al solito, Fosco. Ma con il ravanello sembrava più vicino."),
+            Talk("piazza", null, "Le botteghe chiuse",
+                "ottavia: Chiuso. Anche questa. Ma quando lavorano?", "chierico: Ottavia, c’è scritto che torna subito.", "ottavia: C’è scritto da anni, Nello. Ci è cresciuto il muschio.", "fosco: Aspettiamo?", "chierico: Fosco, il muschio ci mette molto.", "ottavia: Uno di noi aspetta e gli altri mangiano.", "fosco: Allora aspetto io. Il muschio è di compagnia."),
+            Talk("rovina", null, "Di chi era questo posto",
+                "fosco: Ottavia, chi ci abitava qui?", "ottavia: Gente che non è scappata in tempo.", "fosco: Magari sono usciti un momento.", "ottavia: Fosco, il tetto è per terra.", "fosco: Magari sono usciti prima del tetto.", "ottavia: Non toccare niente.", "fosco: Ho già toccato. Era un muro. Adesso è due muri."),
+            Talk("rovina", null, "La scritta",
+                "fosco: Qui c’è scritto qualcosa.", "ottavia: Leggi, Fosco. Piano.", "fosco: Non en-tra-te.", "ottavia: Lo leggi adesso che siamo dentro?", "fosco: Era girata verso l’interno, Ottavia.", "ottavia: Allora non era per noi.", "fosco: Allora era per chi stava qui. E non è uscito."),
+            Talk("rovina", null, "I passi",
+                "ottavia: Fermo. Quanti siamo, Fosco?", "fosco: Noi. Perché, Ottavia?", "ottavia: Ho contato un passo in più.", "fosco: Forse ne ho fatto uno doppio.", "ottavia: Tu eri fermo.", "fosco: Allora era un’eco in ritardo.", "ottavia: Resta vicino. E se ne senti un altro, non salutarlo."),
+            Talk("rovina", null, "Accendere una candela",
+                "chierico: Accenderei una candela per chi è morto qui.", "ottavia: Una sola, Nello? Guarda quanti sono.", "chierico: Fosco, me ne tieni un’altra?", "fosco: Le mie mani la spengono, Nello. Sono fredde.", "chierico: Allora tienila con il pensiero.", "ottavia: Se qualcosa si muove, io la spengo con la spada.", "chierico: Ottavia, è una candela, non un nemico.", "ottavia: Per ora."),
+            Talk("rovina", null, "Cose da portare via",
+                "ottavia: Niente. Hanno già preso tutto.", "fosco: Hanno lasciato un chiodo, Ottavia.", "ottavia: Un chiodo storto.", "fosco: Storto si appende da solo.", "ottavia: Fosco, a cosa vorresti appenderlo?", "fosco: Non ho ancora un muro. Comincio dal chiodo.", "ottavia: Tienilo. Ma se è maledetto, è tuo."),
+            Talk("banda", null, "La nota spese",
+                "isotta: {uno+}, hai scritto «cose varie». Quali cose?", "uno: Varie, Isotta.", "isotta: Varie non è una risposta. È una fuga.", "uno: Una corda. Due mele. Un pugno.", "isotta: Hai pagato un pugno?", "uno: Il pugno era gratis. Ho pagato il naso.", "isotta: Allora si scrive naso, {uno+}. Con una esse sola."),
+            Talk("banda", null, "La lezione di Isotta",
+                "isotta: Oggi vi spiego perché ieri abbiamo quasi perso.", "uno: Isotta, abbiamo vinto.", "isotta: Per caso. È diverso, e ha un’altra formula.", "uno: E la formula serve?", "isotta: Serve a sapere chi ringraziare, {uno+}.", "uno: E chi ringraziamo?", "isotta: Il caso. Ma non davanti a lui, o si monta la testa."),
+            Talk("banda", null, "Grumo e la panchina",
+                "grumo: {uno+}, posso sedermi?", "uno: Grumo, è una panchina. Siediti.", "grumo: È un ordine?", "uno: È una panchina.", "grumo: Senza ordine resto in piedi. Sono abituato.", "uno: Va bene. Grumo, siediti. È un ordine.", "grumo: Grazie. Adesso è molto comoda."),
+            Talk("banda", null, "Grumo e lo scudo",
+                "uno: Grumo, perché lucidi lo scudo da dietro?", "grumo: Perché quella parte la vedo io, {uno+}.", "uno: E davanti?", "grumo: Davanti lo vedono i nemici. Loro non restano molto.", "uno: È quasi bello, detto da te.", "grumo: Controllo di avere ancora la borsa.", "uno: Era un complimento, Grumo.", "grumo: Appunto."),
+            Talk("banda", null, "La ballata di Pepita",
+                "pepita: {uno+}, nella ballata di ieri i nemici erano nove.", "uno: Erano tre, Pepita.", "pepita: Tre non fa rima con niente di eroico.", "uno: E io cosa faccio, nella ballata?", "pepita: Tu arrivi alla fine, con la luce alle spalle.", "uno: Ero a terra, Pepita.", "pepita: Una luce molto bassa."),
+            Talk("banda", null, "Il pubblico",
+                "pepita: Hanno applaudito. Li ho sentiti.", "uno: Pepita, stavano battendo i tappeti.", "pepita: A tempo, {uno+}. I tappeti non vanno a tempo da soli.", "uno: Uno ti ha tirato una mela.", "pepita: Era matura. Quelle acerbe le tirano ai cattivi artisti.", "uno: E chi l’ha tirata?", "pepita: Via del Pozzo, la porta verde. Per ringraziare, Pepita non dimentica."),
+            Talk("banda", null, "Il posto di Corvino",
+                "uno: Corvino, vieni qui al sole.", "corvino: Al sole mi vedono.", "uno: È una piazza. Non ci guarda nessuno.", "corvino: {uno+}, chi guarda davvero sembra sempre nessuno.", "uno: E quello con il cappello?", "corvino: Cappello nuovo, scarpe vecchie. È qui da prima di noi.", "uno: Corvino, vende rape.", "corvino: Vende tre rape da stamattina."),
+            Talk("banda", null, "Cosa manca dalle tasche",
+                "uno: Corvino, ho perso il coltello.", "corvino: Terza tasca, a sinistra.", "uno: È la mia terza tasca?", "corvino: La mia, {uno+}. Ero preoccupato che te lo rubassero.", "uno: E la borsa?", "corvino: Anche quella è al sicuro.", "uno: Corvino.", "corvino: Va bene. Ma qui la sicurezza non interessa a nessuno."),
+            Talk("banda", null, "Dopo il lavoro",
+                "uno: {altro+}, tu cosa fai con la tua parte?", "altro: Pago quello che devo, {uno+}.", "uno: E poi?", "altro: E poi devo ancora.", "uno: Allora ne prendiamo un altro, di lavoro.", "altro: Uno in cui non si corre.", "uno: Alla gilda dicono sempre che non si corre.", "altro: Lo dicono da seduti."),
+            Talk("banda", null, "Il capo",
+                "uno: Secondo te sa cosa sta facendo, {altro+}?", "altro: Chi, chi ci comanda? No.", "uno: Però parla da solo, la notte.", "altro: Non parla da solo, {uno+}. Aspetta le risposte.", "uno: E gliele danno?", "altro: Ieri ha detto grazie. Al soffitto.", "uno: Io dormo dall’altra parte.")
         };
 
         private static readonly HashSet<string> Written = new HashSet<string>(All.SelectMany(c => c.Lines).Select(l => l.Text));

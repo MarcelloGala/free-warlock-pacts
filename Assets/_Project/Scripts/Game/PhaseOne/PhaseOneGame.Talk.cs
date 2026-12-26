@@ -58,7 +58,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator Talk(Func<IReadOnlyList<Line>> script, string main = Cast.Fosco, Action<Choice> picked = null, bool atOnce = false, bool town = false)
         {
             var still = Still;
-            _joined = !_away && (still || atOnce && !OnTheirOwn || !CanFly);
+            _joined = !_away && (still || town || atOnce && !OnTheirOwn || !CanFly);
             _left = false;
             if (!atOnce && State.line == 0 && State.picks.Count == 0)
             {

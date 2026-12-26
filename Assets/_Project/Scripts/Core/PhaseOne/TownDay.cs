@@ -243,10 +243,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool Over => S.hour >= Close;
 
         /// <summary>Fa passare il tempo e muove tutti, anche mentre il giocatore partecipa a un discorso.</summary>
-        public void Tick(float dt)
+        /// <param name="clock">Falso se l'ora la fa già passare qualcun altro: qui si muovono soltanto.</param>
+        public void Tick(float dt, bool clock = true)
         {
             if (dt <= 0) return;
-            S.hour += dt / Timing.TownHour;
+            if (clock) S.hour += dt / Timing.TownHour;
             UpdateScenes();
             var step = dt * 2.5f;
             foreach (var p in S.people)

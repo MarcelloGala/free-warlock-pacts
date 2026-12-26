@@ -78,9 +78,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string Home = "gormash", Ruin = "resti_di_gorrok";
         /// <summary>Unità di mappa in una tappa, cioè in undici ore di cammino.</summary>
         public const float DayWalk = 42;
-        /// <summary>Unità di mappa al secondo: una tappa dura un minuto.</summary>
-        public const float Speed = 0.7f;
         public const float UnitsPerHour = DayWalk / 11;
+        /// <summary>Unità di mappa al secondo, a 1x: una tappa dura quasi cinque minuti.</summary>
+        public const float Speed = UnitsPerHour / Timing.IdleHour;
         /// <summary>Quante ore stanno almeno in una città, e dopo quante da quando arrivano (o tornano da un lavoro) guardano la bacheca.</summary>
         public const float CityStay = 24, BoardAfter = 2;
         /// <summary>A quest'ora la gente è in giro: si guardano i fogli. E dopo quest'altra non si comincia a votare: aspettano il mattino.</summary>
@@ -1000,13 +1000,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         // ---------------------------------------------------------------- Gormash
 
-        /// <summary>Una volta al giorno si può scendere in paese.</summary>
-        public bool CanStroll => !Walking && !Deciding && W.at == Home && W.strolledOn != S.day && S.Hour < LastStroll;
-        /// <summary>Dopo quest'ora in paese dormono tutti.</summary>
-        private const float LastStroll = 21.5f;
-
+        /// <summary>Prepara la giornata del paese per chi va a guardarli. La seconda volta nello stesso giorno li ritrova dov'erano.</summary>
         public void Stroll()
         {
+            if (W.strolledOn == S.day) return;
             W.strolledOn = S.day;
             var hour = S.Hour;
             var town = new TownDay(S.town, S.dice);

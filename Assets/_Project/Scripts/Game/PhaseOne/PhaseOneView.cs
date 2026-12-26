@@ -85,6 +85,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             corner.pickingMode = PickingMode.Ignore;
             BuildFightCorner(corner);
             BuildTownCorner(corner);
+            BuildPeekCorner(corner);
             _leave = Ui.Btn("Torna a guardare", () => _onLeave?.Invoke(), "f1-btn", corner);
             _skip = Ui.Btn("Salta", () => _onSkip?.Invoke(), "f1-btn", corner);
             _toMap = Ui.Btn("Mappa", () => AwayAsked?.Invoke(), "f1-btn", corner);

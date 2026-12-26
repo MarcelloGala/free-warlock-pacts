@@ -51,10 +51,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
             s.Hour = TownDay.MorningHour;
         }
 
-        /// <summary>Si sono dette delle battute. In sogno il tempo non passa, e le scene del paese hanno già la loro durata.</summary>
+        /// <summary>Si sono dette delle battute. In sogno il tempo non passa, e i discorsi del paese durano quanto dura la giornata.</summary>
         public static void Talk(PhaseOneState s, int lines)
         {
-            if (s.step != Steps.Gormash && s.step != Steps.Giro && !Dreams(s.step)) Pass(s, lines * Line);
+            if (s.step != Steps.Gormash && s.step != Steps.Giro && s.step != Steps.Mondo && !Dreams(s.step)) Pass(s, lines * Line);
         }
 
         /// <summary>Le ore passate dall'inizio della partita: per contare quanto è durato qualcosa.</summary>

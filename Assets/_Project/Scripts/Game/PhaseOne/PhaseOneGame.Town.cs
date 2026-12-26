@@ -92,13 +92,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>Un frame di paese: passa il tempo, si muovono le persone, la telecamera segue, si aggiornano cartelli e fili.</summary>
         private void TownFrame(float dt)
         {
-            // A 4x un frame è lungo: a pezzetti, o salterebbero gli angoli.
-            for (var left = dt; left > 0; left -= 0.05f)
-            {
-                var part = Mathf.Min(0.05f, left);
-                if (_arriving) _day.TickArrival(part);
-                if (_open) _day.Tick(part);
-            }
+            if (_peeking) _free = _outing == null && _view.Curtain <= 0;
+            PassDay(dt);
             // Chi si segue è entrato in una casa, o ne è uscito.
             if (_free && _outing == null && Followed != (Indoors?.Id ?? "")) Follow(_followed);
             MovePeople(dt);
@@ -118,6 +113,20 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _view.Day(_day, _followed, _followed == null && _rig.Pan == Vector2.zero, Near() is { } chat ? "Partecipa: " + Talkers(chat) : null);
             TownChatter();
             _view.Labels(outside ? OutsideLabels() : RoomLabels());
+        }
+
+        /// <summary>Le persone vanno avanti, che qualcuno le guardi o no.</summary>
+        private void PassDay(float dt)
+        {
+            // Nel mondo l'ora la fa passare la sosta (WorldTrip.Stay), tranne mentre si partecipa a un discorso: lì la sosta aspetta.
+            var clock = State.step != Steps.Mondo || _outing != null;
+            // A 4x un frame è lungo: a pezzetti, o salterebbero gli angoli.
+            for (var left = dt; left > 0; left -= 0.05f)
+            {
+                var part = Mathf.Min(0.05f, left);
+                if (_arriving) _day.TickArrival(part);
+                if (_open) _day.Tick(part, clock);
+            }
         }
 
         // ---------------------------------------------------------------- telecamera
@@ -315,51 +324,75 @@ namespace FreeWarlockPacts.Game.PhaseOne
             State.GoTo(Steps.Gormash);
         }
 
+        /// <summary>Il primo giorno in paese. Va avanti anche se nessuno guarda: si entra cliccando Gormash sulla mappa.</summary>
         private IEnumerator Town()
         {
             var fresh = _day != null;
             if (_day == null) OpenDay();
             _followed = null;
             _open = true;
+            // Una partita salvata a metà di un discorso: dalla mappa lo finiscono da soli.
+            if (_away && _day.S.talk.Length > 0) _day.EndTalk(true);
             _outing = _day.S.talk.Length > 0 ? TownTalk() : null;
             _toEvening = false;
             ShowTown(Followed);
             Aim();
-            _view.ShowTown(true, true);
             if (Veil >= 1) _rig.Cut();
-            if (fresh)
+            var seen = !_away;
+            if (seen) _view.ShowTown(true, true);
+            if (fresh && seen)
             {
                 _rig.Pace = 0.03f;
-                _view.TownVoice("Il paese va avanti da solo. Tocca chi parla, o un filo che vibra, per partecipare.");
+                _view.TownVoice(TownHint);
             }
             if (_outing == null) yield return Curtain(false);
             while (!_day.Over && !_toEvening)
             {
-                _free = _outing == null;
-                if (_outing != null)
+                if (seen == _away)
                 {
-                    Hush();
-                    _view.ShowTown(true, false);
-                    _view.TownVoice(null);
-                    yield return _outing;
-                    _outing = null;
-                    _view.ShowTown(true, true);
+                    seen = !_away;
+                    if (seen) SeeTown();
                 }
+                _free = _outing == null && !_away;
+                if (_outing != null) yield return Outing();
                 yield return null;
+                if (_away) PassDay(Step(0.05f));
             }
             _open = _free = false;
             Hush();
             _view.TownVoice(null);
-            _view.ShowTown(true, false);
+            if (!_away) _view.ShowTown(true, false);
             if (State.step == Steps.Giro)
             {
-                // Dal mondo si torna sulla mappa: il racconto della sera è solo del primo giorno.
                 yield return Curtain(true);
-                if (_toEvening && State.Hour < TownDay.EveningHour) Clock.Until(State, TownDay.EveningHour);
                 LeaveTown();
                 State.GoTo(Steps.Mondo);
             }
             else State.GoTo(Steps.Sera);
+        }
+
+        private const string TownHint = "Il paese va avanti da solo. Tocca chi parla, o un filo che vibra, per partecipare.";
+
+        /// <summary>Si entra in paese: per primo si vede il gruppo.</summary>
+        private void SeeTown()
+        {
+            _view.ShowTown(true, true);
+            _view.TownVoice(TownHint);
+            Follow(Cast.Fosco);
+            _rig.Cut();
+        }
+
+        /// <summary>Il giocatore partecipa a un discorso in paese, fino alla fine o finché non smette.</summary>
+        private IEnumerator Outing()
+        {
+            _free = false;
+            Hush();
+            _view.ShowTown(true, false);
+            _view.TownVoice(null);
+            yield return _outing;
+            _outing = null;
+            if (_leaving) Peek(false);
+            else if (!_away) _view.ShowTown(true, true, !_peeking);
         }
 
         private IEnumerator Evening()
