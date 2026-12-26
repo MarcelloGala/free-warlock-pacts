@@ -26,7 +26,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         /// <summary>Il plastico diventa Tela solo in fondo allo zoom: tra queste parti della distanza più grande.</summary>
         private const float WebFrom = 0.87f, WebTo = 0.99f;
         /// <summary>Oltre questa distanza i riquadri non servono più: basta il mondo da lontano.</summary>
-        private const float TilesTo = 190, TilesFade = 150;
+        private const float TilesTo = 190, TilesFade = 172;
         private const int KeepTiles = 110, Workers = 2;
 
         public MapLand Land { get; private set; }

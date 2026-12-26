@@ -33,6 +33,8 @@ Shader "FWP/Nubi"
             // Tre onde di rumore girate una rispetto all'altra: dritte si vedrebbe la griglia.
             float Puff(float2 p, float t)
             {
+                // Prima si spostano un po' a caso: le macchie non hanno tutte la stessa forma e la stessa distanza.
+                p += (float2(FwpNoise(p * 0.019), FwpNoise(p * 0.019 + 31.0)) - 0.5) * 46.0;
                 p *= 0.2 * exp2(-floor(_FwpFar) * 0.62);
                 float2 a = p + float2(t * 0.045 + _Layer * 7.0, _Layer * 3.0);
                 float2 b = float2(p.x * 0.80 - p.y * 0.60, p.x * 0.60 + p.y * 0.80) * 2.1 - float2(t * 0.06, _Layer * 5.0);
@@ -63,10 +65,10 @@ Shader "FWP/Nubi"
                 a = floor(a * 5.0 + 0.5) / 5.0;
                 // Creste bianche al sole e conche azzurre in ombra, su banchi grandi: da lontano non è una macchia grigia.
                 float2 q = float2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8);
-                float bank = FwpNoise(q * 0.03 + t * 0.006) * 0.6 + FwpNoise(p * 0.085 - t * 0.01) * 0.4;
-                float light = saturate(0.08 + 0.07 * _Layer + 0.55 * k + 0.38 * bank + clamp((k - k2) * 1.7, -0.25, 0.32));
+                float bank = FwpNoise(q * 0.011 + 5.0) * 0.45 + FwpNoise(q * 0.03 + t * 0.006) * 0.33 + FwpNoise(p * 0.085 - t * 0.01) * 0.22;
+                float light = saturate(0.07 * _Layer - 0.02 + 0.55 * k + 0.55 * bank + clamp((k - k2) * 1.7, -0.25, 0.32));
                 light = floor(light * 16.0 + 0.5) / 16.0;
-                float3 c = _Color.rgb * lerp(float3(0.50, 0.58, 0.78), float3(1.22, 1.18, 1.12), light);
+                float3 c = _Color.rgb * lerp(float3(0.50, 0.60, 0.84), float3(1.75, 1.66, 1.56), light);
                 // Nella Tela si intravede la terra sotto, ma non il bordo del mondo.
                 float2 rim = min(at, _FwpWorld.xy - at);
                 float edge = smoothstep(8.0, 60.0, min(rim.x, rim.y) + (FwpNoise(at * 0.05) - 0.5) * 40.0);

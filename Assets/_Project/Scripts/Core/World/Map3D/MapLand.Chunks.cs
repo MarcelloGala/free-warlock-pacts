@@ -298,16 +298,16 @@ namespace FreeWarlockPacts.Core.World
             var y = new float[w * h];
             System.Threading.Tasks.Parallel.For(0, h, j =>
             {
-                for (var i = 0; i < w; i++) y[j * w + i] = Height(i * Cell / fine, j * Cell / fine, 9);
+                for (var i = 0; i < w; i++) y[j * w + i] = Height(i * Cell / fine, j * Cell / fine);
             });
             return y;
         }
 
         /// <summary>Quanti pixel fa una cella nella trama del mondo intero.</summary>
-        public const int OverviewPixels = 3;
+        public const int OverviewPixels = 5;
 
         /// <summary>
-        /// La trama di tutto il mondo per quando si guarda da lontano: terra, strade e boschi a puntini, un albero ogni due pixel
+        /// La trama di tutto il mondo per quando si guarda da lontano: terra, strade e l'ombra dei boschi
         /// (R nel byte basso, la prima riga è la più a sud).
         /// </summary>
         public uint[] OverviewColors(float[] heights)
@@ -325,32 +325,22 @@ namespace FreeWarlockPacts.Core.World
             {
                 for (var x = 0; x < w; x++)
                 {
-                    float at = (x + 0.5f) * unit, d = (y + 0.5f) * unit, high = High(at, d), k = Noise(at / 6, d / 6) * 0.5f + Noise(at / 1.9f + 9, d / 1.9f) * 0.3f + Hash(x, y) * 0.22f;
-                    int biome = Biome(at, d), bx = x >> 1, by = y >> 1;
+                    float at = (x + 0.5f) * unit, d = (y + 0.5f) * unit, high = High(at, d), k = Noise(at / 6, d / 6) * 0.5f + Noise(at / 1.9f + 9, d / 1.9f) * 0.3f + Noise(at / 0.55f, d / 0.55f + 40) * 0.14f + Hash(x, y) * 0.08f;
+                    var biome = Biome(at, d);
                     uint color;
                     if (high > 0.1f && ToRoad(at, d) < 0.62f) color = MapSkins.Pick(MapSkins.Path, 0.35f + Hash(x, y) * 0.3f);
                     else if (high < 0.42f) color = MapSkins.Pick(MapSkins.Sand, k * 0.8f + 0.12f);
                     else
                     {
-                        color = MapSkins.Pick(Tones(biome), k);
+                        // Gli alberi sono veri anche da lontano: qui c'è solo il sottobosco, più scuro.
                         var id = biome < Grid.Biomes.Count ? Grid.Biomes[biome].Id : "";
-                        float tx = (bx + 0.5f) * unit * 2, td = (by + 0.5f) * unit * 2;
-                        if (high < 4.4f && Hash(bx + 900, by) < Thick(id, Noise(tx / 6 + 20, td / 6)) * 0.72f && ToRoad(tx, td) > 1.2f)
-                            color = Crown(Kind(id, tx, td, high), (x & 1) == 0 || (y & 1) == 0, Hash(bx, by + 77));
+                        if (high < 4.4f) k -= 0.3f * Thick(id, Noise(at / 6 + 20, d / 6));
+                        color = MapSkins.Pick(Tones(biome), k);
                     }
                     px[(h - 1 - y) * w + x] = 0xff000000u | (color & 0xff) << 16 | (color & 0xff00) | color >> 16;
                 }
             });
             return px;
-        }
-
-        /// <summary>Il colore di una chioma vista dall'alto: metà in luce, metà in ombra.</summary>
-        private static uint Crown(MapTreeKind kind, bool lit, float luck)
-        {
-            var (r, g, b) = kind == MapTreeKind.Abete ? (0.16f, 0.29f, 0.20f) : kind == MapTreeKind.Quercia ? (0.20f, 0.35f, 0.11f) : kind == MapTreeKind.Cespuglio ? (0.37f, 0.38f, 0.16f) : (0.27f, 0.23f, 0.22f);
-            var k = (lit ? 1.1f : 0.7f) * (0.75f + luck * 0.55f);
-            uint Byte(float v) => (uint)(Clamp(v * k) * 255);
-            return Byte(r) << 16 | Byte(g) << 8 | Byte(b);
         }
 
         /// <summary>

@@ -27,6 +27,13 @@ float FwpHash(float2 p)
     return frac((q.x + q.y) * q.z);
 }
 
+// Come FwpDissolve ma un pixel alla volta: il retino è così fine che non si nota.
+void FwpSwap(float4 positionCS, float2 range)
+{
+    float n = frac(52.9829189 * frac(dot(floor(positionCS.xy), float2(0.06711056, 0.00583715))));
+    clip(min(n - range.x, range.y - n - 1e-5));
+}
+
 float FwpNoise(float2 p)
 {
     float2 c = floor(p), f = frac(p);
@@ -68,7 +75,10 @@ half3 FwpToTela(half3 color, float3 positionWS, float normalY, float contour)
     if (_FwpRealmsOn > 0)
     {
         float4 realm = SAMPLE_TEXTURE2D_LOD(_FwpRealms, sampler_FwpRealms, float2(positionWS.x / _FwpWorld.x, 1.0 + positionWS.z / _FwpWorld.y), 0);
-        color = lerp(color, realm.rgb, 0.7 * _FwpRealmsOn);
+        // La tinta del regno tiene la luce di quello che c'è sotto, così case e strade si leggono ancora; l'acqua resta acqua.
+        float3 grey = float3(0.3, 0.59, 0.11);
+        float3 hue = realm.rgb * min(4.0, dot(color, grey) / max(0.02, dot(realm.rgb, grey)));
+        color = lerp(color, lerp(hue, realm.rgb, 0.3), 0.72 * _FwpRealmsOn * smoothstep(0.0, 0.2, positionWS.y));
     }
     if (_FwpTela <= 0) return color;
     float l = dot(color, float3(0.3, 0.59, 0.11)), zone = FwpZone(positionWS);

@@ -40,11 +40,11 @@ Shader "FWP/Mappa"
             if (house) clip(FwpSeen(positionWS).g - 0.35);
             if (!(_Kind > 1.5 && _Kind < 2.5) && _Kind < 3.5)
             {
-                if (_FwpNear < 1) FwpDissolve(positionCS, float2(0, _FwpNear));
+                if (_FwpNear < 1) FwpSwap(positionCS, float2(0, _FwpNear));
                 return;
             }
             int2 at = int2(floor(float2(positionWS.x, -positionWS.z) / 24.0));
-            if (at.x >= 0 && at.y >= 0 && LOAD_TEXTURE2D(_FwpTiles, at).r > 0.5) FwpDissolve(positionCS, float2(_FwpNear, 1));
+            if (at.x >= 0 && at.y >= 0 && LOAD_TEXTURE2D(_FwpTiles, at).r > 0.5) FwpSwap(positionCS, float2(_FwpNear, 1));
         }
 
         // Un albero dove non si è visto sparisce tutto intero.
