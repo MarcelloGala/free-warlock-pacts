@@ -71,7 +71,7 @@ Shader "FWP/Nubi"
                 float3 c = _Color.rgb * lerp(float3(0.50, 0.60, 0.84), float3(1.75, 1.66, 1.56), light);
                 // Nella Tela si intravede la terra sotto, ma non il bordo del mondo.
                 float2 rim = min(at, _FwpWorld.xy - at);
-                float edge = smoothstep(8.0, 60.0, min(rim.x, rim.y) + (FwpNoise(at * 0.05) - 0.5) * 40.0);
+                float edge = smoothstep(40.0, 300.0, min(rim.x, rim.y) + (FwpNoise(at * 0.01) - 0.5) * 200.0);
                 return half4(lerp(c, float3(0.008, 0.006, 0.02), _FwpTela), a * lerp(0.93, lerp(1.0, 0.3, edge), _FwpTela));
             }
             ENDHLSL

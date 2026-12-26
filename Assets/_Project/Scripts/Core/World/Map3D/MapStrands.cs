@@ -28,7 +28,7 @@ namespace FreeWarlockPacts.Core.World
     public sealed class MapTrail
     {
         /// <summary>Quanta strada resta segnata, e ogni quanto si appoggia il filo.</summary>
-        public const float Long = 160, Gap = 0.55f;
+        public const float Long = 160 * MapLand.Grow, Gap = 0.55f;
         private readonly List<float> _x = new List<float>(), _y = new List<float>(), _d = new List<float>();
         public int Count => _x.Count;
         public (float x, float y, float d) this[int i] => (_x[i], _y[i], _d[i]);
@@ -96,9 +96,9 @@ namespace FreeWarlockPacts.Core.World
                 if (i > 0)
                 {
                     var pulse = ((behind + t * 7) % 16 + 16) % 16 - 8;
-                    float glow = (float)Math.Exp(-pulse * pulse * 1.2f) * 0.9f, f = 0.32f + 0.68f * (float)Math.Exp(-behind / 16);
+                    float glow = (float)Math.Exp(-pulse * pulse * 1.2f) * 0.9f, f = 0.32f + 0.68f * (float)Math.Exp(-behind / (16 * (1 + web * (MapLand.Grow - 1))));
                     // Gli ultimi passi della coda svaniscono.
-                    f *= Math.Min(1, (Long - behind) / 40);
+                    f *= Math.Min(1, (Long - behind) / (40 * MapLand.Grow));
                     if (f > 0.01f) to.Add(px, py, pd, ax, ay, ad, 0.03f + web * 0.03f + glow * 0.03f, r * (f + glow), g * (f + glow), b * (f + glow));
                 }
                 (px, py, pd) = (ax, ay, ad);

@@ -707,10 +707,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (W.ambushAt >= 0 && W.walked >= W.ambushAt && !Rest.CanFight(S)) W.ambushAt = -1;
             var ambushed = W.ambushAt >= 0 && W.walked >= W.ambushAt;
             if (ambushed) W.walked = W.ambushAt;
+            var halt = HaltAfter(W.route, before, W.walked);
+            if (halt >= 0) (W.walked, ambushed) = (halt, false);
             var stop = Pass();
             var hour = S.Hour;
             Clock.Pass(S, (W.walked - before) / UnitsPerHour);
             if (stop != null) return Reach(stop);
+            if (halt >= 0) return Rest.Stop(S, Steps.Cammino);
             if (ambushed) return Steps.Agguato;
             if (W.walked < length)
             {
@@ -720,6 +723,28 @@ namespace FreeWarlockPacts.Core.PhaseOne
             W.goal = "";
             Enter(W.target);
             return Steps.Mondo;
+        }
+
+        /// <summary>
+        /// Il primo punto di riposo in questo pezzo di strada, se ne hanno bisogno: a che distanza dalla partenza è, o meno di uno. Lì si fa solo un
+        /// riposo breve: per dormire serve un luogo vero.
+        /// </summary>
+        private float HaltAfter(IReadOnlyList<string> route, float from, float to)
+        {
+            if (!Rest.Needed(S) || Rest.LongIsNext(S)) return -1;
+            float at = 0;
+            for (var i = 1; i < route.Count && at <= to; i++)
+            {
+                var length = WorldMap.Distance(Map.Get(route[i - 1]), Map.Get(route[i]));
+                foreach (var h in Map.Halts(route[i - 1], route[i]))
+                {
+                    var here = at + h.At * length;
+                    // Appena ripartiti sono ancora sul posto. Il soffio vale ai due estremi, così a passi piccoli non lo saltano.
+                    if (here > from + 0.001f && here <= to + 0.001f) return here;
+                }
+                at += length;
+            }
+            return -1;
         }
 
         /// <summary>Entrano in una città: la meta, o una lungo la strada. In questo caso la meta e il resto della strada non cambiano.</summary>
@@ -863,9 +888,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>Un riposo breve è finito. Rende la tappa che comincia.</summary>
-        public string Rested()
+        /// <param name="waited">Le ore già passate mentre si riposavano.</param>
+        public string Rested(float waited = 0)
         {
-            Rest.Short(S);
+            Rest.Short(S, waited);
+            // Si erano fermati andando a un lavoro, o tornando: la strada è quella.
+            if (S.afterRest == Steps.VersoLavoro || S.afterRest == Steps.DalLavoro) return S.afterRest;
             return Walking || Deciding ? Pause(Stop) : RestHere() ?? Steps.Mondo;
         }
 
@@ -948,6 +976,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return Sleepy || StayLeft > 0 || S.Hour < PeopleFrom || S.Hour >= VotesTo ? null : Vote();
         }
 
+        /// <summary>Come <see cref="HaltAfter"/>, sulla strada di un lavoro, che si può fare anche al contrario.</summary>
+        private float HaltOnLeg(StoryLeg leg, List<string> path, float before)
+        {
+            var all = Map.PathLength(path);
+            if (leg.To >= leg.From) return HaltAfter(path, leg.From * all + before, leg.From * all + W.walked) is var at && at >= 0 ? at - leg.From * all : -1;
+            var start = (1 - leg.From) * all;
+            return HaltAfter(Enumerable.Reverse(path).ToList(), start + before, start + W.walked) is var back && back >= 0 ? back - start : -1;
+        }
+
         private string WalkStory(float seconds)
         {
             var leg = Leg;
@@ -955,8 +992,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var length = Math.Abs(leg.To - leg.From) * Map.PathLength(path);
             var before = W.walked;
             W.walked = Math.Min(length, W.walked + seconds * Speed);
+            var halt = S.InWorld ? HaltOnLeg(leg, path, before) : -1;
+            if (halt >= 0) W.walked = halt;
             Clock.Pass(S, (W.walked - before) / UnitsPerHour);
             for (var i = 0; i <= Position().stop; i++) Visit(path[i]);
+            if (halt >= 0)
+            {
+                // Mentre riposano la strada del lavoro non c'è: si segna dove sono.
+                var all = Map.PathLength(path);
+                (W.siteFrom, W.siteTo, W.site) = (leg.A, leg.B, leg.From + (leg.To < leg.From ? -halt : halt) / Math.Max(0.01f, all));
+                return Rest.Stop(S, S.step);
+            }
             if (W.walked < length) return null;
             if (Waiting)
             {

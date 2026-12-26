@@ -17,14 +17,33 @@ namespace FreeWarlockPacts.Game.Scene3D
             /// <summary>Un'altezza per cella, e la stessa cosa più fitta per la mesh.</summary>
             public float[] Heights, Relief;
             public uint[] Colors;
-            public readonly List<(MapSkin skin, Vector3[] pos, Vector3[] normal, Vector2[] uv)> Towns = new List<(MapSkin, Vector3[], Vector3[], Vector2[])>();
+            /// <summary>Tutte le case; foot = dove sta il loro luogo, per ingrandirle da lontano.</summary>
+            public readonly List<(MapSkin skin, Vector3[] pos, Vector3[] normal, Vector2[] uv, Vector3[] foot)> Towns = new List<(MapSkin, Vector3[], Vector3[], Vector2[], Vector3[])>();
             public Wood[] Woods;
+        }
+
+        /// <summary>
+        /// Un tappeto di riquadri che si costruiscono man mano attorno a chi guarda: quelli del plastico, e sotto quelli della mezza distanza,
+        /// che si vedono quando ci si allontana o finché gli altri non sono pronti.
+        /// </summary>
+        private sealed class Carpet
+        {
+            public float Size, To;
+            public int NX, ND, Keep;
+            public System.Func<int, int, Draft> Sketch;
+            public Texture2D Mask;
+            public Color32[] Shown;
+            public readonly Dictionary<int, Tile> Built = new Dictionary<int, Tile>();
+            public readonly Dictionary<int, Task<Draft>> Drafts = new Dictionary<int, Task<Draft>>();
         }
 
         /// <summary>Un riquadro calcolato su un altro thread: solo numeri, pronti per la scheda video.</summary>
         private sealed class Draft
         {
             public MapChunk Chunk;
+            /// <summary>Per la mezza distanza: la terra e il suo bosco.</summary>
+            public MapExpanse Expanse;
+            public Wood Wood;
             public Vector3[] Pos, Normal, WaterPos;
             public Vector2[] Uv, WaterUv;
             public readonly List<(MapSkin skin, Vector3[] pos, Vector3[] normal, Vector2[] uv)> Towns = new List<(MapSkin, Vector3[], Vector3[], Vector2[])>();
@@ -50,22 +69,20 @@ namespace FreeWarlockPacts.Game.Scene3D
         }
 
         private Task<World> _making;
-        private Texture2D _tiles, _zone, _seen, _realmTex;
-        private Color32[] _tileMask;
-        private Material _worldMat, _waterMat, _farGlass;
+        private Carpet _near, _middle;
+        private Texture2D _zone, _seen, _realmTex;
+        private Material _worldMat, _waterMat, _farGlass, _middleWoodMat;
         private Texture2D _cliff;
         private readonly Dictionary<MapSkin, Material> _materials = new Dictionary<MapSkin, Material>();
         private readonly List<Material> _cloudMats = new List<Material>();
         private readonly List<GameObject> _cloudLayers = new List<GameObject>();
         private readonly Dictionary<MapTreeKind, (Mesh near, Mesh far)> _treeMeshes = new Dictionary<MapTreeKind, (Mesh, Mesh)>();
         private Material _treeMat;
-        private int[] _groundIx;
+        private int[] _groundIx, _expanseIx;
         private float[] _heights;
         private byte[] _seenNow;
         private string _knownSign;
         private Task<byte[]> _looking;
-        private readonly Dictionary<int, Tile> _built = new Dictionary<int, Tile>();
-        private readonly Dictionary<int, Task<Draft>> _drafts = new Dictionary<int, Task<Draft>>();
         private readonly List<Blaze> _fires = new List<Blaze>();
         private readonly List<Vector3> _chimneys = new List<Vector3>();
         private Mesh _sail, _arm;
@@ -86,7 +103,7 @@ namespace FreeWarlockPacts.Game.Scene3D
                 return false;
             }
             var w = made.Result;
-            Land = w.Land;
+            var land = Land = w.Land;
             _heights = w.Heights;
             _web = new MapWeb(Land);
             foreach (MapSkin skin in System.Enum.GetValues(typeof(MapSkin))) _materials[skin] = Skin(skin);
@@ -97,10 +114,9 @@ namespace FreeWarlockPacts.Game.Scene3D
             _cliff = Own(Drawn(MapSkins.Cliff()));
             _waterMat = Mat(_water);
             _groundIx = Grid(MapChunk.Side, MapChunk.Side);
-            _tileMask = new Color32[Land.TilesX * Land.TilesD];
-            _tiles = Own(Data(Land.TilesX, Land.TilesD, FilterMode.Point));
-            _tiles.SetPixels32(_tileMask);
-            _tiles.Apply(false);
+            _expanseIx = Grid(MapExpanse.Side, MapExpanse.Side);
+            _near = Lay(MapLand.Tile, TilesTo, KeepTiles, (i, j) => Sketch(land, i, j));
+            _middle = Lay(MapExpanse.Size, MiddleTo, KeepExpanses, (i, j) => SketchExpanse(land, i, j));
             _zone = Own(Data(1, 1, FilterMode.Bilinear));
             _seen = Own(Data(Land.Grid.W, Land.Grid.H, FilterMode.Bilinear));
             _realmTex = Own(RealmColors());
@@ -109,12 +125,21 @@ namespace FreeWarlockPacts.Game.Scene3D
             BuildMill();
             Ready = true;
             // Le strade servono appena qualcuno ci cammina: si preparano intanto.
-            var land = Land;
             Task.Run(() =>
             {
                 foreach (var r in land.Roads) land.Walk(r.A.Id, r.B.Id);
             });
             return true;
+        }
+
+        private Carpet Lay(float size, float to, int keep, System.Func<int, int, Draft> sketch)
+        {
+            var c = new Carpet { Size = size, To = to, Keep = keep, Sketch = sketch, NX = Mathf.CeilToInt(Land.Width / size), ND = Mathf.CeilToInt(Land.Depth / size) };
+            c.Shown = new Color32[c.NX * c.ND];
+            c.Mask = Own(Data(c.NX, c.ND, FilterMode.Point));
+            c.Mask.SetPixels32(c.Shown);
+            c.Mask.Apply(false);
+            return c;
         }
 
         private static Texture2D Data(int w, int h, FilterMode filter) =>
@@ -158,12 +183,13 @@ namespace FreeWarlockPacts.Game.Scene3D
             return ix;
         }
 
-        private static Mesh Upload(string label, Vector3[] pos, Vector3[] normal, Vector2[] uv, Color[] color, int[] ix)
+        private static Mesh Upload(string label, Vector3[] pos, Vector3[] normal, Vector2[] uv, Color[] color, int[] ix, Vector3[] foot = null)
         {
             var mesh = new Mesh { name = label, indexFormat = IndexFormat.UInt32, hideFlags = HideFlags.DontSave };
             mesh.SetVertices(pos);
             if (normal != null) mesh.SetNormals(normal);
             mesh.SetUVs(0, uv);
+            if (foot != null) mesh.SetUVs(1, foot);
             if (color != null) mesh.SetColors(color);
             mesh.SetTriangles(ix, 0, true);
             mesh.UploadMeshData(true);
@@ -227,12 +253,14 @@ namespace FreeWarlockPacts.Game.Scene3D
             DioramaRig.Show(Child("mondo"), Own(Upload("mondo", pos, normal, uv, null, Grid(nx, nd))), _worldMat, false, true);
             ShowWoods(w.Woods);
             // I luoghi visti da lontano: tutti insieme, una mesh per materiale. Dove c'è il riquadro ci pensa lui.
-            foreach (var (skin, p, n, u) in w.Towns)
+            foreach (var (skin, p, n, u, foot) in w.Towns)
             {
                 var m = Own(new Material(_materials[skin]) { hideFlags = HideFlags.DontSave });
                 m.SetFloat("_Kind", 4);
                 if (skin == MapSkin.Vetro) _farGlass = m;
-                DioramaRig.Show(Child("luoghi lontani"), Own(Upload("luoghi", p, n, u, null, InOrder(p.Length))), m, false, true);
+                var mesh = Own(Upload("luoghi", p, n, u, null, InOrder(p.Length), foot));
+                mesh.bounds = new Bounds(new Vector3(Land.Width / 2, 10, -Land.Depth / 2), new Vector3(Land.Width + 200, 60, Land.Depth + 200));
+                DioramaRig.Show(Child("luoghi lontani"), mesh, m, false, true);
             }
         }
 
@@ -268,7 +296,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         private void BuildClouds()
         {
             // Molto più larghe del mondo: oltre il bordo c'è solo l'ignoto.
-            const float side = 2600;
+            const float side = 2600 * MapLand.Grow;
             var pos = new[] { new Vector3(-side, 0, -side), new Vector3(-side, 0, side), new Vector3(side, 0, side), new Vector3(side, 0, -side) };
             var mesh = Own(Upload("nuvole", pos, null, new Vector2[4], null, new[] { 0, 1, 2, 0, 2, 3 }));
             for (var i = 0; i < 5; i++)
@@ -289,7 +317,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         private void LookFor(IReadOnlyCollection<string> known)
         {
             // Da lontanissimo ne bastano tre: gli altri non si distinguono.
-            for (var i = 0; i < _cloudLayers.Count; i++) _cloudLayers[i].SetActive(i % 2 == 0 || Now < 260);
+            for (var i = 0; i < _cloudLayers.Count; i++) _cloudLayers[i].SetActive(i % 2 == 0 || Now < 260 * MapLand.Grow);
             if (_looking != null)
             {
                 if (!_looking.IsCompleted) return;
@@ -331,8 +359,17 @@ namespace FreeWarlockPacts.Game.Scene3D
         /// <summary>Costruisce i riquadri che si vedono, dal centro in fuori, e dimentica i più lontani.</summary>
         private void Stream()
         {
+            Stream(_middle);
+            if (Stream(_near)) GatherFires();
+            foreach (var t in _near.Built.Values)
+                if (t.Shown) DrawTrees(t);
+        }
+
+        /// <returns>Vero se è cambiato quali riquadri si vedono.</returns>
+        private bool Stream(Carpet c)
+        {
             var wanted = new List<(float far, int i, int j)>();
-            if (Now < TilesTo)
+            if (Now < c.To)
             {
                 float x0 = float.MaxValue, x1 = float.MinValue, d0 = float.MaxValue, d1 = float.MinValue;
                 foreach (var corner in new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) })
@@ -342,70 +379,101 @@ namespace FreeWarlockPacts.Game.Scene3D
                 }
                 // Le cose alte appena sotto lo schermo si vedono lo stesso, e le ombre vengono da fuori.
                 (x0, x1, d0, d1) = (x0 - 5, x1 + 5, d0 - 3, d1 + 6);
-                for (var j = Mathf.Max(0, Mathf.FloorToInt(d0 / MapLand.Tile)); j <= Mathf.Min(Land.TilesD - 1, Mathf.FloorToInt(d1 / MapLand.Tile)); j++)
-                for (var i = Mathf.Max(0, Mathf.FloorToInt(x0 / MapLand.Tile)); i <= Mathf.Min(Land.TilesX - 1, Mathf.FloorToInt(x1 / MapLand.Tile)); i++)
-                    wanted.Add((MapLand.Dist((i + 0.5f) * MapLand.Tile - _at.X, (j + 0.5f) * MapLand.Tile - _at.D), i, j));
+                for (var j = Mathf.Max(0, Mathf.FloorToInt(d0 / c.Size)); j <= Mathf.Min(c.ND - 1, Mathf.FloorToInt(d1 / c.Size)); j++)
+                for (var i = Mathf.Max(0, Mathf.FloorToInt(x0 / c.Size)); i <= Mathf.Min(c.NX - 1, Mathf.FloorToInt(x1 / c.Size)); i++)
+                    wanted.Add((MapLand.Dist((i + 0.5f) * c.Size - _at.X, (j + 0.5f) * c.Size - _at.D), i, j));
                 wanted.Sort((a, b) => a.far.CompareTo(b.far));
             }
-            foreach (var t in _built.Values) t.Shown = false;
+            foreach (var t in c.Built.Values) t.Shown = false;
             // Uno alla volta sulla scheda video: di più farebbe scattare l'immagine.
             var uploaded = false;
             foreach (var (_, i, j) in wanted)
             {
-                var key = j * Land.TilesX + i;
-                if (!_built.TryGetValue(key, out var tile))
+                var key = j * c.NX + i;
+                if (!c.Built.TryGetValue(key, out var tile))
                 {
-                    if (_drafts.TryGetValue(key, out var draft))
+                    if (c.Drafts.TryGetValue(key, out var draft))
                     {
                         if (uploaded || !draft.IsCompleted) continue;
-                        _drafts.Remove(key);
+                        c.Drafts.Remove(key);
                         if (draft.IsFaulted)
                         {
                             Debug.LogError("[FWP] Un riquadro della mappa non si è costruito: " + draft.Exception?.GetBaseException());
                             continue;
                         }
-                        tile = _built[key] = Place(key, draft.Result);
+                        tile = c.Built[key] = draft.Result.Expanse != null ? PlaceExpanse(key, draft.Result) : Place(key, draft.Result);
                         uploaded = true;
                     }
                     else
                     {
-                        if (_drafts.Count < Workers)
-                        {
-                            var land = Land;
-                            _drafts[key] = Task.Run(() => Sketch(land, i, j));
-                        }
+                        if (c.Drafts.Count < Workers) c.Drafts[key] = Task.Run(() => c.Sketch(i, j));
                         continue;
                     }
                 }
                 (tile.Shown, tile.Seen) = (true, Time.frameCount);
             }
             // I conti finiti per riquadri che non servono più si buttano, o occuperebbero il posto degli altri.
-            foreach (var key in _drafts.Where(d => d.Value.IsCompleted && wanted.All(w => w.j * Land.TilesX + w.i != d.Key)).Select(d => d.Key).ToList()) _drafts.Remove(key);
-            foreach (var old in _built.Values.Where(t => !t.Shown).OrderBy(t => t.Seen).Take(Mathf.Max(0, _built.Count - KeepTiles)).ToList())
+            foreach (var key in c.Drafts.Where(d => d.Value.IsCompleted && wanted.All(w => w.j * c.NX + w.i != d.Key)).Select(d => d.Key).ToList()) c.Drafts.Remove(key);
+            foreach (var old in c.Built.Values.Where(t => !t.Shown).OrderBy(t => t.Seen).Take(Mathf.Max(0, c.Built.Count - c.Keep)).ToList())
             {
+                Mark(old, false);
                 Drop(old);
-                _built.Remove(old.Key);
+                c.Built.Remove(old.Key);
             }
 
             var changed = false;
-            for (var k = 0; k < _tileMask.Length; k++)
+            void Mark(Tile t, bool on)
             {
-                var on = (byte)(_built.TryGetValue(k, out var t) && t.Shown ? 255 : 0);
-                if (_tileMask[k].r == on) continue;
-                _tileMask[k] = new Color32(on, on, on, 255);
+                if (c.Shown[t.Key].r > 0 == on) return;
+                c.Shown[t.Key] = on ? new Color32(255, 255, 255, 255) : new Color32(0, 0, 0, 255);
                 changed = true;
             }
-            if (changed)
+            foreach (var t in c.Built.Values)
             {
-                _tiles.SetPixels32(_tileMask);
-                _tiles.Apply(false);
-                GatherFires();
-            }
-            foreach (var t in _built.Values)
-            {
+                Mark(t, t.Shown);
                 if (t.Root.activeSelf != t.Shown) t.Root.SetActive(t.Shown);
-                if (t.Shown) DrawTrees(t);
             }
+            if (!changed) return false;
+            c.Mask.SetPixels32(c.Shown);
+            c.Mask.Apply(false);
+            return true;
+        }
+
+        private static Draft SketchExpanse(MapLand land, int i, int j)
+        {
+            var c = land.Expanse(i, j);
+            const int side = MapExpanse.Side;
+            var o = new Draft { Expanse = c, Pos = new Vector3[side * side], Normal = new Vector3[side * side], Uv = new Vector2[side * side], Wood = Plant(c.Trees) };
+            for (var b = 0; b < side; b++)
+            for (var a = 0; a < side; a++)
+            {
+                var n = b * side + a;
+                o.Pos[n] = new Vector3(c.X + a, c.Height[n], -(c.D + b));
+                o.Normal[n] = new Vector3(c.Normal[n * 3], c.Normal[n * 3 + 1], -c.Normal[n * 3 + 2]);
+                o.Uv[n] = new Vector2(a / (float)(side - 1), 1 - b / (float)(side - 1));
+            }
+            return o;
+        }
+
+        private Tile PlaceExpanse(int key, Draft o)
+        {
+            var c = o.Expanse;
+            var t = new Tile { Key = key, Root = Child($"distesa {c.I},{c.J}") };
+            T Mine<T>(T thing) where T : Object
+            {
+                t.Owned.Add(thing);
+                return thing;
+            }
+            var tex = Mine(new Texture2D(MapExpanse.Pixels, MapExpanse.Pixels, TextureFormat.RGBA32, true) { filterMode = FilterMode.Trilinear, anisoLevel = 8, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave });
+            tex.SetPixelData(c.Colors, 0);
+            tex.Apply(true, true);
+            var ground = Mine(new Material(_solid) { hideFlags = HideFlags.DontSave });
+            ground.SetTexture("_BaseMap", tex);
+            ground.SetTexture("_CliffMap", _cliff);
+            ground.SetFloat("_Kind", 6);
+            DioramaRig.Show(Child("terreno", t.Root.transform), Mine(Upload("terreno", o.Pos, o.Normal, o.Uv, null, _expanseIx)), ground, false, true);
+            if (o.Wood.Pos.Length > 0) DioramaRig.Show(Child("boschi", t.Root.transform), Mine(Upload(o.Wood)), _middleWoodMat, false, true);
+            return t;
         }
 
         private void DrawTrees(Tile t)
@@ -504,7 +572,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         {
             _fires.Clear();
             _chimneys.Clear();
-            foreach (var town in _built.Values.Where(t => t.Shown).SelectMany(t => t.Towns))
+            foreach (var town in _near.Built.Values.Where(t => t.Shown).SelectMany(t => t.Towns))
             {
                 // Di un posto non ancora scoperto non si vedono nemmeno i fuochi.
                 if (!Found(town.Site.X, town.Site.D)) continue;

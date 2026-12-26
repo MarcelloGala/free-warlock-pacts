@@ -11,7 +11,7 @@ namespace FreeWarlockPacts.Tests
     public class MapLandTests
     {
         private static MapLand _land;
-        private static MapLand Land => _land ??= new MapLand(WorldMap.FromJson(File.ReadAllText(WorldJson()), 2));
+        private static MapLand Land => _land ??= new MapLand(WorldMap.FromJson(File.ReadAllText(WorldJson()), 1600f / 480f));
 
         private static string WorldJson()
         {
@@ -26,17 +26,13 @@ namespace FreeWarlockPacts.Tests
         [Test]
         public void Nobody_walks_through_things()
         {
-            var bad = new List<string>();
-            foreach (var r in Land.Roads.Where(r => !r.Sea))
+            var land = Land;
+            var bad = land.Roads.Where(r => !r.Sea).AsParallel().Select(r =>
             {
-                var way = Land.Walk(r.A.Id, r.B.Id);
-                for (var i = 0; i < way.X.Length; i++)
-                    if (Land.Cost(way.X[i], way.D[i]) >= MapLand.Blocked)
-                    {
-                        bad.Add($"{r.A.Id} > {r.B.Id} a {way.Run[i]:0.0} di {way.Length:0.0}");
-                        break;
-                    }
-            }
+                var way = land.Walk(r.A.Id, r.B.Id);
+                var i = Enumerable.Range(0, way.X.Length).FirstOrDefault(k => land.Cost(way.X[k], way.D[k]) >= MapLand.Blocked);
+                return i == 0 ? null : $"{r.A.Id} > {r.B.Id} a {way.Run[i]:0.0} di {way.Length:0.0}";
+            }).Where(b => b != null).ToList();
             Assert.IsEmpty(bad, string.Join("\n", bad));
         }
 
@@ -56,12 +52,37 @@ namespace FreeWarlockPacts.Tests
         [Test]
         public void Everyone_who_stops_has_a_free_spot()
         {
-            foreach (var s in Land.Sites)
+            foreach (var s in Land.Sites.Concat(Land.Halts))
             {
                 var spots = Land.Spots(s);
                 Assert.GreaterOrEqual(spots.Count, 4, s.Id);
                 foreach (var p in spots) Assert.Less(Land.Cost(p.X, p.D), MapLand.Blocked, s.Id);
             }
+        }
+
+        [Test]
+        public void Whoever_rests_by_the_road_is_at_the_halt()
+        {
+            Assert.Greater(Land.Halts.Count, 300);
+            foreach (var r in Land.Roads)
+            foreach (var h in Land.Map.Halts(r.A.Id, r.B.Id))
+            {
+                MapLand.Way go = Land.Walk(r.A.Id, r.B.Id), back = Land.Walk(r.B.Id, r.A.Id);
+                var s = Land.Find(h.Id);
+                var (x, _, d, _) = go.At(go.RunAt(h.At));
+                Assert.Less(MapLand.Dist(x - s.X, d - s.D), 5, h.Id);
+                Assert.AreEqual(go.Length, go.RunAt(h.At) + back.RunAt(1 - h.At), 0.05f, h.Id);
+            }
+        }
+
+        [Test]
+        public void The_middle_distance_joins_without_steps()
+        {
+            var home = Land.Find("gormash");
+            int i = (int)(home.X / MapExpanse.Size), j = (int)(home.D / MapExpanse.Size), n = MapExpanse.Side;
+            MapExpanse a = Land.Expanse(i, j), b = Land.Expanse(i + 1, j);
+            for (var k = 0; k < n; k++) Assert.AreEqual(a.Height[k * n + n - 1], b.Height[k * n], 0.02f);
+            foreach (var t in a.Trees) Assert.Greater(Land.ToRoad(t.X, t.D), 1, "un albero sulla strada");
         }
 
         [Test]

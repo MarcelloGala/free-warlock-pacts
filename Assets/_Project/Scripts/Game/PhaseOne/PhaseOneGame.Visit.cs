@@ -112,7 +112,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ClearFigures();
             _rig.Evening = false;
             _rig.Hour = HourNow;
-            _rig.SetLamp(true);
+            if (_rig.Arena != null) _rig.SetLamp(true);
             if (_placeNow == "paesino") VillagePeople(PeopleAt.Length);
             else if (_placeNow == "gormash") Townsfolk();
             if (_withParty) Gather(night, _placeNow == "locanda");

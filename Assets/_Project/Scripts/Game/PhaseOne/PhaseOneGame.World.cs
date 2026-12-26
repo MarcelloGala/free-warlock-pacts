@@ -170,23 +170,28 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ShowVillage();
         }
 
-        /// <summary>Si vedono loro e tutte le mete: quelle di cui si parla, o la strada da fare.</summary>
+        /// <summary>Si vedono loro e tutte le mete di cui si parla; in cammino la mappa li segue, perché tutta la strada insieme è troppo lunga.</summary>
         private void FrameTrip()
         {
             if (Watched is { } p)
             {
-                FrameBand(p);
+                FrameParty(Bands.Walking(p));
                 return;
             }
-            var seen = Trip.Walking ? Trip.Stretch() : Trip.W.ideas.Select(id => (x: Trip.Map.Get(id).X, y: Trip.Map.Get(id).Y)).Append((x: Board.X, y: Board.Y)).ToList();
+            if (Trip.Walking || Trip.W.ideas.Count == 0)
+            {
+                FrameParty(Trip.Walking);
+                return;
+            }
+            var seen = Trip.W.ideas.Select(id => (x: Trip.Map.Get(id).X, y: Trip.Map.Get(id).Y)).Append((x: Board.X, y: Board.Y)).ToList();
             float x0 = seen.Min(p => p.x), x1 = seen.Max(p => p.x), y0 = seen.Min(p => p.y), y1 = seen.Max(p => p.y);
             _view.WorldMap.Frame(new Rect(x0, y0, x1 - x0, y1 - y0));
         }
 
-        private void FrameParty()
+        private void FrameParty(bool around = false)
         {
             var (x, y) = PartyAt;
-            _view.WorldMap.Close(Watched is { } p ? WorldBoard.BandId(p.who) : WorldBoard.GroupId, x, y);
+            _view.WorldMap.Close(Watched is { } p ? WorldBoard.BandId(p.who) : WorldBoard.GroupId, x, y, around);
         }
 
         /// <summary>Dov'è sulla mappa il gruppo che si guarda.</summary>
@@ -198,19 +203,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 var (x, y, _) = Bands.Position(p, WorldMap);
                 return (x, y);
             }
-        }
-
-        /// <summary>Si vede tutta la strada che fanno, o la città con quello che c'è attorno.</summary>
-        private void FrameBand(PactedState p)
-        {
-            if (!Bands.Walking(p))
-            {
-                FrameParty();
-                return;
-            }
-            var seen = Bands.Route(p).Select(id => WorldMap.Get(id)).ToList();
-            float x0 = seen.Min(r => r.X), x1 = seen.Max(r => r.X), y0 = seen.Min(r => r.Y), y1 = seen.Max(r => r.Y);
-            _view.WorldMap.Frame(new Rect(x0, y0, x1 - x0, y1 - y0));
         }
 
         private void TellNews()

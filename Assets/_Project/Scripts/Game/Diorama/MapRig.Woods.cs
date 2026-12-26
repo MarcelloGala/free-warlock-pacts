@@ -1,5 +1,6 @@
 #if FWP_URP
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using FreeWarlockPacts.Core.World;
 using UnityEngine;
@@ -14,7 +15,7 @@ namespace FreeWarlockPacts.Game.Scene3D
     {
         /// <summary>Punti per cella della terra vista da lontano.</summary>
         private const int Finer = 2;
-        /// <summary>Riquadri per lato di una zona di bosco.</summary>
+        /// <summary>Distese per lato di una zona di bosco.</summary>
         private const int WoodSide = 6;
 
         private sealed class Wood
@@ -77,56 +78,66 @@ namespace FreeWarlockPacts.Game.Scene3D
         private static void Plant(World world)
         {
             var land = world.Land;
-            int zx = (land.TilesX + WoodSide - 1) / WoodSide, zd = (land.TilesD + WoodSide - 1) / WoodSide;
-            var crowns = new Dictionary<MapTreeKind, Crown>();
-            foreach (MapTreeKind kind in System.Enum.GetValues(typeof(MapTreeKind))) crowns[kind] = CrownOf(kind);
+            int zx = Mathf.CeilToInt(land.Width / (WoodSide * MapExpanse.Size)), zd = Mathf.CeilToInt(land.Depth / (WoodSide * MapExpanse.Size));
             world.Woods = new Wood[zx * zd];
             Parallel.For(0, zx * zd, z =>
             {
                 var trees = new List<MapTree>();
                 for (var j = 0; j < WoodSide; j++)
-                for (var i = 0; i < WoodSide; i++) trees.AddRange(land.Trees(z % zx * WoodSide + i, z / zx * WoodSide + j));
-                int points = 0, corners = 0;
-                foreach (var t in trees) (points, corners) = (points + crowns[t.Kind].Pos.Count, corners + crowns[t.Kind].Ix.Count);
-                var w = new Wood { Pos = new Vector3[points], Normal = new Vector3[points], Uv = new Vector2[points], Foot = new Vector2[points], Color = new Color32[points], Ix = new int[corners] };
-                int v = 0, x = 0;
-                foreach (var t in trees)
-                {
-                    var c = crowns[t.Kind];
-                    foreach (var k in c.Ix) w.Ix[x++] = v + k;
-                    float sin = Mathf.Sin(t.Turn), cos = Mathf.Cos(t.Turn);
-                    Vector3 Turn(Vector3 p) => new Vector3(p.x * cos + p.z * sin, p.y, p.z * cos - p.x * sin);
-                    for (var k = 0; k < c.Pos.Count; k++, v++)
-                    {
-                        var p = Turn(c.Pos[k]) * t.Size;
-                        w.Pos[v] = new Vector3(t.X + p.x, t.Y + p.y, -t.D + p.z);
-                        w.Normal[v] = Turn(c.Normal[k]);
-                        w.Uv[v] = new Vector2((p.x + p.z) / MapMesh.SkinSize, p.y / MapMesh.SkinSize);
-                        w.Foot[v] = new Vector2(t.X, -t.D);
-                        w.Color[v] = c.Color[k];
-                    }
-                }
-                world.Woods[z] = w;
+                for (var i = 0; i < WoodSide; i++) trees.AddRange(land.Forest(z % zx * WoodSide + i, z / zx * WoodSide + j, MapExpanse.Size, MapLand.Grow, 2));
+                world.Woods[z] = Plant(trees);
             });
+        }
+
+        private static readonly Dictionary<MapTreeKind, Crown> Crowns = System.Enum.GetValues(typeof(MapTreeKind)).Cast<MapTreeKind>().ToDictionary(k => k, CrownOf);
+
+        /// <summary>Tanti alberi in una mesh sola.</summary>
+        private static Wood Plant(IReadOnlyList<MapTree> trees)
+        {
+            int points = 0, corners = 0;
+            foreach (var t in trees) (points, corners) = (points + Crowns[t.Kind].Pos.Count, corners + Crowns[t.Kind].Ix.Count);
+            var w = new Wood { Pos = new Vector3[points], Normal = new Vector3[points], Uv = new Vector2[points], Foot = new Vector2[points], Color = new Color32[points], Ix = new int[corners] };
+            int v = 0, x = 0;
+            foreach (var t in trees)
+            {
+                var c = Crowns[t.Kind];
+                foreach (var k in c.Ix) w.Ix[x++] = v + k;
+                float sin = Mathf.Sin(t.Turn), cos = Mathf.Cos(t.Turn);
+                Vector3 Turn(Vector3 p) => new Vector3(p.x * cos + p.z * sin, p.y, p.z * cos - p.x * sin);
+                for (var k = 0; k < c.Pos.Count; k++, v++)
+                {
+                    var p = Turn(c.Pos[k]) * t.Size;
+                    w.Pos[v] = new Vector3(t.X + p.x, t.Y + p.y, -t.D + p.z);
+                    w.Normal[v] = Turn(c.Normal[k]);
+                    w.Uv[v] = new Vector2((p.x + p.z) / MapMesh.SkinSize, p.y / MapMesh.SkinSize);
+                    w.Foot[v] = new Vector2(t.X, -t.D);
+                    w.Color[v] = c.Color[k];
+                }
+            }
+            return w;
+        }
+
+        private static Mesh Upload(Wood w)
+        {
+            var mesh = new Mesh { name = "boschi", indexFormat = IndexFormat.UInt32, hideFlags = HideFlags.DontSave };
+            mesh.SetVertices(w.Pos);
+            mesh.SetNormals(w.Normal);
+            mesh.SetUVs(0, w.Uv);
+            mesh.SetUVs(1, w.Foot);
+            mesh.SetColors(w.Color);
+            mesh.SetTriangles(w.Ix, 0, true);
+            mesh.UploadMeshData(true);
+            return mesh;
         }
 
         private void ShowWoods(Wood[] woods)
         {
             var mat = Own(new Material(_treeMat) { hideFlags = HideFlags.DontSave, enableInstancing = false });
             mat.SetFloat("_Kind", 5);
+            _middleWoodMat = Own(new Material(mat) { hideFlags = HideFlags.DontSave });
+            _middleWoodMat.SetFloat("_Kind", 7);
             foreach (var w in woods)
-            {
-                if (w.Pos.Length == 0) continue;
-                var mesh = Own(new Mesh { name = "boschi", indexFormat = IndexFormat.UInt32, hideFlags = HideFlags.DontSave });
-                mesh.SetVertices(w.Pos);
-                mesh.SetNormals(w.Normal);
-                mesh.SetUVs(0, w.Uv);
-                mesh.SetUVs(1, w.Foot);
-                mesh.SetColors(w.Color);
-                mesh.SetTriangles(w.Ix, 0, true);
-                mesh.UploadMeshData(true);
-                DioramaRig.Show(Child("boschi lontani"), mesh, mat, false, true);
-            }
+                if (w.Pos.Length > 0) DioramaRig.Show(Child("boschi lontani"), Own(Upload(w)), mat, false, true);
         }
     }
 }
