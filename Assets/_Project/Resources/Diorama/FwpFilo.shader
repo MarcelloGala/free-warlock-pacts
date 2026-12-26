@@ -5,6 +5,8 @@ Shader "FWP/Filo"
     Properties
     {
         _Strength ("Forza", Float) = 1
+        _Cover ("Quanto copre quello che ha dietro", Float) = 0
+        _Least ("Mezzo spessore minimo in pixel", Float) = 0.62
         // LEqual (4) = dietro alle cose non si vede; Always (8) = si vede sempre
         _Test ("Profondità", Float) = 8
     }
@@ -14,7 +16,7 @@ Shader "FWP/Filo"
         Cull Off
         ZWrite Off
         ZTest [_Test]
-        Blend One One
+        Blend One OneMinusSrcAlpha
 
         Pass
         {
@@ -28,6 +30,8 @@ Shader "FWP/Filo"
             CBUFFER_START(UnityPerMaterial)
             float _Strength;
             float _Test;
+            float _Cover;
+            float _Least;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float2 size : TEXCOORD0; float4 other : TEXCOORD1; float4 color : COLOR; };
@@ -40,14 +44,14 @@ Shader "FWP/Filo"
                 float3 across = cross(to - at, eye);
                 across /= max(length(across), 1e-5);
                 float pixel = 2.0 * -TransformWorldToView(at).z / (abs(UNITY_MATRIX_P[1][1]) * _ScreenParams.y);
-                float wide = max(i.size.x, 0.62 * pixel);
+                float wide = max(i.size.x, _Least * pixel);
                 o.positionCS = TransformWorldToHClip(at + across * (wide * i.other.w));
                 // Se per farlo vedere si è allargato, la luce si spande: resta la stessa.
-                o.color = i.color.rgb * (_Strength * max(0.12, i.size.x / wide));
+                o.color = i.color.rgb * (_Strength * max(0.12 + 0.5 * _Cover, i.size.x / wide));
                 return o;
             }
 
-            half4 Frag(Varyings i) : SV_Target { return half4(i.color, 0); }
+            half4 Frag(Varyings i) : SV_Target { return half4(i.color, _Cover * saturate(max(i.color.r, max(i.color.g, i.color.b)) * 1.5)); }
             ENDHLSL
         }
     }

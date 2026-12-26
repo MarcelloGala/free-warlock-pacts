@@ -30,6 +30,7 @@ namespace FreeWarlockPacts.Core.World
 
         private readonly MapLand _land;
         private readonly MapLand.Site _s;
+        public MapLand.Site Site => _s;
         // Il pezzo che si sta posando: dove, quanto grande, quanto girato, e quanto ingombra.
         private float _x, _y, _d, _size, _cos = 1, _sin;
         private float _x0, _x1, _d0, _d1;

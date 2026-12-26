@@ -262,6 +262,9 @@ namespace FreeWarlockPacts.Game.Scene3D
                 u.Trail.Draw(_trails, u.At.x, u.At.y, -u.At.z, t, Mathf.Max(Web, _far * 0.6f), c.r, c.g, c.b);
             }
             _trailMesh.Draw(_trails, 0.55f + 0.45f * Mathf.Max(Web, _far), _far < 0.5f);
+            // Di giorno una luce sola sommata all'erba chiara sarebbe bianca: il filo copre un po' quello che ha dietro e tiene il suo colore.
+            _trailMesh.Mat.SetFloat("_Cover", 0.8f * (1 - Web));
+            _trailMesh.Mat.SetFloat("_Least", Mathf.Lerp(0.62f, 1.3f, _far));
             _silk.Clear();
             if (Web > 0.01f) _web.Draw(t, walkers, _silk);
             _silkMesh.Draw(_silk, Web, false);

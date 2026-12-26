@@ -10,6 +10,8 @@ TEXTURE2D(_FwpZone); SAMPLER(sampler_FwpZone);
 TEXTURE2D(_FwpRealms); SAMPLER(sampler_FwpRealms);
 float _FwpRealmsOn;
 float _FwpFar;       // +1 ogni volta che la distanza raddoppia, da quando le nuvole si leggono male
+float _FwpNear;      // 1 = i riquadri del plastico, 0 = il mondo da lontano: in mezzo si scambiano a puntini
+float4 _FwpWaterTint;
 // Quello che si è visto: r = con le cime che bucano le nuvole, g = senza
 TEXTURE2D(_FwpSeen); SAMPLER(sampler_FwpSeen);
 
@@ -32,6 +34,21 @@ float FwpNoise(float2 p)
     return lerp(lerp(FwpHash(c), FwpHash(c + float2(1, 0)), f.x), lerp(FwpHash(c + float2(0, 1)), FwpHash(c + float2(1, 1)), f.x), f.y);
 }
 
+// Il colore dell'acqua, uguale da vicino e da lontano. d = quanto è profonda (0-1).
+float3 FwpWater(float2 at, float d)
+{
+    // Allontanandosi le onde si allargano a scatti, o diventerebbero una tinta sola.
+    float t = _Time.y, wide = exp2(max(0.0, floor(_FwpFar) - 1.0));
+    float2 p = floor(at * 24.0 / wide) / 24.0;
+    float k = FwpNoise(float2(p.x * 1.6 + t * 0.25, p.y * 3.2 - t * 0.2)) * 0.6 + FwpNoise(float2(p.x * 4.0 - t * 0.4, p.y * 7.0)) * 0.4;
+    float3 c = lerp(float3(0.09, 0.36, 0.42), float3(0.018, 0.085, 0.17), floor(smoothstep(0.0, 0.75, d) * 5.0 + k * 1.2) / 6.0);
+    if (k > 0.76) c += float3(0.05, 0.1, 0.12);
+    float wave = frac(d * 5.5 - t * 0.13 + FwpNoise(p * 0.8) * 0.5);
+    if (d < 0.3 && wave < 0.16 * (1.0 - d * 3.0) && FwpNoise(p * 2.3 + t * 0.1) > 0.35) c = float3(0.62, 0.78, 0.8);
+    if (d < 0.035 + 0.02 * sin(t * 0.8 + p.x)) c = float3(0.7, 0.84, 0.84);
+    return c;
+}
+
 float FwpZone(float3 positionWS)
 {
     float2 uv = (float2(positionWS.x, -positionWS.z) - _FwpZoneRect.xy) / max(_FwpZoneRect.zw, 0.01);
@@ -51,7 +68,7 @@ half3 FwpToTela(half3 color, float3 positionWS, float normalY, float contour)
     if (_FwpRealmsOn > 0)
     {
         float4 realm = SAMPLE_TEXTURE2D_LOD(_FwpRealms, sampler_FwpRealms, float2(positionWS.x / _FwpWorld.x, 1.0 + positionWS.z / _FwpWorld.y), 0);
-        color = lerp(color, realm.rgb, 0.45 * _FwpRealmsOn);
+        color = lerp(color, realm.rgb, 0.7 * _FwpRealmsOn);
     }
     if (_FwpTela <= 0) return color;
     float l = dot(color, float3(0.3, 0.59, 0.11)), zone = FwpZone(positionWS);

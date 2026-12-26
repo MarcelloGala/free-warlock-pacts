@@ -14,9 +14,11 @@ namespace FreeWarlockPacts.Game.Scene3D
         private sealed class World
         {
             public MapLand Land;
-            public float[] Heights;
+            /// <summary>Un'altezza per cella, e la stessa cosa più fitta per la mesh.</summary>
+            public float[] Heights, Relief;
             public uint[] Colors;
             public readonly List<(MapSkin skin, Vector3[] pos, Vector3[] normal, Vector2[] uv)> Towns = new List<(MapSkin, Vector3[], Vector3[], Vector2[])>();
+            public Wood[] Woods;
         }
 
         /// <summary>Un riquadro calcolato su un altro thread: solo numeri, pronti per la scheda video.</summary>
@@ -59,6 +61,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         private Material _treeMat;
         private int[] _groundIx;
         private float[] _heights;
+        private byte[] _seenNow;
         private string _knownSign;
         private Task<byte[]> _looking;
         private readonly Dictionary<int, Tile> _built = new Dictionary<int, Tile>();
@@ -199,20 +202,21 @@ namespace FreeWarlockPacts.Game.Scene3D
 
         private void BuildWorld(World w)
         {
-            int nx = Land.Grid.W + 1, nd = Land.Grid.H + 1;
+            int nx = Land.Grid.W * Finer + 1, nd = Land.Grid.H * Finer + 1;
+            const float step = MapLand.Cell / Finer;
             var pos = new Vector3[nx * nd];
             var normal = new Vector3[pos.Length];
             var uv = new Vector2[pos.Length];
-            float At(int i, int j) => w.Heights[Mathf.Clamp(j, 0, nd - 1) * nx + Mathf.Clamp(i, 0, nx - 1)];
+            float At(int i, int j) => w.Relief[Mathf.Clamp(j, 0, nd - 1) * nx + Mathf.Clamp(i, 0, nx - 1)];
             for (var j = 0; j < nd; j++)
             for (var i = 0; i < nx; i++)
             {
                 var n = j * nx + i;
-                pos[n] = new Vector3(i * MapLand.Cell, At(i, j), -j * MapLand.Cell);
-                normal[n] = new Vector3(At(i - 1, j) - At(i + 1, j), 2 * MapLand.Cell, At(i, j + 1) - At(i, j - 1)).normalized;
+                pos[n] = new Vector3(i * step, At(i, j), -j * step);
+                normal[n] = new Vector3(At(i - 1, j) - At(i + 1, j), 2 * step, At(i, j + 1) - At(i, j - 1)).normalized;
                 uv[n] = new Vector2(i / (float)(nx - 1), 1 - j / (float)(nd - 1));
             }
-            var tex = Own(new Texture2D((nx - 1) * MapLand.OverviewPixels, (nd - 1) * MapLand.OverviewPixels, TextureFormat.RGBA32, true) { filterMode = FilterMode.Trilinear, anisoLevel = 8, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave });
+            var tex = Own(new Texture2D(Land.Grid.W * MapLand.OverviewPixels, Land.Grid.H * MapLand.OverviewPixels, TextureFormat.RGBA32, true) { filterMode = FilterMode.Trilinear, anisoLevel = 8, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave });
             tex.SetPixelData(w.Colors, 0);
             tex.Apply(true, true);
             _worldMat = Mat(_solid);
@@ -220,6 +224,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             _worldMat.SetTexture("_CliffMap", _cliff);
             _worldMat.SetFloat("_Kind", 2);
             DioramaRig.Show(Child("mondo"), Own(Upload("mondo", pos, normal, uv, null, Grid(nx, nd))), _worldMat, false, true);
+            ShowWoods(w.Woods);
             // I luoghi visti da lontano: tutti insieme, una mesh per materiale. Dove c'è il riquadro ci pensa lui.
             foreach (var (skin, p, n, u) in w.Towns)
             {
@@ -258,9 +263,10 @@ namespace FreeWarlockPacts.Game.Scene3D
             if (_looking != null)
             {
                 if (!_looking.IsCompleted) return;
-                if (!_looking.IsFaulted) _seen.SetPixels32(Seen(_looking.Result));
+                if (!_looking.IsFaulted) _seen.SetPixels32(Seen(_seenNow = _looking.Result));
                 _seen.Apply(false);
                 _looking = null;
+                GatherFires();
             }
             var sign = known.Count + ":" + string.Join(",", known.OrderBy(k => k, System.StringComparer.Ordinal));
             if (sign == _knownSign) return;
@@ -457,12 +463,21 @@ namespace FreeWarlockPacts.Game.Scene3D
 
         // ---------------------------------------------------------------- cose vive dei luoghi
 
+        private bool Found(float x, float d)
+        {
+            if (_seenNow == null) return false;
+            int i = Mathf.Clamp((int)(x / MapLand.Cell), 0, Land.Grid.W - 1), j = Mathf.Clamp((int)(d / MapLand.Cell), 0, Land.Grid.H - 1);
+            return _seenNow[(Land.Grid.H - 1 - j) * Land.Grid.W + i] > 90;
+        }
+
         private void GatherFires()
         {
             _fires.Clear();
             _chimneys.Clear();
             foreach (var town in _built.Values.Where(t => t.Shown).SelectMany(t => t.Towns))
             {
+                // Di un posto non ancora scoperto non si vedono nemmeno i fuochi.
+                if (!Found(town.Site.X, town.Site.D)) continue;
                 foreach (var f in town.Fires) _fires.Add(new Blaze { at = new Vector3(f.X, f.Y, -f.D), size = f.Size, phase = f.X * 3 + f.D });
                 foreach (var c in town.Chimneys) _chimneys.Add(new Vector3(c.X, c.Y, -c.D));
             }

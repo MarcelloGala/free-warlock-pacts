@@ -291,14 +291,14 @@ namespace FreeWarlockPacts.Core.World
 
         // ---------------------------------------------------------------- il mondo intero, da lontano
 
-        /// <summary>L'altezza di tutto il mondo, un punto per cella (più il bordo): quello che si vede da molto lontano.</summary>
-        public float[] Overview()
+        /// <summary>L'altezza di tutto il mondo, <paramref name="fine"/> punti per cella (più il bordo): quello che si vede da molto lontano.</summary>
+        public float[] Overview(int fine = 1)
         {
-            int w = Grid.W + 1, h = Grid.H + 1;
+            int w = Grid.W * fine + 1, h = Grid.H * fine + 1;
             var y = new float[w * h];
             System.Threading.Tasks.Parallel.For(0, h, j =>
             {
-                for (var i = 0; i < w; i++) y[j * w + i] = Height(i * Cell, j * Cell, 9);
+                for (var i = 0; i < w; i++) y[j * w + i] = Height(i * Cell / fine, j * Cell / fine, 9);
             });
             return y;
         }

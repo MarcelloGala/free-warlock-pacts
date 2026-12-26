@@ -24,9 +24,9 @@ namespace FreeWarlockPacts.Game.Scene3D
         private const float LightScale = 0.51f;
         private const float Fov = 30, Back = 1.12f;
         /// <summary>Il plastico diventa Tela solo in fondo allo zoom: tra queste parti della distanza più grande.</summary>
-        private const float WebFrom = 0.62f, WebTo = 0.92f;
+        private const float WebFrom = 0.87f, WebTo = 0.99f;
         /// <summary>Oltre questa distanza i riquadri non servono più: basta il mondo da lontano.</summary>
-        private const float TilesTo = 190;
+        private const float TilesTo = 190, TilesFade = 150;
         private const int KeepTiles = 110, Workers = 2;
 
         public MapLand Land { get; private set; }
@@ -127,7 +127,8 @@ namespace FreeWarlockPacts.Game.Scene3D
             {
                 var land = new MapLand(map);
                 var heights = land.Overview();
-                var world = new World { Land = land, Heights = heights, Colors = land.OverviewColors(heights) };
+                var world = new World { Land = land, Heights = heights, Colors = land.OverviewColors(heights), Relief = land.Overview(Finer) };
+                Plant(world);
                 foreach (var skin in land.Sites.SelectMany(s => land.Town(s).Meshes).GroupBy(m => m.Key, m => m.Value))
                 {
                     var parts = skin.Select(Turned).ToList();
@@ -227,16 +228,30 @@ namespace FreeWarlockPacts.Game.Scene3D
             _dof.aperture.Override(PlaceRig.Aperture(far, far * 0.2f, Mathf.Lerp(0.9f, 0.3f, Web)));
         }
 
-        /// <summary>Se tra chi guarda e quello che guarda c'è una cima, quanto bisogna guardare dall'alto per scavalcarla.</summary>
+        /// <summary>
+        /// Se tra chi guarda e quello che guarda c'è una cima, quanto bisogna guardare dall'alto per scavalcarla: di un luogo si deve vedere tutto,
+        /// altrove basta quello che sta al centro.
+        /// </summary>
         private float OverThePeaks()
         {
             if (Now > 160) return 0;
+            var site = Now < 80 ? Land.Sites.Find(s => MapLand.Dist(s.X - _at.X, s.D - _at.D) < 5) : null;
             var need = 0f;
-            var end = Now * Roomy * Back * 0.8f;
-            for (var s = 3.5f; s < end; s += 1.4f)
-            for (var side = -1; side <= 1; side++)
-                need = Mathf.Max(need, Mathf.Atan2(Land.Height(_at.X + side * (1.5f + s * 0.12f), _at.D + s) + 0.8f, s));
-            return Mathf.Min(need, 1.25f);
+            float far = Now * Roomy * Back, end = far * 0.8f;
+            void Over(float x, float d)
+            {
+                var foot = Land.Height(x, d);
+                var steep = 0f;
+                for (var s = 1.4f; s < end; s += 1.4f) steep = Mathf.Max(steep, Mathf.Atan2(Land.Height(x, d + s) + 0.3f - foot, s));
+                // Chi sta più avanti del centro è visto un po' più dall'alto, chi sta dietro un po' meno.
+                need = Mathf.Max(need, steep - Mathf.Asin((d - _at.D) * Mathf.Sin(steep) / far));
+            }
+            if (site == null)
+                for (var side = -1; side <= 1; side++) Over(_at.X + side * 1.5f, _at.D);
+            else
+                for (var d = -site.R; d <= site.R + 1; d += 2)
+                for (var x = -site.R; x <= site.R; x += 2) Over(site.X + x, site.D + d);
+            return Mathf.Min(need, site == null ? 1.05f : 1.25f);
         }
 
         private void Globals()
@@ -246,6 +261,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             Shader.SetGlobalFloat("_FwpContour", Mathf.Max(0, Mathf.Log(Now / 260, 2)));
             // La trama delle nuvole si ingrandisce a scatti: da lontano sarebbe solo rumore.
             Shader.SetGlobalFloat("_FwpFar", Mathf.Max(0, Mathf.Log(Now / 45, 2)));
+            Shader.SetGlobalFloat("_FwpNear", 1 - MapLand.Ease(TilesFade, TilesTo - 2, Now));
             Shader.SetGlobalTexture("_FwpSeen", _seen);
             Shader.SetGlobalVector("_FwpWorld", new Vector4(Land.Width, Land.Depth, 0, 0));
             Shader.SetGlobalTexture("_FwpTiles", _tiles);
@@ -299,7 +315,7 @@ namespace FreeWarlockPacts.Game.Scene3D
 
             _materials[MapSkin.Vetro].SetVector("_Emission", V(m.Glass, exposure));
             _farGlass?.SetVector("_Emission", V(m.Glass, exposure));
-            _waterMat.SetVector("_Tint", V(m.Water, exposure));
+            Shader.SetGlobalVector("_FwpWaterTint", V(m.Water, exposure));
             foreach (var c in _cloudMats) c.SetVector("_Color", V(m.Fog, exposure));
 
             var n = 0;
