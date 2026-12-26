@@ -12,17 +12,20 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>La giornata a Gormash è finita: riposano, se serve.</summary>
         private void EndDay() => State.GoTo(Quests.EndOfDay(State));
 
-        /// <summary>Un riposo breve: si fasciano, dicono due parole, passa un'ora.</summary>
+        /// <summary>Un riposo breve: si fasciano, dicono due parole, e per due ore restano dove sono. Vale anche visto dalla mappa.</summary>
         private IEnumerator ShortRest()
         {
             yield return Curtain(true);
             Gather(Clock.Dark(State.Hour) > 0.5f);
             yield return Curtain(false);
+            var began = Clock.Now(State);
+            float Waited() => Clock.Now(State) - began;
             if (State.line == 0) yield return new WaitForSeconds(0.9f);
             yield return Talk(() => Rest.Talk(State));
+            yield return Linger("Riparti", Mathf.Max(0, Rest.Hours - Waited()) * Timing.IdleHour, passing: dt => Clock.Pass(State, dt / Timing.IdleHour));
             var before = _shown.Keys.ToDictionary(who => who, who => Rest.Hp(State, who));
             // Finché dura il racconto la mappa del mondo può non essere ancora aperta.
-            State.GoTo(State.InWorld ? Trip.Rested() : Rest.Again(State)); // subito: chi salva mentre si riposano non deve curarli due volte
+            State.GoTo(State.InWorld ? Trip.Rested(Waited()) : Rest.Again(State, Waited()));
             foreach (var p in before)
             {
                 var gained = Rest.Hp(State, p.Key) - p.Value;
@@ -30,7 +33,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 Rise(_shown[p.Key], "+" + gained, HealColor);
                 _rig.Sparks(_shown[p.Key].Figure.Feet + Vector3.up * 0.8f, HealColor, 10);
             }
-            yield return Linger("Riparti", Timing.Nap);
+            if (!_away) yield return new WaitForSeconds(1.6f);
             yield return Curtain(true);
             _rig.Evening = false;
         }

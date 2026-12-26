@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using FreeWarlockPacts.Core.PhaseOne;
@@ -44,7 +45,7 @@ namespace FreeWarlockPacts.Tests
             s.wounds.Add(new Wound { who = who, lost = (int)(Rest.MaxHp(s, who) * (1 - left)) });
         }
 
-        private static void Read(PhaseOneState s, Func<System.Collections.Generic.IReadOnlyList<Line>> script)
+        private static void Read(PhaseOneState s, Func<IReadOnlyList<Line>> script)
         {
             for (var l = script(); s.line < l.Count; l = script())
                 if (l[s.line].Choices.Length > 0) Assert.That(s.Pick(l[s.line], 0), Is.True);
@@ -198,11 +199,69 @@ namespace FreeWarlockPacts.Tests
             Assert.That(next, Is.EqualTo(Steps.Agguato));
         }
 
+        /// <summary>Sono fermi proprio in un punto di riposo lungo la strada.</summary>
+        private static bool AtHalt(WorldTrip t)
+        {
+            var path = t.Path();
+            var (x, y, stop) = t.Position();
+            if (stop >= path.Count - 1) return false;
+            Region a = Map.Get(path[stop]), b = Map.Get(path[stop + 1]);
+            return Map.Halts(a.Id, b.Id).Any(h => Math.Abs(a.X + (b.X - a.X) * h.At - x) + Math.Abs(a.Y + (b.Y - a.Y) * h.At - y) < 0.1f);
+        }
+
+        [Test]
+        public void Halts_AreTheSameBothWays_AndNeverFar()
+        {
+            foreach (var (a, b) in Map.Roads)
+            {
+                var there = Map.Halts(a, b);
+                if (Map.IsSeaRoad(a, b))
+                {
+                    Assert.That(there, Is.Empty);
+                    continue;
+                }
+                var back = Map.Halts(b, a).Reverse().ToList();
+                Assert.That(back.Select(h => h.Id), Is.EqualTo(there.Select(h => h.Id)));
+                for (var i = 0; i < there.Count; i++) Assert.That(there[i].At + back[i].At, Is.EqualTo(1).Within(0.001f));
+                var stops = there.Select(h => h.At).Prepend(0).Append(1).ToList();
+                var length = WorldMap.Distance(Map.Get(a), Map.Get(b));
+                for (var i = 1; i < stops.Count; i++) Assert.That((stops[i] - stops[i - 1]) * length / WorldTrip.UnitsPerHour, Is.InRange(0, 6.4f), $"{a} > {b}");
+            }
+        }
+
+        [Test]
+        public void Wounded_TheyStopAtTheNextHalt_ForTwoHours_AndGoOn()
+        {
+            var t = World(3);
+            var s = t.S;
+            t.Enough();
+            var road = Map.Roads.First(r => Map.Halts(r.a, r.b).Count > 1);
+            (t.W.at, t.W.target, t.W.goal, t.W.last, t.W.route, t.W.ambushAt, t.W.rollAt, t.W.fork) = (road.a, road.b, road.b, road.a, new List<string> { road.a, road.b }, -1, 9999, "");
+            s.GoTo(Steps.Cammino);
+            s.wounds.Add(new Wound { who = Cast.Ottavia, lost = 3 });
+            for (var i = 0; i < Rest.Shorts; i++)
+            {
+                string next = null;
+                while (next == null || next == Steps.Gufo) next = t.Walk(1 / 60f);
+                Assert.That(next, Is.EqualTo(Steps.Riposo));
+                s.GoTo(next);
+                Assert.That(AtHalt(t), Is.True);
+                var (at, now) = (t.W.walked, Clock.Now(s));
+                s.GoTo(t.Rested(0.5f));
+                Assert.That((s.step, Rest.Needed(s), t.W.walked), Is.EqualTo((Steps.Cammino, false, at)));
+                Assert.That(Clock.Now(s) - now, Is.EqualTo(Rest.Hours - 0.5f).Within(0.01f));
+                Assert.That(Rest.Hours, Is.EqualTo(2));
+                s.wounds.Add(new Wound { who = Cast.Ottavia, lost = 3 });
+            }
+            // Il terzo è lungo: per quello serve un luogo vero, non una panca.
+            for (var i = 0; i < 100000 && t.W.last == road.a; i++) Assert.That(t.Walk(0.1f), Is.Null.Or.Not.EqualTo(Steps.Riposo));
+        }
+
         /// <summary>Un mese di vita per conto loro, giocato dai dadi: nessuna scelta del giocatore.</summary>
         [Test]
         public void AMonthAlone_FollowsTheRules()
         {
-            int shorts = 0, longs = 0, nights = 0, dreams = 0, fights = 0, stops = 0, jobs = 0, purchases = 0, votes = 0, stayed = 0;
+            int shorts = 0, halts = 0, longs = 0, nights = 0, dreams = 0, fights = 0, stops = 0, jobs = 0, purchases = 0, votes = 0, stayed = 0;
             float nightWalk = 0, days = 0;
             for (var seed = 1; seed <= 12; seed++)
             {
@@ -274,10 +333,10 @@ namespace FreeWarlockPacts.Tests
                             next = s.afterRest;
                             break;
                         case Steps.Riposo:
-                            Assert.That(t.Stop, Is.Not.Null, "per strada non si riposa");
-                            Assert.That(t.Stop.CanRestHere, Is.True, t.Stop.Id);
+                            Assert.That(AtHalt(t) || t.Stop != null && t.Stop.CanRestHere, Is.True, "si riposa solo dove c’è un posto per farlo");
                             Assert.That(Rest.Needed(s), Is.True);
-                            Assert.That(WorldTrip.IsCity(t.Stop) || t.Stop.Id == WorldTrip.Home, Is.False, "in città niente riposi brevi");
+                            Assert.That(WorldTrip.IsCity(t.Stop) || t.Stop?.Id == WorldTrip.Home, Is.False, "in città niente riposi brevi");
+                            if (t.Stop == null) halts++;
                             Read(s, () => Rest.Talk(s));
                             shorts++;
                             next = t.Rested();

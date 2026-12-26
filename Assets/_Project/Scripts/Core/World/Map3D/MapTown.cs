@@ -51,6 +51,7 @@ namespace FreeWarlockPacts.Core.World
                 case "caverna": Cave(); break;
                 case "dungeon": Dungeon(); break;
                 case "rovine": Ruins(); break;
+                case "sosta": Halt(); break;
                 default: Village(); break;
             }
         }
@@ -89,6 +90,19 @@ namespace FreeWarlockPacts.Core.World
             return true;
         }
 
+        /// <summary>Quanto passa lontana la strada dai muri di una casa: tra i due ci deve stare chi cammina.</summary>
+        private float Street((float x, float d, float half, float deep, float turn) h)
+        {
+            float c = (float)Math.Cos(h.turn), s = (float)Math.Sin(h.turn), near = 9;
+            for (var i = -2; i <= 2; i++)
+            for (var j = -2; j <= 2; j++)
+            {
+                float u = h.half * i / 2, v = h.deep * j / 2;
+                near = Math.Min(near, _land.ToRoad(_s.X + (h.x + u * c + v * s) * _s.Fit, _s.D + (h.d - u * s + v * c) * _s.Fit));
+            }
+            return near;
+        }
+
         /// <summary>
         /// Posa una casa dove dice il disegno del luogo; se lì passa una strada o c'è già qualcosa gira attorno al centro finché trova posto.
         /// </summary>
@@ -106,13 +120,14 @@ namespace FreeWarlockPacts.Core.World
                 if (_walls.Exists(o => Touch(o, Walls(px, pd)))) continue;
                 // Quanto manca perché ci stia: zero o più = va bene.
                 var spare = Math.Min(0, _land.ToRoad(_s.X + px * _s.Fit, _s.D + pd * _s.Fit) - (r * 0.85f + 0.5f) * _s.Fit);
+                spare = Math.Min(spare, Street(Walls(px, pd)) - 0.8f);
                 foreach (var o in _yards) spare = Math.Min(spare, MapLand.Dist(o.x - px, o.d - pd) - o.r - r);
                 if (spare <= best) continue;
                 (best, at) = (spare, (px, pd));
                 if (best >= 0) break;
             }
             // Meglio una casa in meno che una strada chiusa.
-            if (best < -0.7f && !main) return;
+            if (best < -0.15f && !main) return;
             _yards.Add((at.x, at.d, r));
             _walls.Add(Walls(at.x, at.d));
             Put(at.x, at.d, size, turn, build);
@@ -417,6 +432,51 @@ namespace FreeWarlockPacts.Core.World
                     Box(MapSkin.Legno, 0, 2.1f, 0, 0.14f, 0.14f, 3.2f);
                 });
             Bonfire(0, 0.8f, 0.9f);
+        }
+
+        /// <summary>Un punto di riposo: un fuoco, due tronchi per sedersi, e qualcosa che lo fa riconoscere.</summary>
+        private void Halt()
+        {
+            Bonfire(0, -0.1f, 0.6f);
+            foreach (var s in Sides)
+                Put(s * 0.95f, -0.35f - Luck(1) * 0.2f, 0.42f, s * (0.9f + Luck(2) * 0.4f), () => Round(MapSkin.Legno, 0, 0.28f, 0, 0.27f, 0.25f, 1.7f, 8, (float)Math.PI / 2));
+            switch ((int)(Luck(3) * 4))
+            {
+                case 0: // una tenda lasciata a chi passa
+                    Put(0, -1.35f, 0.42f, 0, () =>
+                    {
+                        foreach (var f in Sides) Box(MapSkin.Telo, f * 0.72f, 1.05f, 0, 0.12f, 2.5f, 2.2f, 0, 0, f * 0.6f);
+                        Triangle(MapSkin.Buio, 0, 1, -1.3f, 0.05f, 1.06f, 1.3f, 0.05f, 1.06f, 0, 1.9f, 1.06f);
+                        Box(MapSkin.Legno, 0, 2.1f, 0, 0.14f, 0.14f, 2.6f);
+                    });
+                    break;
+                case 1: // un'edicola di pietra, con il lume
+                    Put(0, -1.3f, 0.45f, 0, () =>
+                    {
+                        Box(MapSkin.Pietra, 0, 0.7f, 0, 1, 1.5f, 0.8f);
+                        Box(MapSkin.Buio, 0, 1.75f, 0.36f, 0.6f, 0.7f, 0.1f);
+                        Box(MapSkin.Pietra, 0, 1.75f, -0.05f, 1, 0.9f, 0.7f);
+                        foreach (var f in Sides) Box(MapSkin.Tegole, 0, 2.45f, f * 0.28f, 1.3f, 0.16f, 0.85f, f * 0.6f);
+                        Box(MapSkin.Brace, 0, 1.65f, 0.4f, 0.2f, 0.28f, 0.1f);
+                    });
+                    break;
+                case 2: // una fonte
+                    Put(0, -1.3f, 0.45f, 0, () =>
+                    {
+                        Round(MapSkin.Pietra, 0, 0.3f, 0, 1.05f, 1, 0.7f, 9);
+                        Round(MapSkin.Vetro, 0, 0.62f, 0, 0.8f, 0.8f, 0.1f, 9);
+                        Box(MapSkin.Pietra, 0, 0.95f, -0.75f, 0.7f, 1.9f, 0.5f);
+                    });
+                    break;
+                default: // un cippo con il cartello, e un carretto fermo
+                    Put(0, -1.35f, 0.42f, 0.3f, () =>
+                    {
+                        Box(MapSkin.Legno, 0, 0.75f, 0, 2, 0.6f, 1.2f);
+                        foreach (var f in Sides) Round(MapSkin.Legno, f * 0.6f, 0.45f, 0.7f, 0.45f, 0.45f, 0.12f, 10, (float)Math.PI / 2);
+                        Box(MapSkin.Telo, 0, 1.2f, 0, 1.8f, 0.4f, 1.05f);
+                    });
+                    break;
+            }
         }
 
         private void Cave()

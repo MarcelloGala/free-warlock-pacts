@@ -73,7 +73,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case Steps.RitirataPaesino: return "È andata male. Si leccano le ferite attorno a un fuoco.";
                 case Steps.VotoMondo: return "Votano dove andare.";
                 case Steps.Gufo: return "C’è un gufo sull’albero, e ha qualcosa da vendere.";
-                case Steps.Riposo: return "Si fermano un’ora a fasciarsi.";
+                case Steps.Riposo: return "Si fermano due ore a fasciarsi.";
                 case Steps.RiposoLungo:
                 case Steps.SeraFilo:
                 case Steps.FuocoScorta: return "Passano la sera insieme. Tra poco dormono.";

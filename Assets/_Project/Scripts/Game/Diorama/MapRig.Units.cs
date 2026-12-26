@@ -73,7 +73,7 @@ namespace FreeWarlockPacts.Game.Scene3D
 
                 var ways = new List<MapLand.Way>();
                 for (var k = 1; k <= Mathf.Min(u.Segment + 1, u.Path.Count - 1); k++) ways.Add(Land.Walk(u.Path[k - 1], u.Path[k]));
-                float before = ways.Take(ways.Count - 1).Sum(w => w.Length), run = u.Path.Count < 2 || u.Segment >= u.Path.Count - 1 ? ways.Sum(w => w.Length) : before + ways[ways.Count - 1].Length * u.Part;
+                float before = ways.Take(ways.Count - 1).Sum(w => w.Length), run = u.Path.Count < 2 || u.Segment >= u.Path.Count - 1 ? ways.Sum(w => w.Length) : before + ways[ways.Count - 1].RunAt(u.Part);
                 // Fermi in un luogo ognuno ha il suo posto; fermi per strada restano in fila.
                 string stop = null;
                 if (!u.Walking)
@@ -81,6 +81,7 @@ namespace FreeWarlockPacts.Game.Scene3D
                     if (u.Path.Count == 1 || u.Segment >= u.Path.Count - 1) stop = u.Path[Mathf.Min(u.Segment, u.Path.Count - 1)];
                     else if (u.Part < 0.02f) stop = u.Path[u.Segment];
                     else if (u.Part > 0.98f) stop = u.Path[u.Segment + 1];
+                    else stop = u.Halt;
                 }
                 var last = run;
                 var ahead = Vector3.zero;

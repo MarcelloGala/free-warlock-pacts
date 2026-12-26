@@ -38,6 +38,21 @@ namespace FreeWarlockPacts.Core.World
         public MapTree[] Trees;
     }
 
+    /// <summary>Un riquadro della mezza distanza: tanti riquadri del plastico insieme, con meno dettagli e gli alberi più radi e più grandi.</summary>
+    public sealed class MapExpanse
+    {
+        /// <summary>Quanti riquadri del plastico prende per lato, e quanto è largo.</summary>
+        public const int Tiles = 5;
+        public const float Size = Tiles * MapLand.Tile;
+        /// <summary>Vertici per lato, uno ogni unità; e pixel per lato della trama.</summary>
+        public const int Side = (int)Size + 1, Pixels = (int)Size * 4;
+        public int I, J;
+        public float X, D;
+        public float[] Height, Normal;
+        public uint[] Colors;
+        public MapTree[] Trees;
+    }
+
     /// <summary>I riquadri del plastico e gli alberi.</summary>
     public sealed partial class MapLand
     {
@@ -80,7 +95,8 @@ namespace FreeWarlockPacts.Core.World
             }
             Paint(c, road, high, n, edge, step);
             Flood(c, high, n, edge);
-            foreach (var s in Sites)
+            foreach (var all in new[] { Sites, Halts })
+            foreach (var s in all)
                 if ((int)(s.X / Tile) == i && (int)(s.D / Tile) == j) c.Towns.Add(Town(s));
             c.Trees = Trees(i, j);
             return c;
@@ -173,7 +189,7 @@ namespace FreeWarlockPacts.Core.World
                     float x = (i + 0.015f + dice.Next() * 0.97f) * Tile, d = (j + 0.015f + dice.Next() * 0.97f) * Tile, lot = dice.Next();
                     var biome = Biome(x, d);
                     var id = biome < Grid.Biomes.Count ? Grid.Biomes[biome].Id : "";
-                    var chance = Thick(id, Noise(x / 6 + 20, d / 6));
+                    var chance = Thick(id, Woods(x, d));
                     if (lot > chance) continue;
                     if (Math.Min(ToRoad(x, d), Math.Min(ToRoad(x, d - 1.3f), ToRoad(x, d - 2.3f) + 0.35f)) < 1.25f) continue;
                     var near = In(_sitesNear, x, d);
@@ -187,6 +203,40 @@ namespace FreeWarlockPacts.Core.World
                 }
                 return all.ToArray();
             });
+        }
+
+        /// <summary>Dove il bosco si infittisce e dove si apre: macchie grandi, che si riconoscono anche da lontano, mosse da quelle piccole.</summary>
+        private static float Woods(float x, float d) => Clamp((Noise(x / 31 + 20, d / 31) - 0.5f) * 1.05f + (Noise(x / 6 + 20, d / 6) - 0.5f) * 0.6f + 0.5f);
+
+        /// <summary>
+        /// Gli alberi visti da lontano in un quadrato di mondo: negli stessi boschi di quelli veri, <paramref name="big"/> volte più grandi e in proporzione più radi.
+        /// </summary>
+        public List<MapTree> Forest(int i, int j, float side, float big, int coarse)
+        {
+            float x0 = i * side, d0 = j * side;
+            var dice = new Dice((uint)(j * 1000 + i + 7 + coarse * 500000));
+            var all = new List<MapTree>();
+            var room = 4 + coarse * 6;
+            var sites = Sites.FindAll(s => s.X > x0 - s.R - room && s.D > d0 - s.R - room && s.X < x0 + side + s.R + room && s.D < d0 + side + s.R + room);
+            var cell = big * 0.78f;
+            var n = (int)Math.Ceiling(side / cell);
+            var taken = new bool[n * n];
+            var tries = (int)(1250 * side * side / (Tile * Tile * big * big));
+            for (var k = 0; k < tries; k++)
+            {
+                float x = x0 + dice.Next() * side, d = d0 + dice.Next() * side, lot = dice.Next();
+                if (x >= Width || d >= Depth) continue;
+                var biome = Biome(x, d);
+                var id = biome < Grid.Biomes.Count ? Grid.Biomes[biome].Id : "";
+                if (lot > Thick(id, Woods(x, d)) || Valley(x, d) < 0.9f + big * 0.7f || sites.Exists(s => Dist(x - s.X, d - s.D) < s.R + room)) continue;
+                var at = Math.Min(n - 1, (int)((d - d0) / cell)) * n + Math.Min(n - 1, (int)((x - x0) / cell));
+                if (taken[at]) continue;
+                float h = Height(x, d, 9, coarse), e = 0.4f * big;
+                if (h < 0.42f || h > 4.4f || Math.Abs(Height(x + e, d, 9, coarse) - h) + Math.Abs(Height(x, d + e, 9, coarse) - h) > 0.42f * big) continue;
+                taken[at] = true;
+                all.Add(new MapTree { Kind = Kind(id, x, d, h), X = x, Y = h - 0.05f, D = d, Size = (0.72f + dice.Next() * 0.55f) * big, Turn = dice.Next() * 6.3f, Shade = 0.82f + dice.Next() * 0.34f });
+            }
+            return all;
         }
 
         private static float Thick(string biome, float wave)
@@ -221,7 +271,7 @@ namespace FreeWarlockPacts.Core.World
                 case "taiga":
                 case "tundra": return MapTreeKind.Abete;
                 case "giungla": return MapTreeKind.Quercia;
-                default: return Noise(x / 9 + 60, d / 9) + (h - 1) * 0.14f > 0.52f ? MapTreeKind.Abete : MapTreeKind.Quercia;
+                default: return Noise(x / 26 + 60, d / 26) + (h - 1) * 0.14f > 0.52f ? MapTreeKind.Abete : MapTreeKind.Quercia;
             }
         }
 
@@ -291,6 +341,59 @@ namespace FreeWarlockPacts.Core.World
 
         // ---------------------------------------------------------------- il mondo intero, da lontano
 
+        /// <summary>Costruisce un riquadro della mezza distanza. Lavoro lungo: va fatto su un altro thread.</summary>
+        public MapExpanse Expanse(int i, int j)
+        {
+            const int side = MapExpanse.Side, wide = side + 2;
+            var c = new MapExpanse { I = i, J = j, X = i * MapExpanse.Size, D = j * MapExpanse.Size, Height = new float[side * side], Normal = new float[side * side * 3], Trees = Forest(i, j, MapExpanse.Size, 2, 1).ToArray() };
+            var high = new float[wide * wide];
+            for (var b = 0; b < wide; b++)
+            for (var a = 0; a < wide; a++)
+            {
+                float x = c.X + a - 1, d = c.D + b - 1;
+                high[b * wide + a] = Height(x, d, ToRoad(x, d), 1);
+            }
+            for (var b = 0; b < side; b++)
+            for (var a = 0; a < side; a++)
+            {
+                int at = (b + 1) * wide + a + 1, o = b * side + a;
+                c.Height[o] = high[at];
+                float nx = high[at - 1] - high[at + 1], nd = high[at - wide] - high[at + wide], l = (float)Math.Sqrt(nx * nx + 4 + nd * nd);
+                (c.Normal[o * 3], c.Normal[o * 3 + 1], c.Normal[o * 3 + 2]) = (nx / l, 2 / l, nd / l);
+            }
+            const int size = MapExpanse.Pixels;
+            const float unit = MapExpanse.Size / size;
+            c.Colors = new uint[size * size];
+            for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++)
+            {
+                float u = (x + 0.5f) * unit + 1, v = (y + 0.5f) * unit + 1;
+                int a = (int)u, b = (int)v, o = b * wide + a;
+                (u, v) = (u - a, v - b);
+                var h = (high[o] * (1 - u) + high[o + 1] * u) * (1 - v) + (high[o + wide] * (1 - u) + high[o + wide + 1] * u) * v;
+                c.Colors[(size - 1 - y) * size + x] = Dye(c.X + (x + 0.5f) * unit, c.D + (y + 0.5f) * unit, h, i * size + x, j * size + y, 1.6f, 0.68f);
+            }
+            return c;
+        }
+
+        /// <summary>Il colore di un punto visto da lontano: <paramref name="broad"/> dice quanto sono larghe le macchie, <paramref name="path"/> le strade.</summary>
+        private uint Dye(float x, float d, float high, int px, int py, float broad, float path)
+        {
+            float at = x / broad, ad = d / broad, k = Noise(at / 6, ad / 6) * 0.5f + Noise(at / 1.9f + 9, ad / 1.9f) * 0.3f + Noise(at / 0.55f, ad / 0.55f + 40) * 0.14f + Hash(px, py) * 0.08f;
+            uint color;
+            if (high > 0.1f && ToRoad(x, d) < path + (Noise(at / 0.9f, ad / 0.9f + 70) - 0.5f) * path * 0.5f) color = MapSkins.Pick(MapSkins.Path, 0.35f + Hash(px, py) * 0.3f);
+            else if (high < 0.42f) color = MapSkins.Pick(MapSkins.Sand, k * 0.8f + 0.12f);
+            else
+            {
+                // Gli alberi sono veri anche da lontano: qui c'è solo il sottobosco, più scuro.
+                var biome = Biome(x, d);
+                var id = biome < Grid.Biomes.Count ? Grid.Biomes[biome].Id : "";
+                if (high < 4.4f) k -= 0.3f * Thick(id, Woods(x, d));
+                color = MapSkins.Pick(Tones(biome), k);
+            }
+            return 0xff000000u | (color & 0xff) << 16 | (color & 0xff00) | color >> 16;
+        }
+
         /// <summary>L'altezza di tutto il mondo, <paramref name="fine"/> punti per cella (più il bordo): quello che si vede da molto lontano.</summary>
         public float[] Overview(int fine = 1)
         {
@@ -298,7 +401,7 @@ namespace FreeWarlockPacts.Core.World
             var y = new float[w * h];
             System.Threading.Tasks.Parallel.For(0, h, j =>
             {
-                for (var i = 0; i < w; i++) y[j * w + i] = Height(i * Cell / fine, j * Cell / fine);
+                for (var i = 0; i < w; i++) y[j * w + i] = Height(i * Cell / fine, j * Cell / fine, ToRoad(i * Cell / fine, j * Cell / fine), 2);
             });
             return y;
         }
@@ -325,19 +428,8 @@ namespace FreeWarlockPacts.Core.World
             {
                 for (var x = 0; x < w; x++)
                 {
-                    float at = (x + 0.5f) * unit, d = (y + 0.5f) * unit, high = High(at, d), k = Noise(at / 6, d / 6) * 0.5f + Noise(at / 1.9f + 9, d / 1.9f) * 0.3f + Noise(at / 0.55f, d / 0.55f + 40) * 0.14f + Hash(x, y) * 0.08f;
-                    var biome = Biome(at, d);
-                    uint color;
-                    if (high > 0.1f && ToRoad(at, d) < 0.62f) color = MapSkins.Pick(MapSkins.Path, 0.35f + Hash(x, y) * 0.3f);
-                    else if (high < 0.42f) color = MapSkins.Pick(MapSkins.Sand, k * 0.8f + 0.12f);
-                    else
-                    {
-                        // Gli alberi sono veri anche da lontano: qui c'è solo il sottobosco, più scuro.
-                        var id = biome < Grid.Biomes.Count ? Grid.Biomes[biome].Id : "";
-                        if (high < 4.4f) k -= 0.3f * Thick(id, Noise(at / 6 + 20, d / 6));
-                        color = MapSkins.Pick(Tones(biome), k);
-                    }
-                    px[(h - 1 - y) * w + x] = 0xff000000u | (color & 0xff) << 16 | (color & 0xff00) | color >> 16;
+                    float at = (x + 0.5f) * unit, d = (y + 0.5f) * unit;
+                    px[(h - 1 - y) * w + x] = Dye(at, d, High(at, d), x, y, Grow, 1.7f);
                 }
             });
             return px;
@@ -350,25 +442,25 @@ namespace FreeWarlockPacts.Core.World
         public byte[] Seen(ICollection<string> known)
         {
             var far = new float[Grid.W * Grid.H];
-            for (var k = 0; k < far.Length; k++) far[k] = 9;
+            for (var k = 0; k < far.Length; k++) far[k] = 9 * Grow;
             void Look(float x, float d, float r)
             {
-                var reach = r + 6;
+                var reach = r + 6 * Grow;
                 for (var j = Math.Max(0, (int)((d - reach) / Cell)); j <= Math.Min(Grid.H - 1, (int)((d + reach) / Cell)); j++)
                 for (var i = Math.Max(0, (int)((x - reach) / Cell)); i <= Math.Min(Grid.W - 1, (int)((x + reach) / Cell)); i++)
                 {
-                    float px = (i + 0.5f) * Cell, pd = (j + 0.5f) * Cell, at = Dist(px - x, pd - d) - r + (Noise(px / 3.5f, pd / 3.5f) - 0.5f) * 5;
+                    float px = (i + 0.5f) * Cell, pd = (j + 0.5f) * Cell, at = Dist(px - x, pd - d) - r + (Noise(px / (3.5f * Grow), pd / (3.5f * Grow)) - 0.5f) * 5 * Grow;
                     if (at < far[j * Grid.W + i]) far[j * Grid.W + i] = at;
                 }
             }
             foreach (var s in Sites)
-                if (known.Contains(s.Id)) Look(s.X, s.D, s.Id == "gormash" ? 15 : 9.5f);
+                if (known.Contains(s.Id)) Look(s.X, s.D, (s.Id == "gormash" ? 15 : 9.5f) * Grow);
             foreach (var r in Roads)
                 if (known.Contains(r.A.Id) && known.Contains(r.B.Id))
-                    for (var i = 0; i < r.Points.Count; i += 6) Look(r.Points[i].X, r.Points[i].D, 8);
+                    for (var i = 0; i < r.Points.Count; i += 20) Look(r.Points[i].X, r.Points[i].D, 8 * Grow);
             var seen = new byte[far.Length];
             for (var j = 0; j < Grid.H; j++)
-            for (var i = 0; i < Grid.W; i++) seen[(Grid.H - 1 - j) * Grid.W + i] = (byte)(255 * (1 - Ease(-3, 2.5f, far[j * Grid.W + i])));
+            for (var i = 0; i < Grid.W; i++) seen[(Grid.H - 1 - j) * Grid.W + i] = (byte)(255 * (1 - Ease(-3 * Grow, 2.5f * Grow, far[j * Grid.W + i])));
             return seen;
         }
     }
