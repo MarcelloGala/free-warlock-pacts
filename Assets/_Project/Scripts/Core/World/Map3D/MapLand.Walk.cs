@@ -69,6 +69,9 @@ namespace FreeWarlockPacts.Core.World
             return cost;
         }
 
+        /// <summary>Due che si fermano così vicini, visti dalla telecamera, sarebbero uno sull'altro: in profondità serve più spazio.</summary>
+        public static bool Crowded(Point a, Point b) => Math.Abs(a.X - b.X) < 1.1f && Math.Abs(a.D - b.D) < 1.9f;
+
         /// <summary>I posti liberi di un luogo, dal più vicino al centro: chi si ferma ne prende uno ciascuno.</summary>
         public IReadOnlyList<Point> Spots(Site s) => _spots.GetOrAdd(s.Id, _ =>
         {
@@ -77,7 +80,7 @@ namespace FreeWarlockPacts.Core.World
             int half = (int)Math.Ceiling((s.R + 2.5f) / grain), side = half * 2 + 1;
             var cost = new int[side * side];
             Point Of(int c) => new Point(s.X + (c % side - half) * grain, s.D + (c / side - half) * grain);
-            for (var c = 0; c < cost.Length; c++) cost[c] = Cost(Of(c).X, Of(c).D, Spare);
+            for (var c = 0; c < cost.Length; c++) cost[c] = Cost(Of(c).X, Of(c).D, Spare + 0.1f); // un po' più stretto di chi cammina: così ci si arriva di sicuro
             var reached = new bool[cost.Length];
             var queue = new Queue<int>();
             void Enter(int c)
@@ -103,7 +106,7 @@ namespace FreeWarlockPacts.Core.World
             foreach (var c in all)
             {
                 if (found.Count >= 12) break;
-                if (cost[c] > worst || found.Any(f => f.To(Of(c)) < 1.15f)) continue;
+                if (cost[c] > worst || found.Any(f => Crowded(f, Of(c)))) continue;
                 found.Add(Of(c));
             }
             if (found.Count == 0) found.Add(new Point(s.X, s.D));
@@ -145,7 +148,8 @@ namespace FreeWarlockPacts.Core.World
                         gap = true;
                         continue;
                     }
-                    if (!gap) way.Add(p);
+                    // Tra due punti liberi può esserci lo spigolo di una casa: anche lì ci si gira attorno.
+                    if (!gap && Open(way[way.Count - 1], p)) way.Add(p);
                     // Un punto libero ma chiuso tutt'attorno (tra una casa e lo steccato) non serve: si prova più avanti.
                     else if (!Around(way, p))
                     {
@@ -180,6 +184,13 @@ namespace FreeWarlockPacts.Core.World
             var w = new Way { X = even.Select(p => p.X).ToArray(), D = even.Select(p => p.D).ToArray(), Y = even.Select(p => Math.Max(WaterLevel, Height(p.X, p.D))).ToArray(), Run = new float[even.Count], Sea = sea };
             for (var i = 1; i < even.Count; i++) w.Run[i] = w.Run[i - 1] + even[i - 1].To(even[i]);
             return w;
+        }
+
+        private bool Open(Point a, Point b)
+        {
+            for (var k = 1; k < 4; k++)
+                if (Cost(a.X + (b.X - a.X) * k / 4, a.D + (b.D - a.D) * k / 4, Spare) >= Blocked) return false;
+            return true;
         }
 
         /// <summary>Lo stesso punto, o il più vicino dove si può stare: i passi tagliano un poco gli spigoli.</summary>
@@ -223,6 +234,8 @@ namespace FreeWarlockPacts.Core.World
                     var t = c + v * n + u;
                     if (price[t] == 0) price[t] = (byte)Cost(x0 + (i + u) * Grain, d0 + (j + v) * Grain, Spare);
                     if (price[t] >= Blocked && t != goal) continue;
+                    // In diagonale non si passa tra due spigoli che si toccano.
+                    if (u != 0 && v != 0 && price[c + u] >= Blocked && price[c + v * n] >= Blocked) continue;
                     var e = cost[c] + (u != 0 && v != 0 ? 1.41421f : 1) * price[t];
                     if (e >= cost[t] - 1e-4f) continue;
                     float Left() => e + Dist(i + u - gi, j + v - gj);

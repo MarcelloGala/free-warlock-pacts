@@ -34,6 +34,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             public Party Party;
             public Hero Hero;
+            /// <summary>Chi cammina con lui, e come sono adesso sulla mappa.</summary>
+            public Func<IEnumerable<string>> Mates;
+            public readonly List<Hero> Company = new List<Hero>();
             /// <summary>La strada, dalla partenza all'arrivo; e dov'è adesso.</summary>
             public Func<List<string>> Route;
             public Func<(float x, float y, int stop)> At;
@@ -136,13 +139,34 @@ namespace FreeWarlockPacts.Game.PhaseOne
             foreach (var p in Bands.Living(s))
                 Show(BandId(p.who), Cast.Name(p.who), p.who, () => new Extra
                 {
-                    Route = () => Bands.Route(p), At = () => Bands.Position(p, Trip.Map), Still = () => !Bands.Walking(p), About = () => Bands.Doing(p, Trip.Map) + "\n" + Rite.About(p)
+                    Route = () => Bands.Route(p), At = () => Bands.Position(p, Trip.Map), Still = () => !Bands.Walking(p), Mates = () => p.band.mates.Select(m => m.id), About = () => Bands.Doing(p, Trip.Map) + "\n" + Rite.About(p)
                 });
+            foreach (var e in _extras.Values.Where(e => e.Mates != null)) Join(e);
             foreach (var id in _extras.Keys.Where(id => !here.Contains(id)).ToList())
             {
                 S.Parties.Remove(_extras[id].Party);
                 S.Heroes.Remove(_extras[id].Hero);
+                foreach (var h in _extras[id].Company) S.Heroes.Remove(h);
                 _extras.Remove(id);
+            }
+        }
+
+        private void Join(Extra e)
+        {
+            var now = e.Mates().ToList();
+            if (now.SequenceEqual(e.Company.Select(h => h.Id.Substring(e.Party.Id.Length + 1)))) return;
+            foreach (var h in e.Company)
+            {
+                S.Heroes.Remove(h);
+                e.Party.MemberIds.Remove(h.Id);
+            }
+            e.Company.Clear();
+            foreach (var who in now)
+            {
+                var h = new Hero(e.Party.Id + "-" + who, Cast.Name(who), HeroClass.All.First(c => c.Name == "Guerriero"), "", new Trait[0], WorldTrip.Home) { Look = Portraits.Sprite(who), PartyId = e.Party.Id };
+                e.Company.Add(h);
+                S.Heroes.Add(h);
+                e.Party.MemberIds.Add(h.Id);
             }
         }
 

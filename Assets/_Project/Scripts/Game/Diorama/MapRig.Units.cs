@@ -12,7 +12,7 @@ namespace FreeWarlockPacts.Game.Scene3D
     public sealed partial class MapRig
     {
         /// <summary>Quanto stanno distanti in fila.</summary>
-        private const float FileGap = 1.05f;
+        private const float FileGap = 1.05f, FileMost = 2.4f;
         /// <summary>I disegni sono a 32 pixel per unità; qui un pixel è come quello del terreno, appena più piccolo.</summary>
         private const float FigureSize = 1.07f;
 
@@ -82,10 +82,20 @@ namespace FreeWarlockPacts.Game.Scene3D
                     else if (u.Part < 0.02f) stop = u.Path[u.Segment];
                     else if (u.Part > 0.98f) stop = u.Path[u.Segment + 1];
                 }
+                var last = run;
+                var ahead = Vector3.zero;
                 for (var i = 0; i < troop.Actors.Count; i++)
                 {
                     var place = stop;
-                    var mine = run - i * FileGap;
+                    var mine = last;
+                    // Chi cammina verso chi guarda (o gli dà le spalle) sta più indietro, o sarebbe nascosto da chi ha davanti.
+                    if (i > 0)
+                        for (mine = last - FileGap; mine > last - FileMost && mine > 0; mine -= 0.15f)
+                        {
+                            var p = Along(ways, mine);
+                            if (!MapLand.Crowded(new MapLand.Point(ahead.x, -ahead.z), new MapLand.Point(p.x, -p.z))) break;
+                        }
+                    last = mine;
                     // Chi è in coda aspetta al suo posto finché quelli davanti non sono partiti.
                     if (place == null && mine < 0) place = u.Path[0];
                     Vector3 to;
@@ -109,6 +119,7 @@ namespace FreeWarlockPacts.Game.Scene3D
                         to = new Vector3(x, y, -d);
                         (side, sea) = (s, ways[w].Sea);
                     }
+                    ahead = to;
                     Step(troop.Actors[i], u.Figures[i], to, side, sea && place == null, u.Walking && place == null, dt);
                 }
                 if (troop.Actors.Count == 0) continue;
@@ -120,6 +131,14 @@ namespace FreeWarlockPacts.Game.Scene3D
                 _units[id].Drop();
                 _units.Remove(id);
             }
+        }
+
+        private static Vector3 Along(IReadOnlyList<MapLand.Way> ways, float run)
+        {
+            var w = 0;
+            while (w < ways.Count - 1 && run > ways[w].Length) run -= ways[w++].Length;
+            var (x, y, d, _) = ways[w].At(run);
+            return new Vector3(x, y, -d);
         }
 
         private StandingSprite NewFigure()
@@ -240,9 +259,9 @@ namespace FreeWarlockPacts.Game.Scene3D
                 var c = u.Thread.Value;
                 (u.Walker.X, u.Walker.Y, u.Walker.D, u.Walker.R, u.Walker.G, u.Walker.B) = (u.At.x, u.At.y, -u.At.z, c.r, c.g, c.b);
                 walkers.Add(u.Walker);
-                u.Trail.Draw(_trails, u.At.x, u.At.y, -u.At.z, t, Web, c.r, c.g, c.b);
+                u.Trail.Draw(_trails, u.At.x, u.At.y, -u.At.z, t, Mathf.Max(Web, _far * 0.6f), c.r, c.g, c.b);
             }
-            _trailMesh.Draw(_trails, 0.55f + 0.45f * Web, Web < 0.5f);
+            _trailMesh.Draw(_trails, 0.55f + 0.45f * Mathf.Max(Web, _far), _far < 0.5f);
             _silk.Clear();
             if (Web > 0.01f) _web.Draw(t, walkers, _silk);
             _silkMesh.Draw(_silk, Web, false);
@@ -339,7 +358,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             _cardsUsed = 0;
             float t = Time.time, night = _mood.Night;
             TurnMills();
-            if (Web < 1)
+            if (Now < TilesTo)
             {
                 foreach (var f in _fires) Glow(f.at + Vector3.up * 0.1f, 2.6f * f.size, new Vector4(1, 0.35f, 0.08f, 0) * ((0.10f + 0.34f * night) * Flicker(f.phase) * (1 - Web)));
                 foreach (var c in _chimneys)
@@ -349,22 +368,22 @@ namespace FreeWarlockPacts.Game.Scene3D
                         Glow(c + new Vector3(k * k * 1.1f, k * 1.9f, 0), 0.35f + k, Vector4.one * (0.10f * Mathf.Sin(k * Mathf.PI) * (1 - night * 0.7f) * (1 - Web)));
                     }
             }
+            // Da molto lontano gli aloni non rimpiccioliscono oltre: si deve vedere dove sono i nodi e chi si muove.
+            var least = ViewHeight * 0.028f;
             if (Web > 0.01f)
-            {
-                // Da molto lontano gli aloni non rimpiccioliscono oltre: si deve vedere dove sono i nodi e chi si muove.
-                var least = ViewHeight * 0.028f;
                 foreach (var id in owned)
                 {
                     var s = Land.Find(id);
                     if (s != null) Glow(new Vector3(s.X, s.Top, -s.D), Mathf.Max(id == "gormash" ? 6 : 4.4f, least * 1.3f), new Vector4(0.48f, 0.26f, 1, 0) * (Web * _web.Grown(id) * (0.75f + Mathf.Sin(t * 1.6f + s.Index) * 0.2f)));
                 }
+            var spark = Mathf.Max(Web, 0.7f * MapLand.Ease(70, 150, Now));
+            if (spark > 0.01f)
                 foreach (var u in _units.Values)
                 {
                     if (u.Actors.Count == 0) continue;
                     var c = u.Thread.HasValue ? (Vector4)u.Thread.Value * 0.5f : new Vector4(0.35f, 0.35f, 0.4f, 0);
-                    Glow(u.At + Vector3.up * 0.7f, Mathf.Max(3, least), c * Web);
+                    Glow(u.At + Vector3.up * 0.7f, Mathf.Max(2, least), c * spark);
                 }
-            }
             for (var i = _cardsUsed; i < _cards.Count; i++) _cards[i].enabled = false;
         }
     }

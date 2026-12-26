@@ -527,3 +527,4 @@
 .map-picture { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: #06040b; -unity-background-scale-mode: stretch-to-fill; }
 .party-marker--stage { translate: -50% -50%; padding: 0; min-width: 0; }
 .party-marker--stage > .party-label { position: absolute; left: 50%; translate: -50% 0; }
+.map--stage > .map-hint { color: #d8d2c4; background-color: rgba(14, 11, 20, 0.6); padding: 2px 8px; border-radius: 4px; }

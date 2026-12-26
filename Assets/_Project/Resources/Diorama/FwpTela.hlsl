@@ -9,6 +9,14 @@ float4 _FwpZoneRect; // x e d dell'angolo a nord-ovest della zona, larghezza e p
 TEXTURE2D(_FwpZone); SAMPLER(sampler_FwpZone);
 TEXTURE2D(_FwpRealms); SAMPLER(sampler_FwpRealms);
 float _FwpRealmsOn;
+float _FwpFar;       // +1 ogni volta che la distanza raddoppia, da quando le nuvole si leggono male
+// Quello che si è visto: r = con le cime che bucano le nuvole, g = senza
+TEXTURE2D(_FwpSeen); SAMPLER(sampler_FwpSeen);
+
+float2 FwpSeen(float3 positionWS)
+{
+    return SAMPLE_TEXTURE2D_LOD(_FwpSeen, sampler_FwpSeen, float2(positionWS.x / _FwpWorld.x, 1.0 + positionWS.z / _FwpWorld.y), 0).rg;
+}
 
 float FwpHash(float2 p)
 {
@@ -47,13 +55,16 @@ half3 FwpToTela(half3 color, float3 positionWS, float normalY, float contour)
     }
     if (_FwpTela <= 0) return color;
     float l = dot(color, float3(0.3, 0.59, 0.11)), zone = FwpZone(positionWS);
-    float3 v = float3(0.010, 0.009, 0.022) + l * float3(0.022, 0.02, 0.05) + zone * (float3(0.030, 0.012, 0.075) + l * float3(0.05, 0.03, 0.12));
+    float3 v = float3(0.020, 0.018, 0.046) + l * float3(0.075, 0.07, 0.17) + zone * (float3(0.030, 0.012, 0.075) + l * float3(0.05, 0.03, 0.12));
+    // La costa si legge sempre, o da lontano terra e mare sarebbero lo stesso buio.
+    if (contour > 0) v += float3(0.10, 0.08, 0.26) * (1.0 - smoothstep(0.0, fwidth(positionWS.y) * 1.6 + 1e-4, abs(positionWS.y - 0.03)));
+    if (contour > 0 && positionWS.y < 0.02) v = lerp(float3(0.008, 0.008, 0.026), v, 0.15);
     if (contour > 0 && positionWS.y > 0.05)
     {
         float spacing = 0.48 * exp2(floor(_FwpContour)), thin = frac(_FwpContour);
         float e = lerp(FwpLine(positionWS.y, spacing), FwpLine(positionWS.y, spacing * 2.0), thin);
         e *= smoothstep(0.998, 0.985, normalY);
-        v += lerp(float3(0.030, 0.030, 0.075), float3(0.15, 0.08, 0.36), zone) * e;
+        v += lerp(float3(0.055, 0.055, 0.14), float3(0.15, 0.08, 0.36), zone) * e;
     }
     if (_FwpRealmsOn > 0) v += color * 0.10 * _FwpRealmsOn;
     return lerp(color, v, _FwpTela);

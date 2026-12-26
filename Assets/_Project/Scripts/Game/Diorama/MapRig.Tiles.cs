@@ -16,6 +16,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             public MapLand Land;
             public float[] Heights;
             public uint[] Colors;
+            public readonly List<(MapSkin skin, Vector3[] pos, Vector3[] normal, Vector2[] uv)> Towns = new List<(MapSkin, Vector3[], Vector3[], Vector2[])>();
         }
 
         /// <summary>Un riquadro calcolato su un altro thread: solo numeri, pronti per la scheda video.</summary>
@@ -49,7 +50,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         private Task<World> _making;
         private Texture2D _tiles, _zone, _seen;
         private Color32[] _tileMask;
-        private Material _worldMat, _waterMat;
+        private Material _worldMat, _waterMat, _farGlass;
         private Texture2D _cliff;
         private readonly Dictionary<MapSkin, Material> _materials = new Dictionary<MapSkin, Material>();
         private readonly List<Material> _cloudMats = new List<Material>();
@@ -211,7 +212,7 @@ namespace FreeWarlockPacts.Game.Scene3D
                 normal[n] = new Vector3(At(i - 1, j) - At(i + 1, j), 2 * MapLand.Cell, At(i, j + 1) - At(i, j - 1)).normalized;
                 uv[n] = new Vector2(i / (float)(nx - 1), 1 - j / (float)(nd - 1));
             }
-            var tex = Own(new Texture2D(nx - 1, nd - 1, TextureFormat.RGBA32, true) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave });
+            var tex = Own(new Texture2D((nx - 1) * MapLand.OverviewPixels, (nd - 1) * MapLand.OverviewPixels, TextureFormat.RGBA32, true) { filterMode = FilterMode.Trilinear, anisoLevel = 8, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave });
             tex.SetPixelData(w.Colors, 0);
             tex.Apply(true, true);
             _worldMat = Mat(_solid);
@@ -219,6 +220,14 @@ namespace FreeWarlockPacts.Game.Scene3D
             _worldMat.SetTexture("_CliffMap", _cliff);
             _worldMat.SetFloat("_Kind", 2);
             DioramaRig.Show(Child("mondo"), Own(Upload("mondo", pos, normal, uv, null, Grid(nx, nd))), _worldMat, false, true);
+            // I luoghi visti da lontano: tutti insieme, una mesh per materiale. Dove c'è il riquadro ci pensa lui.
+            foreach (var (skin, p, n, u) in w.Towns)
+            {
+                var m = Own(new Material(_materials[skin]) { hideFlags = HideFlags.DontSave });
+                m.SetFloat("_Kind", 4);
+                if (skin == MapSkin.Vetro) _farGlass = m;
+                DioramaRig.Show(Child("luoghi lontani"), Own(Upload("luoghi", p, n, u, null, InOrder(p.Length))), m, false, true);
+            }
         }
 
         private void BuildClouds()
@@ -244,8 +253,8 @@ namespace FreeWarlockPacts.Game.Scene3D
         /// <summary>Quando i warlock scoprono un luogo le nuvole si ritirano. Il conto si fa su un altro thread.</summary>
         private void LookFor(IReadOnlyCollection<string> known)
         {
-            // Da lontanissimo uno strato basta: gli altri non si distinguono.
-            for (var i = 0; i < _cloudLayers.Count; i++) _cloudLayers[i].SetActive(i == 0 || Now < 260);
+            // Da lontanissimo ne bastano tre: gli altri non si distinguono.
+            for (var i = 0; i < _cloudLayers.Count; i++) _cloudLayers[i].SetActive(i % 2 == 0 || Now < 260);
             if (_looking != null)
             {
                 if (!_looking.IsCompleted) return;
@@ -275,7 +284,8 @@ namespace FreeWarlockPacts.Game.Scene3D
                 var top = MapLand.Ease(2.6f, 4.6f, _heights[south * (w + 1) + i]) * 255;
                 var rim = MapLand.Ease(0.5f, 4, Mathf.Min(Mathf.Min(i, w - 1 - i), Mathf.Min(j, h - 1 - j)));
                 var v = (byte)(Mathf.Max(seen[j * w + i], top) * rim);
-                px[j * w + i] = new Color32(v, v, v, 255);
+                // Nel verde quello che si è visto davvero, senza le cime: alberi e case spuntano solo lì.
+                px[j * w + i] = new Color32(v, (byte)(seen[j * w + i] * rim), v, 255);
             }
             return px;
         }
@@ -364,13 +374,13 @@ namespace FreeWarlockPacts.Game.Scene3D
 
         private void DrawTrees(Tile t)
         {
-            var light = Now > 46;
+            var light = Now > 40;
             foreach (var pair in t.Trees)
             {
                 var (near, far) = _treeMeshes[pair.Key];
                 var how = new RenderParams(_treeMat)
                 {
-                    layer = Layer, camera = _cam, worldBounds = t.Bounds, receiveShadows = true, shadowCastingMode = Web > 0.9f ? ShadowCastingMode.Off : ShadowCastingMode.On
+                    layer = Layer, camera = _cam, worldBounds = t.Bounds, receiveShadows = true, shadowCastingMode = Now > 130 ? ShadowCastingMode.Off : ShadowCastingMode.On
                 };
                 Graphics.RenderMeshInstanced(how, light ? far : near, 0, pair.Value);
             }

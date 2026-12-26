@@ -70,6 +70,23 @@ namespace FreeWarlockPacts.Core.World
         }
 
         private readonly List<(float x, float d, float r)> _yards = new List<(float, float, float)>();
+        private readonly List<(float x, float d, float half, float deep, float turn)> _walls = new List<(float, float, float, float, float)>();
+
+        /// <summary>Due case, tetto compreso, si toccano? Si guarda se c'è una direzione in cui stanno separate.</summary>
+        private static bool Touch((float x, float d, float half, float deep, float turn) a, (float x, float d, float half, float deep, float turn) b)
+        {
+            foreach (var turn in new[] { a.turn, a.turn + (float)Math.PI / 2, b.turn, b.turn + (float)Math.PI / 2 })
+            {
+                float ux = (float)Math.Cos(turn), ud = -(float)Math.Sin(turn);
+                float Wide((float x, float d, float half, float deep, float turn) h)
+                {
+                    float c = (float)Math.Cos(h.turn), s = (float)Math.Sin(h.turn);
+                    return h.half * Math.Abs(ux * c - ud * s) + h.deep * Math.Abs(ux * s + ud * c);
+                }
+                if (Math.Abs((a.x - b.x) * ux + (a.d - b.d) * ud) > Wide(a) + Wide(b)) return false;
+            }
+            return true;
+        }
 
         /// <summary>
         /// Posa una casa dove dice il disegno del luogo; se lì passa una strada o c'è già qualcosa gira attorno al centro finché trova posto.
@@ -78,12 +95,14 @@ namespace FreeWarlockPacts.Core.World
         {
             float r = size * (w + depth + 1.8f) / 4, far = MapLand.Dist(x, d), start = (float)Math.Atan2(d, x), best = float.MinValue;
             (float x, float d) at = (x, d);
+            (float, float, float, float, float) Walls(float px, float pd) => (px, pd, (w / 2 + 0.45f) * size, (depth / 2 + 0.45f) * size, turn);
             for (var k = 0; k <= 24 && best < 0; k++)
             foreach (var reach in new[] { far, far * 0.86f, far * 1.1f, _s.R / _s.Fit - r * 0.8f })
             {
                 var a = start + (k + 1) / 2 * (k % 2 == 0 ? -0.13f : 0.13f);
                 float px = (float)Math.Cos(a) * reach, pd = (float)Math.Sin(a) * reach;
                 if (reach + r * 0.8f > _s.R / _s.Fit + 0.01f) continue;
+                if (_walls.Exists(o => Touch(o, Walls(px, pd)))) continue;
                 // Quanto manca perché ci stia: zero o più = va bene.
                 var spare = Math.Min(0, _land.ToRoad(_s.X + px * _s.Fit, _s.D + pd * _s.Fit) - (r * 0.85f + 0.5f) * _s.Fit);
                 foreach (var o in _yards) spare = Math.Min(spare, MapLand.Dist(o.x - px, o.d - pd) - o.r - r);
@@ -94,6 +113,7 @@ namespace FreeWarlockPacts.Core.World
             // Meglio una casa in meno che una strada chiusa.
             if (best < -0.7f && !main) return;
             _yards.Add((at.x, at.d, r));
+            _walls.Add(Walls(at.x, at.d));
             Put(at.x, at.d, size, turn, build);
         }
 

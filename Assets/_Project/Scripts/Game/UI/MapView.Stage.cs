@@ -43,6 +43,7 @@ namespace FreeWarlockPacts.Game.UI
                 _follow = null;
                 foreach (var e in new[] { _canvas, _scene }) Ui.SetVisible(e, value == null);
                 Ui.SetVisible(_picture, value != null);
+                Root.EnableInClassList("map--stage", value != null);
                 Picture(null);
             }
         }
@@ -251,7 +252,8 @@ namespace FreeWarlockPacts.Game.UI
                 (dot.style.left, dot.style.top) = (at.x, at.y);
 
                 // Il nome sta davanti al luogo, dove non copre le case.
-                var spot = new Vector2(at.x, at.y + Mathf.Clamp(unit * site.R * 0.62f, 9, 120));
+                var front = At(site.X, site.Y, site.D + site.R + 0.4f, out _);
+                var spot = new Vector2(front.x, Mathf.Min(Mathf.Max(front.y, at.y + 9), Mathf.Max(at.y + 9, size.y - 90)));
                 var text = Around(parts[0], spot, 0);
                 var had = _named.Contains(r.Id);
                 // Chi c'era già ha un po' di margine: così i nomi non lampeggiano.

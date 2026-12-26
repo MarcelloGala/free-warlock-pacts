@@ -7,7 +7,7 @@ Shader "FWP/Mappa"
         _CliffMap ("Roccia dei dirupi", 2D) = "gray" {}
         _Tint ("Tinta", Vector) = (1, 1, 1, 1)
         _Emission ("Luce propria", Vector) = (0, 0, 0, 0)
-        // 0 = case, 1 = terreno di un riquadro, 2 = il mondo intero (sotto i riquadri non ancora pronti), 3 = alberi
+        // 0 = case, 1 = terreno di un riquadro, 2 = il mondo intero (sotto i riquadri non ancora pronti), 3 = alberi, 4 = tutti i luoghi visti da lontano
         _Kind ("Tipo", Float) = 0
     }
     SubShader
@@ -35,9 +35,19 @@ Shader "FWP/Mappa"
         // Dove c'è già il riquadro costruito, il mondo da lontano lascia il posto.
         void Yield(float3 positionWS)
         {
-            if (_Kind < 1.5 || _Kind > 2.5) return;
+            bool house = _Kind < 0.5 || _Kind > 3.5;
+            // Le case di chi non si è ancora scoperto non devono bucare le nuvole.
+            if (house) clip(FwpSeen(positionWS).g - 0.35);
+            if (!(_Kind > 1.5 && _Kind < 2.5) && _Kind < 3.5) return;
             int2 at = int2(floor(float2(positionWS.x, -positionWS.z) / 24.0));
             if (at.x >= 0 && at.y >= 0) clip(0.5 - LOAD_TEXTURE2D(_FwpTiles, at).r);
+        }
+
+        // Un albero dove non si è visto sparisce tutto intero.
+        float4 Planted(float4 positionCS)
+        {
+            if (_Kind < 2.5 || _Kind > 3.5) return positionCS;
+            return FwpSeen(TransformObjectToWorld(float3(0, 0, 0))).g < 0.4 ? float4(2, 2, 2, 1) : positionCS;
         }
 
         half3 Pixels(TEXTURE2D_PARAM(tex, samp), float2 uv, float4 texel)
@@ -64,11 +74,11 @@ Shader "FWP/Mappa"
                 UNITY_SETUP_INSTANCE_ID(i);
                 Varyings o;
                 o.positionWS = TransformObjectToWorld(i.positionOS.xyz);
-                o.positionCS = TransformWorldToHClip(o.positionWS);
+                o.positionCS = Planted(TransformWorldToHClip(o.positionWS));
                 o.normalWS = TransformObjectToWorldNormal(i.normalOS);
                 o.uv = i.uv;
                 o.color = 1;
-                if (_Kind > 2.5)
+                if (_Kind > 2.5 && _Kind < 3.5)
                 {
                     // Ogni albero è un po' più chiaro o più scuro del vicino.
                     float3 foot = TransformObjectToWorld(float3(0, 0, 0));
@@ -87,11 +97,15 @@ Shader "FWP/Mappa"
                 if (ground)
                 {
                     float3 w = i.positionWS;
-                    float2 q = abs(n.x) > abs(n.z) ? float2(w.z, w.y) : float2(w.x, w.y);
+                    // Sul piano la roccia si guarda da sopra, sulle pareti di lato: così non si stira mai.
+                    float2 q = n.y > 0.66 ? float2(w.x, w.z * 0.75) : abs(n.x) > abs(n.z) ? float2(w.z, w.y) : float2(w.x, w.y);
                     float steep = w.y < 0.35 ? 0 : smoothstep(0.80, 0.72, n.y);
                     half3 rock = Pixels(TEXTURE2D_ARGS(_CliffMap, sampler_CliffMap), float2(q.x / 5.33, q.y / 4.0), _CliffMap_TexelSize);
                     float snow = smoothstep(6.9, 7.1, w.y + n.y * 1.3 + (FwpHash(floor(w.xz * 3.0)) - 0.5) * 0.7);
-                    rock = lerp(rock, half3(0.78, 0.82, 0.92), snow);
+                    float2 grain = floor(w.xz * 24.0) / 24.0;
+                    float drift = FwpNoise(grain * 1.3) * 0.5 + FwpNoise(grain * 4.5 + 7.0) * 0.32 + FwpHash(floor(w.xz * 12.0)) * 0.18;
+                    half3 white = lerp(half3(0.42, 0.50, 0.68), half3(0.80, 0.84, 0.92), floor(saturate(drift * 1.5 - 0.2) * 5.0) / 4.0);
+                    rock = lerp(rock, white * lerp(0.72, 1.0, smoothstep(0.5, 0.9, n.y)), snow);
                     if (w.y < 2.6) rock *= half3(1.25, 1.12, 1);
                     c = lerp(c, rock, max(steep, smoothstep(2.9, 3.6, w.y)));
                     // Nel mondo da lontano anche l'acqua è terreno: si colora qui.
@@ -117,7 +131,7 @@ Shader "FWP/Mappa"
                 UNITY_SETUP_INSTANCE_ID(i);
                 Plain o;
                 o.positionWS = TransformObjectToWorld(i.positionOS.xyz);
-                o.positionCS = FwpShadowClip(o.positionWS, TransformObjectToWorldNormal(i.normalOS));
+                o.positionCS = Planted(FwpShadowClip(o.positionWS, TransformObjectToWorldNormal(i.normalOS)));
                 return o;
             }
             half4 Frag(Plain i) : SV_Target { Yield(i.positionWS); return 0; }
@@ -138,7 +152,7 @@ Shader "FWP/Mappa"
                 UNITY_SETUP_INSTANCE_ID(i);
                 Plain o;
                 o.positionWS = TransformObjectToWorld(i.positionOS.xyz);
-                o.positionCS = TransformWorldToHClip(o.positionWS);
+                o.positionCS = Planted(TransformWorldToHClip(o.positionWS));
                 return o;
             }
             half4 Frag(Plain i) : SV_Target { Yield(i.positionWS); return 0; }
