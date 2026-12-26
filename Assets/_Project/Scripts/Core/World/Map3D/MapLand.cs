@@ -117,10 +117,10 @@ namespace FreeWarlockPacts.Core.World
                 case "castello": return 5;
                 case "villaggio": return 4.6f;
                 case "caverna":
-                case "dungeon": return 3.2f;
-                case "rovine": return 3.6f;
-                case "locanda": return 3.2f;
-                case "accampamento": return 2.4f;
+                case "dungeon":
+                case "rovine": return 3.8f;
+                case "locanda": return 3.7f;
+                case "accampamento": return 2.7f;
                 default: return 2.7f;
             }
         }
@@ -326,7 +326,7 @@ namespace FreeWarlockPacts.Core.World
             }
             // Da lontano il fiume è un po' più largo, per vedersi.
             var river = Closest(_rivers, x + (Noise(x / 8 + 5, d / 8) - 0.5f) * 4.4f, d + (Noise(x / 8, d / 8 + 60) - 0.5f) * 4.4f, RiverReach);
-            if (river < RiverReach) h += (-0.45f - h) * (1 - Ease(1.1f + coarse * 0.6f, 2.5f + coarse * 0.7f, river));
+            if (river < RiverReach) h += (-0.45f - h) * (1 - Ease(1.1f + coarse * 0.6f, 2.9f + coarse * 0.5f, river));
             var flat = 1 - Ease(0.6f, 2, road);
             return h * (1 - flat) + (Math.Max(0.42f, plain) + m * 1.2f) * flat;
         }
