@@ -324,14 +324,15 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// </summary>
         /// <param name="left">Chi sta a sinistra, o null.</param>
         /// <param name="right">Chi sta a destra, o null.</param>
+        /// <param name="dream">Se la scena è un sogno.</param>
         /// <param name="offered">Le scelte da mostrare, tra quelle della battuta.</param>
-        public void Say(Line line, string left, string right, int power, int[] offered, Action next, Action skip, Action<int> pick)
+        public void Say(Line line, string left, string right, bool dream, int power, int[] offered, Action next, Action skip, Action<int> pick)
         {
             Talking(true);
             void Figure(PixelCrop e, string who, bool flip)
             {
                 e.style.visibility = who == null ? Visibility.Hidden : Visibility.Visible;
-                if (who != null) Portraits.Bust(e, who, flip, line.Who == who);
+                if (who != null) Portraits.Bust(e, who, flip, line.Who == who, dream);
             }
             Figure(_left, left, false);
             Figure(_right, right, true);

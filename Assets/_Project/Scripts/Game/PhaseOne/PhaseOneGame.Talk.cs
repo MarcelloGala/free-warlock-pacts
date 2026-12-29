@@ -96,7 +96,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
                                 SitDown();
                                 bool Other(Line l) => l.Who.Length > 0 && l.Who != main;
                                 var other = lines.Take(State.line + 1).LastOrDefault(Other) ?? lines.Skip(State.line).FirstOrDefault(Other);
-                                _view.Say(Cast.Voiced(line), lines.Any(l => l.Who == main) ? main : null, other?.Who, State.power, offered, () => next = true, Skip, i => choice = i);
+                                _rig.ShowWeaver(other?.Who != Cast.Tessitrice);
+                                _view.Say(Cast.Voiced(line), lines.Any(l => l.Who == main) ? main : null, other?.Who, _rig.Place?.Id == "sogno", State.power, offered, () => next = true, Skip, i => choice = i);
                                 _view.CanLeave(still || !town && !CanFly ? null : () =>
                                 {
                                     if (town) _left = true;
@@ -188,6 +189,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void Fly()
         {
             _join = () => _joined = true;
+            _rig.ShowWeaver(true);
             if (_flying) return;
             _seat = (_rig.View, _rig.Center, _rig.Pan, _rig.Zoom, _rig.Pace);
             _view.Hint(null);

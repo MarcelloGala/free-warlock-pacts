@@ -115,13 +115,26 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private static Texture2D _spider;
 
-        /// <summary>La Tessitrice, che non ha uno sprite: è un'ombra di ragno.</summary>
+        /// <summary>La Tessitrice da svegli: un'ombra di ragno.</summary>
         private static Texture2D Spider => _spider != null ? _spider : _spider = PixelCrop.LoadPng("tessitrice");
 
+        /// <summary>La Tessitrice come si mostra nei sogni: una donna con le zampe di ragno.</summary>
+        public const string DreamWeaver = "lord-tessitrice";
+
+        /// <summary>Dalla corona ai fianchi, zampe comprese.</summary>
+        private static readonly Rect WeaverBust = new Rect(3, 2, 153, 128);
+
         /// <summary>Mezzo busto per i dialoghi: dalla testa alle ginocchia, come nella demo.</summary>
-        public static void Bust(PixelCrop e, string who, bool flip, bool lit)
+        /// <param name="dream">Se si sta sognando: lì la Tessitrice ha un volto, altrove è solo un'ombra.</param>
+        public static void Bust(PixelCrop e, string who, bool flip, bool lit, bool dream = false)
         {
             var tint = lit ? Color.white : new Color(0.36f, 0.36f, 0.38f);
+            var weaver = who == Cast.Tessitrice && dream ? SpriteLibrary.Get(DreamWeaver, "idle") : null;
+            if (weaver != null)
+            {
+                e.Set(weaver.Texture, WeaverBust, flip, tint);
+                return;
+            }
             if (who == Cast.Tessitrice)
             {
                 e.Set(Spider, new Rect(0, 0, Spider.width, Spider.height), flip, tint);

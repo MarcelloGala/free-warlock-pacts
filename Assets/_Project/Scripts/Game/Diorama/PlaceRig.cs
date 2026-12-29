@@ -70,6 +70,8 @@ namespace FreeWarlockPacts.Game.Scene3D
         private readonly Dictionary<string, PlaceScene> _places = new Dictionary<string, PlaceScene>();
         private readonly List<Object> _owned = new List<Object>();
         private readonly List<RoomFigure> _figures = new List<RoomFigure>();
+        private const string WeaverSprite = "lord-tessitrice";
+        private RoomFigure _weaver;
         private readonly Dictionary<string, SkyThread> _threads = new Dictionary<string, SkyThread>();
         private Camera _cam;
         private Light _sun;
@@ -280,6 +282,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             Zoom = 1;
             Pace = 0.06f;
             BuildFlames();
+            BuildWeaver();
             if (Arena != null) SetLamp(true);
             foreach (var e in Errands.All)
                 if (e.Prop != null) ShowProp(e.Prop, false);
@@ -300,6 +303,23 @@ namespace FreeWarlockPacts.Game.Scene3D
             _dust.SetActive(id == "gormash" || id == "piazza" || CityMap.IsCity(id));
             Goal(null);
             return true;
+        }
+
+        /// <summary>Nel sogno, al posto del ragno in fondo alla tela, c'è lei in forma di donna.</summary>
+        private void BuildWeaver()
+        {
+            _weaver?.Drop();
+            _weaver = null;
+            if (Place.Id != "sogno" || !SpriteLibrary.Has(WeaverSprite, "idle")) return;
+            var spider = Place.Find("ragno");
+            if (spider != null) spider.gameObject.SetActive(false);
+            _weaver = new RoomFigure(WeaverSprite, Child("tessitrice"), Child("fili"), _shaders.Standing, _threadMat) { At = new Spot(0, -2.4f), Size = 0.56f };
+        }
+
+        /// <summary>Mentre parla è in primo piano, grande: allora in fondo alla tela non c'è, se no sarebbero due.</summary>
+        public void ShowWeaver(bool on)
+        {
+            if (_weaver != null) _weaver.Visible = on;
         }
 
         private void BuildFlames()
@@ -500,6 +520,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             Animate(Time.time);
             if (Arena != null) MoveLamp(dt);
             foreach (var f in _figures) f.Tick(dt, _lean);
+            _weaver?.Tick(dt, _lean);
             MoveSparks(dt);
             foreach (var t in _threads.Values) t.Tick(Time.time);
             if (_goal.activeSelf) _goal.transform.localScale = Vector3.one * (0.78f * (1 + Mathf.Sin(Time.time * 6) * 0.12f));
@@ -846,6 +867,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             Shader.SetGlobalFloat("_FwpLampCount", 0);
             Shader.SetGlobalFloat("_FwpFogDensity", 0);
             foreach (var f in _figures) f.Drop();
+            _weaver?.Drop();
             foreach (var f in _flames) f.Sprite.Drop();
             ClearThreads();
             foreach (var p in _places.Values) p.Drop();

@@ -17148,5 +17148,15 @@
   "fps": 8,
   "loop": true,
   "foot": 11
+ },
+ {
+  "file": "Lord/tessitrice/lord-tessitrice_idle_160x192.png",
+  "anim": "idle",
+  "frames": 8,
+  "w": 160,
+  "h": 192,
+  "fps": 5,
+  "loop": true,
+  "foot": 9
  }
 ]
