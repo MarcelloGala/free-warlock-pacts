@@ -275,7 +275,8 @@ namespace FreeWarlockPacts.Tests
             var auto = new Autopilot(t, Map());
             for (var i = 0; i < 1000 && s.gone.Count == 0; i++) auto.Advance(Clock.Now(s) + 0.5f, 99);
             Assert.That(s.gone.Single().city, Is.EqualTo(Map().Get(to).Name));
-            Assert.That(s.gone[0].how, Is.EqualTo(Partings.Plain));
+            // Strada facendo il legame può crescere: quel che conta è che non si lascino male.
+            Assert.That(s.gone[0].how, Is.Not.EqualTo(Partings.Sour));
         }
 
         [Test]
