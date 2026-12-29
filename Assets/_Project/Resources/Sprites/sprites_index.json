@@ -17158,5 +17158,15 @@
   "fps": 5,
   "loop": true,
   "foot": 9
+ },
+ {
+  "file": "Lord/tessitrice-ragno/lord-tessitrice-ragno_idle_256x208.png",
+  "anim": "idle",
+  "frames": 8,
+  "w": 256,
+  "h": 208,
+  "fps": 5,
+  "loop": true,
+  "foot": 7
  }
 ]

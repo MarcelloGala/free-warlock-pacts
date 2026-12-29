@@ -113,10 +113,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _ => (Color.white, 1f)
         };
 
-        private static Texture2D _spider;
+        /// <summary>La Tessitrice da svegli: un ragno enorme con il viso e la corona di lei.</summary>
+        private const string SpiderWeaver = "lord-tessitrice-ragno";
 
-        /// <summary>La Tessitrice da svegli: un'ombra di ragno.</summary>
-        private static Texture2D Spider => _spider != null ? _spider : _spider = PixelCrop.LoadPng("tessitrice");
+        /// <summary>Tutto il ragno, zampe e strascico compresi; e solo il viso con la corona.</summary>
+        private static readonly Rect SpiderBody = new Rect(1, 7, 241, 195), SpiderFace = new Rect(116, 36, 80, 96);
 
         /// <summary>La Tessitrice come si mostra nei sogni: una donna con le zampe di ragno.</summary>
         public const string DreamWeaver = "lord-tessitrice";
@@ -125,19 +126,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private static readonly Rect WeaverBust = new Rect(3, 2, 153, 128);
 
         /// <summary>Mezzo busto per i dialoghi: dalla testa alle ginocchia, come nella demo.</summary>
-        /// <param name="dream">Se si sta sognando: lì la Tessitrice ha un volto, altrove è solo un'ombra.</param>
+        /// <param name="dream">Se si sta sognando: lì la Tessitrice è una donna, altrove è un ragno enorme.</param>
         public static void Bust(PixelCrop e, string who, bool flip, bool lit, bool dream = false)
         {
             var tint = lit ? Color.white : new Color(0.36f, 0.36f, 0.38f);
-            var weaver = who == Cast.Tessitrice && dream ? SpriteLibrary.Get(DreamWeaver, "idle") : null;
-            if (weaver != null)
-            {
-                e.Set(weaver.Texture, WeaverBust, flip, tint);
-                return;
-            }
             if (who == Cast.Tessitrice)
             {
-                e.Set(Spider, new Rect(0, 0, Spider.width, Spider.height), flip, tint);
+                e.Set(SpriteLibrary.Get(dream ? DreamWeaver : SpiderWeaver, "idle")?.Texture, dream ? WeaverBust : SpiderBody, flip, tint);
                 return;
             }
             var b = Bodies[Cast.Seated(who)];
@@ -154,6 +149,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>Solo la faccia, per i quadratini.</summary>
         public static void Face(PixelCrop e, string who)
         {
+            if (who == Cast.Tessitrice)
+            {
+                e.Set(SpriteLibrary.Get(SpiderWeaver, "idle")?.Texture, SpiderFace, false, Color.white);
+                return;
+            }
             var b = Bodies[Cast.Seated(who)];
             var strip = Strip(b);
             if (strip == null) return;
