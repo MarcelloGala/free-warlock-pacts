@@ -105,25 +105,25 @@ namespace FreeWarlockPacts.Tests
         private static readonly string[] Everyone = Candidates.All.Select(c => c.Id).ToArray();
 
         [Test]
-        public void AfterAFewJobs_TheyMoveToAnotherMainCity_AndSwapAMate()
+        public void AfterAFewJobs_TheyMoveToAnotherMainCity_WithTheSameMates()
         {
             var (s, p) = Signed(5, power: 60);
             var first = p.city;
             for (var i = 0; i < 3000 && p.band.phase != Bands.Travel; i++) Bands.Advance(s, p, Map(), Math.Max(p.band.clock, Clock.Now(s)) + 1 + i, 99);
             Assert.That(p.band.phase, Is.EqualTo(Bands.Travel));
             var mates = p.band.mates.Select(m => m.id).ToList();
-            var told = Until(s, p, Bands.Rest);
+            Until(s, p, Bands.Rest);
             Assert.That(p.city, Is.Not.EqualTo(first));
             Assert.That(WorldTrip.IsCity(Map().Get(p.city)), Is.True);
-            Assert.That(p.band.mates.Count(m => !mates.Contains(m.id)), Is.EqualTo(1), "uno resta, uno cambia");
-            Assert.That(told.Any(x => x.Contains("gilda")), Is.True);
+            Assert.That(p.band.mates.Select(m => m.id), Is.EqualTo(mates), "ci si lascia solo con un addio");
         }
 
         [Test]
         public void BackInTheMiddleOfTheNight_TheyGoStraightToSleep()
         {
             var (s, p) = Signed();
-            Until(s, p, Bands.Home);
+            Until(s, p, Bands.Fight);
+            Rigged(s, p, true);
             foreach (var hour in new[] { 23.5f, 26 })
             {
                 (p.band.phase, p.band.until) = (Bands.Home, (int)(p.band.clock / 24) * 24 + 24 + hour);
@@ -132,7 +132,8 @@ namespace FreeWarlockPacts.Tests
                 Assert.That(p.band.clock, Is.EqualTo(back).Within(0.01f));
                 Until(s, p, Bands.Out);
                 Assert.That(p.band.clock % 24, Is.InRange(8.9f, 10.1f));
-                Until(s, p, Bands.Home);
+                Until(s, p, Bands.Fight);
+                Rigged(s, p, true);
             }
         }
 
@@ -341,7 +342,7 @@ namespace FreeWarlockPacts.Tests
         {
             int won = 0, all = 0;
             foreach (var who in Everyone)
-                for (var seed = 1; seed <= 45; seed++)
+                for (var seed = 1; seed <= 90; seed++)
                 {
                     var (s, p) = Signed(seed, who, level);
                     Until(s, p, Bands.Fight);

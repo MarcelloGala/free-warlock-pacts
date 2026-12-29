@@ -148,6 +148,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 l.Add(new Line(F, "Quanto avete?"));
                 l.Add(new Line(Tale, "Hanno parecchio. Fosco è bravissimo a stare zitto, quando ha paura."));
             }
+            else if (Plea.Spared(s, Lost)) l.AddRange(Plea.Told(s, "i massi, metà del carico e un mulo molto offeso"));
             else if (s.Has(Lost))
             {
                 l.Add(new Line(Tale, "Fosco torna dalla rovina due giorni dopo. Gli altri si sono trincerati dietro i massi, con metà del carico e un mulo."));

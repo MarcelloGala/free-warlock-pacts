@@ -108,6 +108,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     kit[Slot.Arma] = Items.RustyBlade;
                     kit[Slot.Corpo] = Items.Padded;
                 }
+                else if (Guild.Find(Partings.Holder(this, who)) is { } hired)
+                {
+                    kit.own.AddRange(hired.Wears);
+                    Wardrobe.Choose(kit, hired.Body);
+                }
                 else if (who == Cast.Ottavia || who == Cast.Nello)
                 {
                     kit.own.AddRange(who == Cast.Ottavia ? new[] { Items.BentSword, Items.ChainMail, Items.Boots } : new[] { Items.OldMace, Items.ChainShirt, Items.Shield, Items.Boots });

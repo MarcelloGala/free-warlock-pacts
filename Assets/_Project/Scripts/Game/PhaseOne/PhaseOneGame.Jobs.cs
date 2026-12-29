@@ -144,7 +144,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 State.GoTo(State.errand == Relic.Name ? Steps.DalCapo : Steps.Mattina);
                 yield break;
             }
-            State.GoTo(Errands.Of(State).Walk);
+            State.GoTo(Partings.BeforeJob(State, WorldMap, Errands.Of(State).Walk));
         }
 
         // ---------------------------------------------------------------- sul posto

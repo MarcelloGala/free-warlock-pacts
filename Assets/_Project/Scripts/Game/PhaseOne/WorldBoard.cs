@@ -88,6 +88,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 foreach (var n in S.Map.Neighbors(id)) S.Discovered.Add(n);
             }
             foreach (var id in Trip.Told.Concat(Trip.S.city.reached).Concat(Trip.S.villages.Select(v => v.id)).Concat(Trip.Known())) S.Discovered.Add(id);
+            SyncHeroes();
             _party.MemberIds.Clear();
             _party.MemberIds.AddRange(Journal.Party(Trip.S));
             _party.Path = Trip.Path().ToList();
@@ -99,6 +100,18 @@ namespace FreeWarlockPacts.Game.PhaseOne
             else if (!S.Parties.Contains(_caravan)) S.Parties.Add(_caravan);
             SyncExtras();
             Move();
+        }
+
+        /// <summary>Accanto a Fosco può essersi seduto qualcun altro: sulla mappa si vede lui.</summary>
+        private void SyncHeroes()
+        {
+            for (var i = 0; i < _heroes.Length; i++)
+            {
+                var old = _heroes[i];
+                if (old.Name == Cast.Name(old.Id)) continue;
+                S.Heroes.Remove(old);
+                S.Heroes.Add(_heroes[i] = new Hero(old.Id, Cast.Name(old.Id), old.Class, "", new Trait[0], old.RegionId) { Look = Portraits.Sprite(old.Id), PartyId = _party.Id });
+            }
         }
 
         /// <summary>Solo la posizione, a ogni frame.</summary>

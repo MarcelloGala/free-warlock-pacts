@@ -243,7 +243,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public sealed override List<Line> After(PhaseOneState s)
         {
             var l = new List<Line>();
-            if (s.Has(Lost)) l.AddRange(new[] { new Line("", "Fosco torna due giorni dopo, con le gambe nuove. Gli altri hanno tenuto duro senza di lui."), new Line(O, "Se ne sono andati loro. Tu però te ne sei andato prima.") });
+            if (Plea.Spared(s, Lost)) l.AddRange(Plea.Told(s, "lo stesso posto, senza nessuno contro"));
+            else if (s.Has(Lost)) l.AddRange(new[] { new Line("", "Fosco torna due giorni dopo, con le gambe nuove. Gli altri hanno tenuto duro senza di lui."), new Line(O, "Se ne sono andati loro. Tu però te ne sei andato prima.") });
             l.AddRange(Afterwards(s));
             return Dialogues.Chain(s, Heard(s, l));
         }
@@ -255,7 +256,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var l = Ending(s).ToList();
             var coins = Coins(s);
-            l.Add(coins > 0 ? new Line(O, $"{coins} monete a testa. Le ho contate due volte, la seconda guardando {Who.The}.") : new Line(O, "Niente monete. Lo segno, così lo so di chi è la colpa."));
+            l.Add(coins == 0 ? new Line(O, "Niente monete. Lo segno, così lo so di chi è la colpa.")
+                : new Line(O, $"{coins} monete a testa. {(Partings.Coins(s) is { Length: > 0 } own ? own : $"Le ho contate due volte, la seconda guardando {Who.The}.")}"));
+            l.AddRange(Partings.Hint(s));
+            l.AddRange(Partings.Returning(s));
             return l;
         }
 
@@ -280,6 +284,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Q.done = true;
             s.rite.passing = Q.meets;
             s.sinceSilk++;
+            Partings.Hinted(s);
+            Partings.Back(s);
             if (s.InWorld) s.world.jobs++;
             // Di come ci sono arrivati non importa più a nessuno; di com'è finita sì.
             s.facts.RemoveAll(f => f == Quiet || f == Truly || f == Noise || f == SaidOwn);

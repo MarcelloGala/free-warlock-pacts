@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace FreeWarlockPacts.Core.PhaseOne
 {
@@ -86,7 +87,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var open = new List<Line>();
             void Add(params Line[] lines) => open.AddRange(lines);
-            if (s.Has(Lost))
+            if (Plea.Spared(s, Lost))
+                Add(Plea.Told(s, "la veranda della capanna, e i lupi che guardavano da un’altra parte").Append(new Line(D, "I lupi se ne sono andati piano piano, camminando all’indietro. Non l’avevano mai fatto.")).ToArray());
+            else if (s.Has(Lost))
                 Add(new Line(Tale, "Fosco si è riformato nel bozzolo e ha rifatto tutta la strada. I lupi non ci sono più. Ottavia è seduta sulla veranda."),
                     new Line(O, "Due giorni. Sai cosa si mangia qui dopo il primo giorno?"), new Line(F, "I lupi?"), new Line(O, "I lupi."),
                     new Line(D, "Lei mi ha detto che saresti tornato. Io le ho detto che dai lupi non si torna."), new Line(F, "Ho una costituzione particolare."));

@@ -112,7 +112,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             {
                 // Sopra la prima battuta si legge di cosa parlano.
                 var title = chat.Topic.Length > 0 && l == chat.Lines[0];
-                say(l.Who, title ? $"<size=14><color=#96641a><b>{chat.Topic}</b></color></size>\n{l.Text}" : l.Text);
+                say(l.Who, title ? $"<size=14><color=#96641a><b>{chat.Topic}</b></color></size>\n{Cast.Said(l.Text)}" : Cast.Said(l.Text));
                 for (var t = Chatter.Seconds(l.Text) + (title ? 0.8f : 0); t > 0 && run == _hush && Staying(); t -= Time.deltaTime) yield return null;
                 if (run != _hush) yield break;
                 say(l.Who, null);
@@ -196,7 +196,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
             foreach (var n in now)
             {
-                if (!_live.ContainsKey(n.Key)) SayAloud(n.Value.Item1, n.Value.Item2, true);
+                if (!_live.ContainsKey(n.Key)) SayAloud(n.Value.Item1, Cast.Said(n.Value.Item2), true);
                 _live[n.Key] = n.Value;
                 // Si può essere spostata la vista, o chi parla può essere entrato in una casa.
                 if (Speaker(n.Value.Item1) is { } s) Ui.SetVisible(s.Sign.Bubble, s.Figure.Visible);

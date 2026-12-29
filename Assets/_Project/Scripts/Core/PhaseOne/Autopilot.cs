@@ -24,7 +24,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Da quanti secondi veri aspetta che la patrona lo guardi.</summary>
         public float Waited { get; private set; }
         /// <summary>Quanto resta per tornare a guardarlo, da 1 a 0.</summary>
-        public float Left => Calls ? 1 - Math.Min(1, Waited / Bands.Patience) : 0;
+        public float Left => Calls ? 1 - Math.Min(1, Waited / Patience) : 0;
+        /// <summary>Una supplica resta aperta più a lungo di un momento da vedere.</summary>
+        private float Patience => Plea.Open(S) ? Plea.Patience : Bands.Patience;
 
         private static readonly string[] Fights = { Steps.Agguato, Steps.ScontroPaesino, Steps.ScontroLavoro, Steps.ScontroMura, Steps.ScontroTrono };
 
@@ -35,7 +37,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             Steps.Mondo, Steps.Cammino, Steps.VersoLavoro, Steps.DalLavoro, Steps.VotoMondo, Steps.SognoMondo, Steps.Agguato, Steps.Gufo, Steps.Riposo, Steps.RiposoLungo, Steps.SognoRiposo, Steps.SognoFogli, Steps.Bacheca,
             Steps.Lavoro, Steps.Bivio, Steps.AttesaLavoro, Steps.ScontroLavoro, Steps.DopoLavoro, Steps.RitornoLavoro, Steps.Incontro, Steps.Paesino, Steps.Vigilia, Steps.Assalto, Steps.ScontroPaesino, Steps.CullaPaesino, Steps.RitirataPaesino,
-            Steps.VigiliaAltamura, Steps.Mura, Steps.ScontroMura, Steps.PiazzaAltamura, Steps.Trono, Steps.ScontroTrono, Steps.ReDeposto, Steps.RitirataAltamura
+            Steps.VigiliaAltamura, Steps.Mura, Steps.ScontroMura, Steps.PiazzaAltamura, Steps.Trono, Steps.ScontroTrono, Steps.ReDeposto, Steps.RitirataAltamura, Steps.Addio, Steps.Gilda
         };
 
         /// <summary>È in una scena che senza la patrona non va avanti: aspetta che lo si guardi.</summary>
@@ -45,12 +47,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static string Short(PhaseOneState s) => s.step switch
         {
             Steps.Mondo => "in città", Steps.Cammino => "in viaggio", Steps.VersoLavoro => "va a un lavoro", Steps.DalLavoro => "torna da un lavoro", Steps.Riposo => "riposa", Steps.RiposoLungo => "sta per dormire", Steps.Giro => "a spasso",
-            Steps.Bacheca => "legge i fogli", Steps.VotoMondo => "vota la strada", Steps.Gufo => "guarda in alto",
-            _ => Timing.Waits(s.step) ? "sogna" : Fights.Contains(s.step) ? "combatte" : Knows(s.step) ? "è occupato" : "ti aspetta"
+            Steps.Bacheca => "legge i fogli", Steps.VotoMondo => "vota la strada", Steps.Gufo => "guarda in alto", Steps.Addio => "saluta qualcuno", Steps.Gilda => "è alla gilda",
+            _ => Plea.Open(s) ? "ti sta chiamando" : Timing.Waits(s.step) ? "sogna" : Fights.Contains(s.step) ? "combatte" : Knows(s.step) ? "è occupato" : "ti aspetta"
         };
 
         /// <summary>Un momento da vedere: un sogno, uno scontro, o una scelta in cui la patrona può dire la sua.</summary>
-        public bool Calls => Timing.Waits(S.step) || Fights.Contains(S.step) || S.step == Steps.Bivio && Errands.Of(S) is { } job && Offers(() => job.Decide(S));
+        public bool Calls => !S.spared && (Timing.Waits(S.step) || Fights.Contains(S.step) || S.step == Steps.Addio || S.step == Steps.Gilda || S.step == Steps.Bivio && Errands.Of(S) is { } job && Offers(() => job.Decide(S)));
 
         private bool Offers(Func<IReadOnlyList<Line>> script) => script().Skip(S.line).Any(l => l.Choices.Length > 0 && Timing.Offered(S, l).Length > 0);
 
@@ -66,7 +68,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 {
                     Waited += seconds;
                     seconds = 0;
-                    if (Waited < Bands.Patience) return;
+                    if (Waited < Patience) return;
                 }
                 else if (Clock.Now(S) >= to) return;
                 Waited = 0;
@@ -91,6 +93,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             // Lasciato a metà, dopo l'ultimo colpo: non c'è più niente da combattere.
             if (s.guest.Length > 0 && s.fight.over) return;
+            // Persa, e nessuno ha pagato (o qualcuno sì): in tutti e due i casi è ora di chiudere.
+            if (s.fighting && s.fight.over)
+            {
+                s.CloseFight();
+                return;
+            }
             var f = s.OpenFight();
             if (f.Current == null) f.NextTurn();
             for (var i = 0; i < 600 && !f.S.over; i++)
@@ -100,7 +108,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             // Non finisce mai: nessuno dei due riesce più a colpire. Vince chi ha più vita.
             if (!f.S.over) (f.S.over, f.S.won) = (true, f.Living.Where(x => x.mine).Sum(x => x.hp) >= f.Living.Where(x => !x.mine).Sum(x => x.hp));
-            s.CloseFight();
+            // Se la patrona può ancora pagare, si aspetta la sua risposta.
+            if (Plea.WhyNot(s) != null) s.CloseFight();
         }
 
         private void Step(float hours)
@@ -178,11 +187,19 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     s.sheetsDreamt = false;
                     if (s.errand != Errands.Leave)
                     {
-                        s.GoTo(Errands.Of(s).Walk);
+                        s.GoTo(Partings.BeforeJob(s, _map, Errands.Of(s).Walk));
                         break;
                     }
                     _t.Enough();
                     s.GoTo(Steps.Mondo);
+                    break;
+                case Steps.Addio:
+                    Say(() => Partings.Farewell(s, _map));
+                    s.GoTo(Partings.Close(s, _map));
+                    break;
+                case Steps.Gilda:
+                    Say(() => Partings.AtTheGuild(s, _map));
+                    s.GoTo(Partings.Settle(s));
                     break;
                 case Steps.Lavoro:
                     Say(() => job.Approach(s));
