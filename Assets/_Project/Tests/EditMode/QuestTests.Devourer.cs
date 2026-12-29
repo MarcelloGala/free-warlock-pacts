@@ -69,6 +69,18 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
+        public void TheRumour_IsRead_AtTheBoardInTheMorning()
+        {
+            var s = Abroad(3).S;
+            Wait(s, Devourer.Before);
+            s.GoTo(Steps.SognoFogli);
+            Read(s, () => Errands.Night(s));
+            Rest.WakeUp(s);
+            s.GoTo(Steps.Bacheca);
+            Assert.That(Errands.Board(s).Any(l => l.Text.StartsWith("In paese si dice: a Zuggul")), Is.True);
+        }
+
+        [Test]
         public void OnceHeardOf_TheStarvingCity_IsKnown_AndTheyThinkOfGoingThere()
         {
             var s = At(Steps.Mondo, 4);
