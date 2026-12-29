@@ -110,7 +110,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static string Name(string id) => True(Seated(id));
 
         /// <summary>Come si chiama proprio questa persona, dovunque sia finita.</summary>
-        public static string True(string id) => Names.TryGetValue(id ?? "", out var n) ? n : Guild.Find(id)?.Name ?? "";
+        public static string True(string id) => Names.TryGetValue(id ?? "", out var n) ? n : Residents.NameOf(id) ?? Guild.Find(id)?.Name ?? "";
 
         private static readonly Regex Hers = new Regex(@"\bOttavia\b"), His = new Regex(@"\bNello\b");
 

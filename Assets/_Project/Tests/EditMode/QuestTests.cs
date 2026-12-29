@@ -9,7 +9,7 @@ using NUnit.Framework;
 namespace FreeWarlockPacts.Tests
 {
     /// <summary>Il generatore di missioni, la bacheca e il ritmo con cui arrivano i fili.</summary>
-    public class QuestTests
+    public partial class QuestTests
     {
         private static WorldMap _map;
 

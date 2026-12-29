@@ -149,6 +149,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Le missioni nate dal generatore, tutte, e come la pensa del gruppo chi le ha chieste (vedi <see cref="Quests"/>).</summary>
         public List<Quest> quests = new List<Quest>();
         public List<Regard> regards = new List<Regard>();
+        /// <summary>I paesi con la loro gente (vedi <see cref="Residents"/>), il seme di tutti, e i sussurri che stanno ancora crescendo (vedi <see cref="Plots"/>).</summary>
+        public List<LivingTown> towns = new List<LivingTown>();
+        public int folkSeed;
+        public List<Plot> plots = new List<Plot>();
         /// <summary>La missione con un filo di cui hanno parlato l'ultima sera, e il giorno (vedi <see cref="Silk"/>); vuoto = nessuna.</summary>
         public string asked = "";
         public int askedOn;
@@ -240,6 +244,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             line = 0;
             picks.Clear();
             Nest.Collect(this);
+            Plots.Ripen(this);
         }
 
         /// <summary>Il giocatore ha scelto: gli effetti contano subito. Falso se non ha abbastanza Potere.</summary>

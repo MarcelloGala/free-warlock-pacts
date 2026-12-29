@@ -278,7 +278,7 @@ namespace FreeWarlockPacts.Tests
         }
 
         /// <summary>Copia come fa JsonUtility: solo campi pubblici di tipi semplici, liste e classi serializzabili; tutto il resto è un errore.</summary>
-        private static object Photo(object o)
+        internal static object Photo(object o)
         {
             if (o == null) return null;
             var t = o.GetType();
