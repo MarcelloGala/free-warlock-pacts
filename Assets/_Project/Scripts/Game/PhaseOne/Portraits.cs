@@ -113,26 +113,26 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _ => (Color.white, 1f)
         };
 
-        /// <summary>La Tessitrice da svegli: un ragno enorme con il viso e la corona di lei.</summary>
-        private const string SpiderWeaver = "lord-tessitrice-ragno";
+        /// <summary>La Tessitrice nei sogni: un ragno enorme, che della donna ha solo i colori.</summary>
+        public const string SpiderWeaver = "lord-tessitrice-ragno";
 
-        /// <summary>Tutto il ragno, zampe e strascico compresi; e solo il viso con la corona.</summary>
-        private static readonly Rect SpiderBody = new Rect(1, 7, 241, 195), SpiderFace = new Rect(116, 36, 80, 96);
+        /// <summary>Tutto il ragno, zampe comprese.</summary>
+        private static readonly Rect SpiderBody = new Rect(6, 8, 232, 191);
 
-        /// <summary>La Tessitrice come si mostra nei sogni: una donna con le zampe di ragno.</summary>
-        public const string DreamWeaver = "lord-tessitrice";
+        /// <summary>La Tessitrice come si mostra nel mondo: una donna con le zampe di ragno.</summary>
+        private const string WomanWeaver = "lord-tessitrice";
 
-        /// <summary>Dalla corona ai fianchi, zampe comprese.</summary>
-        private static readonly Rect WeaverBust = new Rect(3, 2, 153, 128);
+        /// <summary>Dalla corona ai fianchi, zampe comprese; e solo il viso con la corona.</summary>
+        private static readonly Rect WomanBust = new Rect(3, 2, 153, 128), WomanFace = new Rect(52, 4, 60, 60);
 
         /// <summary>Mezzo busto per i dialoghi: dalla testa alle ginocchia, come nella demo.</summary>
-        /// <param name="dream">Se si sta sognando: lì la Tessitrice è una donna, altrove è un ragno enorme.</param>
+        /// <param name="dream">Se si sta sognando: lì la Tessitrice è un ragno enorme, altrove è una donna.</param>
         public static void Bust(PixelCrop e, string who, bool flip, bool lit, bool dream = false)
         {
             var tint = lit ? Color.white : new Color(0.36f, 0.36f, 0.38f);
             if (who == Cast.Tessitrice)
             {
-                e.Set(SpriteLibrary.Get(dream ? DreamWeaver : SpiderWeaver, "idle")?.Texture, dream ? WeaverBust : SpiderBody, flip, tint);
+                e.Set(SpriteLibrary.Get(dream ? SpiderWeaver : WomanWeaver, "idle")?.Texture, dream ? SpiderBody : WomanBust, flip, tint);
                 return;
             }
             var b = Bodies[Cast.Seated(who)];
@@ -151,7 +151,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             if (who == Cast.Tessitrice)
             {
-                e.Set(SpriteLibrary.Get(SpiderWeaver, "idle")?.Texture, SpiderFace, false, Color.white);
+                e.Set(SpriteLibrary.Get(WomanWeaver, "idle")?.Texture, WomanFace, false, Color.white);
                 return;
             }
             var b = Bodies[Cast.Seated(who)];

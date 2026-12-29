@@ -332,8 +332,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             void Figure(PixelCrop e, string who, bool flip)
             {
                 e.style.visibility = who == null ? Visibility.Hidden : Visibility.Visible;
-                // Il ragno deve incombere: più grande di chiunque, con lo strascico fuori dallo schermo.
-                e.EnableInClassList("f1-figure--huge", who == Cast.Tessitrice && !dream);
+                // Il ragno deve incombere: più grande di chiunque.
+                e.EnableInClassList("f1-figure--huge", who == Cast.Tessitrice && dream);
                 if (who != null) Portraits.Bust(e, who, flip, line.Who == who, dream);
             }
             Figure(_left, left, false);
