@@ -10,7 +10,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         Missing,
         Beast,
         Stolen,
-        Haunted
+        Haunted,
+        /// <summary>Solo tra gli abitanti veri (<see cref="LifeStory"/>): sangue, e debiti.</summary>
+        Blood,
+        Owed
     }
 
     /// <summary>
@@ -75,9 +78,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         public static Story Of(Quest q)
         {
-            var t = (Story)Array.Find(All, x => x.Truth == q.story).MemberwiseClone();
+            var t = (Story)(Array.Find(All, x => x.Truth == q.story) ?? LifeStory.Find(q.story)).MemberwiseClone();
             t.Q = q;
-            t.Who = Folk.Find(q.giver);
+            t.Who = q.lived ? LifeStory.FolkOf(q) : Folk.Find(q.giver);
             return t;
         }
 
@@ -217,9 +220,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var end = End(s);
             if (end < 0) return Array.Empty<Line>();
-            var said = Heard(s, Closes(s)[end].Vote);
+            var said = Heard(s, new[] { Before(s, end) }.Concat(Closes(s)[end].Vote));
             return Ignored(s) ? said.Prepend(new Line(F, "C’è chi mi dice di fare in un altro modo. Oggi no.")).ToArray() : said;
         }
+
+        /// <summary>Cosa dice Fosco prima di decidere, se lo sapeva già; null = niente.</summary>
+        protected virtual Line Before(PhaseOneState s, int end) => null;
+        /// <summary>Cosa resta in paese, a lavoro finito.</summary>
+        protected virtual void Ripple(PhaseOneState s, int end) { }
 
         /// <summary>Quando Nello non viaggia ancora con loro le sue battute non ci sono.</summary>
         private static Line[] Heard(PhaseOneState s, IEnumerable<Line> lines) => lines.Where(l => l != null && (l.Who != N || s.WithNello)).ToArray();
@@ -284,6 +292,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Quests.Like(s, Q.town, Q.giver, c.Regard);
             Villages.Bind(s, Q.town, Q.giver, c.Regard);
             Siege.Learn(s, Q.town, c.Regard);
+            Ripple(s, End(s));
             Q.done = true;
             s.rite.passing = Q.meets;
             s.sinceSilk++;

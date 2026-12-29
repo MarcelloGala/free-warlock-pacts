@@ -98,7 +98,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
         };
 
         /// <summary>Chi non ha una riga qui sopra si chiama come il suo disegno: la gente delle città.</summary>
-        public static string Sprite(string who) => Bodies.TryGetValue(Cast.Seated(who), out var b) ? b.Sprite : who;
+        public static string Sprite(string who) => Bodies.TryGetValue(Cast.Seated(who), out var b) ? b.Sprite : Residents.SpriteOf(who) ?? who;
+
+        /// <summary>Chi non ha un ritaglio misurato, come gli abitanti che nascono da soli, prende quello che va bene a tutte le figure da 68 pixel.</summary>
+        private static Body Of(string who) => Bodies.TryGetValue(Cast.Seated(who), out var b) && b.X1 > 0 ? b : new Body(Sprite(who), 11, 10, 56, 57);
 
         /// <summary>Tinta e misura di chi usa il disegno di un altro.</summary>
         public static (Color tint, float size) Look(string who) => who switch
@@ -140,21 +143,21 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 e.Set(Spider, new Rect(0, 0, Spider.width, Spider.height), flip, tint);
                 return;
             }
-            var b = Bodies[Cast.Seated(who)];
+            var b = Of(who);
             Show(e, b, new Rect(b.X0 - 1, b.Y0 - 1, b.X1 - b.X0 + 2, Mathf.Round((b.Y1 - b.Y0 - 1) * 0.8f) + 1), flip, tint * Look(who).tint);
         }
 
         /// <summary>Tutto intero, zampe comprese.</summary>
         public static void Whole(PixelCrop e, string who)
         {
-            var b = Bodies[Cast.Seated(who)];
+            var b = Of(who);
             Show(e, b, new Rect(b.X0 - 1, b.Y0 - 1, b.X1 - b.X0 + 2, b.Y1 - b.Y0 + 2), false, Look(who).tint);
         }
 
         /// <summary>Solo la faccia, per i quadratini.</summary>
         public static void Face(PixelCrop e, string who)
         {
-            var b = Bodies[Cast.Seated(who)];
+            var b = Of(who);
             var strip = Strip(b);
             if (strip == null) return;
             var side = Mathf.Round(strip.Width * 0.51f);
@@ -187,7 +190,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             if (!Dolls.TryGetValue(Cast.Seated(who), out var doll))
             {
-                var b = Bodies[Cast.Seated(who)];
+                var b = Of(who);
                 var strip = Strip(b);
                 if (strip != null) e.With(strip.Texture, new Rect(b.X0 - 1, b.Y0 - 1, b.X1 - b.X0 + 2, b.Y1 - b.Y0 + 2), Look(who).tint);
                 return;
