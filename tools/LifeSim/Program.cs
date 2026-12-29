@@ -109,16 +109,30 @@ else if (mode == "leggi")
 else if (mode == "pagina")
 {
     var seed = Arg(args, 2, 1);
-    static object Pack(Town t) => new
+    // Quando ognuno è in paese: coppie primo giorno, ultimo giorno. Chi è in viaggio o di passaggio va e viene.
+    static (Town t, List<List<int>> stays) Walk(Town t, int days)
     {
-        people = t.people.Select(p => new object[] { p.name, p.race, p.female ? 1 : 0, p.age, p.job, p.cls, p.level, p.traits.Select(x => x.ToString()), p.desire.ToString(), p.dead ? 2 : p.gone ? 1 : 0, p.since, t.chief == p.id ? 1 : 0, p.dead || p.gone ? t.deeds.Last(d => d.cast.Contains(p.id)).day : 999, p.past, p.guest ? 1 : 0 }),
+        var stays = new List<List<int>>();
+        for (var i = 0; i <= days; i++)
+        {
+            if (i > 0) t.Pass();
+            while (stays.Count < t.people.Count) stays.Add(new List<int>());
+            foreach (var p in t.people.Where(t.Here))
+                if (stays[p.id] is var s && s.Count > 0 && s[^1] == t.day - 1) s[^1] = t.day; else stays[p.id].AddRange(new[] { t.day, t.day });
+        }
+        return (t, stays);
+    }
+    static object Pack((Town t, List<List<int>> stays) year) => Packed(year.t, year.stays);
+    static object Packed(Town t, List<List<int>> stays) => new
+    {
+        people = t.people.Select(p => new object[] { p.name, p.race, p.female ? 1 : 0, p.age, p.job, p.cls, p.level, p.traits.Select(x => x.ToString()), p.desire.ToString(), p.dead ? 2 : p.gone ? 1 : 0, p.since, t.chief == p.id ? 1 : 0, p.dead || p.gone ? t.deeds.Last(d => d.cast.Contains(p.id)).day : 999, p.past, p.guest ? 1 : 0, stays[p.id] }),
         deeds = t.deeds.Select(d => new object[] { d.day, d.kind, d.text, d.cast, d.cause, d.weight, d.hidden ? 1 : 0 })
     };
     var start = Gormash(seed, 30);
     var kin = start.people.Select(p => p.bonds.Where(b => b.kin != Kin.None || Math.Abs(b.value) >= 5).Select(b => new object[] { b.who, b.value, b.kin.ToString() })).ToList();
     var o = new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     Directory.CreateDirectory(args[1]);
-    File.WriteAllText(Path.Combine(args[1], "anno.json"), JsonSerializer.Serialize(new { seed, start = Pack(start), kin, year = Pack(Year(Gormash(seed, 30), 365)) }, o));
+    File.WriteAllText(Path.Combine(args[1], "anno.json"), JsonSerializer.Serialize(new { seed, kin, year = Pack(Walk(Gormash(seed, 30), 365)) }, o));
     // Un file per persona, con l'anno che viene fuori da ogni sussurro.
     Parallel.ForEach(start.people, p =>
     {
@@ -126,7 +140,7 @@ else if (mode == "pagina")
         foreach (var w in Whispers.All)
         {
             var t = Year(Gormash(seed, 30), 1);
-            if (Whispers.Send(t, t.people[p.id], w) != null) all[w] = Pack(Year(t, 364));
+            if (Whispers.Send(t, t.people[p.id], w) != null) all[w] = Pack(Walk(t, 364));
         }
         if (all.Count > 0) File.WriteAllText(Path.Combine(args[1], $"sussurri-{p.id}.json"), JsonSerializer.Serialize(all, o));
     });
