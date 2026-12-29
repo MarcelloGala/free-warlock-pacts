@@ -56,6 +56,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public int result;
         /// <summary>Cosa è successo, in una frase.</summary>
         public string told = "";
+
+        /// <summary>È nato nel sogno di un abitante (vedi <see cref="Sleepers"/>): chi, cosa deve fare, a chi o a che cosa, e quante volte su cento va storta.</summary>
+        public bool dreamt, begun;
+        public int dreamer = -1, target = -1, risk;
+        public string act = "", the = "";
+        /// <summary>Gli è stato promesso quello che desidera; e chi doveva accorgersi di lui, se era amore.</summary>
+        public bool price;
+        public Desire wants;
+        public int loved = -1;
     }
 
     /// <summary>
@@ -243,7 +252,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         public static IEnumerable<Plot> Growing(PhaseOneState s) => s.plots.Where(p => !p.over);
         /// <summary>Stanotte la patrona può dire anche come finire il lavoro.</summary>
-        internal static bool Ready(PhaseOneState s) => s.plots.All(p => s.day - p.day >= Pause);
+        internal static bool Ready(PhaseOneState s) => s.plots.All(p => p.dreamt || s.day - p.day >= Pause);
 
         /// <summary>Ogni tanto si guarda se qualcosa è maturo, anche lontano da lì: il paese vive fino a quel giorno.</summary>
         internal static void Ripen(PhaseOneState s)
@@ -255,7 +264,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 // Se stanno lavorando proprio lì si aspetta che tornino: il guaio di cui si occupano non deve muoversi sotto i loro piedi.
                 if (t == null || s.quests.Any(q => q.id == s.errand && q.Open && q.lived && q.town == p.town)) continue;
                 Residents.Reach(s, t, p.due);
-                Close(s, t, p);
+                if (p.dreamt && !p.begun) Sleepers.Begin(s, t, p);
+                else Close(s, t, p);
             }
         }
 
@@ -278,7 +288,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     return;
                 }
                 (p.over, p.told) = (true, "Non è successo niente. Il filo si è seccato da solo.");
-                s.notes.Add($"Il sussurro su «{p.title}» si è spento. {p.told}");
+                s.notes.Add($"{(p.dreamt ? "Il piano" : "Il sussurro su")} «{p.title}» si è spento. {p.told}");
                 return;
             }
             p.over = true;
@@ -289,15 +299,22 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 power = dark ? 3 + Math.Min(3, bad / 8) : 2;
                 s.power += power;
-                if (!dark) s.devotion = Math.Min(10, s.devotion + 1);
+                if (p.dreamt && !dark) t.suspicion = Math.Max(0, t.suspicion - 1);
+                else if (!dark) s.devotion = Math.Min(10, s.devotion + 1);
                 else t.suspicion = Math.Min(Residents.Full, t.suspicion + 1);
             }
             else
             {
                 power = Math.Min(s.power, 1);
                 s.power -= power;
-                if (!dark) s.devotion = Math.Max(-10, s.devotion - 1);
+                if (!dark && !p.dreamt) s.devotion = Math.Max(-10, s.devotion - 1);
                 t.suspicion = Math.Min(Residents.Full, t.suspicion + (dark ? 3 : 1));
+            }
+            if (p.dreamt)
+            {
+                s.notes.Add($"Il piano «{p.title}» {(p.result > 0 ? "ha dato i suoi frutti" : "ti si è rivoltato contro")}. {p.told} " + (p.result > 0 ? $"A te tornano {power} di Potere" + (dark ? "" : $", e a {t.town.name} sono tutti un po’ più tranquilli")
+                    : (power > 0 ? "Perdi 1 di Potere, e " : "Per fortuna Potere da perdere non ne avevi, ma ") + $"a {t.town.name} qualcuno fa domande"));
+                return;
             }
             s.notes.Add(p.result > 0
                 ? $"Il sussurro su «{p.title}» ha preso. {p.told} A te tornano {power} di Potere" + (dark ? "" : ", e Fosco si fida un po’ di più")
