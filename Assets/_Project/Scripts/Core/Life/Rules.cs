@@ -140,7 +140,7 @@ namespace FreeWarlockPacts.Core.Life
                     if (Settlers.Suits(a, c) && !a.Taken && !c.Taken && f.Chance(0.4)) t.Leave(a, Mark.Love, c, d);
                     else t.Leave(a, Mark.Thanks, c, d);
                 }));
-            if (dead.job.Length > 0 && a.KinOf(dead) != Kin.None && Settlers.Pay(dead) > Settlers.Pay(a) && dead.job != "capo del paese")
+            if (!a.bound && dead.job.Length > 0 && a.KinOf(dead) != Kin.None && Settlers.Pay(dead) > Settlers.Pay(a) && dead.job != "capo del paese")
                 l.Add((1.6, () =>
                 {
                     var d = t.Tell("eredita", 3, tr.cause, $"{a.name} ha riaperto la bottega di {who}. Fa tutto come lo faceva {dead.name}, anche gli errori.", a);
@@ -148,7 +148,7 @@ namespace FreeWarlockPacts.Core.Life
                     a.desire = Desire.Famiglia;
                     if (Anyone(t, a, f, p => p.Is(Trait.Avido)) is { } rival) t.Leave(rival, Mark.Envy, a, d);
                 }));
-            l.Add((W(a, 0.5, (Trait.Curioso, 1), (Trait.Pauroso, 0.8)) + (a.desire == Desire.Partire ? 2 : 0), () => Leaves(t, a, tr.cause, $"{a.name} ha chiuso la porta di casa e ha dato la chiave a un vicino. Senza {dead.name}, dice, è solo una stanza.")));
+            l.Add((a.bound ? 0 : W(a, 0.5, (Trait.Curioso, 1), (Trait.Pauroso, 0.8)) + (a.desire == Desire.Partire ? 2 : 0), () => Leaves(t, a, tr.cause, $"{a.name} ha chiuso la porta di casa e ha dato la chiave a un vicino. Senza {dead.name}, dice, è solo una stanza.")));
             return l;
         }
 
@@ -198,7 +198,7 @@ namespace FreeWarlockPacts.Core.Life
             var l = new List<(double, Act)>
             {
                 (1, () => t.Tell("smette", 3, tr.cause, $"{a.name} ha versato la bottiglia nel lavandino. Poi ha pulito il lavandino. Poi tutta la casa.", a)),
-                (0.15, () =>
+                (a.bound ? 0 : 0.15, () =>
                 {
                     var d = t.Tell("morte", 9, tr.cause, $"Hanno trovato {a.name} la mattina, vicino al pozzo. Aveva bevuto, e la notte era fredda.", a);
                     t.Kill(a, d);
@@ -236,7 +236,7 @@ namespace FreeWarlockPacts.Core.Life
             return new List<(double, Act)>
             {
                 (1.5, () => t.Tell("lettera", 2, tr.cause, t.Say(f, $"È arrivata una lettera di {away.name}. {a.name} l’ha letta tre volte, poi l’ha letta agli altri saltando un pezzo.", $"{away.name} ha scritto. Sta bene, dice. {a.name} non ci crede, ma ha appeso la lettera."), a)),
-                (W(a, 0.8, (Trait.Coraggioso, 1.5), (Trait.Leale, 1.5), (Trait.Curioso, 1)), () =>
+                (a.bound ? 0 : W(a, 0.8, (Trait.Coraggioso, 1.5), (Trait.Leale, 1.5), (Trait.Curioso, 1)), () =>
                 {
                     var d = t.Tell("ricerca", 5, tr.cause, $"{a.name} è partit{a.O} a cercare {away.name}. Ha lasciato la zuppa sul fuoco, come se tornasse per cena.", a);
                     var back = f.Chance(away.Has(Mark.Exile) != null ? 0.2 : 0.4);
@@ -325,7 +325,7 @@ namespace FreeWarlockPacts.Core.Life
                 t.Leave(a, Mark.Restless, null, d);
                 t.Leave(a, Mark.Debt, b, d, 90, sum);
             }));
-            l.Add((W(a, 0.35, (Trait.Pauroso, 1.2), (Trait.Bugiardo, 1)), () =>
+            l.Add((a.bound ? 0 : W(a, 0.35, (Trait.Pauroso, 1.2), (Trait.Bugiardo, 1)), () =>
             {
                 var kin = t.Family(a).FirstOrDefault(p => t.Here(p) && p.Adult && p != b);
                 var d = Leaves(t, a, tr.cause, $"{a.name} è sparit{a.O} di notte, con il debito di {sum} monete ancora da pagare. {b.name} ha trovato la porta aperta e la zuppa calda.", b);

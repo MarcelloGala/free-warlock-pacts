@@ -102,6 +102,24 @@ namespace FreeWarlockPacts.Core.Life
         public bool CanBeGreat => !great.on && day > calmUntil && day > great.ended + 150;
         [NonSerialized] private double _pace = 1;
 
+        /// <summary>
+        /// I fatti piccoli e vecchi restano, perché altri vengono da lì, ma nessuno si ricorda più le parole: i salvataggi restano leggeri.
+        /// </summary>
+        public void Forget(int days = 200)
+        {
+            foreach (var d in deeds)
+            {
+                if (d.day > day - days) return;
+                if (d.weight < 7) d.text = "";
+            }
+        }
+
+        /// <summary>I fatti dal più recente: chi cerca indietro si ferma presto, anche dopo cento anni.</summary>
+        public IEnumerable<Deed> Latest()
+        {
+            for (var i = deeds.Count - 1; i >= 0; i--) yield return deeds[i];
+        }
+
         public Person Get(int id) => id >= 0 && id < people.Count ? people[id] : null;
         public Person Chief => Get(chief) is { dead: false, gone: false } c ? c : null;
         /// <summary>È in paese, vivo.</summary>
@@ -116,7 +134,7 @@ namespace FreeWarlockPacts.Core.Life
         public void Pass()
         {
             day++;
-            _pace = 0.25 * Math.Round(4 * Math.Max(0.15, Math.Min(1.25, 2 - deeds.AsEnumerable().Reverse().TakeWhile(d => d.day > day - Window).Count() / (Busy * Math.Max(1, Living.Count()))))) * (day <= calmUntil && !great.on ? Hush : 1);
+            _pace = 0.25 * Math.Round(4 * Math.Max(0.15, Math.Min(1.25, 2 - Latest().TakeWhile(d => d.day > day - Window).Count() / (Busy * Math.Max(1, Living.Count()))))) * (day <= calmUntil && !great.on ? Hush : 1);
             Rules.Morning(this);
             // Chi nasce o arriva oggi comincia domani.
             var count = people.Count;
@@ -145,7 +163,9 @@ namespace FreeWarlockPacts.Core.Life
             _said ??= new Dictionary<string, int>();
             // I nomi cambiano ogni volta: a riconoscere la frase bastano le altre parole.
             var key = string.Join(" ", ways[0].Split(' ').Where(w => w.Length > 0 && !char.IsUpper(w[0])));
-            var next = _said.TryGetValue(key, out var n) ? n + 1 : f.Range(0, ways.Length);
+            // Il dado si tira sempre: così una partita ricaricata continua uguale, anche se ha dimenticato cosa aveva già detto.
+            var first = f.Range(0, ways.Length);
+            var next = _said.TryGetValue(key, out var n) ? n + 1 : first;
             _said[key] = next;
             return ways[next % ways.Length];
         }
@@ -230,6 +250,7 @@ namespace FreeWarlockPacts.Core.Life
             var heir = kin.Where(x => x.Adult).OrderByDescending(x => x.KinOf(p) == Kin.Spouse).ThenByDescending(x => x.Feels(p)).FirstOrDefault();
             Pay(p, heir, p.money);
             Unpair(p);
+            Orphans(p, true);
             if (chief == p.id) chief = -1;
             if (deed.weight >= 9) calmUntil = Math.Max(calmUntil, day + Calm);
         }
@@ -238,9 +259,23 @@ namespace FreeWarlockPacts.Core.Life
         public void Go(Person p, Deed deed)
         {
             p.gone = true;
+            p.left = Math.Max(1, day);
             foreach (var x in Family(p).Where(x => Here(x))) Leave(x, Mark.Longing, p, deed, 120);
             p.traces.RemoveAll(t => t.mark != Mark.Exile);
-            if (chief == p.id) chief = -1;
+            Orphans(p, false);
+            // Se un giorno torna, quel posto non è più suo.
+            if (chief == p.id) (chief, p.job) = (-1, "ex capo");
+        }
+
+        /// <summary>I figli piccoli rimasti senza genitori in paese: se è morto li tiene un parente, se c'è; se no crescono altrove, e da grandi possono tornare.</summary>
+        private void Orphans(Person p, bool died)
+        {
+            foreach (var c in Family(p).Where(c => p.KinOf(c) == Kin.Child && !c.Adult && !c.dead && !c.gone && !c.bound).ToList())
+            {
+                if (Family(c).Any(x => x != p && !x.dead && !x.gone && x.Adult && (died || c.KinOf(x) == Kin.Parent))) continue;
+                (c.gone, c.raised) = (true, Math.Max(1, day));
+                c.traces.Clear();
+            }
         }
 
         /// <summary>Un fidanzamento finisce, e il matrimonio di un morto anche: chi resta è libero.</summary>

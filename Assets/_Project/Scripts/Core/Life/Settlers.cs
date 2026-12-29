@@ -217,7 +217,7 @@ namespace FreeWarlockPacts.Core.Life
 
         private static Person Blank(Town t, Fate f, string race, bool female, int age)
         {
-            var p = new Person { id = t.people.Count, race = race, female = female, age = Math.Max(0, age), birthday = f.Range(1, 366), since = t.day };
+            var p = new Person { id = t.people.Count, race = race, female = female, age = Math.Max(0, age), birthday = f.Range(1, 366), since = t.day, line = t.day };
             var taste = f.D(20);
             p.likesMen = female ? taste > 2 : taste <= 3;
             p.likesWomen = female ? taste <= 3 : taste > 2;

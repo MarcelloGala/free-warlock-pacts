@@ -95,7 +95,7 @@ namespace FreeWarlockPacts.Core.Life
                 {
                     var d = t.Tell("divieto", 6, tr.cause, $"{foe.name} ha detto che {own.name} sposerà {other.name} solo passando sul suo cadavere. {own.name} ha chiesto se era un’offerta.", foe, a, b);
                     t.Warm(own, foe, -5);
-                    if (f.Chance(0.45))
+                    if (!a.bound && !b.bound && f.Chance(0.45))
                     {
                         var e = t.Tell("fuga", 6, d.id, $"{a.name} e {b.name} sono scappati insieme. Hanno lasciato un biglietto, e {foe.name} l’ha letto in piedi.", a, b);
                         a.awayUntil = b.awayUntil = t.day + f.Range(15, 40);
@@ -160,7 +160,7 @@ namespace FreeWarlockPacts.Core.Life
             var husband = Mate(t, mother);
             var secret = husband != null && husband != father;
             var known = secret ? husband : father;
-            var hard = f.Chance(0.07);
+            var hard = f.Chance(0.07) && !mother.bound;
             var d = t.Tell("nascita", hard ? 9 : 6, tr.cause, hard
                 ? $"È nat{baby.O} {baby.name}. {mother.name} l’ha tenut{baby.O} in braccio una volta sola, poi è morta."
                 : t.Say(f, $"È nat{baby.O} {baby.name}, {baby.E("figlio", "figlia")} di {mother.name}. Ha urlato fino all’alba, e il paese con {baby.Lui}.", $"{mother.name} ha avuto {baby.E("un bambino", "una bambina")}, {baby.name}. Somiglia a tutti, dicono tutti."), mother, known.dead || known.gone ? null : known, baby);
@@ -168,6 +168,7 @@ namespace FreeWarlockPacts.Core.Life
             t.Tie(baby, mother, Kin.Parent);
             t.Warm(baby, mother, 8);
             t.Tie(baby, known, Kin.Parent);
+            baby.line = Math.Min(mother.line, known.line);
             t.Warm(baby, known, 8);
             foreach (var s in t.people.Where(x => x != baby && x.KinOf(mother) == Kin.Parent).ToList()) t.Tie(baby, s, Kin.Sibling);
             if (hard) { t.Kill(mother, d); return; }
@@ -197,7 +198,7 @@ namespace FreeWarlockPacts.Core.Life
                     if (mate.Is(Trait.Vendicativo) || mate.Is(Trait.Iracondo)) t.Leave(mate, Mark.Vengeance, lover, d, 100);
                     else t.Leave(mate, Mark.Wrong, lover, d, 90, 4);
                 }));
-            l.Add((0.7, () =>
+            l.Add((a.bound || b.bound ? 0 : 0.7, () =>
             {
                 var d = t.Tell("fuga", 7, tr.cause, $"{a.name} e {b.name} se ne sono andati insieme, con un carro e una sola coperta. Chi è rimasto ha capito tutto in una volta.", a, b);
                 foreach (var (x, y) in new[] { (a, b), (b, a) })

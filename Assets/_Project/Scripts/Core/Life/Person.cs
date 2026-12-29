@@ -65,6 +65,14 @@ namespace FreeWarlockPacts.Core.Life
         /// <summary>Quello che si sta spegnendo: vecchi torti, amori, lutti lasciati perdere. La patrona ci può soffiare sopra.</summary>
         public List<Trace> embers = new List<Trace>();
         public bool dead, gone;
+        /// <summary>È andato a crescere altrove, da bambino, quel giorno (0 = no): da grande può tornare.</summary>
+        public int raised;
+        /// <summary>Il giorno in cui se n’è andato da grande (0 = mai): anni dopo può arrivare un suo figlio.</summary>
+        public int left;
+        /// <summary>Da che giorno la sua famiglia sta in paese: chi discende dai primi ha 0. Sono i primi a tornare.</summary>
+        public int line;
+        /// <summary>Il racconto ha bisogno di lui: finché è così non muore, non parte e non cambia mestiere.</summary>
+        public bool bound;
         /// <summary>Da che giorno abita qui; fino a quando è in viaggio; l'ultimo giorno in cui gli è successo qualcosa, e quale fatto.</summary>
         public int since, awayUntil, busyOn = -9, lastDeed = -1;
         /// <summary>Ferito fino a quel giorno.</summary>
@@ -118,12 +126,12 @@ namespace FreeWarlockPacts.Core.Life
         public int Fight => 2 * level + Math.Max(Mod(Stat.Forza), Math.Max(Mod(Stat.Destrezza), Mod(Stat.Mente) - 1)) - (Old ? 2 : 0);
     }
 
-    /// <summary>Quanto si vive, per razza: serve anche per sapere chi c'è ancora dopo cento anni.</summary>
+    /// <summary>Quando si è grandi e quanto si vive, per razza (elfi, nani e gnomi crescono quasi in fretta come gli altri: se no i figli di oggi non diventano mai nessuno): serve anche per sapere chi c'è ancora dopo cento anni.</summary>
     public static class Races
     {
         private static readonly Dictionary<string, (int adult, int span)> Table = new Dictionary<string, (int, int)>
         {
-            ["umani"] = (18, 80), ["nani"] = (40, 350), ["elfi"] = (100, 750), ["halfling"] = (20, 150), ["gnomi"] = (40, 400), ["dragonidi"] = (15, 80), ["tiefling"] = (18, 90), ["orchi"] = (13, 55)
+            ["umani"] = (18, 80), ["nani"] = (25, 350), ["elfi"] = (30, 750), ["halfling"] = (20, 150), ["gnomi"] = (25, 400), ["dragonidi"] = (15, 80), ["tiefling"] = (18, 90), ["orchi"] = (13, 55)
         };
 
         public static readonly IReadOnlyList<string> All = Table.Keys.OrderBy(k => k, StringComparer.Ordinal).ToArray();

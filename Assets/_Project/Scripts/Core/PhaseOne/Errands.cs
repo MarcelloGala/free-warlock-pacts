@@ -74,6 +74,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// </summary>
         public static void Settle(PhaseOneState s)
         {
+            Choose(s);
+            // I consigli su come finire un altro foglio non servono più.
+            foreach (var q in s.quests.Where(q => q.Open && q.lived && q.id != s.errand)) ((LifeStory)Story.Of(q)).Dropped(s);
+        }
+
+        private static void Choose(PhaseOneState s)
+        {
             if (s.errand.Length > 0) return;
             Silk.Count(s);
             if (s.errand.Length > 0) return;
@@ -113,12 +120,23 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             l.Add(new Line(F, s.quests.Count(q => q.done) == 0 ? "È la bacheca. Perché la bacheca è qui?" : "Ancora la bacheca. Sogno il lavoro."));
             l.Add(new Line(M, "Da svegli votate voi, caro. Io posso solo parlarti adesso.", dreams.ToArray()));
-            return Dialogues.Chain(s, l.ToArray());
+            return Dialogues.Chain(s, l.ToArray(), How(s, open));
+        }
+
+        /// <summary>
+        /// Se gli ha suggerito il foglio di un abitante, la patrona può dirgli anche come farlo finire. Non tutte le notti: finché l'ultimo
+        /// sussurro è fresco si limita a scegliere il foglio.
+        /// </summary>
+        private static Line[] How(PhaseOneState s, List<string> open)
+        {
+            if (!(Told(s, open) is { } id) || !(Get(s, id) is LifeStory life) || !Plots.Ready(s)) return Array.Empty<Line>();
+            return new[] { new Line(Tale, life.Secret), new Line(M, "Questo nel foglio non c’è scritto. Se ci andate, piccolo mio, ricordati come deve finire.", life.Aims(s)) };
         }
 
         private static string Nudge(PhaseOneState s, string id)
         {
             if (id == Leave) return "«La strada, caro. Qui comincio ad annoiarmi.»";
+            if (Get(s, id) is LifeStory life) return life.Lure;
             switch (((Story)Get(s, id)).Fact)
             {
                 case Fact.Missing: return "«Chi si è perso, tesoro. Chi viene ritrovato non dimentica la voce.»";
@@ -142,6 +160,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 l.Add(new Line(Tale, $"Un foglio non c’è più. {Story.Of(q).TooLate}"));
                 l.Add(s.WithNello ? new Line(N, "L’avevamo letto. Tutti e tre.") : new Line(O, "L’avevamo letto. Tutti e due."));
+            }
+            if (Residents.Find(s, Quests.Town(s)) is { } town)
+            {
+                l.AddRange(town.news.Select(n => new Line(Tale, "In paese si dice: " + n)));
+                if (town.suspicion >= Residents.Shut) l.Add(new Line(Tale, "Quando Fosco si avvicina la gente smette di parlare. Da giorni nessuno di qui gli chiede più niente."));
+                else if (town.suspicion >= Residents.Wary) l.Add(new Line(Tale, "Quando Fosco si avvicina qualcuno abbassa la voce. Prima non succedeva."));
             }
             var sheets = open.Count(id => id != Leave);
             var when = Silk.Voting(s) ? "Restano gli altri. In bacheca" : Clock.Moment(s.Hour) + " in bacheca";

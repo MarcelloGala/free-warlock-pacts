@@ -68,7 +68,7 @@ namespace FreeWarlockPacts.Core.Life
         {
             var win = f.D(12) + a.Fight >= f.D(12) + b.Fight;
             var (w, l) = win ? (a, b) : (b, a);
-            if (deadly && f.Chance(0.3))
+            if (deadly && !l.bound && f.Chance(0.3))
             {
                 var d = t.Tell("duello-morte", 10, cause, t.Say(f, $"{a.name} ha sfidato {b.name} dietro al mulino, all’alba. È tornat{w.O} indietro solo {w.name}.", $"{a.name} e {b.name} hanno finito il discorso con le lame. {l.name} è mort{l.O} prima che arrivasse qualcuno a dividerli."), a, b);
                 t.Kill(l, d, w);
@@ -140,7 +140,7 @@ namespace FreeWarlockPacts.Core.Life
                 }),
                 (W(a, 0.7, (Trait.Vendicativo, 2), (Trait.Bugiardo, 2), (Trait.Leale, -0.6)) + (a.cls == "ladro" || a.cls == "mago" ? 1 : 0), () =>
                 {
-                    if (f.D(20) + a.Fight >= 13 + b.Fight)
+                    if (!b.bound && f.D(20) + a.Fight >= 13 + b.Fight)
                     {
                         var d = t.Hide("omicidio", 10, tr.cause, t.Say(f, $"{b.name} è stat{b.O} trovat{b.O} nel fosso. Il paese dice che è caduto. {a.name} dice la stessa cosa, ma prima degli altri.".Replace("è caduto", "è cadut" + b.O), $"Nella zuppa di {b.name} c’era qualcosa. L’ha messo {a.name}, e poi ha aiutato a cercare un medico."), a, b);
                         t.Kill(b, d, a, true);
@@ -184,7 +184,7 @@ namespace FreeWarlockPacts.Core.Life
                 else t.Leave(victim, Mark.Wrong, c, e, 90, 3);
                 return;
             }
-            if (sum >= 60)
+            if (sum >= 60 && !guilty.bound)
             {
                 var e = t.Tell("bando", 8, d.id, t.Say(f, $"{c.name} ha bandito {guilty.name} per {what}. Gli hanno dato un pane e un’ora di vantaggio.", $"{guilty.name} deve lasciare {t.name}: {what} non si paga in monete. È uscit{guilty.O} dalla porta senza voltarsi.").Replace("Gli hanno dato", guilty.E("Gli hanno dato", "Le hanno dato")), c, guilty, victim);
                 t.Go(guilty, e);
@@ -308,7 +308,7 @@ namespace FreeWarlockPacts.Core.Life
                 l.Add((2, () =>
                 {
                     var d = t.Tell("tradimento", 5, tr.cause, $"{a.name} ha imparato tutto da {b.name}, poi ha aperto bottega di fronte. Stessi prezzi, meno un soldo.", a, b);
-                    if (b.job != "capo del paese") a.job = Settlers.JobFor(b.job, a);
+                    if (!a.bound && b.job != "capo del paese") a.job = Settlers.JobFor(b.job, a);
                     t.Warm(a, b, -8);
                     t.Leave(b, Mark.Wrong, a, d, 100, 4);
                 }));
@@ -320,7 +320,7 @@ namespace FreeWarlockPacts.Core.Life
         private static List<(double, Act)> Ambition(Town t, Person a, Trace tr, Fate f)
         {
             var c = t.Chief;
-            if (c == null || c == a || !t.Free(c)) return new List<(double, Act)>();
+            if (c == null || c == a || c.bound || !t.Free(c)) return new List<(double, Act)>();
             var l = new List<(double, Act)>
             {
                 (W(a, 1.5, (Trait.Coraggioso, 1), (Trait.Orgoglioso, 1.5), (Trait.Pauroso, -1)) + (a.desire == Desire.Comando ? 2 : 0), () =>

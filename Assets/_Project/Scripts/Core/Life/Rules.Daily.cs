@@ -30,7 +30,8 @@ namespace FreeWarlockPacts.Core.Life
             Repairs(t, t.Dice(null, 15));
             Bands(t, t.Dice(null, 16));
             // Le case vuote si riempiono; ogni tanto arriva qualcuno anche se posto non ce n'è.
-            var missing = t.size - t.Living.Count();
+            // I bambini occupano poco posto: se no in un paese pieno di figli non arriverebbe più nessuno che lavora.
+            var missing = t.size - t.Living.Sum(p => p.Adult ? 3 : 1) / 3 - 2;
             if (t.day > t.settledOn + 6 && f.Chance(missing > 0 ? Math.Min(0.2, 0.02 * missing) : 1 / 150.0)) Arrives(t, f);
         }
 
@@ -59,7 +60,7 @@ namespace FreeWarlockPacts.Core.Life
             var able = t.Living.Where(p => p.Adult && t.Here(p)).OrderByDescending(p => p.level * 2 + t.Living.Sum(x => Math.Max(0, x.Feels(p))) * 0.15 + (p.desire == Desire.Comando ? 6 : 0)).Take(2).ToList();
             if (able.Count == 0) return;
             var (a, b) = (able[0], able.Count > 1 ? able[1] : null);
-            var cause = t.deeds.AsEnumerable().Reverse().FirstOrDefault(x => x.kind != "nuovo-capo" && x.weight >= 7)?.id ?? -1;
+            var cause = t.Latest().FirstOrDefault(x => x.kind != "nuovo-capo" && x.weight >= 7)?.id ?? -1;
             var d = t.Tell("nuovo-capo", 8, cause, $"{t.name} ha un capo nuovo: {a.name}. " + (b != null ? $"{b.name} ha perso per pochi voti, e sa di chi." : "Non c’erano altri."), a, b);
             Crown(t, a, null);
             if (b != null) t.Leave(b, b.desire == Desire.Comando || b.Is(Trait.Orgoglioso) ? Mark.Ambition : Mark.Envy, a, d, 100);
@@ -179,8 +180,8 @@ namespace FreeWarlockPacts.Core.Life
                     inside.Add(x.id);
                     foreach (var id in x.cast) count[id] = (count.TryGetValue(id, out var n) ? n : 0) + 1;
                 }
-            var dead = count.OrderByDescending(x => x.Value).ThenBy(x => x.Key).Select(x => t.Get(x.Key)).Where(p => t.Here(p) && p.Adult && !p.guest).Take(margin < -8 ? 2 : 1).ToList();
-            if (dead.Count == 0) dead.Add(ready[ready.Count - 1]);
+            var dead = count.OrderByDescending(x => x.Value).ThenBy(x => x.Key).Select(x => t.Get(x.Key)).Where(p => t.Here(p) && p.Adult && !p.guest && !p.bound).Take(margin < -8 ? 2 : 1).ToList();
+            if (dead.Count == 0) dead.Add(ready.LastOrDefault(p => !p.bound) ?? t.Living.FirstOrDefault(p => t.Here(p) && p.Adult && !p.bound) ?? ready[ready.Count - 1]);
             t.broken = f.Pick(Places);
             t.brokenUntil = t.day + f.Range(5, 9);
             var e = t.Tell("battaglia-persa", 10, th.deed, $"{Up(th.the)} {th.V("ha", "hanno")} preso quello che {th.V("voleva", "volevano")} e se ne {th.V("è andato", "sono andati", "è andata")}. {Names(dead)} {(dead.Count == 1 ? $"è rimast{dead[0].O}" : "sono rimasti")} in piazza. {Up(t.broken)} si rifà in una settimana.".Replace(th.the.StartsWith("la ") ? "se ne è andato" : "\0", "se ne è andata"), dead.Concat(ready).ToArray());
@@ -271,7 +272,7 @@ namespace FreeWarlockPacts.Core.Life
                 stays.since = t.day;
                 t.Tell("si-ferma", 5, b.deed, $"Il gruppo riparte, ma {stays.name} no. Dopo tanti viaggi, a {t.name} fa {stays.E("il", "la")} {stays.job}." + (Mate(t, stays) is { } m ? $" C’entra {m.name}." : " Dice che è per il pane."), stays);
             }
-            var joins = f.One(t.Living.Where(p => t.Free(p) && p.Adult && !p.Old && !p.Taken && p.id != t.chief && p.Has(Mark.Expecting) == null && p.hurtUntil <= t.day && (p.desire == Desire.Partire || p.desire == Desire.Gloria || p.Has(Mark.Restless) != null)).Select(p => (p.Veteran ? 3.0 : 1, p)));
+            var joins = f.One(t.Living.Where(p => t.Free(p) && !p.bound && p.Adult && !p.Old && !p.Taken && p.id != t.chief && p.Has(Mark.Expecting) == null && p.hurtUntil <= t.day && (p.desire == Desire.Partire || p.desire == Desire.Gloria || p.Has(Mark.Restless) != null)).Select(p => (p.Veteran ? 3.0 : 1, p)));
             if (joins != null && all.Count > 0 && f.Chance(0.35))
             {
                 var d = t.Tell("riparte", 5, joins.lastDeed >= 0 ? joins.lastDeed : b.deed, joins.Veteran ? $"{joins.name} ha tirato fuori la vecchia armatura ed è partit{joins.O} con {Low(b.name)}. Le sta ancora, quasi.".Replace("Le sta", joins.E("Gli sta", "Le sta")) : $"{joins.name} è partit{joins.O} con {Low(b.name)}. Porta gli zaini di tutti, per ora.", joins);
@@ -291,11 +292,44 @@ namespace FreeWarlockPacts.Core.Life
         private static void Arrives(Town t, Fate f)
         {
             t.settledOn = t.day;
+            if (f.Chance(0.6) && ComesHome(t, f)) return;
             var race = f.Chance(0.6) ? t.race : f.Pick(Races.All);
             var p = Settlers.Make(t, f, race, f.Chance(0.5), Races.Adult(race) + (int)((Races.Span(race) - Races.Adult(race)) * 0.5 * f.NextDouble()));
             var d = t.Tell("arrivo", 3, -1, t.Say(f, $"È arrivat{p.O} {p.name}, {p.job}. Ha chiesto se c’è una casa vuota. Gliene hanno fatte vedere tre.", $"{p.name}, {p.job}, si è fermat{p.O} a {t.name} per una notte. Ha disfatto tutti i bagagli."), p);
             if (f.Chance(0.35)) t.Leave(p, Mark.Restless, null, d);
             else if (f.Chance(0.3) && Anyone(t, p, f, x => x.money > 40) is { } c) { d.text += $" Conosce già {c.name}, che ha cambiato strada."; d.cast.Add(c.id); t.Warm(p, c, -5); t.Leave(p, Mark.Wrong, c, d, 120, 4); }
+        }
+
+        /// <summary>Chi era partito da bambino torna da grande: porta il nome di qualcuno che qui si ricordano, nel bene e nel male.</summary>
+        private static bool ComesHome(Town t, Fate f)
+        {
+            int Age(Person p) => p.age + (t.day - p.raised) / 365;
+            var able = t.people.Where(p => p.raised > 0 && p.gone && !p.dead && Age(p) >= Races.Adult(p.race) && Age(p) < Races.Span(p.race) * 0.6).ToList();
+            if (able.Count == 0) return Heir(t, f);
+            var a = f.Pick(able.OrderBy(p => p.line).ThenBy(p => p.id).Take(3).ToList());
+            var parent = t.Family(a).FirstOrDefault(x => a.KinOf(x) == Kin.Parent);
+            (a.age, a.raised, a.gone, a.awayUntil, a.since) = (Age(a), 0, false, t.day, t.day);
+            Settlers.GrowUp(t, a, f);
+            var d = t.Tell("arrivo", 4, -1, $"{a.name} è tornat{a.O} a {t.name}. L’ultima volta era alt{a.O} così. " + (parent != null ? $"Quando ha detto che è {a.E("il figlio", "la figlia")} di {parent.name}, qualcuno ha smesso di mangiare." : "Ha trovato la casa più piccola di come la ricordava."), a);
+            // I conti dei genitori non si chiudono da soli: chi odiava il padre se lo ritrova davanti.
+            if (parent != null && f.One(t.Around(a).Where(x => x.Feels(parent) <= -4).Select(x => ((double)-x.Feels(parent), x))) is { } foe) { d.cast.Add(foe.id); t.Warm(a, foe, -5); t.Leave(a, Mark.Wrong, foe, d, 120, 3); }
+            return true;
+        }
+
+        /// <summary>Arriva il figlio di qualcuno partito anni fa: nato altrove, ma il paese lo riconosce dalla faccia.</summary>
+        private static bool Heir(Town t, Fate f)
+        {
+            // Dev'essere nato dopo la partenza, ed essere già grande.
+            var gone = t.people.Where(p => p.gone && p.left > 0 && !p.guest && p.Adult && p.age < Races.Span(p.race) * 0.6 && (t.day - p.left) / 365 > Races.Adult(p.race)).ToList();
+            if (gone.Count == 0) return false;
+            var parent = f.Pick(gone.OrderBy(p => p.line).ThenBy(p => p.id).Take(5).ToList());
+            var years = (t.day - parent.left) / 365;
+            var a = Settlers.Make(t, f, parent.race, f.Chance(0.5), f.Range(Races.Adult(parent.race), Math.Min(years, Races.Adult(parent.race) + 25) + 1));
+            a.line = parent.line;
+            t.Tie(a, parent, Kin.Parent);
+            var d = t.Tell("arrivo", 4, -1, $"È arrivat{a.O} {a.name}, {a.job}. È {a.E("il figlio", "la figlia")} di {parent.name}, partit{parent.O} da {t.name} {years} anni fa. Ha chiesto qual era la sua casa.", a);
+            if (f.Chance(0.35)) t.Leave(a, Mark.Restless, null, d);
+            return true;
         }
 
         /// <summary>Se ne va per sempre, o quasi.</summary>
@@ -317,7 +351,7 @@ namespace FreeWarlockPacts.Core.Life
                 var d = t.Tell("cresciuto", 3, -1, $"{p.name} non è più {p.E("un ragazzino", "una ragazzina")}. Fa {p.E("il", "la")} {p.job}, e la notte si allena: vuole diventare {p.cls}.", p);
                 if (f.Chance(0.5)) t.Leave(p, Mark.Restless, null, d);
             }
-            else if (p.age > Races.Span(p.race) * 0.85 && f.Chance(0.12))
+            else if (!p.bound && p.age > Races.Span(p.race) * 0.85 && f.Chance(0.12))
             {
                 var d = t.Tell("morte", 8, -1, $"{p.name} è mort{p.O} nel sonno, a {p.age} anni. Aveva già piegato i vestiti per il giorno dopo.", p);
                 t.Kill(p, d);
@@ -330,7 +364,7 @@ namespace FreeWarlockPacts.Core.Life
 
         private static List<(double, Act)> Restless(Town t, Person a, Trace tr, Fate f)
         {
-            if (a.hurtUntil > t.day || a.Has(Mark.Expecting) != null) return new List<(double, Act)>();
+            if (a.bound || a.hurtUntil > t.day || a.Has(Mark.Expecting) != null) return new List<(double, Act)>();
             return new List<(double, Act)>
             {
                 (5, () => Depart(t, a, tr, f)),
@@ -343,7 +377,7 @@ namespace FreeWarlockPacts.Core.Life
             var band = a.guest ? t.bands.FirstOrDefault(x => x.here && x.who.Contains(a.id)) : null;
             var hunt = t.threatened && (band != null || a.Is(Trait.Coraggioso) || t.deeds[tr.cause].kind == "attacco" || t.deeds[tr.cause].kind == "giuramento" || f.Chance(0.6));
             var party = new List<Person> { a };
-            foreach (var p in t.Around(a).Where(p => p.hurtUntil <= t.day && !p.guest && !p.Old && p.Has(Mark.Expecting) == null && p.id != t.chief).OrderByDescending(p => a.Feels(p) + f.D(6) + (p.Has(Mark.Restless) != null ? 8 : 0) + (p.Veteran ? 2 : 0) + (p.Is(Trait.Coraggioso) ? 3 : p.Is(Trait.Pauroso) ? -4 : 0)))
+            foreach (var p in t.Around(a).Where(p => p.hurtUntil <= t.day && !p.guest && !p.bound && !p.Old && p.Has(Mark.Expecting) == null && p.id != t.chief).OrderByDescending(p => a.Feels(p) + f.D(6) + (p.Has(Mark.Restless) != null ? 8 : 0) + (p.Veteran ? 2 : 0) + (p.Is(Trait.Coraggioso) ? 3 : p.Is(Trait.Pauroso) ? -4 : 0)))
             {
                 if (party.Count >= 4) break;
                 if (p.Has(Mark.Restless) != null || a.Feels(p) >= 4 || p.Is(Trait.Coraggioso) && a.Feels(p) >= 0 && f.Chance(0.5)) party.Add(p);
@@ -466,7 +500,7 @@ namespace FreeWarlockPacts.Core.Life
             var l = new List<(double, Act)>
             {
                 (1.6, () => { t.Tell("guarito", 1, tr.cause, t.Say(f, $"{a.name} cammina di nuovo senza bastone. Il bastone l’ha tenuto, per indicare.", $"{a.name} sta bene. La cicatrice la fa vedere solo a chi la chiede, e a chi non la chiede."), a); a.hurtUntil = t.day; }),
-                (0.1 + (a.Old ? 0.2 : 0), () => { var d = t.Tell("morte", 9, tr.cause, $"La ferita di {a.name} sembrava niente. Poi è venuta la febbre, e in tre giorni è mort{a.O}.", a); t.Kill(a, d, Blame(t, tr, a)); }),
+                (a.bound ? 0 : 0.1 + (a.Old ? 0.2 : 0), () => { var d = t.Tell("morte", 9, tr.cause, $"La ferita di {a.name} sembrava niente. Poi è venuta la febbre, e in tre giorni è mort{a.O}.", a); t.Kill(a, d, Blame(t, tr, a)); }),
                 (0.5, () => { var d = t.Tell("cicatrice", 3, tr.cause, $"{a.name} è guarit{a.O}, ma la mano non si chiude più bene. Dice che era l’altra, quella buona.", a); t.Leave(a, Mark.Vice, null, d); })
             };
             var healer = t.people.FirstOrDefault(p => p != a && t.Free(p) && (p.job == "erborista" || p.job.StartsWith("sacerdot"))) ?? t.people.FirstOrDefault(p => p != a && t.Free(p) && p.cls == "chierico");
@@ -563,7 +597,7 @@ namespace FreeWarlockPacts.Core.Life
                     var d = t.Tell("malattia", 4, -1, $"{a.name} si è ammalat{a.O}. Dice che è l’aria, ma l’aria la respirano tutti.", a);
                     Hurt(t, a, d, 20);
                 }),
-                (Mate(t, a) != null && a.desire == Desire.Famiglia ? 0.006 : Mate(t, a) != null ? 0.0014 : 0, () =>
+                (Mate(t, a) != null ? (a.desire == Desire.Famiglia ? 0.016 : 0.008) * Cradles : 0, () =>
                 {
                     if (Mate(t, a) is { } b && a.KinOf(b) == Kin.Spouse && t.Free(b) && a.female != b.female && (a.female ? a : b) is { Old: false } m && m.Has(Mark.Expecting) == null)
                     {
@@ -582,6 +616,8 @@ namespace FreeWarlockPacts.Core.Life
                 }
         }
 
+        /// <summary>Quanto è facile che una coppia aspetti un figlio: così ne nascono circa tre all’anno ogni trenta abitanti.</summary>
+        public static double Cradles = 0.4;
         /// <summary>Alza o abbassa tutto quello che nasce da solo.</summary>
         public static double SeedRate = 1;
 

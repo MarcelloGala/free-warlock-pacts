@@ -78,7 +78,7 @@ namespace FreeWarlockPacts.Core.Life
             var (a, b) = (f.Pick(ours), f.Pick(theirs));
             var win = f.D(12) + a.Fight >= f.D(12) + b.Fight;
             var (w, l) = win ? (a, b) : (b, a);
-            if (f.Chance(0.12))
+            if (!l.bound && f.Chance(0.12))
             {
                 var d = t.Tell("scontro-morte", 10, g.deed, revolt
                     ? $"Alla barricata sono volate pietre, poi lame. {l.name} è cadut{l.O} e non si è rialzat{l.O}. {w.name} guardava le proprie mani."
@@ -117,7 +117,7 @@ namespace FreeWarlockPacts.Core.Life
         private static void End(Town t, Fate f, List<Person> ours, List<Person> theirs, bool revolt)
         {
             var all = ours.Concat(theirs).ToArray();
-            var last = t.deeds.AsEnumerable().Reverse().First(d => d.id == t.great.deed || d.cause == t.great.deed).id;
+            var last = t.Latest().First(d => d.id == t.great.deed || d.cause == t.great.deed).id;
             var d = t.Tell(revolt ? "rivolta-finita" : "faida-finita", 7, last, revolt
                 ? "La rivolta è finita perché non c’era più contro chi farla. I tavoli sono tornati in locanda, con qualche gamba in meno."
                 : ours.Count == 0 || theirs.Count == 0 ? "La faida è finita: da una parte non è rimasto nessuno. L’altra non ha festeggiato."

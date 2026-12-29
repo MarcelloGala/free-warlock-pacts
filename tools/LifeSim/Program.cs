@@ -85,6 +85,50 @@ else if (mode == "freno")
         Console.WriteLine($"freno {busy,6}: " + string.Join(" ", Enumerable.Range(0, 12).Select(m => all.Average(t => t.deeds.Count(d => d.day > m * 30 && d.day <= m * 30 + 30)).ToString("0"))) + $"   morti {all.Average(t => t.people.Count(p => p.dead)):0.0}");
     }
 }
+else if (mode == "secolo")
+{
+    // Cento anni, venti paesi: quanti nascono e muoiono, e quanti discendono da chi c'era il primo giorno.
+    var rate = args.Length > 1 ? double.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture) : Rules.Cradles;
+    Rules.Cradles = rate;
+    double births = 0, deaths = 0, comes = 0, goes = 0, living = 0, kin = 0, kids = 0;
+    const int Towns = 8, Years = 100;
+    for (var seed = 1; seed <= Towns; seed++)
+    {
+        var t = Settlers.Found("Gormash", "orchi", 30, seed, Settlers.Gormash);
+        var first = t.people.Count;
+        for (var d = 0; d < Years * 365; d++) t.Pass();
+        births += t.deeds.Count(d => d.kind == "nascita");
+        comes += t.deeds.Count(d => d.kind == "arrivo" || d.kind == "si-ferma");
+        deaths += t.people.Count(p => p.dead);
+        goes += t.people.Count(p => p.gone && !p.dead);
+        living += t.Living.Count();
+        kids += t.Living.Count(p => !p.Adult);
+        var blood = new HashSet<int>(Enumerable.Range(0, first));
+        foreach (var p in t.people.Skip(first)) if (p.bonds.Any(b => b.kin == Kin.Parent && blood.Contains(b.who))) blood.Add(p.id);
+        kin += t.Living.Count(p => blood.Contains(p.id));
+    }
+    Console.WriteLine($"culle {rate}: all'anno nati {births / Towns / Years:0.0}, morti {deaths / Towns / Years:0.0}, arrivati {comes / Towns / Years:0.0}, partiti {goes / Towns / Years:0.0}; dopo un secolo {living / Towns:0} abitanti ({kids / Towns:0} bambini), {kin / Towns:0.0} discendono da quelli di oggi");
+}
+else if (mode == "guai")
+{
+    // Quanti guai aperti ci sono di solito da appendere in bacheca, e di che genere.
+    var open = new Dictionary<string, int>();
+    int days = 0, none = 0;
+    foreach (var seed in Enumerable.Range(1, 60))
+    {
+        var t = Year(Gormash(seed, 30), 60);
+        for (var d = 0; d < 300; d += 3)
+        {
+            Year(t, 3);
+            var all = Rules.Troubles(t);
+            days++;
+            if (all.Count == 0) none++;
+            foreach (var k in all.Select(x => x.Kind).Distinct()) open[k] = open.TryGetValue(k, out var n) ? n + 1 : 1;
+        }
+    }
+    Console.WriteLine($"giorni senza guai {100.0 * none / days:0}%");
+    foreach (var (k, n) in open.OrderByDescending(x => x.Value)) Console.WriteLine($"  {k}: {100.0 * n / days:0}% dei giorni");
+}
 else if (mode == "mondo")
 {
     // Quanto pesa far vivere tutto il mondo: 19 città da 100 e 25 paesi da 30, un giorno alla volta, su un filo solo.

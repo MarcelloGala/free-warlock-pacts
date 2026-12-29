@@ -32,6 +32,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Il foglio è appeso a un filo: finito il lavoro incontrano questo candidato (<see cref="Candidates"/>).</summary>
         public string meets = "";
 
+        /// <summary>
+        /// È nata da un guaio vero di un abitante (<see cref="Residents"/>): il fatto da cui viene, chi chiede, chi c'è dietro, un terzo se c'entra,
+        /// le monete e la cosa di cui si parla.
+        /// </summary>
+        public bool lived;
+        public int deed, sum;
+        public Role asks = new Role(), other = new Role(), third = new Role();
+        public string what = "";
+        /// <summary>Com'è andata a finire, se ci hanno pensato loro.</summary>
+        public string after = "";
+
         public bool Open => !done && !gone;
     }
 
@@ -91,6 +102,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (s.boardDay == s.day && s.boardTown == Town(s)) return;
             (s.boardDay, s.boardTown) = (s.day, Town(s));
             foreach (var q in s.quests) q.missed = false;
+            Residents.Evening(s, map, Town(s));
             foreach (var q in Here(s).ToList())
             {
                 if (q.whispered && q.born == 0) q.born = s.day;
@@ -109,7 +121,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             for (var left = Sheets - Here(s).Count(); left > 0; left--)
             {
-                var q = Invent(s, map);
+                var q = Residents.Sheet(s, map, Town(s), place => Toward(map, Town(s), place, s.dice)) ?? Invent(s, map);
                 if (q == null) break;
                 s.quests.Add(q);
             }
@@ -186,12 +198,18 @@ namespace FreeWarlockPacts.Core.PhaseOne
             q1.blame = Blame(s, story);
             var toward = Toward(map, town, q1.place, s.dice);
             if (toward != null) (q1.toward, q1.towardName) = (toward.Id, toward.Name);
+            Weigh(s, q1);
+            return q1;
+        }
+
+        /// <summary>Quanto è difficile, deciso quando nasce.</summary>
+        internal static void Weigh(PhaseOneState s, Quest q)
+        {
             // Di solito sono alla loro portata; ogni tanto uno è comodo, uno fa paura, e uno conviene lasciarlo lì finché non crescono.
             var roll = s.dice.NextDouble();
             var target = roll < 0.35 ? 1.75f : roll < 0.8 ? 1.25f : roll < 0.95 ? 0.85f : 0.55f;
-            if (whispered) target += Easier;
-            q1.force = Story.Of(q1).ForceFor(s, target);
-            return q1;
+            if (q.whispered) target += Easier;
+            q.force = Story.Of(q).ForceFor(s, target);
         }
 
         /// <summary>A chi dà la colpa la gente. Se a Gormash hanno rimesso in piedi l'orsa, è sempre stata lei.</summary>

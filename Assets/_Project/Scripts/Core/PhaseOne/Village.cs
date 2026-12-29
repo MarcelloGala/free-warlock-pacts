@@ -76,7 +76,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         internal static void Bind(PhaseOneState s, string town, string giver, int regard)
         {
             var v = Find(s, town);
-            if (!Unsettled(v) || regard < 0 || v.threads.Contains(giver)) return;
+            if (!Unsettled(v) || regard < 0 || v.threads.Contains(giver) || !Folk.Of(town).Any(f => f.Id == giver)) return;
             v.threads.Add(giver);
             s.notes.Add($"A {v.name} {Folk.Find(giver).The} vi deve un favore. È un filo, e lo tieni tu");
         }
