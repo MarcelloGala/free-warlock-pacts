@@ -63,7 +63,8 @@ async function costruisci(K, id) {
   mat.brace.color.setRGB(3.2, 1.1, .3);
   // ogni pezzo finisce in una sola mesh per materiale; OX e OZ spostano l'edificio che si sta disegnando
   let OX = 0, OZ = 0;
-  const pezzi = {}, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
+  let pezzi = {};
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
   function metti(m, g, x, y, z, rx = 0, ry = 0, rz = 0, uv = 2) {
     g = g.index ? g.toNonIndexed() : g; const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv;
     if (uv) for (let i = 0; i < p.count; i++) { const ax = Math.abs(n.getX(i)) > .6, ay = Math.abs(n.getY(i)) > .6; u.setXY(i, (ax ? p.getZ(i) + z : p.getX(i) + x) / uv, (ay ? p.getZ(i) + z : p.getY(i) + y) / uv); }
@@ -217,7 +218,35 @@ async function costruisci(K, id) {
 
   // il terreno, tutto piano
   { const g = new THREE.PlaneGeometry(EX1 - EX0, EZ1 - EZ0); g.rotateX(-Math.PI / 2); const o = new THREE.Mesh(g, L(trama(suolo(c, p, STILE)))); o.position.set((EX0 + EX1) / 2, 0, (EZ0 + EZ1) / 2); o.receiveShadow = true; sc.add(o); }
-  for (const k in pezzi) { const q = pezzi[k], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(q.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(q.u, 2)); const o = new THREE.Mesh(g, mat[k]); o.castShadow = o.receiveShadow = !['vetro', 'brace', 'nero'].includes(k); sc.add(o); }
+  const scarica = dove => { for (const k in pezzi) { const q = pezzi[k], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(q.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(q.u, 2)); const o = new THREE.Mesh(g, mat[k]); o.castShadow = o.receiveShadow = !['vetro', 'brace', 'nero'].includes(k); dove.add(o); } pezzi = {}; };
+  scarica(sc);
+
+  // ---- i segni della fame (Core/PhaseOne/Rivals.cs): di solito spenti, li accende chi apre la città. Stanno solo dove non si passa già: tra i banchi del mercato e dentro le vasche.
+  const parte = (nome, fai) => { const g = new THREE.Group(); g.name = nome; sc.add(g); fai(); scarica(g); OX = OZ = 0; };
+  const presso = n => { const [x, z] = p.porte[n], [a, b] = EDIFICI[n].a; (OX = x - a, OZ = z - b); };
+  parte('fame-frutta', () => {
+    presso('mercato');
+    // una zucca che ha preso il posto del barile, una mela che ha preso quello del passaggio, e le mele "piccole" sul banco
+    const zucca = (x, z, s) => { for (let i = 0; i < 8; i++) { const a = i * .785; metti('zucca', new THREE.IcosahedronGeometry(.42 * s, 1).scale(1, 1.4, 1), x + Math.cos(a) * .36 * s, .56 * s, z + Math.sin(a) * .36 * s); } tondo('legno', x, 1.24 * s, z, .1 * s, .06 * s, .36 * s, 7, [.2, 0, .2]); };
+    zucca(5.05, -5, 1); zucca(10.35, -1.75, 1.25); palla('mela', 10.15, .44, -.75, .46); tondo('legno', 10.15, .95, -.75, .04, .03, .26, 6, [0, 0, .3]);
+    palla('mela', 7.9, .52, -4.95, .52); tondo('legno', 7.9, 1.1, -4.95, .04, .03, .3, 6, [0, 0, .3]); cassa('foglie', 8.08, 1.16, -4.95, .3, .04, .16, [0, 0, .4]);
+    palla('mela', 3.2, 1.18, -4.5, .3); palla('mela', 3.95, 1.16, -4.45, .28); metti('foglie', new THREE.IcosahedronGeometry(.3, 1).scale(1.5, .8, .8), 9.4, 1.14, -4.25);
+  });
+  parte('fame-assi', () => {
+    // le assi sopra l'acqua, inchiodate da qualcuno che aveva fretta, e una pietra per sicurezza
+    const chiudi = (x, y, z, l, n) => { for (let i = 0; i < n; i++) cassa('legno', x + (hash(i, 3) - .5) * .2, y + (i & 1) * .03, z + (i - (n - 1) / 2) * .46, l, .07, .36, [0, (hash(i, 5) - .5) * .16, 0]); cassa('legno', x, y + .09, z, .3, .07, n * .46, [0, .5, 0]); cassa('pietra', x + l * .2, y + .26, z - .1, .42, .34, .36, [0, .4, 0]); };
+    presso('giardino'); chiudi(14.4, .3, 6.2, 3, 6); presso('terme'); chiudi(7.1, .47, -6.35, 3, 4);
+    OX = p.centro[0]; OZ = p.centro[1]; if (c.centro === 'pozzo') chiudi(0, .97, 0, 1.5, 4);
+    if (c.centro === 'fontana') for (const s of [-1, 1]) { cassa('legno', s * .85, .6, .1, .36, .07, 2.3, [0, s * .1, 0]); cassa('legno', s * 1.22, .62, 0, .3, .07, 1.7, [0, -s * .08, 0]); }
+  });
+  parte('fame-pane', () => {
+    // la città ha detto di sì: pane bianco per tutti, e nessuno che lo venda
+    presso('mercato'); for (const [x, z] of [[3.6, -4.6], [6.5, -4.6], [9.3, -4.4], [8.4, -1.3]]) {
+      cassa('bianco', x, .52, z + .6, 1.7, .62, .04); cassa('bianco', x, .885, z + .1, 1.96, .04, 1);
+      cassa('bianco', x, 2.24, z + .1, 2.36, .06, 1.76, [.22, 0, 0]); cassa('bianco', x, 1.9, z + .98, 2.38, .38, .07);
+      for (let i = 0; i < 9; i++) metti('pane', new THREE.IcosahedronGeometry(.19, 1).scale(1.35, .75, .9), x - .72 + (i % 5) * .36 + (i > 4 ? .18 : 0), i > 4 ? 1.24 : 1.06, z + .28 - (i > 4 ? .06 : 0) + hash(i, 4) * .08, 0, hash(i, 2) - .5, 0);
+    }
+  });
 
   // alberi in giardino, dietro le case e fuori
   { const [x, z] = p.porte.giardino, [a, b, d, e] = STILE.alberi; OX = x - 11.4; OZ = z - 6.7;

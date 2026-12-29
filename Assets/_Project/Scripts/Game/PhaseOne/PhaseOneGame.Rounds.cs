@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using FreeWarlockPacts.Core.Life;
 using FreeWarlockPacts.Core.PhaseOne;
 using FreeWarlockPacts.Game.Scene3D;
 using FreeWarlockPacts.Game.UI;
@@ -46,6 +47,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private List<string> PartyHere => !_withParty ? new List<string>() : Watched is { } p ? Bands.Company(p) : Journal.Party(State).ToList();
 
+        private int _signs;
+
         private void OpenCityWalk()
         {
             Enter(CityMap.SceneOf(_place.Id));
@@ -75,10 +78,21 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var scene = place == null ? CityMap.SceneOf(town) : CityMap.RoomOf(town, place);
             if (!_rig.Open(scene)) throw new InvalidOperationException("Non riesco ad aprire il luogo " + scene);
             _rig.Hour = HourNow;
+            _signs = Blight.None;
+            ShowSigns();
             foreach (var (id, at) in _room != null ? _room.People.Select(p => (p.Id, p.At)) : _walk.Everyone.Select(p => (p.Id, p.At))) Appear(id, at);
             _drawn = null;
             _answered = 0;
             _view.TownVoice(!_withParty ? null : _room == null ? CityHint : $"Qui {(_room.People.Any(p => p.Mine) ? "c’è chi fa il suo giro" : "adesso non c’è nessuno del gruppo")}. Tocca «Esci» per tornare fuori.");
+        }
+
+        /// <summary>I segni di chi sta bevendo sotto la città. Se cambiano mentre si guarda, cambiano lì.</summary>
+        private void ShowSigns()
+        {
+            var stage = _room != null ? Blight.None : Devourer.StageAt(State, _walkLife.town);
+            if (stage == _signs) return;
+            _signs = stage;
+            foreach (var sign in Devourer.Signs) _rig.ShowProp(sign, Devourer.Shows(sign, stage));
         }
 
         private Shown Appear(string id, Spot at)
@@ -140,6 +154,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             // Sono appena arrivati, o è cambiato qualcuno del gruppo.
             if (_walkLife != LifeHere || !_walk.Party.Select(p => p.Id).SequenceEqual(PartyHere)) StartWalk();
             _rig.Hour = HourNow;
+            ShowSigns();
             _walk.Tick(dt, NowHere, who => _speaking.Contains(_chatter.Voice(who)));
             // Chi si segue è entrato da qualche parte, o ne è uscito.
             var leader = _followed == null ? null : _walk.Party.Find(p => p.Id == _followed);

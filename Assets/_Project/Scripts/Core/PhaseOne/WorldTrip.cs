@@ -117,6 +117,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public void Open()
         {
             Villages.Appear(S, Map);
+            Devourer.Tick(S, Map);
             if (Leg != null || !S.InWorld && S.step != Steps.Mondo) return;
             if (W.at.Length == 0 || Map.Get(W.at) == null) Begin();
             // Partite salvate quando si andava ovunque: chi è fermo sceglie una città, chi cammina finisce il viaggio.
@@ -186,7 +187,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public IEnumerable<string> Told => Leg != null ? Enumerable.Empty<string>() : W.goal.Length > 0 ? W.ideas.Append(W.goal) : W.ideas;
 
         /// <summary>I luoghi conosciuti: dove sono stati, quelli in fondo alle strade che partono da lì, quelli di cui si parla, quelli raggiunti dalla carovana di Gormash, e i paesini lì attorno.</summary>
-        public HashSet<string> Known() => new HashSet<string>(W.visited.Concat(W.visited.SelectMany(Map.Neighbors)).Concat(Told).Concat(S.city.reached).Concat(S.villages.Select(v => v.id)).Concat(S.brood.tips).Concat(S.rite.seats.Where(x => x.heard || x.met).Select(x => x.city)));
+        public HashSet<string> Known() => new HashSet<string>(W.visited.Concat(W.visited.SelectMany(Map.Neighbors)).Concat(Told).Concat(S.city.reached).Concat(S.villages.Select(v => v.id)).Concat(S.brood.tips).Concat(Devourer.Heard(S) is { Length: > 0 } hungry ? new[] { hungry } : new string[0]).Concat(S.rite.seats.Where(x => x.heard || x.met).Select(x => x.city)));
 
         public float Length(string to) => Map.PathLength(Way(to));
         /// <summary>Quante ore di cammino, giorno e notte.</summary>
@@ -326,6 +327,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (!hers) W.ideas.Add(rest.OrderBy(x => x.old).ThenBy(x => Grade(x.threat) == Danger.Grade.Impossible).ThenByDescending(x => x.threat).ThenBy(x => x.length).First().Id);
             rest.RemoveAll(x => W.ideas.Contains(x.Id));
             if (IsGoal(Home)) W.ideas.Add(Home);
+            else if (Devourer.Heard(S) is { Length: > 0 } hungry && all.Any(x => x.Id == hungry) && !W.ideas.Contains(hungry)) W.ideas.Add(hungry);
             else if (small.Count > 1) W.ideas.Add(small[1]);
             else if (rest.Count > 0) W.ideas.Add(rest[S.dice.Range(0, rest.Count)].Id);
         }

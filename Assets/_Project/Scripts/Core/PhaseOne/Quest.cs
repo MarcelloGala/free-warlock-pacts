@@ -104,6 +104,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (s.boardDay == s.day && s.boardTown == Town(s)) return;
             (s.boardDay, s.boardTown) = (s.day, Town(s));
             foreach (var q in s.quests) q.missed = false;
+            Devourer.Tick(s, map);
             Residents.Evening(s, map, Town(s));
             foreach (var q in Here(s).ToList())
             {

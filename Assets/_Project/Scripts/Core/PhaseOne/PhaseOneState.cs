@@ -153,6 +153,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public List<LivingTown> towns = new List<LivingTown>();
         public int folkSeed;
         public List<Plot> plots = new List<Plot>();
+        /// <summary>Il Lord che affama le città (vedi <see cref="Devourer"/>).</summary>
+        public DevourerState devourer = new DevourerState();
         /// <summary>La missione con un filo di cui hanno parlato l'ultima sera, e il giorno (vedi <see cref="Silk"/>); vuoto = nessuna.</summary>
         public string asked = "";
         public int askedOn;

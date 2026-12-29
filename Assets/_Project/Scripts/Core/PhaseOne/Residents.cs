@@ -94,6 +94,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     id = id, start = s.day - Before,
                     town = home ? Settlers.Found("Gormash", "orchi", Village, seed, Settlers.Gormash) : Settlers.Found(r.Name, Races.All.Contains(r.Race) ? r.Race : "umani", WorldTrip.IsCity(r) ? City : Village, seed)
                 };
+                Devourer.Afflict(s, t);
                 s.towns.Add(t);
             }
             CatchUp(s, t);
@@ -165,9 +166,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 q.after = after != null ? "Ci hanno pensato loro. " + after.text : "Chi l’aveva appeso è venuto a riprenderselo, e non ha voluto dire perché.";
             }
             News(t);
+            if (Devourer.Rumour(s, map, town) is { } far) t.news.Add(far);
         }
 
-        private static bool Same(Trouble x, Quest q) => x.Kind == q.story && x.Deed.id == q.deed && x.Giver != null && (x.Other?.id ?? -1) == q.other.id;
+        // Di pozzi ce n'è uno solo: resta quello anche se intanto è arrivata la fame.
+        private static bool Same(Trouble x, Quest q) => x.Kind == q.story && (x.Kind == Trouble.Well || x.Deed.id == q.deed && x.Giver != null && (x.Other?.id ?? -1) == q.other.id);
 
         /// <summary>Le voci di stamattina: al massimo due, le più grosse da quando se n'è parlato l'ultima volta.</summary>
         private static void News(LivingTown t)
@@ -175,7 +178,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             t.news.Clear();
             var fresh = t.town.deeds.Skip(Math.Max(0, t.told + 1)).Where(d => !d.hidden && d.weight >= 5 && d.kind != "spedizione" && d.day > t.town.day - 15).ToList();
             t.told = t.town.deeds.Count - 1;
-            t.news.AddRange(fresh.OrderByDescending(d => d.weight).ThenByDescending(d => d.id).Take(2).OrderBy(d => d.id).Select(d => d.text));
+            t.news.AddRange(fresh.OrderByDescending(Rules.OfBlight).ThenByDescending(d => d.weight).ThenByDescending(d => d.id).Take(2).OrderBy(d => d.id).Select(d => d.text));
         }
 
         /// <summary>Un foglio nato da un guaio vero, o null se adesso nessuno ne ha uno da appendere.</summary>
@@ -188,15 +191,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var most = t.suspicion >= Wary || Villages.Unsettled(Villages.Find(s, town)) ? 1 : Sheets;
             if (open.Count(q => q.lived) >= most) return null;
             var used = s.quests.Where(q => q.lived && q.town == town).ToList();
-            var all = Rules.Troubles(t.town).Where(x => used.All(q => q.deed != x.Deed.id) && Fits(s, town, x)).ToList();
+            // Il foglio del pozzo, se nessuno l'ha preso, qualcuno lo riappende.
+            var all = Rules.Troubles(t.town).Where(x => used.All(q => q.deed != x.Deed.id || x.Kind == Trouble.Well && q.gone) && Fits(s, town, x)).ToList();
             all.RemoveAll(x => open.Any(q => q.giver == Voice(town, x.Giver) || Story.Of(q).Fact == LifeStory.FactOf(x.Kind)));
             if (all.Count == 0) return null;
             // Prima i generi che non si sentono da un po'.
             var last = used.Skip(Math.Max(0, used.Count - 2)).Select(q => q.story).ToList();
-            if (all.Any(x => !last.Contains(x.Kind))) all.RemoveAll(x => last.Contains(x.Kind));
+            if (all.Any(x => !last.Contains(x.Kind))) all.RemoveAll(x => last.Contains(x.Kind) && x.Kind != Trouble.Well);
             // Un guaio per genere, il più grosso: se no le vendette, che non mancano mai, coprirebbero tutto il resto.
             var heavy = all.OrderByDescending(x => x.Deed.weight).ThenByDescending(x => x.Deed.id).GroupBy(x => x.Kind).Select(g => g.First()).ToList();
-            var y = heavy[s.dice.Range(0, heavy.Count)];
+            // Se nessuno può più bere, il resto aspetta.
+            var y = heavy.Find(x => x.Kind == Trouble.Well) ?? heavy[s.dice.Range(0, heavy.Count)];
             var story = LifeStory.Find(y.Kind);
             var place = story.Places[s.dice.Range(0, story.Places.Length)];
             var q1 = new Quest
@@ -224,6 +229,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var t = Find(s, q.town);
             var x = t == null ? null : Rules.Troubles(t.town).FirstOrDefault(y => Same(y, q));
+            if (q.story == Trouble.Well) Devourer.Settle(s, q, end);
             if (x == null) return;
             var d = Rules.Settle(t.town, x, end, s.WithNello ? "Fosco e gli altri" : "Fosco e Ottavia");
             t.told = Math.Max(t.told, d.id);

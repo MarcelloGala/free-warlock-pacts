@@ -87,6 +87,8 @@ namespace FreeWarlockPacts.Core.Life
         public bool threatened;
         /// <summary>L'ultimo giorno in cui qualcuno è venuto a stare qui, e quanta gente c'era all'inizio.</summary>
         public int settledOn, size;
+        /// <summary>Qualcosa beve sotto il paese (vedi <see cref="Life.Blight"/>).</summary>
+        public Blight blight = new Blight();
 
         // ---------------------------------------------------------------- quanto succede
 
