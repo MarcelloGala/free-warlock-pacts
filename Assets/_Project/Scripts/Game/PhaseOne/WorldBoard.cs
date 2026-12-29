@@ -9,6 +9,8 @@ using FreeWarlockPacts.Core.World;
 using FreeWarlockPacts.Game.UI;
 using UnityEngine;
 
+using Siege = FreeWarlockPacts.Core.PhaseOne.Siege;
+
 namespace FreeWarlockPacts.Game.PhaseOne
 {
     /// <summary>
@@ -137,6 +139,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 {
                     Route = () => x.phase == Scouts.Back ? Enumerable.Reverse(x.route).ToList() : x.route, At = () => Scouts.Position(s, Trip.Map, x), Still = () => x.phase == Scouts.Listening, About = () => Scouts.Doing(s, Trip.Map, x)
                 });
+            if (s.siege.phase.Length > 0)
+                Show("esercito", "Esercito", SiegeFight.Soldier, () => new Extra
+                {
+                    Route = () => Siege.Route(s, Trip.Map), At = () => Siege.Position(s, Trip.Map), Still = () => Siege.Still(s), About = () => Siege.Doing(s, Trip.Map)
+                });
             foreach (var p in Bands.Living(s))
                 Show(BandId(p.who), Cast.Name(p.who), p.who, () => new Extra
                 {
@@ -199,13 +206,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public float X => _party.X;
         public float Y => _party.Y;
 
-        public IEnumerable<string> Owned => City.Open(Trip.S) ? Trip.S.villages.Where(v => v.taken).Select(v => v.id).Prepend(WorldTrip.Home) : Enumerable.Empty<string>();
+        public IEnumerable<string> Owned => City.Open(Trip.S) ? Trip.S.villages.Where(v => v.taken).Select(v => v.id).Concat(Trip.S.siege.taken ? new[] { Scouts.Altamura } : new string[0]).Prepend(WorldTrip.Home) : Enumerable.Empty<string>();
 
         private static readonly Color Gold = new Color(1.9f, 1.15f, 0.35f), Teal = new Color(0.35f, 1.35f, 1.5f), Violet = new Color(1.5f, 0.6f, 1.9f);
 
-        /// <summary>Fosco, gli altri warlock e i ragni sono legati alla patrona; la carovana e la lettera no.</summary>
+        /// <summary>Fosco, gli altri warlock i ragni e l'esercito sono legati alla patrona; la carovana e la lettera no.</summary>
         public Color? ThreadOf(string partyId) =>
-            partyId == _party.Id ? Gold : partyId.StartsWith(BandId(""), StringComparison.Ordinal) ? Teal : partyId.StartsWith("ragno-", StringComparison.Ordinal) ? Violet : (Color?)null;
+            partyId == _party.Id ? Gold : partyId.StartsWith(BandId(""), StringComparison.Ordinal) ? Teal : partyId == "esercito" || partyId.StartsWith("ragno-", StringComparison.Ordinal) ? Violet : (Color?)null;
 
         public string DangerText(Region r) => Danger.Text(Trip.DangerOf(r));
         public void ShowInn(string regionId) => PlaceTapped?.Invoke(regionId);

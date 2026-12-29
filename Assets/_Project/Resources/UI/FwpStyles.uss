@@ -441,6 +441,10 @@
 .f1 .f1-wrap { white-space: normal; }
 .f1-goals { flex-wrap: wrap; }
 .f1-panel.f1-letters { width: 1320px; max-height: 94%; }
+.f1-panel.f1-naming { width: 720px; }
+.f1-naming .btn--small, .f1-naming .f1-btn { margin: 0 10px 10px 0; }
+.f1-name-field { margin: 14px 0; height: 52px; font-size: 26px; }
+.f1-name-field > .unity-base-field__input { background-color: #0d0a12; border-width: 1px; border-color: #c79bff; border-radius: 4px; color: #ffd890; padding: 6px 14px; }
 .f1-letter-row { flex-direction: row; justify-content: center; margin-top: 12px; }
 .f1-letter { width: 298px; margin: 0 7px; padding: 10px 14px 14px 14px; background-color: #0d0a12; border-width: 1px; border-color: #5c4a86; border-radius: 4px; }
 .f1-letter-face { height: 190px; }

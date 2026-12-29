@@ -624,7 +624,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             if (S.over) return;
             // Senza Fosco non si va avanti: caduto lui, lo scontro è perso anche se i compagni sono in piedi.
-            if (!S.fighters.Any(f => f.Alive && f.mine) || S.fighters.Any(f => f.pacted && !f.Alive)) End(false);
+            if (!S.fighters.Any(f => f.Alive && f.mine) || S.fighters.Any(f => f.pacted && !f.guest && !f.Alive)) End(false);
             else if (!S.fighters.Any(f => f.Alive && !f.mine && !f.charmed)) End(true);
         }
 

@@ -63,6 +63,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ["ardesia"] = new Body("avv-chierico-dragonidi-f", 12, 11, 57, 57), ["baldo"] = new Body("avv-guerriero-halfling-m", 14, 10, 49, 53), ["ombretta"] = new Body("avv-ranger-tiefling-f", 15, 11, 55, 57),
             // Le evocazioni: disegni loro.
             ["ragno"] = new Body("f1-ragno-ricognitore", 9, 12, 39, 38),
+            // L'assedio di Altamura: tutti disegni in prestito, tinti e ingranditi in Look.
+            [SiegeFight.Soldier] = new Body("srd-swarm-of-insects", 13, 10, 50, 54), [SiegeFight.Ram] = new Body("f1-nidiata", 8, 11, 40, 38),
+            [Cast.King] = new Body("avv-paladino-umani-m", 11, 11, 57, 57), [SiegeFight.Captain] = new Body("avv-paladino-umani-f", 14, 12, 51, 57), [SiegeFight.Guard] = new Body("avv-guerriero-umani-m", 12, 11, 54, 56),
+            [SiegeFight.Archer] = new Body("avv-ranger-umani-f", 11, 11, 49, 57), [Cast.Citizen] = new Body("popolano-umani-f", 22, 11, 46, 57), [Cast.OldCitizen] = new Body("popolano-umani-m", 19, 11, 49, 57),
             // I nemici con un disegno tutto loro (tools/srd/sprite/prompt_fase1.csv).
             ["orsa"] = new Body("f1-orsa", 17, 19, 96, 92),
             ["cucciolo"] = new Body("f1-cucciolo", 8, 9, 38, 39),
@@ -101,6 +105,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             Cast.Double => (new Color(0.6f, 0.68f, 0.85f), 1f),
             Cast.Bolas => (Color.white, 0.34f),
+            SiegeFight.Soldier => (new Color(0.85f, 0.62f, 1f), 1f),
+            SiegeFight.Ram => (new Color(0.5f, 0.42f, 0.62f), 2.6f),
+            Cast.King => (new Color(1f, 0.85f, 0.5f), 1.12f),
+            Cast.OldCitizen => (new Color(0.8f, 0.82f, 0.95f), 1f),
             "albero-morto" => (new Color(0.62f, 0.55f, 0.55f), 1.6f),
             _ => (Color.white, 1f)
         };

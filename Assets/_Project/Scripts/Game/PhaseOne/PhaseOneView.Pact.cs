@@ -20,6 +20,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public sealed class NestRow
         {
             public string Id, Name, WhyNot;
+            /// <summary>I soldati di qui, e perché non se ne può deporre un altro. Null finché non c'è il covo.</summary>
+            public string Soldiers, SoldierWhyNot;
             public List<ScoutRow> Scouts = new List<ScoutRow>();
         }
 
@@ -75,7 +77,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             b.SetEnabled(on);
         }
 
-        public void ShowNests(string name, string summary, int cost, IReadOnlyList<NestRow> nests, IReadOnlyList<(string id, string label)> goals) => CityPage(name, summary, NestPage, page =>
+        public void ShowNests(string name, string summary, int cost, IReadOnlyList<NestRow> nests, IReadOnlyList<(string id, string label)> goals, ArmyRow army) => CityPage(name, summary, NestPage, page =>
         {
             Ui.Text("Un ragno ricognitore ascolta per due giorni in una città o in un paesino, e racconta quello che sente.", "f1-card-text", page);
             foreach (var n in nests)
@@ -98,7 +100,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
                     }
                     else if (!string.IsNullOrEmpty(x.Story)) Ui.Text("Ha sentito: " + x.Story + ".", "f1-small f1-wrap", row);
                 }
+                if (army != null) ShowSoldiers(n, army.Cost, row);
             }
+            if (army != null) ShowArmy(army, page);
         });
 
         /// <param name="whyNot">Perché non si può cominciare; null = si può.</param>

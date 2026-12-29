@@ -952,6 +952,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>Hanno l'ordine di prendere un paesino; e ci stanno già andando.</summary>
         private bool Ordered => W.order.Length > 0;
+        /// <summary>Sono ad Altamura, e aspettano che l'esercito e gli altri siano lì.</summary>
+        private bool Besieging => Ordered && !Walking && W.at == W.order && W.order == Scouts.Altamura;
         private bool Marching => Ordered && W.goal == W.order;
 
         /// <summary>Partono per il paesino da prendere, senza votare e per la strada più conveniente.</summary>
@@ -977,6 +979,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Cosa stanno facendo mentre sono fermi, in una riga.</summary>
         public string Doing =>
             W.fell && Clock.Now(S) < W.since + BoardAfter ? "Sono arrivati zoppicando. Fosco ha le gambe nuove, Ottavia non ha fatto domande."
+            : Besieging ? "Sono ad Altamura, e aspettano. Fosco guarda le mura, e cerca di non sembrare uno che guarda le mura."
             : InTown && S.life.town == W.at && S.Hour >= BedTo && S.Hour < BedFrom && !Ready ? string.Join(" ", Party.Select(who => $"{Cast.Name(who)} {Routine.Doing(S.life, who, Clock.Now(S))}."))
             : S.Hour < PeopleFrom || S.Hour >= VotesTo ? "È notte. Stanno in locanda, svegli: Ottavia lucida la spada, Fosco la guarda lucidare."
             : Rest.Needed(S) && Sleepy ? "Si fasciano, e fanno il meno possibile. Stasera si dorme."
@@ -1002,7 +1005,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var dream = free && !W.fell ? Steps.SognoRiposo : !free && Offers ? Steps.SognoFogli : !Ordered && W.ideas.Count > 1 || W.fell ? Steps.SognoMondo : Steps.SognoRiposo;
             if (!InCity(Here)) return Rest.Needed(S) ? Rest.Stop(S, Steps.Mondo, dream) : null;
             // Chi ha un ordine non aspetta la sera: dorme solo se è ferito, e subito.
-            if (Ordered ? !Rest.Needed(S) : !Sleepy || S.Hour >= BedTo && S.Hour < BedFrom) return null;
+            if (Ordered && !(Besieging && !Siege.Gathered(S)) ? !Rest.Needed(S) : !Sleepy || S.Hour >= BedTo && S.Hour < BedFrom) return null;
             W.slept = true;
             S.life.extra = false;
             return Rest.InTown(S, Steps.Mondo, dream);
@@ -1019,6 +1022,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (InTown) Live();
             var rest = RestHere();
             if (rest != null) return rest;
+            if (Besieging)
+            {
+                if (Siege.Gathered(S)) return Steps.VigiliaAltamura;
+                Clock.Pass(S, hours);
+                return null;
+            }
             if (Ordered) return W.at == W.order ? Steps.Vigilia : March();
             Clock.Pass(S, hours);
             if (InTown)

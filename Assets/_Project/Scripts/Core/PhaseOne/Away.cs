@@ -80,6 +80,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case Steps.Paesino: return "Sono arrivati in un paesino, e tutti li guardano.";
                 case Steps.Vigilia:
                 case Steps.Assalto: return "Hanno un ordine, e lo stanno eseguendo.";
+                case Steps.VigiliaAltamura: return "È la notte prima. Altamura dorme, loro no.";
+                case Steps.Mura: return "Il bosco sotto Altamura si è alzato in piedi.";
+                case Steps.PiazzaAltamura: return "I soldati sono in piazza. In mezzo c’è Fosco.";
+                case Steps.Trono: return "Sono nella sala del trono, davanti al re.";
+                case Steps.ReDeposto: return "Il re di Altamura è in ginocchio, e dice la verità.";
+                case Steps.RitirataAltamura: return "È andata male. Altamura inchioda la porta nuova.";
                 case Steps.CullaPaesino: return "Il paesino è preso. Scendono nella cisterna.";
                 case Steps.Incontro: return "Al tavolo accanto c’è qualcuno di strano.";
                 default: return "Stanno parlando.";

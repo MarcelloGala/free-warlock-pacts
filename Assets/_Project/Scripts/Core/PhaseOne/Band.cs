@@ -54,7 +54,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
     public static class Bands
     {
         /// <summary>Le fasi: in locanda fino a sera, il sogno, il sonno, la strada tra due città, l'andata, la scelta, lo scontro, il ritorno, la supplica.</summary>
-        public const string Rest = "locanda", Dream = "sogno", Sleep = "sonno", Travel = "viaggio", Out = "andata", Ask = "scelta", Fight = "scontro", Home = "ritorno", Plea = "supplica";
+        public const string Rest = "locanda", Dream = "sogno", Sleep = "sonno", Travel = "viaggio", Out = "andata", Ask = "scelta", Fight = "scontro", Home = "ritorno", Plea = "supplica", Siege = "assedio";
 
         /// <summary>Quanti compagni prende, quanti lavori fa prima di cambiare città, e quante ore dura la strada verso il lavoro.</summary>
         public const int Mates = 2, JobsPerCity = 2;
@@ -178,12 +178,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     Go(b, Dream, 0);
                     break;
                 case Sleep:
-                    b.hp = MaxHp(p);
-                    foreach (var m in b.mates) m.hp = Fighter(p, m.id).maxHp;
+                    Mend(p);
                     if (b.mates.Count < Mates) told.AddRange(Hire(s, p).Select(m => $"Alla gilda di {p.cityName} {name} ha trovato {m.Name}, {m.Trade}"));
                     if (b.life.town != p.city) Routine.Arrive(b.life, p.city);
                     // Prima il giro della città, poi i lavori; e quando hanno finito, un altro giorno se a qualcuno manca qualcosa.
-                    if (!Routine.Toured(b.life, Party(b, p.who))) Roam(s, p);
+                    if (Core.PhaseOne.Siege.Wants(s, p, map)) Muster(s, p, map, told);
+                    else if (!Routine.Toured(b.life, Party(b, p.who))) Roam(s, p);
                     else if (b.jobs >= JobsPerCity && !b.life.stayed && Party(b, p.who).Count(who => Routine.Misses(s, who, (int)(b.clock / 24)).Count > 0) * 2 > Mates + 1)
                     {
                         b.life.stayed = true;
@@ -198,8 +198,19 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     p.cityName = map.Get(p.city).Name;
                     b.jobs = 0;
                     b.route.Clear();
+                    if (p.city == Scouts.Altamura && Core.PhaseOne.Siege.Ordered(s))
+                    {
+                        told.Add($"{name} è a {p.cityName}, e aspetta");
+                        Go(b, Siege, Wait);
+                        break;
+                    }
                     told.Add($"{name} è a {p.cityName}{Swap(s, p)}");
                     Roam(s, p);
+                    break;
+                case Siege:
+                    // Finito l'assedio, o finito male: la vita di prima, da domattina.
+                    if (Core.PhaseOne.Siege.Ordered(s)) Go(b, Siege, Wait);
+                    else Go(b, Sleep, HoursTo(b, LeaveAt));
                     break;
                 case Out:
                     Go(b, Ask, 0);
@@ -229,6 +240,41 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         private static List<string> Party(BandState b, string who) => b.mates.Select(m => m.id).Prepend(who).ToList();
+
+        /// <summary>Ogni quante ore chi aspetta l'assedio guarda se è finito.</summary>
+        private const float Wait = 2;
+
+        /// <summary>C'è da prendere Altamura: partono subito, o restano lì se ci sono già.</summary>
+        private static void Muster(PhaseOneState s, PactedState p, WorldMap map, List<string> told)
+        {
+            var b = p.band;
+            if (p.city == Scouts.Altamura)
+            {
+                Go(b, Siege, Wait);
+                return;
+            }
+            told.Add($"{Cast.Name(p.who)} e i suoi vanno ad Altamura. È un ordine, e lo sanno solo loro");
+            b.route = map.Path(p.city, Scouts.Altamura);
+            Go(b, Travel, map.PathLength(b.route) / WorldTrip.UnitsPerHour);
+        }
+
+        /// <summary>Hanno dormito: sono di nuovo interi.</summary>
+        internal static void Mend(PactedState p)
+        {
+            p.band.hp = MaxHp(p);
+            foreach (var m in p.band.mates) m.hp = Fighter(p, m.id).maxHp;
+        }
+
+        /// <summary>Escono da uno scontro combattuto accanto a Fosco: le ferite restano, ma nessuno di loro ci muore.</summary>
+        internal static void Back(PactedState p, FightState f)
+        {
+            foreach (var o in f.fighters.Where(o => Company(p).Contains(o.id)))
+            {
+                if (o.id == p.who) p.band.hp = Math.Max(1, Math.Min(MaxHp(p), o.hp));
+                else p.band.mates.Find(m => m.id == o.id).hp = Math.Max(1, o.hp);
+                KitOf(p, o.id).potions = o.potions;
+            }
+        }
 
         /// <summary>Girano la città fino a sera, ognuno per conto suo.</summary>
         private static void Roam(PhaseOneState s, PactedState p)
@@ -589,6 +635,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case Out: return $"{name} ha un lavoro: {BandTales.Jobs[b.job].Title}. Ci arriva tra {City.Span(b.until - b.clock)}.";
                 case Ask: return $"{name} aspetta una tua parola prima di cominciare.";
                 case Fight: return $"{name} combatte.";
+                case Siege: return $"{name} è ad Altamura, e aspetta l’alba giusta.";
                 case Home: return $"{name} torna a {p.cityName}. Arriva tra {City.Span(b.until - b.clock)}.";
                 default: return $"{name} e i suoi sono a terra. Senza una risposta muoiono tra {City.Span(Math.Max(0, b.until - b.clock))}.";
             }
@@ -597,7 +644,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Cosa sta facendo, in due parole.</summary>
         public static string Short(PactedState p) => p.band.phase switch
         {
-            "" => "dorme", Rest => "in città", Dream => "sogna", Sleep => "dorme", Travel => "in viaggio", Out => "va a un lavoro", Ask => "ti chiede una cosa", Fight => "combatte", Home => "torna a casa", _ => "sta morendo"
+            "" => "dorme", Rest => "in città", Dream => "sogna", Sleep => "dorme", Travel => "in viaggio", Out => "va a un lavoro", Ask => "ti chiede una cosa", Fight => "combatte", Home => "torna a casa", Siege => "aspetta l’assedio", _ => "sta morendo"
         };
 
         /// <summary>Come stanno, una riga ciascuno.</summary>

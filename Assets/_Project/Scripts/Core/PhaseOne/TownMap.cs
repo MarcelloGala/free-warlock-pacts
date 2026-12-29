@@ -61,7 +61,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             new Area(3.5f, 5.1f, -2, -1.3f), new Area(5.2f, 9.2f, -5, -1.3f), new Area(13.8f, 17.8f, -6.6f, -4.2f), new Area(-3.9f, -2.5f, 3, 4.2f),
             new Area(0.6f, 1.9f, 1.1f, 2.4f), new Area(-15, -11.2f, 4.4f, 7.4f),
             // I posti delle opere di Gormash (vedi City): liberi anche prima che ci siano, così le strade non cambiano.
-            new Area(12.3f, 16.4f, 3, 7.8f), new Area(5.3f, 8.8f, 4.2f, 7.6f), new Area(7, 9, -10, -8), new Area(-8.7f, -7.1f, -10, -8.1f), new Area(-4.6f, -3.2f, -10.2f, -8.3f)
+            new Area(12.3f, 16.4f, 3, 7.8f), new Area(5.3f, 8.8f, 4.2f, 7.6f), new Area(7, 9, -10, -8), new Area(-2, -0.2f, -4.6f, -1.9f), new Area(-8.7f, -7.1f, -10, -8.1f), new Area(-4.6f, -3.2f, -10.2f, -8.3f)
         };
 
         private static float Stream(float d) => 11 + (float)Math.Sin(d * 0.33) * 0.5f;

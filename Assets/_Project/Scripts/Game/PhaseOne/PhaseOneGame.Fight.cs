@@ -41,10 +41,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _view.ThreadClicked += () =>
             {
                 // Mentre una mossa del giocatore è in corso il filo non si tocca.
-                if (_fight?.Current != null && _fight.Current.pacted && State.taut && !_waiting) return;
+                if (_fight?.Current != null && Held(_fight.Current) && State.taut && !_waiting) return;
                 State.taut = !State.taut;
                 _view.SetThread(State.taut);
-                if (State.taut && _fight?.Current != null && _fight.Current.pacted) _view.Voice("Riprendi il filo: lo controlli dal prossimo turno.");
+                if (State.taut && _fight?.Current != null && Held(_fight.Current)) _view.Voice("Riprendi il filo: lo controlli dal prossimo turno.");
             };
             _view.HabitsClicked += ShowHabits;
             _view.ViewClicked += () =>
@@ -105,9 +105,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 if (!f.Alive) s.Figure.Once("death", 1000);
                 if (!f.Alive && !Fight.CanRise(f)) Gone(s);
                 s.Figure.Left = !f.mine;
-                s.Figure.Pull = f.pacted ? State.taut ? 1 : 0 : -1;
+                s.Figure.Pull = Held(f) ? State.taut ? 1 : 0 : -1;
             }
-            _rig.Focus = Find(Lead)?.Figure;
+            // Alle mura di Altamura Fosco non c'è: parla la capitana, e nessuno ha un filo.
+            var voice = Find(Lead) ?? _shown.Values.FirstOrDefault(s => s.Kind == SiegeFight.Captain) ?? _shown.Values.First();
+            _rig.Focus = voice.Figure;
             _rig.Pan = Vector2.zero;
             Look(Scene3D.Shot.Low, cut: Veil >= 1);
             _view.SetView(false);
@@ -118,7 +120,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return Curtain(false);
             if (_fight.Current == null)
             {
-                yield return Bubble(Find(Lead), opening, 2.2f);
+                yield return Bubble(voice, opening, 2.2f);
                 yield return Play(_fight.NextTurn());
             }
             else
@@ -131,9 +133,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
             {
                 var a = _fight.Current;
                 _late = false;
-                if (a.pacted && State.taut) yield return Command();
+                if (Held(a) && State.taut) yield return Command();
                 // Il filo può essersi allentato a metà turno, o il tempo può essere finito: il resto lo fa lui.
-                if (!_fight.S.over && a.Alive && (_late || !(a.pacted && State.taut)))
+                if (!_fight.S.over && a.Alive && (_late || !(Held(a) && State.taut)))
                 {
                     _view.Voice(_late ? $"{a.name} non aspetta: fa da solo." : $"Tocca a {a.name}.");
                     yield return Wait(0.45f);
@@ -145,7 +147,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (_fight.S.won)
             {
                 _view.Voice($"Vittoria in {_fight.S.round} giri.");
-                yield return Bubble(Find(Lead), ending, 2.6f);
+                yield return Bubble(voice, ending, 2.6f);
             }
             else yield return Wait(0.5f);
             _view.Voice(null);
@@ -157,12 +159,15 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return ShowSpoils(State.CloseFight());
         }
 
+        /// <summary>Ha il filo che il giocatore può prendere: gli altri warlock, venuti ad aiutare, si battono da soli.</summary>
+        private static bool Held(Fighter f) => f.pacted && !f.guest;
+
         /// <summary>I comandi dello scontro, se lo si sta guardando.</summary>
         private void ShowFightBar()
         {
             if (_away) return;
             _view.SetThread(State.taut);
-            _view.ShowFight(true, State.spells.Count > 0 && Lead == Cast.Fosco);
+            _view.ShowFight(true, State.spells.Count > 0 && Lead == Cast.Fosco && Find(Lead) != null, Find(Lead) != null);
             if (_fight.Current != null) ShowTurn();
         }
 
@@ -683,7 +688,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                         // Chi si può rialzare tiene il nome sopra la testa: si deve vedere dov'è.
                         if (Fight.CanRise(fallen)) _view.Voice($"{fallen.name} è a terra. Da vicino, con un’azione, si può rialzare.");
                         else Gone(who);
-                        if (!fallen.pacted)
+                        if (!Held(fallen))
                         {
                             yield return Wait(who.Figure.Once("death", 11) + 0.3f);
                             break;

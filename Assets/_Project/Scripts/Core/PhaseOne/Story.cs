@@ -276,6 +276,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             s.Learn(Worth(s.level));
             Quests.Like(s, Q.town, Q.giver, c.Regard);
             Villages.Bind(s, Q.town, Q.giver, c.Regard);
+            Siege.Learn(s, Q.town, c.Regard);
             Q.done = true;
             s.rite.passing = Q.meets;
             s.sinceSilk++;

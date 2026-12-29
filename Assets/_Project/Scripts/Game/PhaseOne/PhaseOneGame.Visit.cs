@@ -74,7 +74,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
             var village = Villages.Find(State, place.Id);
             var mine = place.Id == WorldTrip.Home && City.Open(State);
-            _view.Peek(true, mine ? "Opere" : village != null ? "Ordini" : null, () =>
+            _view.Peek(true, mine ? "Opere" : village != null || IsAltamura(place.Id) ? "Ordini" : null, () =>
             {
                 if (_outing != null) return;
                 Peek(false);
@@ -216,7 +216,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var mine = _place.Id == WorldTrip.Home && City.Open(State);
             var text = _withParty ? Watched is { } p ? Bands.Doing(p, WorldMap) : Trip.Waiting ? Trip.Leg.Waiting ?? "" : Trip.Doing
                 : village != null ? string.Join(" ", Villages.Report(State, village).Take(village.taken ? 2 : 1))
-                : mine && State.city.building.Length > 0 ? $"{City.Find(State.city.building).Name}: ancora {City.TimeLeft(State)}." : mine ? City.Summary(State) : "";
+                : mine && State.city.building.Length > 0 ? $"{City.Find(State.city.building).Name}: ancora {City.TimeLeft(State)}." : mine ? City.Summary(State) : IsAltamura(_place.Id) ? Siege.Report(State, WorldMap)[0] : "";
             _view.PeekText(_place.Name, Clock.Text(HourNow), text);
         }
 

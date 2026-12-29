@@ -138,6 +138,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             if (v.taken) return "È già tuo.";
             if (s.world.order == v.id) return "L’ordine è dato.";
+            if (s.world.order == Scouts.Altamura) return "Prima finiscono con Altamura.";
             if (Ordered(s) is { } other) return $"Prima finiscono con {other.name}.";
             if (v.threads.Count < Needed) return $"Fili in mano tua: {v.threads.Count} su {Needed}.";
             var price = Price(s, v);

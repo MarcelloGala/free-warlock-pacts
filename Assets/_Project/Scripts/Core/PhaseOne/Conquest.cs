@@ -390,6 +390,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         internal static void Collect(PhaseOneState s)
         {
             Villages.Collect(s);
+            Siege.Collect(s);
             if (!s.Has(Conquest.Planted) || s.day <= s.nestDay) return;
             s.power += (s.day - s.nestDay) * PerDay(s);
             s.nestDay = s.day;

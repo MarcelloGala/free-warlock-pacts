@@ -17,6 +17,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool mine;
         /// <summary>Ha un patto: si può giocare a mano.</summary>
         public bool pacted;
+        /// <summary>Un altro warlock, venuto ad aiutare: se cade lui lo scontro va avanti, e se la sbriga da solo.</summary>
+        public bool guest;
         public int hp, maxHp, armor, initiative;
         public int toHit, damageDie, damageBonus;
         /// <summary>Con che cosa colpisce, già con l'articolo ("con la lama").</summary>

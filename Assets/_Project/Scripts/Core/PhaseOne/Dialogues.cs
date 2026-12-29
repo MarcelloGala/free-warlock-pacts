@@ -69,6 +69,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string Gorrok = "gorrok";
         /// <summary>Chi comanda nei paesini (<see cref="VillageTales"/>).</summary>
         public const string Ringer = "campanaro", TurnChief = "capo-di-turno", Protector = "protettore";
+        /// <summary>Altamura: il re, e chi c'è in piazza (<see cref="SiegeTales"/>).</summary>
+        public const string King = "re", Citizen = "cittadina", OldCitizen = "cittadino";
 
         private static readonly Dictionary<string, string> Names = new Dictionary<string, string>
         {
@@ -78,7 +80,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             [Trader] = "Carovaniera", [Carter] = "Carrettiere", [Deserter] = "Disertore", [Boy] = "Garzone", [Collector] = "Esattore", ["sgherro"] = "Uomo armato", ["compratore"] = "Uomo armato", ["guardia"] = "Guardia", ["bandito"] = "Bandito", ["ragazzo"] = "Ragazzo", ["ragazza"] = "Ragazza",
             ["affamata"] = "Donna affamata", ["ladro"] = "Ladro", ["complice"] = "Uomo con la pera", ["rivale"] = "Vecchio socio", ["fuggiasca"] = "Fuggiasca", ["scheletro"] = "Custode",
             ["contrabbandiere"] = "Contrabbandiere", ["sonnambulo"] = "Sonnambulo", ["domatore"] = "Signore gentile", [Gorrok] = "Gorrok", [Bolas] = "Bolas",
-            [Ringer] = "Campanaro", [TurnChief] = "Capo di turno", [Protector] = "Protettore",
+            [Ringer] = "Campanaro", [TurnChief] = "Capo di turno", [Protector] = "Protettore", [King] = "Re", [Citizen] = "Fornaia", [OldCitizen] = "Signore con il cane", [SiegeFight.Captain] = "Capitana", [SiegeFight.Guard] = "Guardia",
             [Candidates.Isotta] = "Isotta", [Candidates.Grumo] = "Grumo", [Candidates.Pepita] = "Pepita", [Candidates.Corvino] = "Corvino"
         };
 

@@ -82,7 +82,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                     var mine = id == WorldTrip.Home && City.Open(State);
                     OpenCity(mine);
                     if (mine) return;
-                    OpenVillage(Villages.Find(State, id) != null ? id : null);
+                    OpenVillage(Villages.Find(State, id) != null || IsAltamura(id) ? id : Siege.Ordered(State) && Trip.W.order == Scouts.Altamura ? "Vanno ad Altamura. Qualcun altro ci va da più tempo, più piano, e di notte." : null);
                     if (_villageOpen != null) return;
                     if (!Trip.Known().Contains(id)) _view.PlaceCard(null, null);
                     else _view.PlaceCard(Trip.NameOf(id), Trip.W.ideas.Contains(id) ? $"{Trip.About(id)}.\n{Trip.WhoWants(id)}" : Trip.About(id) + ".");
@@ -123,8 +123,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
         }
 
+        /// <summary>Altamura ha una scheda tutta sua da quando se ne parla come di una cosa da prendere.</summary>
+        private bool IsAltamura(string id) => id == Scouts.Altamura && Siege.Known(State);
+
         private void DropWorld()
         {
+            _nameless = false;
+            _view.HideNaming();
             _board = null;
             _map = null;
             _near = _onMap = _roadTried = _cityOpen = _peeking = false;
