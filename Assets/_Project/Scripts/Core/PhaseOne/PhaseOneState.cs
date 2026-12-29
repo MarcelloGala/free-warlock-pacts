@@ -130,6 +130,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public CityState city = new CityState();
         /// <summary>I paesini vicini, da quando Gormash è presa (vedi <see cref="Villages"/>).</summary>
         public List<VillageState> villages = new List<VillageState>();
+        /// <summary>Il Lord che affama le città (vedi <see cref="Devourer"/>).</summary>
+        public DevourerState devourer = new DevourerState();
         /// <summary>Il rito del nuovo patto (vedi <see cref="Rite"/>), i warlock dopo Fosco, e i ragni ricognitori (vedi <see cref="Scouts"/>).</summary>
         public RiteState rite = new RiteState();
         public List<PactedState> pacted = new List<PactedState>();
@@ -153,8 +155,6 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public List<LivingTown> towns = new List<LivingTown>();
         public int folkSeed;
         public List<Plot> plots = new List<Plot>();
-        /// <summary>Il Lord che affama le città (vedi <see cref="Devourer"/>).</summary>
-        public DevourerState devourer = new DevourerState();
         /// <summary>La missione con un filo di cui hanno parlato l'ultima sera, e il giorno (vedi <see cref="Silk"/>); vuoto = nessuna.</summary>
         public string asked = "";
         public int askedOn;
