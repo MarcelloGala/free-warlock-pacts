@@ -348,6 +348,14 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.ScontroPaesino: return VillageBattle();
                 case Steps.CullaPaesino: return VillageCradle();
                 case Steps.RitirataPaesino: return VillageRetreat();
+                case Steps.VigiliaAltamura: return SiegeCouncil();
+                case Steps.Mura: return AtTheWalls();
+                case Steps.ScontroMura: return WallsBattle();
+                case Steps.PiazzaAltamura: return InAltamura();
+                case Steps.Trono: return ThroneRoom();
+                case Steps.ScontroTrono: return ThroneBattle();
+                case Steps.ReDeposto: return KingDown();
+                case Steps.RitirataAltamura: return SiegeRetreat();
                 case Steps.Incontro: return Encounter();
                 case Steps.Lettera: return LetterNight();
                 case Steps.SognoPatto: return PactDream();

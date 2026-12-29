@@ -72,8 +72,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
         }
 
         /// <param name="habits">Fosco conosce delle magie: si può dire quando usarle da solo.</param>
-        public void ShowFight(bool on, bool habits = false)
+        public void ShowFight(bool on, bool habits = false, bool thread = true)
         {
+            Ui.SetVisible(_thread, thread);
             Ui.SetVisible(_habits, habits);
             Ui.SetVisible(_fight, on);
             Ui.SetVisible(_fightCorner, on);

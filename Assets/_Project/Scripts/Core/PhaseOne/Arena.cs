@@ -241,10 +241,49 @@ namespace FreeWarlockPacts.Core.PhaseOne
             LampName = "la campana", LampFalls = "La campana crolla", LampMisses = "sulla terra battuta"
         };
 
+        /// <summary>
+        /// Sotto le mura di Altamura: la porta grande in mezzo, il fossato a sinistra, il terrapieno degli arcieri a destra, i pezzi di pietra caduti da usare
+        /// come riparo, e il cesto con cui tirano su la spesa.
+        /// </summary>
+        public static readonly Arena Walls = new Arena
+        {
+            Place = "mura",
+            Room = new Area(-9, 9, -5, 5),
+            Pit = new Area(-6.8f, -3.6f, -1.4f, 0.4f),
+            Dais = new Area(4.6f, 9, -5.4f, -1.8f),
+            DaisHeight = 0.6f,
+            Steps = new Area(3.85f, 4.6f, -3.8f, -2.2f),
+            StepsHeight = 0.3f,
+            Web = new Disc(98, 98, 1),
+            Lamp = new Disc(2.4f, 0.4f, 1.5f, 2.6f),
+            Cocoon = new Disc(-99, -99, 0),
+            Columns = new[] { new Disc(-2.4f, -0.4f, 0.55f, 0.9f), new Disc(4.4f, 2.8f, 0.5f, 0.9f), new Disc(6.6f, 0.8f, 0.5f, 0.85f), new Disc(-5.2f, 3.2f, 0.5f, 0.8f) },
+            LampName = "il cesto della spesa", LampFalls = "Il cesto della spesa crolla", LampMisses = "sull’erba vuota"
+        };
+
+        /// <summary>La sala del trono di Altamura: il trono in fondo sulla pedana, quattro colonne, il tavolo per dodici da una parte, e il lampadario di ferro.</summary>
+        public static readonly Arena Throne = new Arena
+        {
+            Place = "trono",
+            Room = new Area(-8, 8, -4.8f, 4.6f),
+            Pit = new Area(98, 98, 98, 98),
+            Dais = new Area(-2.6f, 2.6f, -4.8f, -3),
+            DaisHeight = 0.3f,
+            Web = new Disc(98, 98, 1),
+            Lamp = new Disc(0, 0.9f, 1.5f, 3),
+            Cocoon = new Disc(0, -4, 0.9f),
+            Columns = new[]
+            {
+                new Disc(-4.4f, -2.8f, 0.4f, 4.4f), new Disc(4.4f, -2.8f, 0.4f, 4.4f), new Disc(-4.4f, 2.8f, 0.4f, 1.2f), new Disc(4.4f, 2.8f, 0.4f, 1.2f),
+                new Disc(6, -1.2f, 0.65f, 0.9f), new Disc(6, -0.2f, 0.65f, 0.9f), new Disc(6, 0.8f, 0.65f, 0.9f)
+            },
+            LampName = "il lampadario di ferro", LampFalls = "Il lampadario di ferro crolla", LampMisses = "sul pavimento"
+        };
+
         /// <summary>Le regole del pavimento di un luogo, per nome; null dove non si combatte.</summary>
         public static Arena Of(string place) => place switch
         {
-            "cripta" => Crypt, "strada" => Road, "bosco" => Woods, "pascoli" => Pastures, "santuario" => Shrine, "porta" => Gate, "piazza" => Square, "salone" => Hall, "paesino" => Village, "sogno" => Dream, _ => null
+            "cripta" => Crypt, "strada" => Road, "bosco" => Woods, "pascoli" => Pastures, "santuario" => Shrine, "porta" => Gate, "piazza" => Square, "salone" => Hall, "paesino" => Village, "mura" => Walls, "trono" => Throne, "sogno" => Dream, _ => null
         };
 
         /// <summary>Il sogno: un piano vuoto.</summary>

@@ -13,7 +13,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
     /// </summary>
     public sealed partial class PhaseOneGame
     {
-        /// <summary>Il paesino di cui è aperta la scheda, o null.</summary>
+        /// <summary>Il paesino di cui è aperta la scheda, o Altamura, o null.</summary>
         private string _villageOpen;
         /// <summary>Quello che c'è scritto adesso nella scheda: si rifà solo se cambia.</summary>
         private string _villageShown;
@@ -35,7 +35,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>La scheda del paesino, se è aperta: com'è messo, l'ordine, e il paese da guardare se ci sono o se è già tuo.</summary>
         private void ShowVillage()
         {
-            if (_villageOpen == null || !_onMap || _peeking || !(Villages.Find(State, _villageOpen) is { } v)) return;
+            if (_villageOpen == null || !_onMap || _peeking) return;
+            if (_villageOpen == Scouts.Altamura)
+            {
+                ShowAltamura();
+                return;
+            }
+            if (!(Villages.Find(State, _villageOpen) is { } v)) return;
             var here = !Trip.Walking && Trip.Stop?.Id == v.id;
             var why = Villages.WhyNot(State, v);
             var price = Villages.Price(State, v);

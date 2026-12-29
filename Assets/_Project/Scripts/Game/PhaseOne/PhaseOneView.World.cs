@@ -143,6 +143,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             PlaceCard(null, null);
             HideCity();
             HideLetters();
+            HideNaming();
         }
 
         /// <summary>Sulla mappa il Potere sta nella barra in basso.</summary>

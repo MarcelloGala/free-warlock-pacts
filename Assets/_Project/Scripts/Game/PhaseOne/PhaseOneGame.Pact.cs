@@ -75,9 +75,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var from = Scouts.Find(s, _scout)?.nest ?? WorldTrip.Home;
             _view.ShowNests("Gormash", City.Summary(s), Scouts.Cost, Scouts.Nests(s).Select(nest => new PhaseOneView.NestRow
             {
-                Id = nest, Name = "Nido di " + Trip.Map.Get(nest).Name, WhyNot = Scouts.WhyNot(s, nest),
+                Id = nest, Name = "Nido di " + Trip.Map.Get(nest).Name, WhyNot = Scouts.WhyNot(s, nest), Soldiers = Army.Report(s, nest), SoldierWhyNot = Army.WhyNot(s, nest),
                 Scouts = Scouts.Of(s, nest).Select(x => new PhaseOneView.ScoutRow { Name = x.name, Doing = Scouts.Doing(s, Trip.Map, x), Story = x.story, Ready = x.phase == Scouts.Ready, Picked = x.phase == Scouts.Ready && x.name == _scout }).ToList()
-            }).ToList(), Scouts.Targets(s, Trip.Map).Select(r => (r.Id, $"{r.Name} · {Scouts.Journey(Trip.Map, from, r.Id)}")).ToList());
+            }).ToList(), Scouts.Targets(s, Trip.Map).Select(r => (r.Id, $"{r.Name} · {Scouts.Journey(Trip.Map, from, r.Id)}")).ToList(), !Army.Open(s) ? null : new PhaseOneView.ArmyRow
+            {
+                Cost = Army.Cost, RamCost = Army.RamCost, Ram = Army.RamReport(s), RamWhyNot = Army.WhyNotRam(s), Escorted = Army.Escorted(s), CanEscort = City.Has(s, City.Stable) && Army.Fit(s) > 0,
+                Marching = s.siege.phase.Length > 0 ? Siege.Doing(s, Trip.Map) : null
+            });
         }
 
         private void ShowRite()

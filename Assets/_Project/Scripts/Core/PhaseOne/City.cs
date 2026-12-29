@@ -55,7 +55,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
     /// </summary>
     public static class City
     {
-        public const string Stable = "stalla", Mill = "filanda", Tower = "torre", Garden = "orto", Shrine = "tela";
+        public const string Stable = "stalla", Mill = "filanda", Tower = "torre", Garden = "orto", Shrine = "tela", Den = "covo";
 
         public static readonly IReadOnlyList<Work> Works = new[]
         {
@@ -83,6 +83,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 Id = Shrine, Name = "Santuario della Tela", Cost = 30, Days = 9, Needs = Mill, Effect = "Il nido rende 1 Potere in più al giorno.",
                 Done = "A Gormash il vecchio santuario ha di nuovo un tetto. È di seta, e nessuno ha visto chi l’ha tessuto"
+            },
+            new Work
+            {
+                Id = Den, Name = "Covo", Cost = 12, Days = 5, Needs = Stable, Effect = "Nei tuoi nidi puoi deporre soldati, e più avanti un ariete.",
+                Done = "A Gormash il covo è finito. Sembra una cantina, e chi ci scende per il vino risale con l’acqua e non se ne accorge"
             }
         };
 
@@ -218,6 +223,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             // Il rito viene prima: finché dura sposta avanti le opere.
             Rite.Tick(s, map, told);
             Scouts.Tick(s, map, told);
+            Army.Tick(s, map, told);
+            Siege.Tick(s, map, told);
             if (s.city.building.Length > 0 && now >= DoneAt(s))
             {
                 var w = Find(s.city.building);
@@ -246,7 +253,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 if (now < c.since || !(Choose(s, map) is { } to)) return false;
                 c.route = map.Path(WorldTrip.Home, to);
                 (c.back, c.from, c.next) = (false, 0, "");
-                c.robbed = !Has(s, Tower) && s.dice.NextDouble() < Robbery;
+                c.robbed = !Has(s, Tower) && !Army.Escorted(s) && s.dice.NextDouble() < Robbery;
                 if (c.trips++ == 0) told.Add($"La prima carovana di Gormash è partita per {map.Get(to).Name}");
                 return true;
             }

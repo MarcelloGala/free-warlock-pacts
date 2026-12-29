@@ -26,10 +26,10 @@ const suolo = () => tela((EX1 - EX0) * T, (EZ1 - EZ0) * T, (px, py) => {
   if (d < 0) return scegli(TERRA, vn(px / 17, py / 11) * .55 + hash(px, py) * .25 + hash(px >> 2, py >> 1) * .25 - (d > -.09 ? .35 : 0));
   return scegli(ERBA, n - (d < .07 ? .3 : 0));
 });
-const immagine = n => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0); ok(c); }; im.onerror = () => no(new Error('Manca ' + n)); im.src = `natura/${n}.png`; });
+export const immagine = n => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0); ok(c); }; im.onerror = () => no(new Error('Manca ' + n)); im.src = `natura/${n}.png`; });
 
 /** Piani uniti per riga, e facce verticali dove cambia l'altezza (come sulla strada); quelle della fossa sfumano nel buio. */
-function terreno(sc, mat) {
+export function terreno(sc, mat, { EX0, EX1, EZ0, EZ1, altezza, inFossa }) {
   const c = .1, NX = Math.round((EX1 - EX0) / c), NZ = Math.round((EZ1 - EZ0) / c), A = { p: [], n: [], u: [] }, B = { p: [], n: [], u: [] }, C = { p: [], n: [], u: [] };
   const H = (i, j) => { const x = EX0 + (i + .5) * c, z = EZ0 + (j + .5) * c; return inFossa(x, z) ? -4 : altezza(x, z); };
   const faccia = (D, n, v, t) => { for (const i of [0, 1, 2, 0, 2, 3]) { D.p.push(...v[i]); D.n.push(...n); D.u.push(...t[i]); } };
@@ -58,7 +58,7 @@ async function costruisci(K) {
     paglia: L(trama(tela(32, 32, (x, y) => scegli(PAGLIA, .3 + hash(x, y >> 2) * .5 - (y % 8 < 1 ? .3 : 0))), true)) };
   const asse = (...p) => K.scatola(mat.legno, ...p), palo = (x, y, z, r, h, dove = sc) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r * .92, r, h, 7), mat.legno); o.position.set(x, y + h / 2, z); o.castShadow = o.receiveShadow = true; dove.add(o); return o; };
   const punta = (x, y, z, r, h, m = mat.legno, dove = sc) => { const o = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), m); o.position.set(x, y + h / 2, z); o.castShadow = true; dove.add(o); return o; };
-  terreno(sc, mat);
+  terreno(sc, mat, { EX0, EX1, EZ0, EZ1, altezza, inFossa });
   // il fosso: buio in fondo, e i pali appuntiti
   { const g = new THREE.Mesh(new THREE.PlaneGeometry(FOSSA.x1 - FOSSA.x0, FOSSA.z1 - FOSSA.z0), mat.nero); g.rotation.x = -Math.PI / 2; g.position.set((FOSSA.x0 + FOSSA.x1) / 2, -3.6, (FOSSA.z0 + FOSSA.z1) / 2); sc.add(g);
     for (let i = 0; i < 7; i++) punta(FOSSA.x0 + .35 + i * .38, -1.7, FOSSA.z0 + .45 + (i % 2) * .8, .13, 1.2 + hash(i, 3) * .3).rotation.z = (hash(i, 7) - .5) * .4; }

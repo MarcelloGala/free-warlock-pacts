@@ -12,7 +12,7 @@ namespace FreeWarlockPacts.Tests
     public class StandingTests
     {
         /// <summary>Quello che si muove, sta appeso, o c'è solo ogni tanto e ha già il suo spazio.</summary>
-        private static readonly string[] Loose = { "lampadario", "catena", "pale", "tela", "culla", "reliquia", "stendardo0", "stendardo1", "bozzolo" };
+        private static readonly string[] Loose = { "lampadario", "catena", "pale", "tela", "culla", "reliquia", "stendardo0", "stendardo1", "bozzolo", "portone", "breccia" };
 
         private static readonly (string id, string file, Area room, Func<Spot, float> height, string[] without)[] Places = All().ToArray();
 
@@ -25,8 +25,9 @@ namespace FreeWarlockPacts.Tests
             yield return ("piazza", "gormash", new Area(-10, 10, -2, 8), Arena.Square.Height, works.Append("ingresso").ToArray());
             yield return ("salone", "capo", new Area(-6.8f, 6.8f, -4.4f, 4.4f), Arena.Hall.Height, new string[0]);
             yield return ("cripta", "cripta", new Area(-9.6f, 9.6f, -5.2f, 5.2f), Arena.Crypt.Height, new string[0]);
-            foreach (var id in new[] { "strada", "bosco", "pascoli", "santuario", "porta", "paesino" })
+            foreach (var id in new[] { "strada", "bosco", "pascoli", "santuario", "porta", "paesino", "mura" })
                 yield return (id, id, new Area(-27, 10, -5.2f, 5.2f), Arena.Of(id).Height, new string[0]);
+            yield return ("trono", "trono", new Area(-8, 8, -4.8f, 4.6f), Arena.Throne.Height, new string[0]);
             foreach (var r in TownRooms.All.Concat(TownRooms.InCities))
                 yield return (r.Id, r.Id, new Area(-6.8f, 6.8f, -4.4f, 4.4f), _ => 0, new string[0]);
         }

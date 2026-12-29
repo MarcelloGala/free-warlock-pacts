@@ -24,6 +24,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void ListenCity()
         {
             ListenPact();
+            ListenSiege();
             _view.WorksAsked += () =>
             {
                 var closing = _cityOpen && _cityPage == PhaseOneView.WorksPage;
@@ -93,6 +94,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _cityNow = now;
             ShowCity();
             ShowVillage();
+            KingdomFrame();
             if (_cityNews.Count > 0 && Time.unscaledTime >= _cityTold)
             {
                 var text = _cityNews.Dequeue();

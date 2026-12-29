@@ -59,7 +59,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>Quello che sa di sé la Tessitrice.</summary>
         public static string Lord(PhaseOneState s) =>
-            $"{(s.pacted.Count > 0 ? "I tuoi warlock" : "Un warlock")}: Fosco, livello {s.level}{string.Concat(Bands.Living(s).Select(p => $"; {Cast.Name(p.who)}, livello {p.level}"))}.\nVerso di te: {s.DevotionText}.\nFili di Gormash: {Conquest.Held(s)} su 5." + (s.deaths > 0 ? $"\nVolte che lo hai rifatto: {s.deaths}." : "") + (s.Has(Conquest.Planted) ? $"\nIl nido di Gormash rende {Nest.PerDay(s)} di Potere al giorno." : "") + (s.villages.Any(v => v.taken) ? $"\nPaesini presi: {s.villages.Count(v => v.taken)} su {s.villages.Count}. I loro nidi ne rendono {s.villages.Count(v => v.taken) * Villages.PerDay}." : "");
+            $"{(s.pacted.Count > 0 ? "I tuoi warlock" : "Un warlock")}: Fosco, livello {s.level}{string.Concat(Bands.Living(s).Select(p => $"; {Cast.Name(p.who)}, livello {p.level}"))}.\nVerso di te: {s.DevotionText}.\nFili di Gormash: {Conquest.Held(s)} su 5." + (s.deaths > 0 ? $"\nVolte che lo hai rifatto: {s.deaths}." : "") + (s.Has(Conquest.Planted) ? $"\nIl nido di Gormash rende {Nest.PerDay(s)} di Potere al giorno." : "") + (s.villages.Any(v => v.taken) ? $"\nPaesini presi: {s.villages.Count(v => v.taken)} su {s.villages.Count}. I loro nidi ne rendono {s.villages.Count(v => v.taken) * Villages.PerDay}." : "") + (s.siege.taken ? $"\n{PhaseOne.Siege.Kingdom(s)}: il nido sotto al trono ne rende {PhaseOne.Siege.PerDay}." : "");
 
         public static List<JournalEntry> Company(PhaseOneState s)
         {
@@ -142,6 +142,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     }.Concat(met.Select(x => Candidates.Report(s, x))).ToArray());
             }
             foreach (var v in s.villages.Where(v => v.seen || v.taken)) Add(v.name, v.taken ? done : open, Villages.Report(s, v).ToArray());
+            if (PhaseOne.Siege.Known(s)) Add("Altamura", s.siege.taken ? done : open, PhaseOne.Siege.Report(s).ToArray());
             if (!s.Has(Conquest.Finished) && Siege.Contains(s.step)) Add(Conquest.Title, open, new[] { Conquest.Task(s) }.Concat(s.threads.Where(t => !s.broken.Contains(t)).Select(Conquest.Effect)).ToArray());
             if (!s.Has(Relic.Finished) && s.errand == Relic.Name) Add(Relic.Title, open, Relic.Task(s));
             foreach (var e in Errands.All)

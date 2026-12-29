@@ -195,6 +195,12 @@ export async function creaCitta(canvas, avanzamento = () => { }) {
       const c = x - 1.1, f = z + 2.9; cassa('legno', c, .62, f, 1.9, .12, 1.05); for (const s of [-1, 1]) cassa('legno', c, .82, f + s * .5, 1.9, .35, .07); for (const a of [-.6, .6]) for (const s of [-1, 1]) { tondo('legno', c + a, .38, f + s * .62, .38, .38, .1, 10, [Math.PI / 2, 0, 0]); tondo('ferro', c + a, .38, f + s * .69, .1, .1, .04, 7, [Math.PI / 2, 0, 0]); }
       tondo('foglio', c, .95, f, .55, .55, 1.75, 12, [0, 0, Math.PI / 2]); cassa('legno', c + 1.55, .5, f, 1.3, .08, .08, [0, 0, -.12]); cesta(c + 1.9, f - .6, 0, .5, .3); botte(c - 1.5, f - .2, 0, .8); });
     parte('stalla-cantiere', 0, 0, 0, () => cantiere(14.4, 4.2, 3.8, 2.2, 2.2));
+    parte('covo', 0, 0, 0, () => { const x = -1.15, z = -3.1;
+      // sembra la cantina della locanda, con la bocca un po' troppo larga: il tumulo d'erba, l'arco di pietra, le due ante aperte, il buio e qualche filo
+      tondo('muschio', x, .4, z - .5, .78, .9, .8, 10); tondo('muschio', x, .98, z - .5, .4, .76, .36, 10); for (const s of [-1, 1]) cassa('pietra', x + s * .6, .5, z + .4, .24, 1, .5); cassa('pietra', x, 1.08, z + .4, 1.5, .26, .55);
+      cassa('nero', x, .48, z + .56, .98, .94, .1); for (const s of [-1, 1]) { cassa('legno', x + s * .7, .46, z + .82, .1, .9, .46, [0, s * .5, 0]); cassa('ferro', x + s * .76, .6, z + .84, .12, .07, .36, [0, s * .5, 0]); }
+      for (const [a, b, r] of [[-.28, .85, .5], [.24, .88, -.6], [.04, .94, 0]]) cassa('foglio', x + a, b, z + .64, .42, .03, .03, [0, 0, r]); });
+    parte('covo-cantiere', 0, 0, 0, () => { const x = -1.15, z = -3; for (const a of [-.65, .65]) for (const b of [-.5, .5]) cassa('legno', x + a, .55, z + b, .12, 1.1, .12); for (const y of [.5, 1]) cassa('legno', x, y, z + .5, 1.6, .09, .09); cassa('nero', x, .02, z, 1.2, .03, .9); cassa('pietra', x - .4, .15, z + .85, .5, .3, .3); for (let i = 0; i < 3; i++) cassa('legno', x + .3, .06 + i * .1, z + .95, .9, .09, .18, [0, i * .2, 0]); });
     parte('filanda', 0, 0, 0, () => { const x = 7, z = 5.4;
       casa({ x, z, w: 3, d: 2.2, h: 1.8, r: 1.1, copri: 'muschio', zanne: .5, sp: .4 }); porta(x - .6, 0, z + 1.1, .8, 1.4); finestra(x + .8, 1.05, z + 1.1, .7, .6); cassa('pietra', x + 1.15, 2.9, z - .5, .45, .9, .45);
       // la ruota e le tele stese ad asciugare

@@ -98,6 +98,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             BuildBook();
             BuildBag();
             BuildLetters();
+            BuildNaming();
             _menu = Ui.El("f1-fill f1-veil f1-center", Root);
             var panel = Ui.El("f1-panel", _menu);
             Ui.Text("Menu", "f1-title", panel);
@@ -203,6 +204,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private void OnKey(KeyDownEvent e)
         {
+            if (Naming)
+            {
+                if (e.keyCode == KeyCode.Escape) HideNaming();
+                else if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) GiveName();
+                return;
+            }
             // Tenendo premuto Unity ripete il tasto: conta solo la prima volta.
             if (e.keyCode == KeyCode.None || !_held.Add(e.keyCode)) return;
             if (e.keyCode == KeyCode.Escape)
