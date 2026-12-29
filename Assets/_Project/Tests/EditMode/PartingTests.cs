@@ -31,7 +31,7 @@ namespace FreeWarlockPacts.Tests
         private static string CityId => City.Targets(Map())[0].Id;
 
         /// <summary>Tutti e tre in una città con la gilda, a metà di un viaggio qualunque.</summary>
-        private static WorldTrip InTheCity(int seed = 1, int level = 5, int day = 100)
+        private static WorldTrip InTheCity(int seed = 1, int level = 5, int day = 1000)
         {
             var s = PhaseOneState.New(seed);
             s.threads.AddRange(new[] { Dagna.MillThread, Beast.PoacherThread, StolenCart.Name, ShrineLights.Name, MissingBoy.Name });
@@ -75,7 +75,7 @@ namespace FreeWarlockPacts.Tests
         private static Companion Ready(PhaseOneState s, string seat)
         {
             var c = Partings.Seat(s, seat);
-            (c.hints, c.since, c.hintDay) = (Partings.Hints, s.day - 80, s.day - 5);
+            (c.hints, c.since, c.hintDay) = (Partings.Hints, s.day - 600, s.day - 5);
             return c;
         }
 
@@ -227,7 +227,7 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void HeldBack_TheyStayTwentyDays_AndLeaveBadly()
+        public void HeldBack_TheyStayOneSeason_AndLeaveBadly()
         {
             var t = InTheCity();
             var s = t.S;
@@ -238,7 +238,7 @@ namespace FreeWarlockPacts.Tests
             Assert.That(s.power, Is.EqualTo(power - Partings.HoldCost));
             Assert.That(s.step, Is.EqualTo(Steps.Mondo));
             Assert.That(s.gone, Is.Empty);
-            s.day += 20;
+            s.day += 90;
             s.Hour = 12;
             s.world.slept = false;
             s.life.plannedOn = 0;
@@ -305,13 +305,13 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
-        public void News_ArrivesWeeksLater()
+        public void News_ArrivesMonthsLater()
         {
             var t = InTheCity();
             var s = t.S;
             Conquest.Plant(s);
             s.Remember(Conquest.Finished);
-            s.gone.Add(new Gone { who = Cast.Nello, day = s.day - 11 });
+            s.gone.Add(new Gone { who = Cast.Nello, day = s.day - 59 });
             Assert.That(City.Tick(s, Map()).Any(x => x.Contains("Nello")), Is.False);
             s.day += 2;
             Assert.That(City.Tick(s, Map()).Count(x => x.Contains("Nello")), Is.EqualTo(1));
@@ -351,10 +351,11 @@ namespace FreeWarlockPacts.Tests
         // ---------------------------------------------------------------- gli altri gruppi, e tutto insieme
 
         [Test]
-        public void MonthsGoBy_InBothParties_PeopleLeaveAndArrive()
+        public void YearsGoBy_InBothParties_PeopleLeaveAndArrive()
         {
-            int byes = 0, others = 0, loans = 0, both = 0;
-            for (var seed = 1; seed <= 4; seed++)
+            const int Days = 1080;
+            int byes = 0, others = 0, loans = 0, both = 0, nello = 0;
+            for (var seed = 1; seed <= 2; seed++)
             {
                 var t = InTheCity(seed, 5, 1);
                 var s = t.S;
@@ -365,7 +366,7 @@ namespace FreeWarlockPacts.Tests
                 var p = new PactedState { who = Candidates.All[seed % Candidates.All.Length].Id, city = c.Id, cityName = c.Name, level = 3, signedOn = s.day };
                 s.pacted.Add(p);
                 var auto = new Autopilot(t, Map());
-                var end = Clock.Now(s) + 24 * 150;
+                var end = Clock.Now(s) + 24 * Days;
                 for (var now = Clock.Now(s); now < end && Autopilot.Knows(s.step); now += 0.5f)
                 {
                     City.Tick(s, Map());
@@ -380,12 +381,16 @@ namespace FreeWarlockPacts.Tests
                 }
                 Assert.That(Autopilot.Knows(s.step), Is.True, "si è fermato in " + s.step);
                 byes += s.notes.Count(n => n.Contains("se n’è andat"));
+                nello += s.notes.Count(n => n.StartsWith("Nello se n’è andat"));
                 others += s.notes.Count(n => n.Contains("ha salutato"));
+                TestContext.WriteLine($"giorni {string.Join(" ", s.gone.Select(g => $"{g.with}{g.who}{g.day}:{g.how}"))} lavori {string.Join(" ", p.band.mates.Select(m => $"{m.id} {m.jobs} dal {m.since}"))}");
                 TestContext.WriteLine(string.Join("\n", s.notes.Where(n => n.Contains("se n’è") || n.Contains("salutato") || n.Contains("gilda") || n.Contains("saputo") || n.Contains("posto di"))));
             }
-            Assert.That(byes, Is.GreaterThan(0));
-            Assert.That(others, Is.GreaterThan(0));
+            // Tre anni, due partite: circa un addio all'anno per gruppo, mai uno al mese.
+            Assert.That(byes, Is.InRange(3, 8));
+            Assert.That(others, Is.InRange(3, 8));
             Assert.That(loans, Is.GreaterThan(0));
+            Assert.That(nello, Is.GreaterThan(0), "partono da tutti e due i posti");
             Assert.That(both, Is.Zero, "nessuno sta in due gruppi");
         }
 
@@ -398,7 +403,7 @@ namespace FreeWarlockPacts.Tests
             s.pacted.Add(p);
             Bands.Advance(s, p, Map(), Clock.Now(s) + 0.01f, 0, true);
             var m = p.band.mates[0];
-            (m.hints, m.since, m.jobs) = (Partings.Hints, m.since - 80, 10);
+            (m.hints, m.since, m.jobs) = (Partings.Hints, m.since - 600, 60);
             var life = Bands.MaxHp(p);
             Bands.Advance(s, p, Map(), Clock.Now(s) + 48, 0, true);
             Assert.That(p.band.phase, Is.EqualTo(Bands.Bye));

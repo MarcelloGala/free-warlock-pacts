@@ -43,22 +43,22 @@ namespace FreeWarlockPacts.Core.PhaseOne
     /// </summary>
     public static class Partings
     {
-        /// <summary>Mai prima di questi giorni insieme; comunque dopo questi altri; e tra un addio e l'altro, nello stesso gruppo, almeno questi.</summary>
-        public const int AtLeast = 30, AtMost = 90, Between = 20;
+        /// <summary>Gli addii si contano in anni: circa uno all'anno per gruppo. Mai prima di questi giorni insieme; comunque dopo questi altri; e tra un addio e l'altro, nello stesso gruppo, almeno questi.</summary>
+        public const int AtLeast = 270, AtMost = 720, Between = 330;
         /// <summary>Quante volte su cento, ogni giorno in città, arriva la notizia che anticipa tutto.</summary>
-        private const int NewsChance = 5;
+        private const int NewsChance = 1;
         /// <summary>Ogni quanti giorni viene fuori un altro pezzo del desiderio, e quanti sono.</summary>
-        private const int HintEvery = 4;
+        private const int HintEvery = 60;
         public const int Hints = 3;
         /// <summary>Quanto si aspetta l'ultimo lavoro se non se ne trova uno, e quanto resta chi è stato trattenuto.</summary>
-        private const int LastWait = 12, HeldFor = 20;
+        private const int LastWait = 12, HeldFor = 90;
         /// <summary>Quanto costa trattenerlo.</summary>
         public const int HoldCost = 2;
         /// <summary>La vita in più che dà il ricordo di un amico; e dopo quanti giorni si sa cosa ne è stato.</summary>
         public const int KeepsakeLife = 2;
-        private const int NewsAfter = 12;
+        private const int NewsAfter = 60;
         /// <summary>Con quanti lavori insieme, in un altro gruppo, si diventa amici.</summary>
-        private const int Fond = 6;
+        private const int Fond = 60;
 
         /// <summary>Un ultimo lavoro insieme, la strada fatta con lui, o la patrona che non l'ha lasciato andare.</summary>
         public const string Last = "lavoro", Road = "strada", Held = "trattenuto";
@@ -164,7 +164,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     : going.bye == Road ? s.world.at == going.toward ? going : null
                     : Jobs(s) > going.byeJobs || s.day - going.byeDay >= LastWait ? going : null;
             if (s.lastBye > 0 && s.day - s.lastBye < Between) return null;
-            foreach (var c in Seats(s).Where(c => c.guest.Length == 0 && c.hints >= Hints && Free(s, c.seat).Count > 0))
+            foreach (var c in Seats(s).Where(c => c.guest.Length == 0 && c.hints >= Hints && Free(s, c.seat).Count > 0).OrderBy(c => c.since))
             {
                 var days = s.day - c.since;
                 if (days < AtLeast) continue;
@@ -239,7 +239,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     Then = new[]
                     {
                         new Line(F, "Se vai tu, io una notte di queste non mi sveglio più. Lo dico così, per dire."), new Line(Tale, $"{name} rimette a posto lo zaino. Per un pezzo non parla nessuno."),
-                        new Line(c.seat, "Venti giorni. Poi non chiedermelo un’altra volta.")
+                        new Line(c.seat, "Una stagione. Poi non chiedermelo un’altra volta.")
                     }
                 },
                 new Choice { Text = "Resta in silenzio.", Kind = "Silenzio", Then = Alone(s, map, c) }
@@ -479,7 +479,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var going = b.mates.Find(m => m.bye.Length > 0);
             if (going != null) return going.bye == Held ? day - going.byeDay >= HeldFor ? going : null : going.jobs > going.byeJobs || day - going.byeDay >= LastWait ? going : null;
             if (b.lastBye > 0 && day - b.lastBye < Between) return null;
-            foreach (var m in b.mates.Where(m => m.hints >= Hints && day - m.since >= AtLeast))
+            foreach (var m in b.mates.Where(m => m.hints >= Hints && day - m.since >= AtLeast).OrderBy(m => m.since))
             {
                 var goal = Goals.Of(m.id);
                 if (!m.news) m.news = Hears(s, ref m.rolled, day);
@@ -511,7 +511,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 new Line(p.who, "Tu cosa faresti? Lo chiedo a te, che sei quella che i fili li tiene.",
                     new Choice { Text = $"«Lascia{them} andare.»", Kind = "Un addio adesso", Devotion = 1, Note = $"Hai detto a {lead} di lasciare andare {name}", Then = new[] { new Line(p.who, "Va bene. Buona strada, allora.") } },
                     new Choice { Text = "«Chiedi un ultimo lavoro insieme.»", Kind = "Un ultimo lavoro", Note = $"Hai voluto che {name} facesse un ultimo lavoro con {lead}", Then = new[] { new Line(p.who, "Un altro lavoro. Poi sei liber" + (g.Female ? "a." : "o.")), new Line(m.id, "Uno. Poi vado davvero.") } },
-                    new Choice { Text = "«Non adesso. Mi servite tutti.»", Kind = "Trattieni", Cost = HoldCost, Devotion = -1, Note = $"Hai trattenuto {name}, e non è stato bello", Then = new[] { new Line(p.who, "Non ancora. Non chiedermi chi lo dice."), new Line(m.id, "Venti giorni. Non uno di più.") } },
+                    new Choice { Text = "«Non adesso. Mi servite tutti.»", Kind = "Trattieni", Cost = HoldCost, Devotion = -1, Note = $"Hai trattenuto {name}, e non è stato bello", Then = new[] { new Line(p.who, "Non ancora. Non chiedermi chi lo dice."), new Line(m.id, "Una stagione. Non un giorno di più.") } },
                     new Choice { Text = "Resta in silenzio.", Kind = "Silenzio", Then = new[] { new Line(p.who, "Facciamo un altro lavoro, e poi ci salutiamo come si deve."), new Line(m.id, "Uno. Poi vado davvero.") } })
             }, guest.picks.Count > 0 && guest.picks[0] == Go ? ending : Array.Empty<Line>());
         }
@@ -557,7 +557,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         // ---------------------------------------------------------------- dopo
 
-        /// <summary>Qualche settimana dopo si viene a sapere com'è finita. Una riga per notizia.</summary>
+        /// <summary>Qualche mese dopo si viene a sapere com'è finita. Una riga per notizia.</summary>
         internal static void Tick(PhaseOneState s, List<string> told)
         {
             foreach (var g in s.gone.Where(g => !g.told && s.day - g.day >= NewsAfter))

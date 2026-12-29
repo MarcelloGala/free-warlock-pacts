@@ -7,7 +7,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
     public sealed class Goal
     {
         /// <summary>Il livello del gruppo da cui si sente all'altezza, e dopo quanti giorni insieme comincia a pensarci sul serio.</summary>
-        public int Level = 4, Days = 45;
+        public int Level = 4, Days = 330;
         /// <summary>In due parole, per il diario: "vuole ...".</summary>
         public string Wish;
         /// <summary>Tre pezzi buttati lì tornando dai lavori: solo il terzo lo dice chiaro.</summary>
@@ -16,7 +16,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public string News, Asks;
         /// <summary>Come saluta: se gli vuole bene, se erano solo compagni, se è finita male.</summary>
         public string Warm, Plain, Sour;
-        /// <summary>Cosa lascia a chi vuole bene, e cosa si sa di lui settimane dopo.</summary>
+        /// <summary>Cosa lascia a chi vuole bene, e cosa si sa di lui mesi dopo.</summary>
         public string Keepsake, After;
         /// <summary>Come si presenta alla gilda, e cosa dice quando si contano le monete.</summary>
         public string Hello, Coins;
@@ -29,7 +29,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             [Cast.Ottavia] = new Goal
             {
-                Female = true, Level = 5, Days = 45, Wish = "una casa sua, con il pozzo",
+                Female = true, Level = 5, Days = 330, Wish = "una casa sua, con il pozzo",
                 Hints = new[]
                 {
                     "Quella casa in fondo aveva il tetto dritto. Non la stavo guardando.",
@@ -46,7 +46,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             },
             [Cast.Nello] = new Goal
             {
-                Level = 5, Days = 65, Wish = "un posto dove qualcuno risponda alle preghiere",
+                Level = 5, Days = 480, Wish = "un posto dove qualcuno risponda alle preghiere",
                 Hints = new[]
                 {
                     "Stanotte ho pregato, e ho sentito un colpo di tosse. Era Fosco. Però per un attimo ci ho creduto.",
@@ -63,7 +63,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             },
             ["brunilde"] = new Goal
             {
-                Female = true, Days = 45, Wish = "vincere un torneo senza cavallo",
+                Female = true, Days = 330, Wish = "vincere un torneo senza cavallo",
                 Hints = new[]
                 {
                     "Non è il cavallo che non mi piace. È che starnutisco, e lui si offende.", "Ai tornei mi fanno sedere con il pubblico. Io la lancia ce l’ho.",
@@ -77,7 +77,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             },
             ["teofilo"] = new Goal
             {
-                Days = 60, Wish = "consegnare di persona un reclamo al suo dio",
+                Days = 440, Wish = "consegnare di persona un reclamo al suo dio",
                 Hints = new[]
                 {
                     "Ho scritto un’altra lettera al mio dio. La spedisco bruciandola. Forse è per questo che non risponde.", "Il reclamo è arrivato a quaranta pagine. Ho aggiunto un indice.",
@@ -90,7 +90,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             },
             ["zanna"] = new Goal
             {
-                Female = true, Days = 45, Wish = "aprire una trattoria con le tovaglie",
+                Female = true, Days = 330, Wish = "aprire una trattoria con le tovaglie",
                 Hints = new[]
                 {
                     "Il coltello va a destra. Non lo dico per criticare. Lo dico con l’ascia in mano.", "In questa locanda la zuppa va bene, ma la servono con rancore.",
@@ -103,7 +103,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             },
             ["silvano"] = new Goal
             {
-                Days = 40, Wish = "ritrovare la strada di casa",
+                Days = 300, Wish = "ritrovare la strada di casa",
                 Hints = new[]
                 {
                     "Di qua. No, scusate, di là. Era un albero che conoscevo, ma si è spostato.", "Sei anni fa sono uscito a prendere il pane. Il pane ce l’ho ancora.",
@@ -116,7 +116,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             },
             ["ardesia"] = new Goal
             {
-                Female = true, Days = 55, Wish = "diventare badessa",
+                Female = true, Days = 410, Wish = "diventare badessa",
                 Hints = new[]
                 {
                     "Vi ho curati tutti. Non serve ringraziare. Però si potrebbe.", "In convento mi hanno detto che ero severa. Con il tono sbagliato, per giunta.",
@@ -129,7 +129,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             },
             ["baldo"] = new Goal
             {
-                Days = 45, Wish = "farsi misurare da qualcuno di ufficiale",
+                Days = 330, Wish = "farsi misurare da qualcuno di ufficiale",
                 Hints = new[]
                 {
                     "Un metro esatto. Scrivetelo, se vi capita.", "Il sarto ha detto novantotto. Era un sarto di parte.", "Esiste un ufficio che misura le persone, con il timbro. Un giorno ci vado, e poi ne parliamo."
@@ -141,7 +141,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             },
             ["ombretta"] = new Goal
             {
-                Female = true, Days = 50, Wish = "prendere la taglia giusta, una volta",
+                Female = true, Days = 370, Wish = "prendere la taglia giusta, una volta",
                 Hints = new[]
                 {
                     "Quello all’angolo somiglia a un ricercato. Anche quello accanto. È una brutta giornata per avere una faccia.", "Ho consegnato undici persone sbagliate. Tre mi mandano ancora gli auguri.",
