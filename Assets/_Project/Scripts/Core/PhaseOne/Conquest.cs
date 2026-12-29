@@ -81,9 +81,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 s.notes.Add(gate ? "Hanno preso la porta di Gormash" : square ? "Hanno preso la piazza di Gormash" : "Hanno battuto il capo di Gormash, e lo hanno lasciato vivo");
                 return;
             }
-            s.Remember(Failed);
+            Plea.Fell(s, Failed);
             if (!gate) s.Remember(square ? SquareSeen : HallSeen);
-            s.day += 2;
+            if (!s.spared) s.day += 2;
             // Prima quelli dei lavori, dal più recente: sono i più freschi, e si strappano per primi.
             var torn = s.threads.Where(t => t != Beast.PoacherThread && !s.broken.Contains(t)).OrderBy(t => t == Dagna.MillThread).ThenByDescending(t => s.threads.IndexOf(t)).FirstOrDefault();
             if (torn != null) s.broken.Add(torn);
@@ -166,6 +166,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         public static Line[] Gate(PhaseOneState s)
         {
+            if (s.Has(Failed) && Plea.Spared(s, Failed)) return new[] { new Line(G, "Ancora voi? Ma vi avevamo legati."), new Line(F, "Con le corde, sì."), new Line(G, "E allora?"), new Line(F, "Abbiamo un’amica che con i nodi è più brava.") };
             if (s.Has(Failed)) return new[] { new Line(G, "Ancora voi? Ma a uno di voi avevamo fatto il funerale."), new Line(F, "Com’era?"), new Line(G, "Poca gente.") };
             return new[]
             {
@@ -340,7 +341,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static List<Line> Retreat(PhaseOneState s)
         {
             var torn = s.broken.Count > 0 ? s.broken[s.broken.Count - 1] : null;
-            var l = new List<Line>
+            var l = Plea.Spared(s, Failed) ? Plea.Told(s, "il bosco, e il fuoco ancora acceso").Where(x => x.Who != O || !s.Has(Alone)).ToList() : new List<Line>
             {
                 new Line(Tale, "Due giorni dopo Fosco esce dal bosco con i piedi bagnati. Gli altri hanno lasciato il fuoco acceso, e un posto."),
                 new Line(F, "Come siamo andati?"), new Line(s.Has(Alone) ? N : O, "Tu sei morto. Noi abbiamo corso. In quest’ordine."),

@@ -71,7 +71,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 {
                     Who = who
                 };
-                e.Lines.Add(who == Cast.Fosco ? $"Viandante, il tuo warlock. Livello {s.level}." : who == Cast.Ottavia ? "Guerriera, senza patto: in battaglia decide lei." : "Chierico, senza patto: in battaglia decide lui.");
+                e.Lines.Add(who == Cast.Fosco ? $"Viandante, il tuo warlock. Livello {s.level}." : (Guild.Find(Cast.Seated(who)) is { } hired ? char.ToUpper(hired.Trade[0]) + hired.Trade.Substring(1) : who == Cast.Ottavia ? "Guerriera" : "Chierico") + (who == Cast.Ottavia ? ". Senza patto: in battaglia decide lei." : ". Senza patto: in battaglia decide lui."));
                 e.Lines.Add($"{Rest.Hp(s, who)} / {f.maxHp} punti vita, armatura {f.armor}.");
                 e.Lines.Add($"Con {f.weapon}: +{f.toHit} a colpire, {f.DamageText} danni.");
                 if (who == Cast.Fosco) e.Lines.Add(s.Count(Items.Potion) switch { 0 => "Le pozioni sono finite.", 1 => "Una pozione nella borsa.", var n => $"{n} pozioni nella borsa." });
@@ -80,7 +80,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     e.Lines.Add("Verso di te: " + s.DevotionText + ".");
                     e.Lines.AddRange(Bolas.Pockets(s));
                 }
-                else e.Lines.Add("Con Fosco: " + (who == Cast.Ottavia ? s.BondText : s.NelloText) + ".");
+                else
+                {
+                    e.Lines.Add("Con Fosco: " + (who == Cast.Ottavia ? s.BondText : s.NelloText) + ".");
+                    e.Lines.AddRange(Partings.About(s, who));
+                }
                 if (s.InWorld)
                 {
                     e.Lines.Add("In città, oltre a vendere, comprare e cercare missioni: " + string.Join(", ", Habits.Of(s, who, s.day).mine.Select(id => Habits.Find(id).Name.ToLowerInvariant())) + ".");
@@ -88,6 +92,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 }
                 all.Add(e);
             }
+            if (s.gone.Count > 0) all.Add(new JournalEntry("Chi se n’è andato", Partings.Remembered(s).ToArray()));
             return all;
         }
 

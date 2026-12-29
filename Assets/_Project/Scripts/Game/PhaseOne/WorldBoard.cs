@@ -10,6 +10,7 @@ using FreeWarlockPacts.Game.UI;
 using UnityEngine;
 
 using Siege = FreeWarlockPacts.Core.PhaseOne.Siege;
+using Joint = FreeWarlockPacts.Core.PhaseOne.Joint;
 
 namespace FreeWarlockPacts.Game.PhaseOne
 {
@@ -88,6 +89,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 foreach (var n in S.Map.Neighbors(id)) S.Discovered.Add(n);
             }
             foreach (var id in Trip.Told.Concat(Trip.S.city.reached).Concat(Trip.S.villages.Select(v => v.id)).Concat(Trip.Known())) S.Discovered.Add(id);
+            SyncHeroes();
             _party.MemberIds.Clear();
             _party.MemberIds.AddRange(Journal.Party(Trip.S));
             _party.Path = Trip.Path().ToList();
@@ -99,6 +101,18 @@ namespace FreeWarlockPacts.Game.PhaseOne
             else if (!S.Parties.Contains(_caravan)) S.Parties.Add(_caravan);
             SyncExtras();
             Move();
+        }
+
+        /// <summary>Accanto a Fosco può essersi seduto qualcun altro: sulla mappa si vede lui.</summary>
+        private void SyncHeroes()
+        {
+            for (var i = 0; i < _heroes.Length; i++)
+            {
+                var old = _heroes[i];
+                if (old.Name == Cast.Name(old.Id)) continue;
+                S.Heroes.Remove(old);
+                S.Heroes.Add(_heroes[i] = new Hero(old.Id, Cast.Name(old.Id), old.Class, "", new Trait[0], old.RegionId) { Look = Portraits.Sprite(old.Id), PartyId = _party.Id });
+            }
         }
 
         /// <summary>Solo la posizione, a ogni frame.</summary>
@@ -147,7 +161,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             foreach (var p in Bands.Living(s))
                 Show(BandId(p.who), Cast.Name(p.who), p.who, () => new Extra
                 {
-                    Route = () => Bands.Route(p), At = () => Bands.Position(p, Trip.Map), Still = () => !Bands.Walking(p), Mates = () => p.band.mates.Select(m => m.id), About = () => Bands.Doing(p, Trip.Map) + "\n" + Rite.About(p)
+                    Route = () => With(p) ? Trip.Path().ToList() : Bands.Route(p), At = () => With(p) ? Trip.Position(Behind) : Bands.Position(p, Trip.Map), Still = () => With(p) ? _party.State != PartyState.Viaggio : !Bands.Walking(p), Mates = () => p.band.mates.Select(m => m.id), About = () => Bands.Doing(p, Trip.Map) + "\n" + Rite.About(p)
                 });
             foreach (var e in _extras.Values.Where(e => e.Mates != null)) Join(e);
             foreach (var id in _extras.Keys.Where(id => !here.Contains(id)).ToList())
@@ -157,6 +171,17 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 foreach (var h in _extras[id].Company) S.Heroes.Remove(h);
                 _extras.Remove(id);
             }
+        }
+
+        /// <summary>Quanto più indietro cammina il gruppo che lavora con quello di Fosco.</summary>
+        private const float Behind = 3;
+        private bool With(PactedState p) => Joint.Allies(Trip.S).Contains(p);
+
+        /// <summary>Dov'è sulla mappa il gruppo di un altro warlock: per la sua strada, o dietro a Fosco.</summary>
+        public (float x, float y) Where(PactedState p)
+        {
+            var (x, y, _) = With(p) ? Trip.Position(Behind) : Bands.Position(p, Trip.Map);
+            return (x, y);
         }
 
         private void Join(Extra e)

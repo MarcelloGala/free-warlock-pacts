@@ -97,7 +97,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                                 bool Other(Line l) => l.Who.Length > 0 && l.Who != main;
                                 var other = lines.Take(State.line + 1).LastOrDefault(Other) ?? lines.Skip(State.line).FirstOrDefault(Other);
                                 _rig.ShowWeaver(other?.Who != Cast.Tessitrice);
-                                _view.Say(line, lines.Any(l => l.Who == main) ? main : null, other?.Who, _rig.Place?.Id == "sogno", State.power, offered, () => next = true, Skip, i => choice = i);
+                                _view.Say(Cast.Voiced(line), lines.Any(l => l.Who == main) ? main : null, other?.Who, _rig.Place?.Id == "sogno", State.power, offered, () => next = true, Skip, i => choice = i);
                                 _view.CanLeave(still || !town && !CanFly ? null : () =>
                                 {
                                     if (town) _left = true;
@@ -144,6 +144,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>Una battuta sentita da lontano: nel fumetto di chi parla o, se non si vede, scritta in basso.</summary>
         private void Overhear(Line line, bool asking)
         {
+            line = Cast.Voiced(line);
             var seen = Speaker(line.Who)?.Figure.Visible == true;
             if (seen) SayAloud(line.Who, line.Text, true);
             _view.ShowStart("Partecipa", _join, asking ? "Qui puoi dire la tua: entra adesso, o decidono loro." : null, seen ? null : line.Who.Length == 0 ? line.Text : $"<b>{Cast.Name(line.Who)}</b>   {line.Text}");

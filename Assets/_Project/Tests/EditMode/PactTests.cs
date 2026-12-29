@@ -453,6 +453,8 @@ namespace FreeWarlockPacts.Tests
                     Read(s, () => Rite.Dream(s), s.power > 0 ? (int)c.Likes : 0, s.power > c.Price ? 0 : 1);
                     s.GoTo(Rite.Close(s));
                     break;
+                case Steps.Addio: Read(s, () => Partings.Farewell(s, Map())); s.GoTo(Partings.Close(s, Map())); break;
+                case Steps.Gilda: Read(s, () => Partings.AtTheGuild(s, Map())); s.GoTo(Partings.Settle(s)); break;
                 case Steps.Paesino: Read(s, () => VillageTales.Arrival(s)); VillageTales.Seen(s); s.GoTo(Steps.Mondo); break;
                 case Steps.Vigilia: Read(s, () => VillageTales.Council(s)); s.GoTo(Steps.Assalto); break;
                 case Steps.Assalto: Read(s, () => VillageTales.Assault(s)); Fought(); break;

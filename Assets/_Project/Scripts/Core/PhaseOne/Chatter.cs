@@ -113,7 +113,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>I fatti da dare al narratore, o null se qui non deve scrivere.</summary>
         public Dictionary<string, object> Packet(ChatSpot spot)
         {
-            var who = spot.Present.Where(ChatterLines.Voices.ContainsKey).Take(3).ToList();
+            // Di chi è arrivato dopo il narratore non sa niente: per lui parlano solo le chiacchiere già scritte.
+            var who = spot.Present.Where(w => ChatterLines.Voices.ContainsKey(w) && !Cast.Replaced(w)).Take(3).ToList();
             if (!spot.Free || who.Count == 0) return null;
             var facts = new List<string>();
             if (who.Contains(Cast.Ottavia) && who.Contains(Cast.Fosco)) facts.Add("Fosco e Ottavia: " + s(_s.BondText));

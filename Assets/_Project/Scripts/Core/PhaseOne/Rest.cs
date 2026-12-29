@@ -74,6 +74,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             s.naps = 0;
         }
 
+        /// <summary>Tirati fuori per un pelo: hanno tutti metà della vita.</summary>
+        internal static void Halve(PhaseOneState s)
+        {
+            foreach (var who in Party(s)) Set(s, who, MaxHp(s, who) / 2);
+        }
+
         /// <summary>Un corpo nuovo non ha ferite.</summary>
         internal static void Reborn(PhaseOneState s) => Set(s, Cast.Fosco, 0);
 

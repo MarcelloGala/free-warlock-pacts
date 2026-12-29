@@ -11,6 +11,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
     {
         public string id = "";
         public int hp;
+        /// <summary>Quando è arrivato, quanti lavori hanno fatto insieme, e il suo desiderio: come per i compagni di Fosco (<see cref="Companion"/>).</summary>
+        public int since, jobs, hints, hintDay, rolled;
+        public bool news;
+        public string bye = "";
+        public int byeDay, byeJobs;
     }
 
     /// <summary>Il gruppo di un warlock dopo Fosco: cosa sta facendo, dov'è, e con chi. Si salva con il suo patto (<see cref="PactedState"/>).</summary>
@@ -34,6 +39,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public List<Kit> kits = new List<Kit>();
         /// <summary>Chi è morto: alla gilda non si trova più.</summary>
         public List<string> fallen = new List<string>();
+        /// <summary>Chi aspetta in locanda mentre uno della gilda è al suo posto per un lavoro; chi sta salutando; chi si presenta per un posto vuoto.</summary>
+        public List<Mate> resting = new List<Mate>();
+        public string stand = "", leaving = "";
+        public List<string> offered = new List<string>();
+        /// <summary>L'ultimo addio, e quanti amici hanno lasciato un ricordo.</summary>
+        public int lastBye, keepsakes;
         /// <summary>I segni lasciati dalle suppliche pagate (<see cref="Bands.Marks"/>).</summary>
         public List<string> marks = new List<string>();
         /// <summary>L'ordine dato prima dello scontro: 0 = comincia tu, 1 = un filo in più, -1 = niente.</summary>
@@ -54,7 +65,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
     public static class Bands
     {
         /// <summary>Le fasi: in locanda fino a sera, il sogno, il sonno, la strada tra due città, l'andata, la scelta, lo scontro, il ritorno, la supplica.</summary>
-        public const string Rest = "locanda", Dream = "sogno", Sleep = "sonno", Travel = "viaggio", Out = "andata", Ask = "scelta", Fight = "scontro", Home = "ritorno", Plea = "supplica", Siege = "assedio";
+        public const string Rest = "locanda", Dream = "sogno", Sleep = "sonno", Travel = "viaggio", Out = "andata", Ask = "scelta", Fight = "scontro", Home = "ritorno", Plea = "supplica", Siege = "assedio", Bye = "addio", Pick = "gilda", Together = "insieme";
 
         /// <summary>Quanti compagni prende, quanti lavori fa prima di cambiare città, e quante ore dura la strada verso il lavoro.</summary>
         public const int Mates = 2, JobsPerCity = 2;
@@ -75,14 +86,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private const float DreamAt = 22, LateUntil = 5, LeaveAt = 9;
 
         /// <summary>Quanto costa salvarli: pochissimo fino al livello 5, poi sale piano.</summary>
-        public static int PleaCost(PactedState p) => p.level <= 5 ? 1 : p.level - 3;
+        public static int PleaCost(PactedState p) => PleaCost(p.level);
+        public static int PleaCost(int level) => level <= 5 ? 1 : level - 3;
 
         /// <summary>Ha firmato, ed è ancora vivo.</summary>
         public static PactedState Find(PhaseOneState s, string who) => s.pacted.Find(p => p.who == who && !p.dead);
         public static IEnumerable<PactedState> Living(PhaseOneState s) => s.pacted.Where(p => !p.dead);
 
         /// <summary>È un momento da vedere: se la patrona lo guarda si gioca, se no dopo un poco va da solo.</summary>
-        public static bool Scene(PactedState p) => p.band.phase == Dream || p.band.phase == Ask || p.band.phase == Fight;
+        public static bool Scene(PactedState p) => p.band.phase == Dream || p.band.phase == Ask || p.band.phase == Fight || p.band.phase == Bye || p.band.phase == Pick;
         /// <summary>Vuole la patrona: un momento da vedere, o una supplica.</summary>
         public static bool Calls(PactedState p) => Scene(p) || p.band.phase == Plea;
 
@@ -143,7 +155,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static List<string> Live(PhaseOneState s, BandState b) =>
             Routine.Advance(s, b.life, b.clock).Select(x => (x, told: Routine.Settle(s, x))).Where(x => x.x.habit == Habits.Buy).SelectMany(x => x.told).ToList();
 
-        private static void Go(BandState b, string phase, float hours)
+        internal static void Go(BandState b, string phase, float hours)
         {
             (b.phase, b.since, b.until, b.waited) = (phase, b.clock, b.clock + hours, 0);
         }
@@ -179,7 +191,23 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     break;
                 case Sleep:
                     Mend(p);
-                    if (b.mates.Count < Mates) told.AddRange(Hire(s, p).Select(m => $"Alla gilda di {p.cityName} {name} ha trovato {m.Name}, {m.Trade}"));
+                    if (Joint.Called(s, p))
+                    {
+                        Joint.March(s, p, map, told);
+                        break;
+                    }
+                    if (Partings.Leaver(s, p, Day(b)) is { } leaver)
+                    {
+                        b.leaving = leaver.id;
+                        Go(b, Bye, 0);
+                        break;
+                    }
+                    if (b.mates.Count < Mates)
+                    {
+                        Offer(s, p);
+                        Go(b, Pick, 0);
+                        break;
+                    }
                     if (b.life.town != p.city) Routine.Arrive(b.life, p.city);
                     // Prima il giro della città, poi i lavori; e quando hanno finito, un altro giorno se a qualcuno manca qualcosa.
                     if (Core.PhaseOne.Siege.Wants(s, p, map)) Muster(s, p, map, told);
@@ -191,7 +219,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                         Roam(s, p);
                     }
                     else if (b.jobs >= JobsPerCity) Leave(s, p, map);
-                    else TakeJob(s, p, map);
+                    else if (Joint.Calls(s, p, map) is { } letter) told.Add(letter);
+                    else TakeJob(s, p, map, told);
                     break;
                 case Travel:
                     p.city = b.route[b.route.Count - 1];
@@ -204,8 +233,18 @@ namespace FreeWarlockPacts.Core.PhaseOne
                         Go(b, Siege, Wait);
                         break;
                     }
-                    told.Add($"{name} è a {p.cityName}{Swap(s, p)}");
+                    if (Joint.Called(s, p) && p.city == s.joint.town)
+                    {
+                        Joint.March(s, p, map, told);
+                        break;
+                    }
+                    told.Add($"{name} è a {p.cityName}");
                     Roam(s, p);
+                    break;
+                case Together:
+                    // Finché l'altro gruppo c'è si sta con lui; se non se ne fa niente, domattina si ricomincia.
+                    if (Joint.Called(s, p)) Go(b, Together, 1);
+                    else Go(b, Sleep, HoursTo(b, LeaveAt));
                     break;
                 case Siege:
                     // Finito l'assedio, o finito male: la vita di prima, da domattina.
@@ -218,6 +257,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case Home:
                     b.jobs++;
                     b.route.Clear();
+                    var hint = Partings.Hinted(p, Day(b));
+                    if (Return(b) is { } back) told.Add(back);
+                    if (hint != null) told.Add(hint);
                     Roam(s, p);
                     if (b.failed)
                     {
@@ -225,18 +267,31 @@ namespace FreeWarlockPacts.Core.PhaseOne
                         told.Add($"{name} è di nuovo a {p.cityName}, a mani vuote. Il resto lo racconta poco");
                         break;
                     }
-                    b.wins++;
                     foreach (var who in Party(b, p.who)) KitOf(p, who).coins += Fee(p.level);
                     s.power += Pay;
                     told.Add($"{name} è di nuovo a {p.cityName}. {BandTales.Jobs[b.job].Done}. A te torna {Pay} di Potere");
-                    if (b.wins % WinsPerLevel == 0 && p.level < s.level)
-                    {
-                        p.level++;
-                        told.Add($"{name} è al livello {p.level}");
-                    }
+                    if (Won(s, p) is { } grown) told.Add(grown);
                     break;
                 default: throw new InvalidOperationException("Fase sconosciuta: " + b.phase);
             }
+        }
+
+        /// <summary>Un lavoro riuscito in più: ogni tanto si cresce. Rende cosa si racconta, o null.</summary>
+        private static string Won(PhaseOneState s, PactedState p)
+        {
+            if (++p.band.wins % WinsPerLevel != 0 || p.level >= s.level) return null;
+            p.level++;
+            return $"{Cast.Name(p.who)} è al livello {p.level}";
+        }
+
+        /// <summary>Hanno finito un lavoro insieme a Fosco (<see cref="Joint"/>): prendono la loro parte, e riprendono la loro vita da questa città.</summary>
+        internal static void Released(PhaseOneState s, PactedState p, int coins)
+        {
+            foreach (var who in Company(p)) KitOf(p, who).coins += coins;
+            p.band.jobs++;
+            if (Partings.Hinted(p, Day(p.band)) is { } hint) s.notes.Add(hint);
+            if (Won(s, p) is { } grown) s.notes.Add(grown);
+            Roam(s, p);
         }
 
         private static List<string> Party(BandState b, string who) => b.mates.Select(m => m.id).Prepend(who).ToList();
@@ -289,7 +344,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Chi c'è nel gruppo, lui per primo.</summary>
         public static List<string> Company(PactedState p) => Party(p.band, p.who);
 
-        private static void TakeJob(PhaseOneState s, PactedState p, WorldMap map)
+        private static void TakeJob(PhaseOneState s, PactedState p, WorldMap map, List<string> told)
         {
             var b = p.band;
             var last = b.job;
@@ -299,6 +354,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var near = map.Neighbors(p.city).Where(n => !map.IsSeaRoad(p.city, n)).ToList();
             b.route = near.Count > 0 ? new List<string> { p.city, near[s.dice.Range(0, near.Count)] } : new List<string> { p.city };
             b.order = -1;
+            if (s.dice.Range(0, 100) < Partings.LoanChance && Lend(s, p) is { } swap) told.Add(swap);
             Go(b, Out, s.dice.Range(NearHours, FarHours + 1));
         }
 
@@ -342,37 +398,88 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return f;
         }
 
-        /// <summary>Riempie i posti vuoti con chi è libero alla gilda. Rende i nuovi.</summary>
-        private static List<GuildMember> Hire(PhaseOneState s, PactedState p)
+        /// <summary>Il giorno, per loro.</summary>
+        private static int Day(BandState b) => (int)(b.clock / 24);
+
+        /// <summary>Chi è libero alla gilda: non sta in nessun gruppo. I morti no; chi se n'è andato per la sua strada solo se non c'è altri.</summary>
+        private static List<GuildMember> Free(PhaseOneState s, BandState b)
         {
-            var b = p.band;
-            var hired = new List<GuildMember>();
-            while (b.mates.Count < Mates)
+            var all = Guild.All.Where(m => !Partings.Taken(s, m.Id) && !b.fallen.Contains(m.Id)).ToList();
+            // Prima o poi muoiono tutti: allora arriva qualcuno che dice di essere il fratello di qualcun altro.
+            if (all.Count == 0)
             {
-                var free = Guild.All.Where(m => b.mates.All(o => o.id != m.Id) && !b.fallen.Contains(m.Id)).ToList();
-                // Prima o poi muoiono tutti: allora arriva qualcuno che dice di essere il fratello di qualcun altro.
-                if (free.Count == 0)
-                {
-                    b.fallen.Clear();
-                    continue;
-                }
-                var one = free[s.dice.Range(0, free.Count)];
-                b.mates.Add(new Mate { id = one.Id, hp = Fighter(p, one.Id).maxHp });
-                hired.Add(one);
+                b.fallen.Clear();
+                all = Guild.All.Where(m => !Partings.Taken(s, m.Id)).ToList();
             }
-            return hired;
+            var fresh = all.Where(m => s.gone.All(g => g.who != m.Id)).ToList();
+            if (fresh.Count > 0) all = fresh;
+            // Meglio uno e una: così alla gilda resta sempre qualcuno anche per gli altri gruppi.
+            var other = all.Where(m => b.mates.All(o => Goals.Of(o.id).Female != Goals.Of(m.Id).Female)).ToList();
+            return other.Count > 0 ? other : all;
         }
 
-        /// <summary>In una città nuova uno resta e uno riparte: alla gilda si fa così. Rende come finisce la frase.</summary>
-        private static string Swap(PhaseOneState s, PactedState p)
+        private static GuildMember Any(PhaseOneState s, BandState b)
+        {
+            var free = Free(s, b);
+            return free[s.dice.Range(0, free.Count)];
+        }
+
+        private static void Join(PhaseOneState s, PactedState p, GuildMember one)
+        {
+            p.band.mates.Add(new Mate { id = one.Id, hp = Fighter(p, one.Id).maxHp, since = Day(p.band) });
+            s.gone.RemoveAll(g => g.who == one.Id);
+        }
+
+        /// <summary>La prima volta: prende chi trova, e parte.</summary>
+        private static void Hire(PhaseOneState s, PactedState p)
+        {
+            while (p.band.mates.Count < Mates) Join(s, p, Any(s, p.band));
+        }
+
+        /// <summary>C'è un posto vuoto: chi si presenta, al massimo in due.</summary>
+        private static void Offer(PhaseOneState s, PactedState p)
+        {
+            var free = Free(s, p.band);
+            p.band.offered.Clear();
+            while (free.Count > 0 && p.band.offered.Count < 2)
+            {
+                var one = free[s.dice.Range(0, free.Count)];
+                free.Remove(one);
+                p.band.offered.Add(one.Id);
+            }
+        }
+
+        /// <summary>Per un lavoro solo, uno resta in locanda e uno della gilda va al suo posto. Rende cosa si racconta, o null se non cambia nessuno.</summary>
+        private static string Lend(PhaseOneState s, PactedState p)
         {
             var b = p.band;
-            var gone = b.mates[0];
-            b.mates.RemoveAt(0);
-            b.fallen.Add(gone.id);
-            var come = Hire(s, p);
-            b.fallen.Remove(gone.id);
-            return $". Alla gilda ha salutato {Cast.Name(gone.id)}, e adesso c’è {come[0].Name}, {come[0].Trade}";
+            if (b.mates.Any(m => m.bye.Length > 0)) return null;
+            var stays = b.mates[s.dice.Range(0, b.mates.Count)];
+            var free = Free(s, b).Where(m => Goals.Of(m.Id).Female == Goals.Of(stays.id).Female).ToList();
+            if (free.Count == 0) return null;
+            var one = free[s.dice.Range(0, free.Count)];
+            b.mates.Remove(stays);
+            b.resting.Add(stays);
+            Join(s, p, one);
+            b.stand = one.Id;
+            return $"Per questo lavoro {Cast.Name(p.who)} porta {one.Name}, della gilda. {Cast.Name(stays.id)} resta in locanda, e dice che va benissimo";
+        }
+
+        /// <summary>Tornati: chi era in prestito, se è ancora vivo, torna alla gilda.</summary>
+        private static string Return(BandState b)
+        {
+            if (b.resting.Count == 0) return null;
+            var stood = b.mates.Find(m => m.id == b.stand);
+            if (stood != null)
+            {
+                b.mates.Remove(stood);
+                b.kits.RemoveAll(k => k.who == stood.id);
+            }
+            var back = b.resting[0];
+            b.mates.Add(back);
+            b.resting.Clear();
+            b.stand = "";
+            return stood == null ? null : $"{Cast.Name(stood.id)} torna alla gilda, e {Cast.Name(back.id)} si riprende la sua sedia";
         }
 
         // ---------------------------------------------------------------- le scene
@@ -386,7 +493,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var b = p.band;
             var g = new PhaseOneState
             {
-                guest = p.who, step = b.phase == Dream ? Steps.SognoBanda : b.phase == Ask ? Steps.SceltaBanda : Steps.ScontroBanda, power = s.power, lent = s.power, devotion = p.devotion, level = p.level,
+                guest = p.who, step = b.phase == Dream ? Steps.SognoBanda : b.phase == Ask ? Steps.SceltaBanda : b.phase == Bye ? Steps.AddioBanda : b.phase == Pick ? Steps.GildaBanda : Steps.ScontroBanda, power = s.power, lent = s.power, devotion = p.devotion, level = p.level,
                 branch = BandTales.Voice(p.who).Branch, dice = new SavedDice(s.dice.Range(1, int.MaxValue)), errand = b.job.ToString(), day = (int)(b.clock / 24), Hour = b.clock % 24, potionsPacked = true
             };
             g.spells.AddRange(SpellsOf(p));
@@ -411,7 +518,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         internal static Arena ArenaOf(string job) => BandTales.Jobs[int.Parse(job)].Arena;
 
         /// <summary>Le parole di questo momento, con le scelte già fatte.</summary>
-        public static List<Line> Script(PactedState p, PhaseOneState guest) => p.band.phase == Dream ? BandTales.Dream(p, guest) : BandTales.Asks(p, guest);
+        public static List<Line> Script(PactedState p, PhaseOneState guest) => p.band.phase switch
+        {
+            Dream => BandTales.Dream(p, guest), Bye => Partings.Farewell(p, guest), Pick => Partings.AtTheGuild(p, guest), _ => BandTales.Asks(p, guest)
+        };
 
         /// <summary>Il momento va da solo fino alla fine, da dov'era: nessuno dice niente, e gli scontri si combattono in automatico.</summary>
         public static List<string> Settle(PhaseOneState s, PactedState p, WorldMap map, PhaseOneState guest)
@@ -434,6 +544,19 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 b.nights++;
                 Go(b, Sleep, HoursTo(b, LeaveAt));
+            }
+            else if (b.phase == Bye)
+            {
+                if (Partings.Close(s, p, guest, Day(b)) is { } text) told.Add(text);
+                Go(b, Sleep, 0);
+            }
+            else if (b.phase == Pick)
+            {
+                var one = Guild.Find(b.offered[guest.picks.Count > 0 && guest.picks[0] < b.offered.Count ? guest.picks[0] : 0]);
+                Join(s, p, one);
+                b.offered.Clear();
+                told.Add($"Alla gilda di {p.cityName} {name} ha trovato {one.Name}, {one.Trade}");
+                Go(b, Sleep, 0);
             }
             else if (b.phase == Ask)
             {
@@ -486,14 +609,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var b = p.band;
             s.power -= PleaCost(p);
             p.devotion = Math.Max(-10, p.devotion - Debt);
-            var mark = Array.Find(Marks, m => !b.marks.Contains(m.Id));
+            var mark = NextMark(b.marks);
             if (mark != null) b.marks.Add(mark.Id);
             b.hp = Math.Max(1, MaxHp(p) / 2);
             foreach (var m in b.mates) m.hp = 1;
             b.failed = true;
             Go(b, Home, NearHours);
             var name = Cast.Name(p.who);
-            var text = $"Hai salvato {name}. {(mark != null ? mark.Told : "Di segni ormai non c’è più posto.")}";
+            var text = $"Hai salvato {name}. {(mark != null ? mark.Told : "Di segni ormai non c’è più posto")}.";
             s.notes.Add($"Hai pagato la supplica di {name}");
             return text;
         }
@@ -513,6 +636,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             public string Id, Name, Told;
             public Action<Fighter, int> Apply;
         }
+
+        /// <summary>Il segno che tocca adesso: uno per ogni parte del corpo, poi basta.</summary>
+        internal static Mark NextMark(List<string> marks) => Array.Find(Marks, m => !marks.Contains(m.Id));
 
         public static readonly Mark[] Marks =
         {
@@ -535,7 +661,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var v = BandTales.Voice(p.who);
             var kit = KitOf(p, p.who);
-            var life = 8 + 6 * p.level;
+            var life = 8 + 6 * p.level + Partings.KeepsakeLife * p.band.keepsakes;
             var f = Bestiary.Fosco(life, life, kit.potions);
             (f.id, f.kind, f.name) = (p.who, p.who, Cast.Name(p.who));
             f = Wardrobe.Dress(f, kit, v.Body);
@@ -598,7 +724,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static bool Walking(PactedState p) => p.band.route.Count > 1 && (p.band.phase == Travel || p.band.phase == Out || p.band.phase == Home);
 
         /// <summary>Sono fermi in città, e li si può guardare.</summary>
-        public static bool InTown(PactedState p) => p.band.phase.Length == 0 || p.band.phase == Rest || p.band.phase == Sleep;
+        public static bool InTown(PactedState p) => p.band.phase.Length == 0 || p.band.phase == Rest || p.band.phase == Sleep || p.band.phase == Together;
 
         /// <summary>La strada come la fanno: al ritorno si legge al contrario.</summary>
         public static List<string> Route(PactedState p)
@@ -635,6 +761,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case Out: return $"{name} ha un lavoro: {BandTales.Jobs[b.job].Title}. Ci arriva tra {City.Span(b.until - b.clock)}.";
                 case Ask: return $"{name} aspetta una tua parola prima di cominciare.";
                 case Fight: return $"{name} combatte.";
+                case Bye: return $"{name} è a tavola a {p.cityName}, e qualcuno sta per andarsene.";
+                case Pick: return $"{name} è alla gilda di {p.cityName}, davanti a una sedia vuota.";
+                case Together: return $"{name} e i suoi sono con il gruppo di Fosco, o lo aspettano.";
                 case Siege: return $"{name} è ad Altamura, e aspetta l’alba giusta.";
                 case Home: return $"{name} torna a {p.cityName}. Arriva tra {City.Span(b.until - b.clock)}.";
                 default: return $"{name} e i suoi sono a terra. Senza una risposta muoiono tra {City.Span(Math.Max(0, b.until - b.clock))}.";
@@ -644,7 +773,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Cosa sta facendo, in due parole.</summary>
         public static string Short(PactedState p) => p.band.phase switch
         {
-            "" => "dorme", Rest => "in città", Dream => "sogna", Sleep => "dorme", Travel => "in viaggio", Out => "va a un lavoro", Ask => "ti chiede una cosa", Fight => "combatte", Home => "torna a casa", Siege => "aspetta l’assedio", _ => "sta morendo"
+            "" => "dorme", Rest => "in città", Dream => "sogna", Sleep => "dorme", Travel => "in viaggio", Out => "va a un lavoro", Ask => "ti chiede una cosa", Fight => "combatte", Home => "torna a casa", Siege => "aspetta l’assedio", Together => "con Fosco", Bye => "saluta qualcuno", Pick => "è alla gilda", _ => "sta morendo"
         };
 
         /// <summary>Come stanno, una riga ciascuno.</summary>
@@ -653,6 +782,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             string Purse(string who) => KitOf(p, who) is var k ? $"{(k.coins == 1 ? "una moneta" : k.coins + " monete")}, {(k.potions == 1 ? "una pozione" : k.potions + " pozioni")}" : "";
             var l = new List<string> { $"{Cast.Name(p.who)}, livello {p.level}: {(p.band.phase.Length == 0 ? MaxHp(p) : p.band.hp)} / {MaxHp(p)} punti vita, {Purse(p.who)}." };
             l.AddRange(p.band.mates.Select(m => $"{Cast.Name(m.id)}: {m.hp} / {Fighter(p, m.id).maxHp} punti vita, {Purse(m.id)}."));
+            l.AddRange(p.band.mates.Where(m => m.hints >= Partings.Hints).Select(m => $"{Cast.Name(m.id)} vuole {Goals.Of(m.id).Wish}."));
+            if (p.band.keepsakes > 0) l.Add(p.band.keepsakes == 1 ? "Ha in tasca il ricordo di un amico." : $"Ha in tasca i ricordi di {p.band.keepsakes} amici.");
             l.AddRange(Marks.Where(m => p.band.marks.Contains(m.Id)).Select(m => "Segno: " + m.Name.ToLowerInvariant() + "."));
             return l;
         }
