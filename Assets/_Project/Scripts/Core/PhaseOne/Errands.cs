@@ -25,7 +25,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Quello che si può scegliere: i fogli qualunque; oppure ripartire.</summary>
         public static List<string> Open(PhaseOneState s)
         {
-            var all = Quests.Here(s).Select(q => q.id).ToList();
+            var all = Quests.Here(s).Where(q => Joint.Possible(s, q)).Select(q => q.id).ToList();
             if (s.InWorld) all.Add(Leave);
             return all;
         }
@@ -116,7 +116,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             foreach (var id in sheets)
             {
                 var e = Get(s, id);
-                l.Add(new Line(Tale, $"«{e.Title}». {e.Sheet} Per loro è {Danger.Text(e.Grade(s))}.{(Quests.Find(s, id)?.meets.Length > 0 ? " È appeso a un filo, e il filo porta a qualcuno." : "")}"));
+                l.Add(new Line(Tale, $"«{e.Title}». {e.Sheet} Per loro è {Danger.Text(e.Grade(s))}.{(Quests.Find(s, id)?.meets.Length > 0 ? " È appeso a un filo, e il filo porta a qualcuno." : "")}{(Quests.Find(s, id)?.big == true ? " Con un altro gruppo accanto. Da soli, no." : "")}"));
             }
             l.Add(new Line(F, s.quests.Count(q => q.done) == 0 ? "È la bacheca. Perché la bacheca è qui?" : "Ancora la bacheca. Sogno il lavoro."));
             l.Add(new Line(M, "Da svegli votate voi, caro. Io posso solo parlarti adesso.", dreams.ToArray()));

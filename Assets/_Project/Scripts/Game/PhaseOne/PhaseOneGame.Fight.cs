@@ -156,7 +156,50 @@ namespace FreeWarlockPacts.Game.PhaseOne
             foreach (var s in _shown.Values) s.Sign.ShowLife(false);
             _rig.Focus = null;
             ForgetTurn();
+            yield return AwaitPlea();
             yield return ShowSpoils(State.CloseFight());
+        }
+
+        /// <summary>
+        /// Fosco è a terra, e chiama: finché dura la linea il giocatore può pagare la supplica, dalla scena o dal ritratto sulla mappa. Se non ha
+        /// abbastanza Potere non c'è niente da aspettare.
+        /// </summary>
+        private IEnumerator AwaitPlea()
+        {
+            if (!Plea.Open(State)) yield break;
+            var cost = Plea.Cost(State);
+            if (Plea.WhyNot(State) is { } why)
+            {
+                _view.Toast($"Fosco ti ha chiamato. Salvarlo costa {cost} di Potere. {why}", 4);
+                yield return Wait(1);
+                yield break;
+            }
+            bool? away = null;
+            for (_pleaLeft = 1; _pleaLeft > 0 && Plea.Open(State); _pleaLeft -= Real / Plea.Patience)
+            {
+                if (away != _away)
+                {
+                    away = _away;
+                    if (_away) _view.HideStart();
+                    else _view.ShowStart($"Salva Fosco · {cost} Potere", () => SavePlea(), "Se non rispondi si disfa, e lo rifai alla rovina. Se paghi tornano tutti al sicuro, ma lui ti deve di più e gli resta un segno.", $"<b>{Cast.Name(Cast.Fosco)}</b>   Se mi senti, questo sarebbe il momento.");
+                }
+                if (!_away) _view.TimeLeft(_pleaLeft);
+                yield return null;
+            }
+            _pleaLeft = -1;
+            _view.TimeLeft(-1);
+            _view.HideStart();
+        }
+
+        /// <summary>Quanto resta per rispondere a Fosco mentre lo si guarda, da 1 a 0; negativo = non chiama.</summary>
+        private float _pleaLeft = -1;
+
+        private void SavePlea()
+        {
+            if (Plea.Pay(_main) is not { } told) return;
+            _game.SavePhaseOne();
+            _view.Toast(told, Timing.Reading(told));
+            if (_onMap) TellNews();
         }
 
         /// <summary>Ha il filo che il giocatore può prendere: gli altri warlock, venuti ad aiutare, si battono da soli.</summary>

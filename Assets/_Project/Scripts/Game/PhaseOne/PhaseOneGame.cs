@@ -208,6 +208,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _tapped = null;
             ForgetTurn();
             _day = null;
+            _pleaLeft = -1;
             _outing = null;
             _free = _open = _arriving = _flying = _away = _wanted = _entered = false;
             _join = null;
@@ -342,6 +343,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.RiposoLungo: return LongRest();
                 case Steps.SognoRiposo: return RestDream();
                 case Steps.Giro: return Town();
+                case Steps.Addio: return FarewellSupper();
+                case Steps.Gilda: return GuildTable();
+                case Steps.Alleati: return JointCouncil();
                 case Steps.Paesino: return VillageArrival();
                 case Steps.Vigilia: return VillageCouncil();
                 case Steps.Assalto: return VillageAssault();

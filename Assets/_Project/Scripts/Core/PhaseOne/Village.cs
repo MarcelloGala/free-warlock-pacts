@@ -180,7 +180,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             v.failed++;
             v.torn = v.threads.Count > 0 ? v.threads[v.threads.Count - 1] : "";
             v.threads.Remove(v.torn);
-            s.day += 2;
+            if (!s.spared) s.day += 2;
+            Plea.Fell(s, VillageTales.Fell);
             s.world.order = "";
             s.world.jobs = 0;
             s.facts.RemoveAll(Passing.Contains);

@@ -31,6 +31,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool whispered;
         /// <summary>Il foglio è appeso a un filo: finito il lavoro incontrano questo candidato (<see cref="Candidates"/>).</summary>
         public string meets = "";
+        /// <summary>È troppo grosso per un gruppo solo (vedi <see cref="Joint"/>).</summary>
+        public bool big;
 
         /// <summary>
         /// È nata da un guaio vero di un abitante (<see cref="Residents"/>): il fatto da cui viene, chi chiede, chi c'è dietro, un terzo se c'entra,
@@ -126,6 +128,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 s.quests.Add(q);
             }
             Candidates.Hang(s, map);
+            Joint.Hang(s, map);
         }
 
         /// <summary>Quanti lavori prendono in un luogo prima di aver voglia di ripartire: più è grande, più c'è da fare.</summary>

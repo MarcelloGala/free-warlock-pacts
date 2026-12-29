@@ -40,7 +40,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>Ottavia ha già visto Fosco tornare dalla morte.</summary>
-        private static bool SeenDying(PhaseOneState s) => !s.roadWon || s.Has(Dagna.Lost) || s.Has(Beast.Lost) || Errands.All.Any(e => s.Has(e.Lost)) || s.quests.Any(q => s.Has(Story.Of(q).Lost));
+        private static bool SeenDying(PhaseOneState s) => !s.roadWon || new[] { Dagna.Lost, Beast.Lost }.Concat(Errands.All.Select(e => e.Lost)).Concat(s.quests.Select(q => Story.Of(q).Lost)).Any(l => s.Has(l) && !Plea.Spared(s, l));
 
         // ---------------------------------------------------------------- dal capo
 
@@ -268,7 +268,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var l = new List<Line>
             {
-                s.Has(LostEscort)
+                Plea.Spared(s, LostEscort)
+                    ? new Line(Tale, "Le guardie hanno raccontato di averli uccisi tutti e tre. Poi si sono girate per contare i corpi, e non c’erano. Questo non l’hanno raccontato.")
+                    : s.Has(LostEscort)
                     ? new Line(Tale, "Le guardie hanno raccontato di averne ucciso uno. Due giorni dopo quell’uno è seduto al fuoco, e chiede se è rimasta della zuppa.")
                     : new Line(Tale, "Le guardie corrono verso il paese senza lance. Racconteranno che sono morti tutti: è più dignitoso."),
                 new Line(O, "Ventidue contratti. Mi hanno pagata male, tardi, una volta in rape. Mai con due guardie.")

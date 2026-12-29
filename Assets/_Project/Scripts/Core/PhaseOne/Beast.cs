@@ -288,7 +288,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var l = new List<Line>();
             void Add(params Line[] lines) => l.AddRange(lines);
             var lost = s.Has(Lost);
-            if (lost) Add(new Line(Tale, "Fosco esce di nuovo dal bozzolo e rifà tutta la strada. Ci mette due giorni. Gli altri lo aspettano davanti alla tana."), new Line(O, "Te l’avevo detto che tornava."));
+            if (Plea.Spared(s, Lost)) Add(Plea.Told(s, "i sassi davanti alla tana, visti dal basso"));
+            else if (lost) Add(new Line(Tale, "Fosco esce di nuovo dal bozzolo e rifà tutta la strada. Ci mette due giorni. Gli altri lo aspettano davanti alla tana."), new Line(O, "Te l’avevo detto che tornava."));
             switch (Result(s))
             {
                 case Ending.Kill:

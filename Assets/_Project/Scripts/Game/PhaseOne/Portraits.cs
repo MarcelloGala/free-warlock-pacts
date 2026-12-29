@@ -98,10 +98,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
         };
 
         /// <summary>Chi non ha una riga qui sopra si chiama come il suo disegno: la gente delle città.</summary>
-        public static string Sprite(string who) => Bodies.TryGetValue(who, out var b) ? b.Sprite : Residents.SpriteOf(who) ?? who;
+        public static string Sprite(string who) => Bodies.TryGetValue(Cast.Seated(who), out var b) ? b.Sprite : Residents.SpriteOf(who) ?? who;
 
         /// <summary>Chi non ha un ritaglio misurato, come gli abitanti che nascono da soli, prende quello che va bene a tutte le figure da 68 pixel.</summary>
-        private static Body Of(string who) => Bodies.TryGetValue(who, out var b) && b.X1 > 0 ? b : new Body(Sprite(who), 11, 10, 56, 57);
+        private static Body Of(string who) => Bodies.TryGetValue(Cast.Seated(who), out var b) && b.X1 > 0 ? b : new Body(Sprite(who), 11, 10, 56, 57);
 
         /// <summary>Tinta e misura di chi usa il disegno di un altro.</summary>
         public static (Color tint, float size) Look(string who) => who switch
@@ -175,7 +175,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>Chi si sta guardando nell'inventario, con addosso i suoi vestiti. Chi non li ha ancora disegnati si vede com'è sempre.</summary>
         public static void Doll(PixelIcon e, string who, IEnumerable<Item> worn)
         {
-            if (!Dolls.TryGetValue(who, out var doll))
+            if (!Dolls.TryGetValue(Cast.Seated(who), out var doll))
             {
                 var b = Of(who);
                 var strip = Strip(b);

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 
 namespace FreeWarlockPacts.Core.PhaseOne
 {
@@ -37,6 +38,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// e lui le scelte non le vede. Nei sogni non conta.
         /// </summary>
         public bool Theirs { get; private set; }
+
+        /// <summary>I nomi qui dentro sono di chi li porta davvero, non di chi sta seduto adesso al loro posto (vedi <see cref="Cast.Voiced"/>).</summary>
+        public bool Exact { get; private set; }
+
+        public Line Exactly()
+        {
+            Exact = true;
+            return this;
+        }
 
         public Line OnTheirOwn()
         {
@@ -84,7 +94,40 @@ namespace FreeWarlockPacts.Core.PhaseOne
             [Candidates.Isotta] = "Isotta", [Candidates.Grumo] = "Grumo", [Candidates.Pepita] = "Pepita", [Candidates.Corvino] = "Corvino"
         };
 
-        public static string Name(string id) => Names.TryGetValue(id ?? "", out var n) ? n : Residents.NameOf(id) ?? Guild.Find(id)?.Name ?? "";
+        /// <summary>Chi sta davvero al posto di Ottavia e di Nello nella partita in corso (vedi <see cref="Partings"/>). I copioni parlano ai posti: qui si sa a chi.</summary>
+        private static string _hers = Ottavia, _his = Nello;
+
+        /// <summary>Da chiamare quando si apre una partita, e quando qualcuno cambia posto.</summary>
+        internal static void Sit(PhaseOneState s) => (_hers, _his) = (Partings.Holder(s, Ottavia), Partings.Holder(s, Nello));
+
+        /// <summary>La persona seduta a questo posto; chiunque altro è se stesso.</summary>
+        public static string Seated(string id) => id == Ottavia ? _hers : id == Nello || id == "nello" && _his != Nello ? _his : id;
+
+        /// <summary>A questo posto non c'è più, o non c'è adesso, chi c'era all'inizio.</summary>
+        public static bool Replaced(string seat) => Seated(seat) != seat;
+
+        /// <summary>Come si chiama chi è seduto lì.</summary>
+        public static string Name(string id) => True(Seated(id));
+
+        /// <summary>Come si chiama proprio questa persona, dovunque sia finita.</summary>
+        public static string True(string id) => Names.TryGetValue(id ?? "", out var n) ? n : Residents.NameOf(id) ?? Guild.Find(id)?.Name ?? "";
+
+        private static readonly Regex Hers = new Regex(@"\bOttavia\b"), His = new Regex(@"\bNello\b");
+
+        /// <summary>Un testo scritto per Ottavia e Nello, con i nomi di chi c'è adesso.</summary>
+        public static string Said(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return text;
+            if (_hers != Ottavia) text = Hers.Replace(text, True(_hers));
+            return _his != Nello ? His.Replace(text, True(_his)) : text;
+        }
+
+        /// <summary>La battuta da mostrare, con i nomi di chi c'è adesso, scelte comprese. Quella vera resta com'è scritta.</summary>
+        public static Line Voiced(Line l)
+        {
+            if (l.Exact || _hers == Ottavia && _his == Nello) return l;
+            return new Line(l.Who, Said(l.Text), Array.ConvertAll(l.Choices, c => new Choice { Text = Said(c.Text), Kind = c.Kind, Cost = c.Cost, Devotion = c.Devotion, Bond = c.Bond, Then = c.Then }));
+        }
     }
 
     /// <summary>

@@ -168,6 +168,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 var chip = Ignored(Ui.El("f1-turn" + (mine ? "" : " f1-turn--foe") + (now ? " f1-turn--now" : ""), _order));
                 Portraits.Face(new PixelCrop("f1-turn-face", chip), who);
             }
+            // In tanti si parte da sinistra: al centro finirebbero sotto ai pulsanti.
+            _order.EnableInClassList("f1-order--many", _order.childCount > 5);
         }
 
         public HeadSign AddSign(string name, bool mine)
