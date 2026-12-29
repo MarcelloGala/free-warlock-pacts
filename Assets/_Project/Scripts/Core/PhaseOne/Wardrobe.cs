@@ -64,6 +64,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         public static Body BodyOf(PhaseOneState s, string who)
         {
+            if (Guild.Find(Partings.Holder(s, who)) is { } hired) return hired.Body;
             if (who == Cast.Ottavia)
                 return new Body { Might = 3, Aim = 1, Dex = 1, Initiative = 1, Knows = new[] { Training.Semplici, Training.Guerra, Training.Leggere, Training.Medie, Training.Pesanti, Training.Scudi } };
             if (who == Cast.Nello)

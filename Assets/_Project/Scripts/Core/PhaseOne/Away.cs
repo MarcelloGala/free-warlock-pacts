@@ -87,6 +87,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case Steps.ReDeposto: return "Il re di Altamura è in ginocchio, e dice la verità.";
                 case Steps.RitirataAltamura: return "È andata male. Altamura inchioda la porta nuova.";
                 case Steps.CullaPaesino: return "Il paesino è preso. Scendono nella cisterna.";
+                case Steps.Addio: return "Sono a tavola, e nessuno tocca la zuppa. Qualcuno ha una cosa da dire.";
+                case Steps.Gilda: return "Sono alla gilda. C’è una sedia vuota, e chi vorrebbe sedersi.";
+                case Steps.Alleati: return "Parlano di un altro gruppo, e guardano tutti Fosco.";
                 case Steps.Incontro: return "Al tavolo accanto c’è qualcuno di strano.";
                 default: return "Stanno parlando.";
             }

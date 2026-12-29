@@ -141,6 +141,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var l = new List<Line>();
             if (Peaceful(s)) l.Add(new Line(Tale, "Aspettano la guardia sui gradini. Il disertore chiede solo che spengano la candela, che è un peccato sprecarla."));
+            else if (Plea.Spared(s, Lost)) l.AddRange(Plea.Told(s, "la porta del santuario, chiusa da dentro"));
             else if (s.Has(Lost)) l.Add(new Line(Tale, End(s) == Cure ? "Fosco torna due giorni dopo. Il disertore ha tenuto la porta con Ottavia, seduto, una freccia alla volta." : "Fosco torna due giorni dopo. Gli uomini senza insegne se ne sono andati, e Ottavia ha un occhio nero."));
             else l.Add(new Line(Tale, "Gli uomini senza insegne se ne vanno. Uno perde un bottone, con una testa di toro."));
             if (!Peaceful(s)) l.Add(new Line(O, "Il capo di Gormash manda gente che non è sua. Vuol dire che si vergogna, o che ha paura."));

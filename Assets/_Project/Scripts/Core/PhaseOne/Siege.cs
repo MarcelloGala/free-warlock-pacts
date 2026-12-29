@@ -288,8 +288,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             foreach (var p in Bands.Living(s)) Bands.Back(p, fight);
             if (won) return;
-            // Fosco si rifà lontano da lì, e deve tornare.
-            s.day += 2;
+            // Fosco si rifà lontano da lì, e deve tornare; se la patrona l'ha tirato fuori, sono già insieme.
+            if (!s.spared) s.day += 2;
             Fail(s, "Il re di Altamura ha vinto, e non ha capito contro chi");
         }
 

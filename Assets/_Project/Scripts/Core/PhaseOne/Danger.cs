@@ -27,15 +27,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static Grade Of(PhaseOneState s, int threat) => Graded(Ratio(s, threat, true));
 
         /// <summary>Lo stesso, contro nemici precisi.</summary>
-        public static Grade Of(PhaseOneState s, IReadOnlyList<Fighter> foes) => Graded(Ratio(s, foes, true));
+        public static Grade Of(PhaseOneState s, IReadOnlyList<Fighter> foes, IReadOnlyList<Fighter> beside = null) => Graded(Ratio(s, foes, true, beside));
 
         private static Grade Graded(float r) => r >= Easy ? Grade.Easy : r >= Medium ? Grade.Medium : r >= Hard ? Grade.Hard : Grade.Impossible;
 
         /// <param name="wounded">Conta le ferite che hanno adesso.</param>
-        public static float Ratio(PhaseOneState s, IReadOnlyList<Fighter> foes, bool wounded = false)
+        /// <param name="beside">Chi combatterebbe accanto a loro (vedi <see cref="Joint"/>).</param>
+        public static float Ratio(PhaseOneState s, IReadOnlyList<Fighter> foes, bool wounded = false, IReadOnlyList<Fighter> beside = null)
         {
             var party = Ambush.Party(s);
             if (wounded) Rest.Carry(s, party);
+            if (beside != null) party = party.Concat(beside).ToList();
             return Might(party, foes) / Might(foes, party) * (party.Count > 2 ? Helped : 1);
         }
 

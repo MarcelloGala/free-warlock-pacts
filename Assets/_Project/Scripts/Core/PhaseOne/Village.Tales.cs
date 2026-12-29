@@ -187,11 +187,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         // ---------------------------------------------------------------- se va male
 
+        /// <summary>Hanno perso l'ultimo assalto a un paesino.</summary>
+        public const string Fell = "paesino-perso";
+
         public static List<Line> Retreat(PhaseOneState s)
         {
             // L'ordine è già caduto: conta il paesino in cui sono.
             var v = Villages.Here(s);
-            var l = new List<Line>
+            var l = Plea.Spared(s, Fell) ? Plea.Told(s, "una stalla fuori dal paese").ToList() : new List<Line>
             {
                 new Line(Tale, "Due giorni dopo Fosco li ritrova in una stalla fuori dal paese. La stalla è di qualcuno che fa finta di non saperlo."), new Line(F, "Com’è finita?"),
                 new Line(O, "Tu all’inizio. Noi un po’ dopo."), new Line(N, "Ci hanno lasciato andare. Credo che gli abbiamo fatto pena.")

@@ -41,6 +41,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
             };
             _view.SaveAsked += who =>
             {
+                if (Playing && who.Length == 0)
+                {
+                    SavePlea();
+                    return;
+                }
                 if (!Playing || Bands.Find(_main, who) is not { } p || Bands.Save(_main, p) is not { } told) return;
                 _game.SavePhaseOne();
                 _view.Toast(told, Timing.Reading(told));
@@ -80,7 +85,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>A ogni frame, in qualunque scena: chi non si guarda va avanti, e i ritratti dicono come sta.</summary>
         private void BandFrame()
         {
-            if (!Bands.Living(_main).Any() || _main.step == Steps.Fine)
+            // Con un warlock solo il ritratto serve quando chiama.
+            if (!Bands.Living(_main).Any() && _pleaLeft < 0 || _main.step == Steps.Fine)
             {
                 _view.Watching(null);
                 return;
@@ -109,11 +115,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void ShowWatch()
         {
             var seen = Watched;
+            var begs = Plea.Open(_main) && (_pleaLeft >= 0 || seen != null);
             var chips = new List<PhaseOneView.WatchChip>
             {
                 new PhaseOneView.WatchChip
                 {
-                    Who = Cast.Fosco, Follow = "", Name = Cast.Name(Cast.Fosco), On = seen == null, Doing = Autopilot.Short(_main), Calls = seen != null && (Auto.Calls || Auto.Stuck), Left = seen != null && Auto.Calls ? Auto.Left : -1
+                    Who = Cast.Fosco, Follow = "", Name = Cast.Name(Cast.Fosco), On = seen == null, Doing = Autopilot.Short(_main), Calls = begs || seen != null && (Auto.Calls || Auto.Stuck), Left = seen == null ? _pleaLeft : Auto.Calls ? Auto.Left : -1,
+                    Save = begs ? $"Salva Fosco · {Plea.Cost(_main)} Potere" : null, WhyNot = begs ? Plea.WhyNot(_main) : null
                 }
             };
             foreach (var p in Bands.Living(_main))
@@ -134,7 +142,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator Accompany(PactedState p)
         {
             if (!Bands.Scene(p)) return BandOnTheMap(p);
-            return p.band.phase == Bands.Dream ? BandDream(p) : p.band.phase == Bands.Ask ? BandAsk(p) : BandFight(p);
+            return p.band.phase == Bands.Dream ? BandDream(p) : p.band.phase == Bands.Ask ? BandAsk(p) : p.band.phase == Bands.Fight ? BandFight(p) : BandTable(p);
         }
 
         /// <summary>La mappa come per Fosco, ma l'ora e la strada sono le loro.</summary>
@@ -204,6 +212,22 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Look(Shot.Above, 1.2f, -0.5f, 0, true);
             yield return Curtain(false);
             yield return Talk(() => Bands.Script(p, _guest), p.who, atOnce: true);
+            Over(p);
+        }
+
+        /// <summary>In locanda: qualcuno se ne va, oppure alla gilda si sceglie chi prende il suo posto.</summary>
+        private IEnumerator BandTable(PactedState p)
+        {
+            yield return Curtain(true);
+            _guest = Bands.Stage(_main, p);
+            Enter(InnOf(WorldMap.Get(p.city)));
+            _rig.Evening = false;
+            _rig.Hour = _guest.Hour;
+            Sit(true, Bands.Company(p));
+            Strangers(p.band.offered);
+            yield return Curtain(false);
+            yield return Talk(() => Bands.Script(p, _guest), p.who, atOnce: true);
+            yield return Curtain(true);
             Over(p);
         }
 

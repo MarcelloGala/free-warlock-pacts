@@ -145,6 +145,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 l.Add(new Line(O, "Ho anche questa spada."));
                 l.Add(new Line(Tale, "Lui conta di nuovo, guarda la spada, e scopre che il conto torna."));
             }
+            else if (Plea.Spared(s, Lost)) l.AddRange(Plea.Told(s, "l’esattore che correva, da solo, senza voltarsi"));
             else if (s.Has(Lost)) l.Add(new Line(Tale, "Fosco torna due giorni dopo. L’esattore se n’è andato zoppicando, e ha lasciato detto che non torna. Ottavia ci ha messo un giorno intero."));
             else
             {

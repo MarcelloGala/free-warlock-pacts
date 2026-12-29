@@ -204,9 +204,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             get
             {
-                if (!(Watched is { } p)) return (Board.X, Board.Y);
-                var (x, y, _) = Bands.Position(p, WorldMap);
-                return (x, y);
+                return Watched is { } p ? Board.Where(p) : (Board.X, Board.Y);
             }
         }
 
@@ -423,7 +421,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>Un viaggio del racconto: la strada è decisa.</summary>
         private IEnumerator StoryWalk() => OnTheRoad(Trip.Leg?.Text);
 
-        private IEnumerator WorldWalk() => OnTheRoad(Trip.W.limping ? "Hai ricucito Fosco sul ciglio della strada. Vanno piano, fino al primo posto con una porta."
+        private IEnumerator WorldWalk() => OnTheRoad(Trip.W.limping && Plea.Spared(State, Ambush.Lost) ? "Li hai trascinati fuori per i fili. Vanno piano, fino al primo posto con una porta."
+            : Trip.W.limping ? "Hai ricucito Fosco sul ciglio della strada. Vanno piano, fino al primo posto con una porta."
             : Villages.Ordered(State) is { } v ? $"Hanno un ordine: {v.name}. Fosco cammina davanti, e non chiede a nessuno se è d’accordo." : null);
 
         /// <summary>Dopo quanto compare l'avviso che si possono guardare da vicino, e quanto resta. Torna a ogni viaggio finché non lo si fa una volta.</summary>

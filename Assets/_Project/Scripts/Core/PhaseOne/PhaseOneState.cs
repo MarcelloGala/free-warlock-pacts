@@ -47,7 +47,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>L'assedio di Altamura (vedi <see cref="Siege"/>): la vigilia, l'esercito alle mura, la piazza, la sala del trono, il re deposto, e se va male.</summary>
         public const string VigiliaAltamura = "vigilia-altamura", Mura = "mura", ScontroMura = "scontro-mura", PiazzaAltamura = "piazza-altamura", Trono = "trono", ScontroTrono = "scontro-trono", ReDeposto = "re-deposto", RitirataAltamura = "ritirata-altamura";
         /// <summary>I momenti del secondo gruppo (vedi <see cref="Bands"/>): stanno solo nella partita piccola che li contiene, mai in quella vera.</summary>
-        public const string SognoBanda = "sogno-banda", SceltaBanda = "scelta-banda", ScontroBanda = "scontro-banda";
+        public const string SognoBanda = "sogno-banda", SceltaBanda = "scelta-banda", ScontroBanda = "scontro-banda", AddioBanda = "addio-banda", GildaBanda = "gilda-banda";
+        /// <summary>Qualcuno se ne va per la sua strada, e poi alla gilda si sceglie chi viene dopo, o si fa cambio per un lavoro (vedi <see cref="Partings"/>).</summary>
+        public const string Addio = "addio", Gilda = "gilda", Alleati = "alleati";
     }
 
     /// <summary>
@@ -75,7 +77,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         public int level = 1;
-        public int MaxHp => 8 + 6 * level + (gift == Gifts.Constitution ? level : 0);
+        public int MaxHp => 8 + 6 * level + (gift == Gifts.Constitution ? level : 0) + Partings.Life(this);
         public int power;
         /// <summary>Verso la patrona: da -10 (Obbligato) a +10 (Devoto).</summary>
         public int devotion;
@@ -85,6 +87,19 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public int nello;
         /// <summary>Quante volte si è disfatto ed è rinato dal bozzolo.</summary>
         public int deaths;
+        /// <summary>I segni lasciati dalle suppliche pagate (vedi <see cref="Plea"/>); e se la patrona ha appena pagato, prima che lo scontro si chiuda.</summary>
+        public List<string> marks = new List<string>();
+        public bool spared;
+        /// <summary>Chi sta ai due posti accanto a Fosco (vedi <see cref="Partings"/>), e chi se n'è andato, da tutti i gruppi.</summary>
+        public List<Companion> company = new List<Companion>();
+        public List<Gone> gone = new List<Gone>();
+        /// <summary>Il posto di chi sta salutando stasera, quello rimasto vuoto, e chi si presenta alla gilda. Vuoti = niente di tutto questo.</summary>
+        public string leaving = "", hiring = "";
+        public List<string> offered = new List<string>();
+        /// <summary>Il giorno dell'ultimo addio.</summary>
+        public int lastBye;
+        /// <summary>Il lavoro che si fa con un altro gruppo, se ce n'è uno (vedi <see cref="Joint"/>).</summary>
+        public JointState joint = new JointState();
         /// <summary>Le scelte fatte, da rileggere alla fine.</summary>
         public List<string> notes = new List<string>();
         /// <summary>Vita del goblin della cripta, se Fosco è morto lasciandolo ferito. 0 = intero.</summary>
@@ -181,6 +196,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var s = new PhaseOneState { dice = new SavedDice(seed), Hour = 10 };
             s.PackPotions();
+            Cast.Sit(s);
             return s;
         }
 
@@ -207,6 +223,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public void CatchUp()
         {
             PackPotions();
+            Cast.Sit(this);
             if (step == Steps.OldEnd) GoTo(Dreams.VotesForest(this) ? Steps.VersoBosco : Steps.Colazione);
             else if (step == Steps.DagnaEnd) GoTo(Steps.Notte);
             else if (step == Steps.PowersEnd) GoTo(Steps.Mattina);
@@ -316,12 +333,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (level >= 5) f.blasts = 2;
             f.TakeHabits(this);
             Gifts.Find(gift)?.Apply(f);
+            var whole = f.maxHp;
+            foreach (var m in Bands.Marks.Where(m => marks.Contains(m.Id))) m.Apply(f, level);
+            f.hp += f.maxHp - whole;
             return f;
         }
 
         /// <summary>I compagni crescono con lui, dal livello 4, e di nuovo al 5.</summary>
-        public Fighter Ottavia() => Grown(Dressed(Bestiary.Ottavia(), Cast.Ottavia));
-        public Fighter Nello() => Grown(Dressed(Bestiary.Nello(), Cast.Nello));
+        public Fighter Ottavia() => Partings.Fighter(this, Cast.Ottavia) ?? Grown(Dressed(Bestiary.Ottavia(), Cast.Ottavia));
+        public Fighter Nello() => Partings.Fighter(this, Cast.Nello) ?? Grown(Dressed(Bestiary.Nello(), Cast.Nello));
 
         private Fighter Dressed(Fighter f, string who)
         {
@@ -407,9 +427,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 else
                 {
                     // Ottavia finisce i lupi dalla capanna; lui deve rifare la strada dalla rovina.
-                    Remember(Dagna.Lost);
-                    day += 2;
-                    notes.Add("I lupi hanno disfatto Fosco davanti alla capanna");
+                    Plea.Fell(this, Dagna.Lost);
+                    if (!spared) day += 2;
+                    notes.Add(spared ? "I lupi hanno vinto davanti alla capanna, ma non hanno mangiato nessuno" : "I lupi hanno disfatto Fosco davanti alla capanna");
                 }
             }
             else if (pastures)
@@ -417,18 +437,19 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 if (won) nello++;
                 else
                 {
-                    Remember(Beast.Lost);
-                    day += 2;
-                    notes.Add(Beast.Result(this) == Beast.Ending.Hunt ? "Il bracconiere ha disfatto Fosco davanti alla tana" : "L’orsa ha disfatto Fosco davanti alla tana");
+                    Plea.Fell(this, Beast.Lost);
+                    if (!spared) day += 2;
+                    if (!spared) notes.Add(Beast.Result(this) == Beast.Ending.Hunt ? "Il bracconiere ha disfatto Fosco davanti alla tana" : "L’orsa ha disfatto Fosco davanti alla tana");
                 }
             }
             else if (job != null)
             {
+                Joint.Close(this, fight);
                 if (!won)
                 {
-                    Remember(job.Lost);
-                    day += 2;
-                    notes.Add($"Fosco è stato disfatto durante il lavoro «{job.Title}»");
+                    Plea.Fell(this, job.Lost);
+                    if (!spared) day += 2;
+                    notes.Add(spared ? $"Il lavoro «{job.Title}» è quasi finito male" : $"Fosco è stato disfatto durante il lavoro «{job.Title}»");
                 }
             }
             else if (siege) Conquest.Close(this, won);
@@ -436,7 +457,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             else if (throne)
             {
                 if (won) bond++;
-                else Remember(SiegeTales.Fell);
+                else Plea.Fell(this, SiegeTales.Fell);
                 Siege.CloseThrone(this, fight, won);
             }
             else if (dead)
@@ -455,9 +476,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 if (bond >= 2) Remember(Relic.OneOfHers);
                 if (!won)
                 {
-                    Remember(Relic.LostEscort);
-                    day += 2;
-                    notes.Add("Le guardie del capo hanno disfatto Fosco sulla strada");
+                    Plea.Fell(this, Relic.LostEscort);
+                    if (!spared) day += 2;
+                    notes.Add(spared ? "Le guardie del capo hanno vinto sulla strada, e si sono fidate troppo" : "Le guardie del capo hanno disfatto Fosco sulla strada");
                 }
             }
             else if (road)
@@ -471,10 +492,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
             // L'assalto a Gormash è una battaglia sola in tre parti, e nella prima cripta il bozzolo è lì accanto: lì le ferite non restano.
             if (road || woods || pastures || ambush || job != null || dead || escort || village || throne)
             {
-                if (won || road || dead) Rest.Hurt(this, fight.fighters);
+                if (!won && spared) Rest.Halve(this);
+                else if (won || road || dead) Rest.Hurt(this, fight.fighters);
                 // Chi perde per strada ci mette giorni a ritrovarsi, e intanto guarisce.
                 else Rest.Mend(this);
-                if (!won) Rest.Reborn(this);
+                if (!won && !spared) Rest.Reborn(this);
             }
             Spoils spoils = null;
             if (won)
@@ -484,7 +506,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 spoils.Power = 1 + (kit.Worn.Any(i => i.Perk == Items.Vigil) ? 1 : 0) + (kit.Worn.Any(i => i.Perk == Items.Plot) ? 2 : 0);
                 power += spoils.Power;
             }
-            else deaths++;
+            else if (!spared) deaths++;
+            spared = false;
             fighting = false;
             fight = new FightState();
             GoTo(throne ? won ? Steps.ReDeposto : Steps.RitirataAltamura : village ? won ? Steps.CullaPaesino : Steps.RitirataPaesino : siege ? won ? Conquest.Next(this) : Steps.Ritirata : job != null ? Steps.DopoLavoro : dead ? Steps.Reliquia : escort ? Steps.FuocoScorta : ambush ? afterAmbush : woods ? Steps.Capanna : pastures ? Steps.Cuccioli : road ? Steps.Fuoco : won ? Steps.Vittoria : Steps.Rinascita);

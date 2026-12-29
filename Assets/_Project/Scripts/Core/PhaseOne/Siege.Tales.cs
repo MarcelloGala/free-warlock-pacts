@@ -170,6 +170,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     new Line(Tale, "Davanti alla porta di Altamura non c’è più nessuno in piedi. La porta sì."), new Line(F, "Io ero pronto. Avevo anche preparato la faccia."), new Line(O, "Pronto a cosa?"), new Line(F, "A salvare tutti."),
                     new Line(O, "Si sono salvati da soli."), new Line(M, "Ne farò altri. Più testardi."), new Line(N, "In città fanno festa. Ci hanno offerto da bere, mi sembrava brutto dire di no.")
                 }
+                : Plea.Spared(s, Fell) ? Plea.Told(s, "una stalla fuori dalle mura").Append(new Line(N, "Il re ci ha guardati sparire. Ha detto «di nuovo», e si è seduto.")).ToList()
                 : new List<Line>
                 {
                     new Line(Tale, "Due giorni dopo Fosco li ritrova in una stalla fuori dalle mura. Alla porta di Altamura stanno già inchiodando le assi nuove."), new Line(F, "Com’è finita?"), new Line(O, "Il re ti ha fatto a pezzi. Poi si è seduto accanto ai pezzi, e piangeva."),

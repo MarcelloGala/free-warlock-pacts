@@ -122,6 +122,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), FoscoAt), PhaseOneState.Put(s.Ottavia(), OttaviaAt) };
             if (s.WithNello) all.Add(PhaseOneState.Put(s.Nello(), NelloAt));
             all.AddRange(Others(s));
+            all.AddRange(Joint.Fighters(s, Arena, FoscoAt, all.Select(f => f.At)));
             return all;
         }
 
