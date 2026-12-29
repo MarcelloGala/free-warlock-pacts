@@ -157,7 +157,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static Companion Leaver(PhaseOneState s)
         {
             if (s.leaving.Length > 0) return Seat(s, s.leaving);
-            if (s.hiring.Length > 0 || s.siege.phase.Length > 0 || s.rite.phase.Length > 0 || s.world.order.Length > 0) return null;
+            if (s.hiring.Length > 0 || s.siege.phase.Length > 0 || s.rite.phase.Length > 0 || s.world.order.Length > 0 || s.joint.phase.Length > 0) return null;
             var going = s.company.Find(c => c.bye.Length > 0);
             if (going != null)
                 return going.bye == Held ? s.day - going.byeDay >= HeldFor ? going : null

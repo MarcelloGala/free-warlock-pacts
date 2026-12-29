@@ -37,7 +37,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             Steps.Mondo, Steps.Cammino, Steps.VersoLavoro, Steps.DalLavoro, Steps.VotoMondo, Steps.SognoMondo, Steps.Agguato, Steps.Gufo, Steps.Riposo, Steps.RiposoLungo, Steps.SognoRiposo, Steps.SognoFogli, Steps.Bacheca,
             Steps.Lavoro, Steps.Bivio, Steps.AttesaLavoro, Steps.ScontroLavoro, Steps.DopoLavoro, Steps.RitornoLavoro, Steps.Incontro, Steps.Paesino, Steps.Vigilia, Steps.Assalto, Steps.ScontroPaesino, Steps.CullaPaesino, Steps.RitirataPaesino,
-            Steps.VigiliaAltamura, Steps.Mura, Steps.ScontroMura, Steps.PiazzaAltamura, Steps.Trono, Steps.ScontroTrono, Steps.ReDeposto, Steps.RitirataAltamura, Steps.Addio, Steps.Gilda
+            Steps.VigiliaAltamura, Steps.Mura, Steps.ScontroMura, Steps.PiazzaAltamura, Steps.Trono, Steps.ScontroTrono, Steps.ReDeposto, Steps.RitirataAltamura, Steps.Addio, Steps.Gilda, Steps.Alleati
         };
 
         /// <summary>È in una scena che senza la patrona non va avanti: aspetta che lo si guardi.</summary>
@@ -47,12 +47,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static string Short(PhaseOneState s) => s.step switch
         {
             Steps.Mondo => "in città", Steps.Cammino => "in viaggio", Steps.VersoLavoro => "va a un lavoro", Steps.DalLavoro => "torna da un lavoro", Steps.Riposo => "riposa", Steps.RiposoLungo => "sta per dormire", Steps.Giro => "a spasso",
-            Steps.Bacheca => "legge i fogli", Steps.VotoMondo => "vota la strada", Steps.Gufo => "guarda in alto", Steps.Addio => "saluta qualcuno", Steps.Gilda => "è alla gilda",
+            Steps.Bacheca => "legge i fogli", Steps.VotoMondo => "vota la strada", Steps.Gufo => "guarda in alto", Steps.Addio => "saluta qualcuno", Steps.Gilda => "è alla gilda", Steps.Alleati => "ti chiede una cosa",
             _ => Plea.Open(s) ? "ti sta chiamando" : Timing.Waits(s.step) ? "sogna" : Fights.Contains(s.step) ? "combatte" : Knows(s.step) ? "è occupato" : "ti aspetta"
         };
 
         /// <summary>Un momento da vedere: un sogno, uno scontro, o una scelta in cui la patrona può dire la sua.</summary>
-        public bool Calls => !S.spared && (Timing.Waits(S.step) || Fights.Contains(S.step) || S.step == Steps.Addio || S.step == Steps.Gilda || S.step == Steps.Bivio && Errands.Of(S) is { } job && Offers(() => job.Decide(S)));
+        public bool Calls => !S.spared && (Timing.Waits(S.step) || Fights.Contains(S.step) || S.step == Steps.Addio || S.step == Steps.Gilda || S.step == Steps.Alleati || S.step == Steps.Bivio && Errands.Of(S) is { } job && Offers(() => job.Decide(S)));
 
         private bool Offers(Func<IReadOnlyList<Line>> script) => script().Skip(S.line).Any(l => l.Choices.Length > 0 && Timing.Offered(S, l).Length > 0);
 
@@ -187,7 +187,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     s.sheetsDreamt = false;
                     if (s.errand != Errands.Leave)
                     {
-                        s.GoTo(Partings.BeforeJob(s, _map, Errands.Of(s).Walk));
+                        s.GoTo(Joint.BeforeJob(s, _map));
                         break;
                     }
                     _t.Enough();
@@ -200,6 +200,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case Steps.Gilda:
                     Say(() => Partings.AtTheGuild(s, _map));
                     s.GoTo(Partings.Settle(s));
+                    break;
+                case Steps.Alleati:
+                    Say(() => Joint.Council(s, _map));
+                    s.GoTo(Joint.Settle(s, _map));
                     break;
                 case Steps.Lavoro:
                     Say(() => job.Approach(s));

@@ -65,7 +65,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
     public static class Bands
     {
         /// <summary>Le fasi: in locanda fino a sera, il sogno, il sonno, la strada tra due città, l'andata, la scelta, lo scontro, il ritorno, la supplica.</summary>
-        public const string Rest = "locanda", Dream = "sogno", Sleep = "sonno", Travel = "viaggio", Out = "andata", Ask = "scelta", Fight = "scontro", Home = "ritorno", Plea = "supplica", Siege = "assedio", Bye = "addio", Pick = "gilda";
+        public const string Rest = "locanda", Dream = "sogno", Sleep = "sonno", Travel = "viaggio", Out = "andata", Ask = "scelta", Fight = "scontro", Home = "ritorno", Plea = "supplica", Siege = "assedio", Bye = "addio", Pick = "gilda", Together = "insieme";
 
         /// <summary>Quanti compagni prende, quanti lavori fa prima di cambiare città, e quante ore dura la strada verso il lavoro.</summary>
         public const int Mates = 2, JobsPerCity = 2;
@@ -155,7 +155,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static List<string> Live(PhaseOneState s, BandState b) =>
             Routine.Advance(s, b.life, b.clock).Select(x => (x, told: Routine.Settle(s, x))).Where(x => x.x.habit == Habits.Buy).SelectMany(x => x.told).ToList();
 
-        private static void Go(BandState b, string phase, float hours)
+        internal static void Go(BandState b, string phase, float hours)
         {
             (b.phase, b.since, b.until, b.waited) = (phase, b.clock, b.clock + hours, 0);
         }
@@ -191,6 +191,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     break;
                 case Sleep:
                     Mend(p);
+                    if (Joint.Called(s, p))
+                    {
+                        Joint.March(s, p, map, told);
+                        break;
+                    }
                     if (Partings.Leaver(s, p, Day(b)) is { } leaver)
                     {
                         b.leaving = leaver.id;
@@ -214,6 +219,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                         Roam(s, p);
                     }
                     else if (b.jobs >= JobsPerCity) Leave(s, p, map);
+                    else if (Joint.Calls(s, p, map) is { } letter) told.Add(letter);
                     else TakeJob(s, p, map, told);
                     break;
                 case Travel:
@@ -227,8 +233,18 @@ namespace FreeWarlockPacts.Core.PhaseOne
                         Go(b, Siege, Wait);
                         break;
                     }
+                    if (Joint.Called(s, p) && p.city == s.joint.town)
+                    {
+                        Joint.March(s, p, map, told);
+                        break;
+                    }
                     told.Add($"{name} è a {p.cityName}");
                     Roam(s, p);
+                    break;
+                case Together:
+                    // Finché l'altro gruppo c'è si sta con lui; se non se ne fa niente, domattina si ricomincia.
+                    if (Joint.Called(s, p)) Go(b, Together, 1);
+                    else Go(b, Sleep, HoursTo(b, LeaveAt));
                     break;
                 case Siege:
                     // Finito l'assedio, o finito male: la vita di prima, da domattina.
@@ -251,18 +267,31 @@ namespace FreeWarlockPacts.Core.PhaseOne
                         told.Add($"{name} è di nuovo a {p.cityName}, a mani vuote. Il resto lo racconta poco");
                         break;
                     }
-                    b.wins++;
                     foreach (var who in Party(b, p.who)) KitOf(p, who).coins += Fee(p.level);
                     s.power += Pay;
                     told.Add($"{name} è di nuovo a {p.cityName}. {BandTales.Jobs[b.job].Done}. A te torna {Pay} di Potere");
-                    if (b.wins % WinsPerLevel == 0 && p.level < s.level)
-                    {
-                        p.level++;
-                        told.Add($"{name} è al livello {p.level}");
-                    }
+                    if (Won(s, p) is { } grown) told.Add(grown);
                     break;
                 default: throw new InvalidOperationException("Fase sconosciuta: " + b.phase);
             }
+        }
+
+        /// <summary>Un lavoro riuscito in più: ogni tanto si cresce. Rende cosa si racconta, o null.</summary>
+        private static string Won(PhaseOneState s, PactedState p)
+        {
+            if (++p.band.wins % WinsPerLevel != 0 || p.level >= s.level) return null;
+            p.level++;
+            return $"{Cast.Name(p.who)} è al livello {p.level}";
+        }
+
+        /// <summary>Hanno finito un lavoro insieme a Fosco (<see cref="Joint"/>): prendono la loro parte, e riprendono la loro vita da questa città.</summary>
+        internal static void Released(PhaseOneState s, PactedState p, int coins)
+        {
+            foreach (var who in Company(p)) KitOf(p, who).coins += coins;
+            p.band.jobs++;
+            if (Partings.Hinted(p, Day(p.band)) is { } hint) s.notes.Add(hint);
+            if (Won(s, p) is { } grown) s.notes.Add(grown);
+            Roam(s, p);
         }
 
         private static List<string> Party(BandState b, string who) => b.mates.Select(m => m.id).Prepend(who).ToList();
@@ -695,7 +724,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static bool Walking(PactedState p) => p.band.route.Count > 1 && (p.band.phase == Travel || p.band.phase == Out || p.band.phase == Home);
 
         /// <summary>Sono fermi in città, e li si può guardare.</summary>
-        public static bool InTown(PactedState p) => p.band.phase.Length == 0 || p.band.phase == Rest || p.band.phase == Sleep;
+        public static bool InTown(PactedState p) => p.band.phase.Length == 0 || p.band.phase == Rest || p.band.phase == Sleep || p.band.phase == Together;
 
         /// <summary>La strada come la fanno: al ritorno si legge al contrario.</summary>
         public static List<string> Route(PactedState p)
@@ -734,6 +763,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case Fight: return $"{name} combatte.";
                 case Bye: return $"{name} è a tavola a {p.cityName}, e qualcuno sta per andarsene.";
                 case Pick: return $"{name} è alla gilda di {p.cityName}, davanti a una sedia vuota.";
+                case Together: return $"{name} e i suoi sono con il gruppo di Fosco, o lo aspettano.";
                 case Siege: return $"{name} è ad Altamura, e aspetta l’alba giusta.";
                 case Home: return $"{name} torna a {p.cityName}. Arriva tra {City.Span(b.until - b.clock)}.";
                 default: return $"{name} e i suoi sono a terra. Senza una risposta muoiono tra {City.Span(Math.Max(0, b.until - b.clock))}.";
@@ -743,7 +773,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Cosa sta facendo, in due parole.</summary>
         public static string Short(PactedState p) => p.band.phase switch
         {
-            "" => "dorme", Rest => "in città", Dream => "sogna", Sleep => "dorme", Travel => "in viaggio", Out => "va a un lavoro", Ask => "ti chiede una cosa", Fight => "combatte", Home => "torna a casa", Siege => "aspetta l’assedio", Bye => "saluta qualcuno", Pick => "è alla gilda", _ => "sta morendo"
+            "" => "dorme", Rest => "in città", Dream => "sogna", Sleep => "dorme", Travel => "in viaggio", Out => "va a un lavoro", Ask => "ti chiede una cosa", Fight => "combatte", Home => "torna a casa", Siege => "aspetta l’assedio", Together => "con Fosco", Bye => "saluta qualcuno", Pick => "è alla gilda", _ => "sta morendo"
         };
 
         /// <summary>Come stanno, una riga ciascuno.</summary>

@@ -6,6 +6,8 @@ using FreeWarlockPacts.Core.PhaseOne;
 using FreeWarlockPacts.Game.Scene3D;
 using UnityEngine;
 
+using Joint = FreeWarlockPacts.Core.PhaseOne.Joint;
+
 namespace FreeWarlockPacts.Game.PhaseOne
 {
     /// <summary>Il giorno dei lavoretti e i lavori grossi della bacheca: quale si fa lo dice <see cref="PhaseOneState.errand"/>, qui il giro è lo stesso per tutti.</summary>
@@ -144,7 +146,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 State.GoTo(State.errand == Relic.Name ? Steps.DalCapo : Steps.Mattina);
                 yield break;
             }
-            State.GoTo(Partings.BeforeJob(State, WorldMap, Errands.Of(State).Walk));
+            State.GoTo(Joint.BeforeJob(State, WorldMap));
         }
 
         // ---------------------------------------------------------------- sul posto
@@ -163,6 +165,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Add(Cast.Ottavia, Cast.Ottavia, errand.OttaviaAt);
             if (State.WithNello) Add(Cast.Nello, Cast.Nello, errand.NelloAt);
             if (errand.Stays(State)) Add(errand.Found, errand.Found, errand.FoundAt).Figure.Left = true;
+            foreach (var f in Joint.Fighters(State, errand.Arena, errand.FoscoAt, new[] { errand.FoscoAt, errand.OttaviaAt, errand.NelloAt, errand.FoundAt })) Add(f.id, f.kind, f.At);
         }
 
         private IEnumerator ErrandTraces()
@@ -177,6 +180,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var fosco = AddFosco(fresh ? new Spot(-24.5f, 1) : trace, 0);
             var ottavia = Add(Cast.Ottavia, Cast.Ottavia, fresh ? new Spot(-22.4f, 1.7f) : ottaviaAt);
             var nello = State.WithNello ? Add(Cast.Nello, Cast.Nello, fresh ? new Spot(-26, 2.2f) : nelloAt) : null;
+            var allies = Follow(new Spot(fresh ? -28 : trace.X - 2.4f, 1.6f));
             Look(Shot.Walk, trace.X - (fresh ? 3 : 0), 0.6f, 0, true);
             yield return Curtain(false);
             if (fresh)
@@ -186,6 +190,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 StartCoroutine(Bubble(Find(first), text, 1.8f));
                 StartCoroutine(Walk(ottavia, ottaviaAt));
                 if (nello != null) StartCoroutine(Walk(nello, nelloAt));
+                for (var i = 0; i < allies.Count; i++) StartCoroutine(Walk(allies[i], Beside(new Spot(trace.X - 2.4f, 1.6f), i)));
                 yield return Walk(fosco, trace);
                 yield return Bubble(fosco, answer, 1.8f);
                 _eachFrame = null;
@@ -210,6 +215,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _eachFrame = _ => Look(Shot.Walk, Mathf.Clamp(fosco.Figure.At.X + 3, errand.TraceAt.X + 1.4f, -1), 0.6f);
                 StartCoroutine(Walk(ottavia, new Spot(-9.5f, 1.4f), errand.OttaviaAt));
                 if (nello != null) StartCoroutine(Walk(nello, new Spot(-10, 2.4f), errand.NelloAt));
+                foreach (var f in Joint.Fighters(State, errand.Arena, errand.FoscoAt, new[] { errand.FoscoAt, errand.OttaviaAt, errand.NelloAt, errand.FoundAt }))
+                    if (Find(f.id) is { } ally) StartCoroutine(Walk(ally, f.At));
                 yield return Walk(fosco, new Spot(-10.5f, 0.8f), errand.FoscoAt);
                 _eachFrame = null;
             }
@@ -273,6 +280,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Add(Cast.Ottavia, Cast.Ottavia, Near(ottaviaAt));
             if (State.WithNello) Add(Cast.Nello, Cast.Nello, Near(nelloAt)).Figure.Left = true;
             if (errand.Stays(State)) Add(errand.Found, errand.Found, at).Figure.Left = foscoAt.X < 0;
+            Follow(Near(new Spot(foscoAt.X > 0 ? 4.4f : -4.6f, -0.4f))).ForEach(f => f.Figure.Left = foscoAt.X > 0);
             Look(Shot.Scene, at.X + foscoAt.X * 0.4f, at.D + 0.6f, 0, true);
             yield return Curtain(false);
             if (State.line == 0) yield return new WaitForSeconds(0.9f);
@@ -338,6 +346,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Gather(true);
             Add(errand.Giver, errand.Giver, new Spot(-1.2f, 0.3f));
             if (errand.Returns(State)) Add(errand.Found, errand.Found, new Spot(-2.3f, 0.7f));
+            // Degli altri si siede a parlare solo chi comanda: il tavolo è quello.
+            foreach (var p in Joint.Allies(State)) Add(p.who, p.who, new Spot(5.6f, 0.6f)).Figure.Left = true;
         }
     }
 }

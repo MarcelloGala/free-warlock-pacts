@@ -6,6 +6,8 @@ using FreeWarlockPacts.Core.World;
 using FreeWarlockPacts.Game.Scene3D;
 using UnityEngine;
 
+using Joint = FreeWarlockPacts.Core.PhaseOne.Joint;
+
 namespace FreeWarlockPacts.Game.PhaseOne
 {
     /// <summary>
@@ -27,7 +29,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private float HourNow => Watched is { } p && p.band.phase.Length > 0 ? p.band.clock % 24 : State.Hour;
 
         /// <summary>Il luogo in cui è fermo il gruppo che si guarda, e dove si entra per vederlo; null se è per strada.</summary>
-        private Region PartyPlace => Watched is { } p ? Bands.InTown(p) ? WorldMap.Get(p.city) : null : Away.Where(Trip);
+        private Region PartyPlace => Watched is { } p ? Bands.InTown(p) && !Joint.Allies(_main).Contains(p) ? WorldMap.Get(p.city) : null : Away.Where(Trip);
 
         /// <summary>Come si fa a vederli, a parole.</summary>
         private string HowToSee =>

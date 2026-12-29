@@ -49,7 +49,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>I momenti del secondo gruppo (vedi <see cref="Bands"/>): stanno solo nella partita piccola che li contiene, mai in quella vera.</summary>
         public const string SognoBanda = "sogno-banda", SceltaBanda = "scelta-banda", ScontroBanda = "scontro-banda", AddioBanda = "addio-banda", GildaBanda = "gilda-banda";
         /// <summary>Qualcuno se ne va per la sua strada, e poi alla gilda si sceglie chi viene dopo, o si fa cambio per un lavoro (vedi <see cref="Partings"/>).</summary>
-        public const string Addio = "addio", Gilda = "gilda";
+        public const string Addio = "addio", Gilda = "gilda", Alleati = "alleati";
     }
 
     /// <summary>
@@ -98,6 +98,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public List<string> offered = new List<string>();
         /// <summary>Il giorno dell'ultimo addio.</summary>
         public int lastBye;
+        /// <summary>Il lavoro che si fa con un altro gruppo, se ce n'è uno (vedi <see cref="Joint"/>).</summary>
+        public JointState joint = new JointState();
         /// <summary>Le scelte fatte, da rileggere alla fine.</summary>
         public List<string> notes = new List<string>();
         /// <summary>Vita del goblin della cripta, se Fosco è morto lasciandolo ferito. 0 = intero.</summary>
@@ -442,6 +444,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             else if (job != null)
             {
+                Joint.Close(this, fight);
                 if (!won)
                 {
                     Plea.Fell(this, job.Lost);

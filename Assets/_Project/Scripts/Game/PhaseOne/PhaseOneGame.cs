@@ -345,6 +345,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.Giro: return Town();
                 case Steps.Addio: return FarewellSupper();
                 case Steps.Gilda: return GuildTable();
+                case Steps.Alleati: return JointCouncil();
                 case Steps.Paesino: return VillageArrival();
                 case Steps.Vigilia: return VillageCouncil();
                 case Steps.Assalto: return VillageAssault();

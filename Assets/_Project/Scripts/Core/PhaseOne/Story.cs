@@ -163,7 +163,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         // ---------------------------------------------------------------- quello che è uguale per tutte
 
         public sealed override string Id => Q.id;
-        public sealed override string Sheet => $"{Notice}{(Q.worse > 0 ? " " + Worse : "")}";
+        public sealed override string Sheet => $"{Notice}{(Q.worse > 0 ? " " + Worse : "")}{(Q.big ? " Sotto, più in grande: «Un gruppo solo non basta»." : "")}";
         public sealed override string Giver => Q.giver;
         public sealed override string Door => Who.Door;
         public sealed override string Place => Q.place;
@@ -171,7 +171,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public sealed override bool ByNight => Q.place == "santuario";
         public override int Heart => Fact == Fact.Missing ? 2 : Fact == Fact.Beast ? 1 : 0;
         public override int Fear => Fact == Fact.Haunted ? 1 : 0;
-        public override int Pay => Math.Min(3, (Fact == Fact.Stolen ? 2 : 1) + (Q.giver == "mercante" || Q.giver == Cast.Trader || Q.giver == "oste" ? 1 : 0) + Q.worse);
+        public override int Pay => Q.big ? 3 : Math.Min(3, (Fact == Fact.Stolen ? 2 : 1) + (Q.giver == "mercante" || Q.giver == Cast.Trader || Q.giver == "oste" ? 1 : 0) + Q.worse);
 
         private Site Here => Sites[Q.place];
         public sealed override Spot FoscoAt => Here.Fosco;
@@ -198,7 +198,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var traces = Traces;
             var last = traces[traces.Length - 1];
             var ways = Clues.Select((c, i) => new Choice { Text = c.Text, Kind = "Sussurro", Fact = facts[i], Note = c.Note, Then = Heard(s, c.Then) }).ToArray();
-            return Dialogues.Chain(s, Heard(s, traces.Take(traces.Length - 1).ToArray()).Append(Theirs(new Line(last.Who, last.Text, ways))).ToArray());
+            return Dialogues.Chain(s, Joint.Arriving(s).Concat(Heard(s, traces.Take(traces.Length - 1).ToArray())).Append(Theirs(new Line(last.Who, last.Text, ways))).ToArray());
         }
 
         public sealed override List<Line> Decide(PhaseOneState s)
@@ -238,7 +238,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public sealed override bool Stays(PhaseOneState s) => !(Now(s)?.Leaves ?? false);
         public sealed override string Outcome(PhaseOneState s) => Now(s)?.Outcome ?? "";
 
-        public sealed override Line[] Before(PhaseOneState s) => Heard(s, Trouble(s));
+        public sealed override Line[] Before(PhaseOneState s) => Heard(s, Q.big ? Trouble(s).Append(new Line("", "E dietro ne spuntano altrettanti. Il foglio lo diceva.")).Append(new Line(O, "Ecco, adesso i numeri tornano.")).ToArray() : Trouble(s));
 
         public sealed override List<Line> After(PhaseOneState s)
         {
@@ -246,6 +246,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (Plea.Spared(s, Lost)) l.AddRange(Plea.Told(s, "lo stesso posto, senza nessuno contro"));
             else if (s.Has(Lost)) l.AddRange(new[] { new Line("", "Fosco torna due giorni dopo, con le gambe nuove. Gli altri hanno tenuto duro senza di lui."), new Line(O, "Se ne sono andati loro. Tu però te ne sei andato prima.") });
             l.AddRange(Afterwards(s));
+            l.AddRange(Joint.After(s));
             return Dialogues.Chain(s, Heard(s, l));
         }
 
@@ -258,13 +259,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var coins = Coins(s);
             l.Add(coins == 0 ? new Line(O, "Niente monete. Lo segno, così lo so di chi è la colpa.")
                 : new Line(O, $"{coins} monete a testa. {(Partings.Coins(s) is { Length: > 0 } own ? own : $"Le ho contate due volte, la seconda guardando {Who.The}.")}"));
+            l.AddRange(Joint.Home(s, Q));
             l.AddRange(Partings.Hint(s));
             l.AddRange(Partings.Returning(s));
             return l;
         }
 
         /// <summary>Quante monete vengono a testa.</summary>
-        public int Coins(PhaseOneState s) => Q.done ? 0 : (int)Math.Round(Pay * (3 + 2 * s.level) * Now(s).Pay);
+        public int Coins(PhaseOneState s) => Q.done ? 0 : Joint.Share(s, Q, (int)Math.Round(Pay * (3 + 2 * s.level) * Now(s).Pay));
 
         /// <summary>Quanta esperienza vale un lavoro fatto, scontro a parte: poca, perché ne arrivano tanti.</summary>
         public static int Worth(int level) => level <= 1 ? 40 : level == 2 ? 60 : level == 3 ? 80 : level == 4 ? 100 : 120;
@@ -277,7 +279,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var coins = Coins(s);
             foreach (var who in s.WithNello ? new[] { F, O, N } : new[] { F, O }) s.KitOf(who).coins += coins;
             s.power += c.Power;
-            s.Learn(Worth(s.level));
+            s.power += Joint.Finish(s, Q, coins);
+            s.Learn(Q.big ? (int)(Worth(s.level) * Joint.BigXp) : Worth(s.level));
             Quests.Like(s, Q.town, Q.giver, c.Regard);
             Villages.Bind(s, Q.town, Q.giver, c.Regard);
             Siege.Learn(s, Q.town, c.Regard);
@@ -302,6 +305,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private List<Fighter> Band(float vigor, bool oneLess = false)
         {
             var foes = Foes();
+            if (Q.big) foes.AddRange(More(foes.Count));
             if (oneLess && foes.Count > 2) foes.RemoveAt(foes.Count - 1);
             var skill = (int)Math.Round(Math.Min(4, Q.force - 1));
             for (var i = 0; i < foes.Count; i++)
@@ -310,22 +314,34 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 f.hp = f.maxHp = Math.Max(4, (int)Math.Round(f.hp * Q.force * vigor));
                 f.toHit += skill;
                 f.damageBonus += skill;
-                f.MoveTo(Here.Foes[i]);
+                f.MoveTo(i < Here.Foes.Length ? Here.Foes[i] : Arena.Stand(new Spot(Here.Foes[i % Here.Foes.Length].X - 1.9f, Here.Foes[i % Here.Foes.Length].D + 1.6f), foes.Take(i).Select(x => x.At)));
             }
             return foes;
         }
 
+        /// <summary>In un lavoro grosso sono il doppio: gli stessi, con un altro nome.</summary>
+        private List<Fighter> More(int count)
+        {
+            var more = Foes().Take(8 - count).ToList();
+            foreach (var f in more) (f.id, f.name) = (f.id + "-bis", f.name + " bis");
+            return more;
+        }
+
+        /// <summary>I nemici che si aspettano, prima di aver seguito le tracce.</summary>
+        internal List<Fighter> Enemies() => Band(1);
+
         /// <summary>Il pericolo per il gruppo di adesso, come si legge sul foglio.</summary>
-        public override Danger.Grade Grade(PhaseOneState s) => Danger.Of(s, Band(1));
+        public override Danger.Grade Grade(PhaseOneState s) => Danger.Of(s, Band(1), Joint.Beside(s, Q));
 
         /// <summary>Quanto devono essere forti i nemici perché il gruppo di adesso lo sia <paramref name="target"/> volte di più.</summary>
         internal float ForceFor(PhaseOneState s, float target)
         {
             float low = 0.2f, high = 6;
+            var beside = Joint.Beside(s, Q);
             for (var i = 0; i < 18; i++)
             {
                 Q.force = (low + high) / 2;
-                if (Danger.Ratio(s, Band(1)) > target) low = Q.force;
+                if (Danger.Ratio(s, Band(1), false, beside) > target) low = Q.force;
                 else high = Q.force;
             }
             return Q.force;

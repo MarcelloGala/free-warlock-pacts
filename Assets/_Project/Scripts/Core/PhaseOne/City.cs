@@ -226,6 +226,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Army.Tick(s, map, told);
             Siege.Tick(s, map, told);
             Partings.Tick(s, told);
+            Joint.Tick(s);
             if (s.city.building.Length > 0 && now >= DoneAt(s))
             {
                 var w = Find(s.city.building);

@@ -204,9 +204,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             get
             {
-                if (!(Watched is { } p)) return (Board.X, Board.Y);
-                var (x, y, _) = Bands.Position(p, WorldMap);
-                return (x, y);
+                return Watched is { } p ? Board.Where(p) : (Board.X, Board.Y);
             }
         }
 

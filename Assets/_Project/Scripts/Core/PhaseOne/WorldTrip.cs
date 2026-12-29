@@ -290,6 +290,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 W.ideas.Add(toward);
                 return;
             }
+            // Qualcuno li aspetta: si va lì.
+            if (Joint.Toward(S) is { Length: > 0 } meeting && meeting != W.at)
+            {
+                W.ideas.Add(meeting);
+                return;
+            }
             if (W.goal.Length > 0)
             {
                 W.ideas.Add(W.goal);
@@ -734,10 +740,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private bool AtSite => W.siteFrom.Length > 0 && !Away.OnMap(S.step);
 
         /// <summary>Dove sono adesso: posizione sulla mappa e ultima tappa superata della strada.</summary>
-        public (float x, float y, int stop) Position()
+        /// <param name="behind">Quanto più indietro sulla strada: lì cammina chi viene con loro (vedi <see cref="Joint"/>).</param>
+        public (float x, float y, int stop) Position(float behind = 0)
         {
             var path = Path();
-            return Along(Map, path, Leg == null ? W.target.Length == 0 && AtSite ? W.site * Map.PathLength(path) : W.walked : Leg.From * Map.PathLength(path) + (Leg.To < Leg.From ? -W.walked : W.walked));
+            var at = Leg == null ? W.target.Length == 0 && AtSite ? W.site * Map.PathLength(path) : W.walked : Leg.From * Map.PathLength(path) + (Leg.To < Leg.From ? -W.walked : W.walked);
+            return Along(Map, path, Math.Max(0, at - behind));
         }
 
         /// <summary>Il pezzo di strada di questo viaggio, per inquadrarlo.</summary>
@@ -1001,6 +1009,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Cosa stanno facendo mentre sono fermi, in una riga.</summary>
         public string Doing =>
             Dragged && Clock.Now(S) < W.since + BoardAfter ? "Sono arrivati appoggiati uno all’altro. Fosco ha qualcosa di nuovo addosso, e nessuno vuole essere il primo a dirglielo."
+            : Joint.Doing(S) is { } waiting && S.Hour >= PeopleFrom && S.Hour < VotesTo ? waiting
             : W.fell && Clock.Now(S) < W.since + BoardAfter ? $"Sono arrivati zoppicando. Fosco ha le gambe nuove, {Cast.Name(O)} non ha fatto domande."
             : Besieging ? "Sono ad Altamura, e aspettano. Fosco guarda le mura, e cerca di non sembrare uno che guarda le mura."
             : InTown && S.life.town == W.at && S.Hour >= BedTo && S.Hour < BedFrom && !Ready ? string.Join(" ", Party.Select(who => $"{Cast.Name(who)} {Routine.Doing(S.life, who, Clock.Now(S))}."))
@@ -1024,7 +1033,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             if (Here == null || !Here.CanRestHere) return null;
             // Chi domani è ancora in giro non ha niente da decidere stanotte: sogna e basta.
-            var free = InTown && !Routine.Toured(S.life, Party);
+            var free = InTown && (!Routine.Toured(S.life, Party) || Joint.Waiting(S));
             var dream = free && !W.fell ? Steps.SognoRiposo : !free && Offers ? Steps.SognoFogli : !Ordered && W.ideas.Count > 1 || W.fell ? Steps.SognoMondo : Steps.SognoRiposo;
             if (!InCity(Here)) return Rest.Needed(S) ? Rest.Stop(S, Steps.Mondo, dream) : null;
             // Chi ha un ordine non aspetta la sera: dorme solo se è ferito, e subito.
@@ -1045,6 +1054,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             // Nessun lavoro in corso: chi era qui in prestito è già tornato alla gilda.
             Partings.Back(S);
             if (S.hiring.Length > 0) return Steps.Gilda;
+            var people = S.Hour >= PeopleFrom && S.Hour < PeopleTo;
+            if (InTown && people && Joint.Letter(S)) return Steps.Alleati;
             if (InTown) Live();
             // Gli addii si dicono di sera, dove c'è una gilda: prima di dormire, e con calma.
             if (InTown && S.Hour >= SupperFrom && IsCity(Here) && Partings.Tonight(S)) return Steps.Addio;
@@ -1062,6 +1073,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 Live();
                 if (!Ready || S.Hour < PeopleFrom) return null;
+                if (Joint.Waiting(S))
+                {
+                    if (Joint.Ready(S, people) is { } together) return together;
+                    // Un altro giorno in giro, e un'altra notte: chi deve arrivare è per strada.
+                    W.slept = false;
+                    S.life.extra = true;
+                    return null;
+                }
                 return !Offers ? S.Hour < VotesTo ? Vote() : null : S.Hour < PeopleTo ? Steps.Bacheca : null;
             }
             if (Here != null && Here.Inhabited && Clock.Now(S) > W.since + 1) News.AddRange(Market.Visit(S));
@@ -1138,7 +1157,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool Waiting => ToWait > 0 && W.walked >= Math.Abs(Leg.To - Leg.From) * Map.PathLength(Path()) - 0.001f;
 
         /// <summary>Guardano i fogli in bacheca, non la strada: sono in un luogo abitato, o in una città lungo la strada, e di lavori ne hanno presi ancora pochi.</summary>
-        public bool Offers => S.InWorld && !Walking && !Deciding && !Ordered && (W.goal.Length == 0 || IsStop(Here)) && Here != null && Here.Inhabited && W.jobs < JobsHere;
+        public bool Offers => S.InWorld && !Joint.Pending(S) && !Walking && !Deciding && !Ordered && (W.goal.Length == 0 || IsStop(Here)) && Here != null && Here.Inhabited && W.jobs < JobsHere;
 
         /// <summary>Per ora di lavori ne hanno presi abbastanza: si parla della strada.</summary>
         public void Enough() => W.jobs = JobsHere;
