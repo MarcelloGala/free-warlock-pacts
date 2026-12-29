@@ -201,7 +201,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             },
             new Close
             {
-                Text = "«Fasciategli bene quella caviglia, e lasciatel" + X.O + " finire.»", Note = $"Hai fatto continuare il viaggio {X.Ad}", Regard = 0, Bond = 1, Nello = 1, Pay = 0.7f, Leaves = true, PeaceIfKnown = true,
+                Text = "«Fasciate" + X.Gli + " bene quella caviglia, e lasciatel" + X.O + " finire.»", Note = $"Hai fatto continuare il viaggio {X.Ad}", Regard = 0, Bond = 1, Nello = 1, Pay = 0.7f, Leaves = true, PeaceIfKnown = true,
                 Vote = new[] { L(N, "Fammi vedere. Chi ti ha fatto questo nodo?"), L(A, "Io."), L(N, "Si vede. Ecco. Adesso cammini."), L(O, "Prendi questa corda. E la strada bassa, non quella bella.") },
                 Home = new[] { L(G, $"E {X.name}?"), L(F, "Sta bene. Torna tra poco. Ha detto di dirti che sta quasi bene."), L(G, "Quasi."), L(O, "È una brava parola. Fidati.") },
                 Outcome = $"{X.name} ha finito il viaggio con una caviglia fasciata come si deve."
