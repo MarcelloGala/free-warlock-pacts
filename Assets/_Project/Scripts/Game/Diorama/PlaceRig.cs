@@ -70,7 +70,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         private readonly Dictionary<string, PlaceScene> _places = new Dictionary<string, PlaceScene>();
         private readonly List<Object> _owned = new List<Object>();
         private readonly List<RoomFigure> _figures = new List<RoomFigure>();
-        private const string WeaverSprite = "lord-tessitrice-ragno";
+        private const string WeaverSprite = "lord-tessitrice-tela";
         private RoomFigure _weaver;
         private readonly Dictionary<string, SkyThread> _threads = new Dictionary<string, SkyThread>();
         private Camera _cam;
@@ -307,7 +307,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             return true;
         }
 
-        /// <summary>Nel sogno, al posto del ragno di palline in fondo alla tela, c'è il suo disegno.</summary>
+        /// <summary>Nel sogno, al posto del ragno di palline in fondo alla tela, c'è il suo disegno, aggrappato in alto.</summary>
         private void BuildWeaver()
         {
             _weaver?.Drop();
@@ -315,7 +315,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             if (Place.Id != "sogno" || !SpriteLibrary.Has(WeaverSprite, "idle")) return;
             var spider = Place.Find("ragno");
             if (spider != null) spider.gameObject.SetActive(false);
-            _weaver = new RoomFigure(WeaverSprite, Child("tessitrice"), Child("fili"), _shaders.Standing, _threadMat) { At = new Spot(0, -2.6f), Size = 0.6f };
+            _weaver = new RoomFigure(WeaverSprite, Child("tessitrice"), Child("fili"), _shaders.Standing, _threadMat) { At = new Spot(0, -3), Ground = 0.15f, Size = 0.54f };
         }
 
         /// <summary>Mentre parla è in primo piano, grande: allora in fondo alla tela non c'è, se no sarebbero due.</summary>

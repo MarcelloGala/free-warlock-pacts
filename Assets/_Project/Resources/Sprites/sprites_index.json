@@ -17160,13 +17160,23 @@
   "foot": 9
  },
  {
-  "file": "Lord/tessitrice-ragno/lord-tessitrice-ragno_idle_256x208.png",
+  "file": "Lord/tessitrice/lord-tessitrice-tela_idle_256x208.png",
   "anim": "idle",
   "frames": 8,
   "w": 256,
   "h": 208,
   "fps": 5,
   "loop": true,
-  "foot": 11
+  "foot": 5
+ },
+ {
+  "file": "Lord/tessitrice/lord-tessitrice-appesa_idle_208x256.png",
+  "anim": "idle",
+  "frames": 8,
+  "w": 208,
+  "h": 256,
+  "fps": 5,
+  "loop": true,
+  "foot": 10
  }
 ]
