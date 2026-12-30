@@ -35,13 +35,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private SleeperBed _dreamBed;
         private Label _dreamWho, _dreamSaid, _dreamAnswer;
         private TextField _dreamText;
-        private Button _dreamSay, _nightButton, _dreams;
+        private Button _dreamSay, _nightButton;
         private readonly Dictionary<string, (VisualElement at, VisualElement bubble, int slot)> _floating = new Dictionary<string, (VisualElement, VisualElement, int)>();
         private Bubble _heldBubble;
         private Vector2 _bubbleFrom;
         private int _dreamFear;
 
-        public event Action DreamsClicked, NightAsked, DreamSent, DreamLeft;
+        public event Action NightAsked, DreamSent, DreamLeft;
         public event Action<int> SleeperPicked;
         /// <summary>Una frase detta a chi dorme.</summary>
         public event Action<string> DreamSaid;

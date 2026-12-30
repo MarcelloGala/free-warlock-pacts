@@ -4,7 +4,8 @@
   - caselle: da "inventario-caselle" fa cornici da 72x72, larghe quanto basta per un'icona da 64, allungando solo i lati;
   - nicchia del personaggio: dimezzata, perché PixelLab disegna la UI con pixel grandi 2x2;
   - finestra, scheda, linguette e barra: dimezzate e ridotte ai quattro angoli più un pixel in mezzo, che PixelFrame allunga
-    (i lati restano lisci, senza crepe stirate).
+    (i lati restano lisci, senza crepe stirate);
+  - bottoni dei menu (MenuKit.cs): "bottone" e "bottone-rosso" dalle tavole pulsanti e notifiche, più quelli accesi e quelli sotto il mouse.
 
 Nel gioco tutto si disegna ingrandito di un numero intero di volte (PixelIcon.cs): niente pixel deformati a schermo intero.
 Uso: python3 tools/ui/pulisci_icone.py
@@ -95,6 +96,16 @@ def quattro_angoli(im, a):
     return out
 
 
+def sotto_il_mouse(im):
+    """Lo stesso disegno, un po' più chiaro e verso il viola."""
+    im = im.copy(); px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a: px[x, y] = (min(255, int(r * 1.15) + 14), min(255, int(g * 1.1) + 8), min(255, int(b * 1.2) + 26), a)
+    return im
+
+
 def main():
     os.makedirs(GREZZE, exist_ok=True); os.makedirs(USCITA, exist_ok=True)
     for f in sorted(os.listdir(ICONE)):
@@ -116,6 +127,10 @@ def main():
         # Il filetto destro della scheda cade fra due blocchi: è lo specchio del sinistro.
         if n == "scheda": im.paste(im.crop((0, 0, angolo, im.height)).transpose(Image.FLIP_LEFT_RIGHT), (angolo + 1, 0))
         im.save(os.path.join(USCITA, n + ".png"))
+    tavola = lambda t, n: Image.open(os.path.join(PIXEL, t, n + ".png"))
+    for n, im, angolo in (("bottone", tavola("pulsanti", "btn-small"), 9), ("bottone-acceso", cornice("linguetta-accesa"), 8), ("bottone-rosso", tavola("notifiche", "notifica-urgente"), 11)):
+        im = quattro_angoli(un_pixel_su_due(im, 0, 0), angolo)
+        im.save(os.path.join(USCITA, n + ".png")); sotto_il_mouse(im).save(os.path.join(USCITA, n + "-sopra.png"))
 
 
 if __name__ == "__main__": main()
