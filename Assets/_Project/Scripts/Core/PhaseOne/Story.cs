@@ -13,7 +13,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         Haunted,
         /// <summary>Solo tra gli abitanti veri (<see cref="LifeStory"/>): sangue, e debiti.</summary>
         Blood,
-        Owed
+        Owed,
+        /// <summary>E un pozzo da cui beve qualcun altro.</summary>
+        Thirst
     }
 
     /// <summary>

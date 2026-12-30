@@ -27,6 +27,7 @@ namespace FreeWarlockPacts.Core.Life
             if (!t.threatened && f.Chance(1 / 50.0)) Rises(t, f, null, -1);
             else if (t.threatened && t.day >= t.threat.since + 26 && !t.great.on && !t.trips.Any(x => x.hunt)) Battle(t, t.Dice(null, 13));
             else if (t.threatened && t.day >= t.threat.struck + 7 && f.Chance(0.12)) Strikes(t, t.Dice(null, 14));
+            Starve(t, t.Dice(null, 17));
             Repairs(t, t.Dice(null, 15));
             Bands(t, t.Dice(null, 16));
             // Le case vuote si riempiono; ogni tanto arriva qualcuno anche se posto non ce n'è.

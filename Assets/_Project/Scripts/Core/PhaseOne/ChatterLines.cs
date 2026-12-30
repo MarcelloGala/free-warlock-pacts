@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using FreeWarlockPacts.Core.Life;
 
 namespace FreeWarlockPacts.Core.PhaseOne
 {
@@ -56,6 +57,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static readonly Func<PhaseOneState, bool> DagnaFound = s => s.threads.Contains(Dagna.MillThread);
         private static readonly Func<PhaseOneState, bool> Bear = s => s.threads.Contains(Beast.PoacherThread);
         private static readonly Func<PhaseOneState, bool> Died = s => s.deaths > 0;
+        /// <summary>Sono in una città affamata, a questo passo o tra questi due (vedi <see cref="Devourer"/>).</summary>
+        private static Func<PhaseOneState, bool> Starved(int from, int to) => s => s.InWorld && Devourer.StageAt(s, s.world.at) is var x && x >= from && x <= to;
 
         public static readonly IReadOnlyList<Chat> All = new[]
         {
@@ -279,6 +282,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 "fosco: Nel fienile però ci sono i topi.", "ottavia: I topi mangiano le pulci.", "fosco: Davvero?", "ottavia: No. Ma tu di notte dormi meglio, se lo credi."),
             Talk("tavola", null, "Spalle al muro", "ottavia: Fosco, siediti qui. Al tavolo si sta con le spalle al muro.", "fosco: Il muro è umido, Ottavia.", "ottavia: Meglio umido che morto.", "fosco: Il muro?", "ottavia: Tu, Fosco.",
                 "fosco: E se arrivano dal muro?", "ottavia: Nessuno arriva da un muro.", "fosco: Io una volta sono arrivato da un pavimento."),
+            // I segni del Divoratore: chi sia stato non lo dicono, perché non lo sanno.
+            Talk("tavola", Starved(Blight.Fruit, Blight.Beasts), "La mela grande", "ottavia: Fosco, quella mela è più grande del piatto.", "fosco: È più grande anche del tavolo, Ottavia.", "ottavia: L’hai assaggiata, la mela?", "fosco: Sa di quando si lecca un chiodo.",
+                "ottavia: Tu lecchi i chiodi?", "fosco: Per sapere di cosa sa la mela.", "ottavia: L’oste ha detto che le mele le regala.", "fosco: Quando un oste regala qualcosa, io la mela la lascio lì."),
+            Talk("tavola", Starved(Blight.Beasts, Blight.Wells), "Il gatto della locanda", "fosco: Ottavia, il gatto ha una zampa di troppo.", "ottavia: Le hai contate bene, Fosco?", "fosco: Il gatto si è fermato apposta.", "ottavia: Magari è nato così.",
+                "fosco: Ne sono nati sei, di gatti. Tutti così.", "ottavia: E cosa fanno?", "fosco: Guardano il pozzo.", "ottavia: Stanotte la porta la chiudo con la sedia, gatto o non gatto."),
+            Talk("tavola", Starved(Blight.Wells, Blight.Wells), "L’acqua di qui", "ottavia: Fosco, non bere quell’acqua.", "fosco: È pulita, Ottavia.", "ottavia: Di che colore è?", "fosco: È... non lo so. Non ce l’ho, la parola.",
+                "ottavia: Nemmeno io. L’acqua di solito una parola ce l’ha.", "fosco: E allora cosa bevo?", "ottavia: Niente acqua. Oggi il vino lo offro io.", "fosco: Adesso sì che ho paura."),
+            Talk("tavola", Starved(Blight.Hunger, Blight.Hunger), "Una fetta di pane", "fosco: Ottavia, il pane l’hanno tagliato così sottile che ci vedo te.", "ottavia: Mangialo piano, Fosco. Ci guardano.", "fosco: Chi ci guarda?", "ottavia: Tutti. Guardano il pane.",
+                "fosco: Potrei darne metà a quel bambino.", "ottavia: L’ho già data io, la mia metà.", "fosco: Allora il pane è finito.", "ottavia: Sì. Fai finta di masticare."),
+            Talk("tavola", Starved(Blight.Lost, Blight.Lost), "Il pane caldo", "fosco: Ottavia, qui il pane è sempre caldo.", "ottavia: E il forno è spento, Fosco. Ho guardato.", "fosco: Allora chi lo porta, il pane?", "ottavia: Nessuno lo sa. Sorridono e ne prendono ancora.",
+                "fosco: Sono tutti così contenti.", "ottavia: Sono contenti tutti allo stesso modo.", "fosco: Io stasera non ho fame, Ottavia.", "ottavia: Bravo. Nemmeno io."),
             Talk("tavola", Friends, "Il pane di Ottavia", "ottavia: Fosco, prendi il mio pane.", "fosco: Non hai fame, Ottavia?", "ottavia: No. Il pane mangialo tu.", "fosco: Hai lo stomaco che parla.", "ottavia: Il mio stomaco parla da solo.",
                 "fosco: Ha detto pane.", "ottavia: Il mio stomaco dice sempre pane, Fosco.", "fosco: Allora facciamo metà. Così sta zitto."),
             Talk("tavola", null, "La mancia di Nello", "chierico: Ottavia, all’oste ho lasciato la mancia.", "ottavia: Con quali soldi, Nello?", "chierico: Una benedizione. Bella grande.", "fosco: E l’oste cosa ha detto?",

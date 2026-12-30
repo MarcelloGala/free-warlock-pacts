@@ -39,7 +39,8 @@ namespace FreeWarlockPacts.Tests
         {
             var seen = new HashSet<(string, int)>();
             int boards = 0, sheets = 0;
-            var all = LifeStory.Lives.SelectMany(l => new[] { 0, 1, LifeStory.Dark }.Select(e => (l.Truth, e))).ToList();
+            // Il pozzo del Divoratore a Gormash non c'è mai: ha le sue prove in QuestTests.Devourer.
+            var all = LifeStory.Lives.Where(l => l.Truth != Trouble.Well).SelectMany(l => new[] { 0, 1, LifeStory.Dark }.Select(e => (l.Truth, e))).ToList();
             // Dopo le prime cento partite si cercano solo i guai rari che mancano ancora: i delitti non capitano tutti i giorni.
             for (var seed = 1; seed <= 1500 && (seed <= 100 || !all.All(seen.Contains)); seed++)
             {

@@ -8,7 +8,7 @@ namespace FreeWarlockPacts.Core.Life
     /// <summary>Un guaio vero di qualcuno, che può finire su un foglio in bacheca: chi chiede aiuto, chi c'è dietro, e un terzo se c'entra.</summary>
     public sealed class Trouble
     {
-        public const string Theft = "vita-furto", Missing = "vita-scomparso", Threat = "vita-minaccia", Blood = "vita-vendetta", Murder = "vita-delitto", Debt = "vita-debito";
+        public const string Theft = "vita-furto", Missing = "vita-scomparso", Threat = "vita-minaccia", Blood = "vita-vendetta", Murder = "vita-delitto", Debt = "vita-debito", Well = "vita-pozzo";
 
         public string Kind;
         public Person Giver, Other, Third;
@@ -67,6 +67,13 @@ namespace FreeWarlockPacts.Core.Life
                 // Il capo ci pensa da solo, o dice che ci pensa. A chiedere aiuto è chi ha più paura.
                 var asks = hit != null ? t.Get(hit.cast[0]) : t.people.Where(p => p != t.Chief && Asks(t, p)).OrderByDescending(p => p.Is(Trait.Pauroso)).ThenBy(p => p.Is(Trait.Coraggioso)).ThenBy(p => p.id).FirstOrDefault();
                 if (asks != null) all.Add(new Trouble { Kind = Trouble.Threat, Giver = asks, Other = t.Get(t.threat.leader), Deed = t.deeds[t.threat.deed] });
+            }
+            // I pozzi non li usa più nessuno: chi ha più sete di sapere, o più paura, chiede a qualcuno di scendere a guardare.
+            // Se qualcuno ci è già andato e ha detto che non c'era niente, per un po' ci credono.
+            if (t.blight.Stage(t.day) is Blight.Wells or Blight.Hunger && t.blight.deed >= 0 && t.blight.told >= Blight.Wells && !t.deeds[t.blight.deed].hidden)
+            {
+                var asks = t.people.Where(p => p != t.Chief && Asks(t, p)).OrderByDescending(p => p.Is(Trait.Curioso)).ThenByDescending(p => p.Is(Trait.Pauroso)).ThenBy(p => p.id).FirstOrDefault();
+                if (asks != null) all.Add(new Trouble { Kind = Trouble.Well, Giver = asks, Deed = t.deeds[t.blight.deed] });
             }
             return all;
         }
@@ -172,6 +179,26 @@ namespace FreeWarlockPacts.Core.Life
                         th.struck = Math.Min(th.struck, t.day - 8);
                     }
                     break;
+                case Trouble.Well:
+                    if (end == 0)
+                    {
+                        d = t.Tell(ShutDeed, 8, root, $"{party} hanno trovato il pozzo da cui si beveva {t.name}, e l’hanno chiuso. La mattina dopo l’acqua sapeva di acqua. {g.name} ne ha bevuta una brocca, e ha pianto per cortesia.", g);
+                        Quench(t);
+                        t.Leave(g, Mark.Glory, null, d, 50);
+                    }
+                    else if (end == 1)
+                    {
+                        d = t.Tell(ClearDeed, 5, root, $"{party} hanno trovato una sorgente buona, e {t.name} ha ripreso a bere. Il pozzo è ancora aperto. {g.name} ogni sera va a sentire se deglutisce.", g);
+                        t.blight.since = Math.Min(t.day, t.blight.since + Relief);
+                        t.blight.told = t.blight.Stage(t.day);
+                        t.blight.deed = d.id;
+                    }
+                    else
+                    {
+                        d = t.Hide("sussurro", 6, root, $"Nel pozzo di {t.name} adesso c’è anche un filo. {party} hanno detto {g.Ad} che là sotto non c’era niente.", g);
+                        t.blight.deed = d.id;
+                    }
+                    break;
                 case Trouble.Blood:
                     o.traces.RemoveAll(r => (r.mark == Mark.Vengeance || r.mark == Mark.Wrong) && r.about == z.id);
                     if (end == 0)
@@ -257,13 +284,13 @@ namespace FreeWarlockPacts.Core.Life
         private static readonly HashSet<string> Bad = new HashSet<string>
         {
             "lite", "rissa", "furto", "colto", "dispetto", "maldicenza", "minaccia", "pignoramento", "agguato", "omicidio", "duello-morte", "faida", "scontro", "scontro-morte", "rivolta", "bando", "giuramento", "attacco",
-            "battaglia-persa", "vizio", "tradimento", "accusa", "fuga", "divieto", "capo-caduto", "morte", "partenza", "caduto", "duello", "ricatto"
+            "battaglia-persa", "vizio", "tradimento", "accusa", "fuga", "divieto", "capo-caduto", "morte", "partenza", "caduto", "duello", "ricatto", "bestie", "pozzi", "fame", "arresa"
         };
 
         private static readonly HashSet<string> Good = new HashSet<string>
         {
             "pace", "perdono", "dono", "confessione", "pacieri", "scuse", "conforto", "aiuto", "riparazione", "saldo", "condono", "matrimonio", "rinuncia", "smette", "vittoria", "battaglia-vinta", "impresa", "riscatto", "ritorno",
-            "faida-finita", "scoperta", "resa"
+            "faida-finita", "scoperta", "resa", "pozzo-chiuso", "acqua-buona"
         };
 
         /// <summary>Tutto quello che è nato da un fatto, in ordine di tempo, lui escluso.</summary>

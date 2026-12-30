@@ -289,6 +289,8 @@ namespace FreeWarlockPacts.Game.Scene3D
             // In paese e dal capo barricate, campana e lampadario ci sono solo quando ci si combatte; pietra e culla le accende il racconto.
             foreach (var prop in new[] { "barricate", "lampadario", "catena" }) ShowProp(prop, Arena != null);
             foreach (var prop in new[] { "reliquia", "culla" }) ShowProp(prop, false);
+            // I segni della fame li accende chi apre la città, se il Divoratore ci sta bevendo.
+            foreach (var prop in Devourer.Signs) ShowProp(prop, false);
             // Al muro c’è il segno della gente di questa città.
             foreach (var people in CityMap.Peoples) ShowProp("segno-" + people, town != null && CityMap.PeopleOf(town) == people);
             // Le opere di Gormash le mostra chi apre il paese, se ci sono.
