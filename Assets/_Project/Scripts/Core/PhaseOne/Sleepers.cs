@@ -173,6 +173,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 var (place, thing) = Work(P.job);
                 Put(Bubble.Place, place, 1);
                 foreach (var x in new[] { "la locanda", "il portone", "la casa del capo", "il pozzo" }.OrderBy(x => new Fate(t.seed, 0, P.id, 73 + x.Length).Range(0, 100)).Take(2)) Put(Bubble.Place, x, x == "la locanda" ? 1 : 0);
+                // Quando l’acqua fa paura, al pozzo ci pensano tutti.
+                if (t.blight.Stage(t.day) != Blight.None) Put(Bubble.Place, "il pozzo", -1);
                 Put(Bubble.Thing, thing, 1);
                 Put(Bubble.Thing, P.id % 2 == 0 ? "la cassa del paese" : "il sigillo del capo", 0);
             }
