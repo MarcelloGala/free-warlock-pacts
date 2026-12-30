@@ -102,7 +102,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return m.Say("chi" + b.Heart, b);
         }
 
-        private static string Of(Mind m, Bubble b) => b.Text switch
+        private static string Of(Mind m, Bubble b) => Parched(m, b.Text) ?? b.Text switch
         {
             "la locanda" => m.P.job == "oste" ? "La locanda è mia. I debiti anche." : "In locanda ho un posto fisso. È quello vicino alla corrente.",
             "il portone" => "Il portone lo chiudono la sera, con due giri. Chi resta fuori impara.",
@@ -114,6 +114,25 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 ? new[] { $"{Cap(b.Text)}: ci passo la vita. Di notte ci torno anche in sogno, e nessuno mi paga.", $"{Cap(b.Text)} conosce tutti i miei segreti. Per fortuna non parla." }[m.P.id % 2]
                 : m.P.id % 2 == 0 ? $"{Cap(b.Text)}? È roba mia. Se sparisce, so già da chi andare." : $"{Cap(b.Text)}. {(b.Text.StartsWith("le ") ? "Le" : Many(b.Text) ? "Li" : b.Text.StartsWith("la ") || b.Text == "l’ascia" ? "La" : "Lo")} conosco meglio della mia faccia."
         };
+
+        /// <summary>Quando qualcosa beve sotto il paese, nei sogni si sente. Chi sia non lo sa nessuno, quindi non lo dice nessuno.</summary>
+        private static string Parched(Mind m, string the)
+        {
+            var stage = m.T.blight.Stage(m.T.day);
+            if (the == "il pozzo")
+                switch (stage)
+                {
+                    case Blight.None: return null;
+                    case Blight.Fruit: return "Il pozzo è più basso di una spanna. Gli orti scoppiano, e nessuno ha annaffiato.";
+                    case Blight.Beasts: return "Le bestie guardano il pozzo tutta la notte. Io guardo le bestie. Qualcuno deve pur farlo.";
+                    case Blight.Wells: return "Il pozzo è chiuso con le assi. Io da sotto lo sento bere.";
+                    case Blight.Hunger: return "Nel sogno mi affaccio al pozzo, e in fondo qualcuno ha più fame di me.";
+                    default: return "Il pozzo adesso è gentile. Porta il pane, e nessuno chiede più niente.";
+                }
+            if (stage != Blight.None && (the == "il campo" || the == "l’orto" || the == "il mulino" || the == "i sacchi di farina"))
+                return stage <= Blight.Beasts ? $"{Cap(the)}: mai vist{(the.StartsWith("i ") ? "i così pieni" : "o così pieno")}. Ho smesso di assaggiare." : stage == Blight.Lost ? null : $"{Cap(the)}? Polvere. La sogno, e mi sveglio con la bocca grigia.";
+            return null;
+        }
 
         private static bool Many(string the) => the.StartsWith("le ") || the.StartsWith("i ") || the.StartsWith("gli ");
 
@@ -160,8 +179,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
             _ => "Pace. Una notte intera, senza nessuno che parla. Tu, per esempio."
         }).Replace("{o}", m.P.O);
 
-        private static string Dread(Person p)
+        private static string Dread(Mind m)
         {
+            var p = m.P;
+            var stage = m.T.blight.Stage(m.T.day);
+            if (stage == Blight.Wells || stage == Blight.Hunger) return p.id % 2 == 0 ? "Di avere sete. Di notte il pozzo mi chiama per nome, e il nome lo dice giusto." : "Di quello che beve là sotto. Noi abbiamo smesso. Lui no.";
             foreach (var t in p.traits)
                 switch (t)
                 {
