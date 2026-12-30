@@ -236,7 +236,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private float _since, _drop;
 
         /// <summary>Dove passa il filo nel disegno di chi è appeso, da sinistra, su quanto è largo.</summary>
-        private const float ThreadAt = 113.5f / 208;
+        private const float ThreadAt = 122.5f / 240;
 
         public PixelCrop(string classes = null, VisualElement parent = null)
         {

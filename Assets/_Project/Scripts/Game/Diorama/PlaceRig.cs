@@ -317,7 +317,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             var spider = Place.Find("ragno");
             if (spider != null) spider.gameObject.SetActive(false);
             BuildDream();
-            _weaver = new RoomFigure(WeaverSprite, Child("tessitrice"), Child("fili"), _shaders.Standing, _threadMat) { At = new Spot(0, -7.5f), Ground = -3.1f, Size = 1.45f, Shine = 1.5f };
+            _weaver = new RoomFigure(WeaverSprite, Child("tessitrice"), Child("fili"), _shaders.Standing, _threadMat) { At = new Spot(0, -7.5f), Ground = -2.9f, Size = 1.2f, Shine = 0.75f };
         }
 
         /// <summary>Mentre parla è in primo piano, grande: allora in fondo alla tela non c'è, se no sarebbero due.</summary>

@@ -35,6 +35,8 @@ namespace FreeWarlockPacts.Game.Scene3D
         private readonly List<GameObject> _mist = new List<GameObject>();
         private readonly List<Material> _mistMats = new List<Material>();
         private Texture2D _mistTex;
+        private Material _silkMat;
+        private GameObject _silk;
 
         private void BuildDream()
         {
@@ -58,6 +60,9 @@ namespace FreeWarlockPacts.Game.Scene3D
                 DioramaRig.Show(go, _card, _mistMats[i], false, false);
                 _mist.Add(go);
             }
+            if (_silkMat == null) _silkMat = Sign(Silk(), new Color(0.5f, 0.36f, 0.85f, 0.34f));
+            _silk = Child("seta");
+            DioramaRig.Show(_silk, _card, _silkMat, false, false);
         }
 
         private void TickDream(float t)
@@ -67,6 +72,11 @@ namespace FreeWarlockPacts.Game.Scene3D
                 d.Sprite.Set(d.Strip, (int)(t * d.Strip.Fps + d.Phase * 3) % d.Strip.Frames, false, Color.white, d.Size);
                 d.Sprite.Go.transform.localPosition = d.At + new Vector3(Mathf.Sin(t * 0.21f + d.Phase) * 0.3f, Mathf.Sin(t * 0.5f + d.Phase) * 0.22f, 0);
                 d.Sprite.Go.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 0.33f + d.Phase) * 5);
+            }
+            if (_silk != null)
+            {
+                _silk.transform.localPosition = new Vector3(Mathf.Sin(t * 0.17f) * 0.25f, 2.6f, 8.3f);
+                _silk.transform.localScale = new Vector3(19 + Mathf.Sin(t * 0.23f) * 0.4f, 12.5f, 1);
             }
             for (var i = 0; i < _mist.Count; i++)
             {
@@ -81,8 +91,33 @@ namespace FreeWarlockPacts.Game.Scene3D
         {
             foreach (var d in _drifters) d.Sprite.Drop();
             foreach (var m in _mist) Destroy(m);
+            if (_silk != null) Destroy(_silk);
+            _silk = null;
             _drifters.Clear();
             _mist.Clear();
+        }
+
+        /// <summary>I veli di seta dietro il ragno: ciocche che cadono dall'alto e si aprono, più rade verso il basso.</summary>
+        private Texture2D Silk()
+        {
+            const int w = 320, h = 208, strands = 84;
+            var alpha = new float[w * h];
+            for (var i = 0; i < strands; i++)
+            {
+                float k = i / (strands - 1f) * 2 - 1, a = Mathf.Repeat(i * 0.618f, 1), b = Mathf.Repeat(i * 0.414f + 0.3f, 1);
+                float top = w / 2f + k * w * 0.36f + (a - 0.5f) * 34, low = w / 2f + k * w * 0.52f + (b - 0.5f) * 46, bend = (a - b) * 40 + k * 26;
+                float length = 0.45f + b * 0.55f, strong = 0.25f + a * 0.6f;
+                for (var y = 0; y < h * length; y++)
+                {
+                    var u = y / (float)h;
+                    var x = (int)(top + (low - top) * u + Mathf.Sin(u * Mathf.PI) * bend);
+                    // La trama parte dal basso.
+                    if (x >= 0 && x < w) alpha[(h - 1 - y) * w + x] = Mathf.Max(alpha[(h - 1 - y) * w + x], strong * Mathf.Clamp01((length - u) * 3) * Mathf.Clamp01(u * 8 + 0.2f));
+                }
+            }
+            var px = new Color32[w * h];
+            for (var i = 0; i < px.Length; i++) px[i] = new Color32(255, 255, 255, (byte)(Mathf.Round(alpha[i] * 6) / 6 * 255));
+            return Own(DioramaRig.Pixels(px, w, h, false));
         }
 
         /// <summary>Un banco di nebbia a pixel: pochi gradini di trasparenza, sfrangiato e più fitto al centro.</summary>
