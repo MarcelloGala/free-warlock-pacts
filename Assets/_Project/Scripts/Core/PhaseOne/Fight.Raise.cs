@@ -16,13 +16,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>I compagni a terra che <paramref name="a"/> può rialzare, vicini o lontani.</summary>
         public IEnumerable<Fighter> Downed(Fighter a) => S.fighters.Where(f => a.mine && f != a && CanRise(f));
 
-        private void Raise(Fighter a, Fighter b)
+        /// <param name="life">Con quanta vita si rialza; 0 = un quarto della sua.</param>
+        private void Raise(Fighter a, Fighter b, int life = 0)
         {
             // Si rialza con la testa libera: quello che aveva addosso è rimasto a terra.
             Clean(b);
             // Se nel frattempo qualcuno si è messo proprio lì, si rialza nel posto libero più vicino.
             if (Living.Any(f => f.At.To(b.At) < 0.6f)) b.MoveTo(NextTo(b.At));
-            b.hp = Math.Max(1, (int)Math.Ceiling(b.maxHp * RaisedWith));
+            b.hp = life > 0 ? Math.Min(b.maxHp, life) : Math.Max(1, (int)Math.Ceiling(b.maxHp * RaisedWith));
             b.reaction = true;
             var e = Tell(FightEventKind.Rialza, a, b);
             e.Amount = e.Hp = b.hp;

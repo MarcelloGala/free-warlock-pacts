@@ -13,12 +13,18 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static Mastery MasteryOf(Fighter a) => Enum.TryParse(a.mastery, out Mastery m) ? m : Mastery.Nessuna;
 
         /// <summary>La Difesa di adesso: può cambiare secondo chi tiene il filo.</summary>
-        private static int DefenseOf(Fighter b) => b.armor + (b.loose && b.Has(Items.LooseThread) ? LooseDefense : 0);
+        private static int DefenseOf(Fighter b) => b.armor + (b.loose && b.Has(Items.LooseThread) ? LooseDefense : 0) + (b.faith > 0 ? 2 : 0) + (b.DidNow(Act.Scudo) ? ShieldSpell : 0);
 
         private int Roll(Fighter a)
         {
+            if (a.unarmed > 0) return Dice.Die(4);
             var sum = 0;
-            for (var i = 0; i < Math.Max(1, a.damageDice); i++) sum += Dice.Die(a.damageDie);
+            for (var i = 0; i < Math.Max(1, a.damageDice); i++)
+            {
+                var n = Dice.Die(a.damageDie);
+                // Con lo stile delle armi a due mani gli 1 e i 2 valgono 3.
+                sum += a.style == Classes.TwoHanded && n < 3 ? 3 : n;
+            }
             return sum;
         }
 
@@ -37,13 +43,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Un attacco consuma i vantaggi e gli svantaggi che valevano per uno solo.</summary>
         private static void Spend(Fighter a, Fighter b)
         {
-            a.sapped = false;
+            a.sapped = b.lit = false;
+            a.now.Remove(nameof(Act.MiraFerma));
             if (b.vexedBy == a.id) b.vexedBy = "";
         }
 
         /// <summary>Dopo un colpo d'arma a segno. Il bersaglio può essere già a terra.</summary>
         private void AfterHit(Fighter a, Fighter b, bool second)
         {
+            if (S.over || !a.Alive) return;
+            FollowUp(a, b, second);
             if (S.over || !a.Alive) return;
             if (a.Has(Items.Echo)) a.echo = true;
             if (!b.Alive && a.Has(Items.Thirst) && a == Current)
@@ -94,8 +103,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var c = FoesOf(a).Where(f => f != b && a.At.To(f.At) <= Reach + 0.05f && b.At.To(f.At) <= Reach && !(a.mine && Spared(f))).OrderBy(f => f.hp).FirstOrDefault();
             if (c == null) return;
-            var hit = Dice.NextDouble() < OddsFor(a, c, Act.Lama).Chance;
+            var hit = Lands(a, c, Act.Lama, out _);
             var damage = Roll(a);
+            if (hit) damage = Soften(a, c, damage);
             var e = Tell(FightEventKind.Colpo, a, c);
             e.Hit = hit;
             e.Text = hit ? $"Il colpo prosegue su {c.name}: {damage} danni." : $"Il colpo prosegue, ma {c.name} si scansa.";

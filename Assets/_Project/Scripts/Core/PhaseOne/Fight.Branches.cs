@@ -12,8 +12,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public float x, d;
         public int turns;
 
+        /// <summary>Di chi è, e quanto è difficile resistere: le spine e l'unto dei compagni non danno noia a chi sta dalla loro parte.</summary>
+        public bool mine;
+        public int hard;
+
         public Spot At => new Spot(x, d);
-        public float Radius => act == Act.TelaOmbra.ToString() ? Fight.ShadowRadius : Fight.BladesRadius;
+        public float Radius => Enum.TryParse(act, out Act a) ? Fight.RadiusOf(a) : Fight.BladesRadius;
     }
 
     /// <summary>Le magie del livello 3 e gli stati che lasciano: veleno, sonno, paura, buio e il resto.</summary>
@@ -46,8 +50,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private Func<Spot, bool> Shunned(Fighter a)
         {
             var blades = S.zones.Any(z => z.act == Act.LameSeta.ToString()) && !InBlades(a.At);
-            if (S.webs.Count == 0 && !blades && !a.wary) return null;
-            return p => InWoven(p) || a.wary && Arena.InWeb(p) || blades && InBlades(p);
+            var rough = S.zones.Any(z => Rough(z, a)) && !InRough(a, a.At);
+            if (S.webs.Count == 0 && !blades && !a.wary && !rough) return null;
+            return p => InWoven(p) || a.wary && Arena.InWeb(p) || blades && InBlades(p) || rough && InRough(a, p);
         }
 
         /// <summary>Ci si può comparire: niente muri e nessuno addosso.</summary>
@@ -81,6 +86,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (f.copies > 0) yield return "copie " + f.copies;
             if (f.hidden) yield return "dimenticato";
             if (f.climbing > 0) yield return Turns("in alto", f.climbing);
+            foreach (var x in ClassStates(f)) yield return x;
         }
 
         // ---------------------------------------------------------------- a ogni turno
@@ -91,6 +97,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (a.knots > 0) a.knots--;
             if (a.scared > 0) a.scared--;
             if (a.weak > 0) a.weak--;
+            Wane(a);
         }
 
         /// <summary>Quello che dura "tot turni di Fosco".</summary>
@@ -121,6 +128,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 Mark(a, "La cosa");
                 Hurt(a, Dice.Die(6) + Dice.Die(6));
             }
+            if (a.Alive && !S.over) SufferClasses(a);
         }
 
         /// <summary>Vero se passa il turno a fare altro: dormire, posare, combattere un mostro che non c'è.</summary>
@@ -131,6 +139,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 Passes($"{a.name} dorme.");
                 if (--a.asleep == 0) Wake(a, true);
+                return true;
+            }
+            if (a.still > 0)
+            {
+                KeepStill(a);
                 return true;
             }
             if (a.posed)
@@ -168,6 +181,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private void Stir(Fighter b)
         {
             if (b.asleep > 0) Wake(b, false);
+            Shake(b);
             if (!b.charmed) return;
             b.charmed = false;
             Mark(b, "Non siete amici");
@@ -195,7 +209,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>Chi colpisce o lancia una magia torna in mente a tutti.</summary>
-        private static void Reveal(Fighter a) => a.hidden = false;
+        private static void Reveal(Fighter a)
+        {
+            a.hidden = false;
+            a.haven = 0;
+        }
 
         /// <summary>Il colpo finisce su una delle copie.</summary>
         private bool Decoy(Fighter a, Fighter b, string before)

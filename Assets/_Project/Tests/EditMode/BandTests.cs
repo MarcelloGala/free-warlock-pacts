@@ -335,6 +335,63 @@ namespace FreeWarlockPacts.Tests
             Assert.That(Bands.Save(s, p), Is.Null);
         }
 
+        // ---------------------------------------------------------------- quello che le classi fanno fuori dallo scontro
+
+        /// <summary>Uno scontro vinto in cui Baldo è rimasto a terra: quante volte su quaranta muore, e cosa si racconta.</summary>
+        private static (int dead, int told, int coins) Fallen(string other, bool standing, int coins)
+        {
+            var (dead, told, left) = (0, 0, 0);
+            for (var seed = 1; seed <= 40; seed++)
+            {
+                var (s, p) = Signed(seed, level: 5);
+                Until(s, p, Bands.Fight);
+                p.band.mates.Clear();
+                p.band.mates.Add(new Mate { id = other, hp = 20 });
+                p.band.mates.Add(new Mate { id = "baldo", hp = 20 });
+                Bands.KitOf(p, other).coins = coins;
+                var g = Bands.Stage(s, p);
+                (g.fight.over, g.fight.won) = (true, true);
+                g.fight.fighters.Find(f => f.id == "baldo").hp = 0;
+                if (!standing) g.fight.fighters.Find(f => f.id == other).hp = 0;
+                told += Bands.Finish(s, p, Map(), g).Count(t => t.Contains("una gemma e una preghiera"));
+                if (p.band.fallen.Contains("baldo")) dead++;
+                if (p.band.mates.Any(m => m.id == other)) left += Bands.KitOf(p, other).coins;
+            }
+            return (dead, told, left);
+        }
+
+        [Test]
+        public void AClericWhoStands_LetsNobodyDie()
+        {
+            Assert.That(Fallen("zanna", true, 0).dead, Is.GreaterThan(0), "senza chierico qualcuno muore");
+            Assert.That(Fallen("ardesia", true, 0).dead, Is.Zero);
+            Assert.That(Fallen("ardesia", false, 0).dead, Is.GreaterThan(0), "a terra non può farci niente");
+        }
+
+        [Test]
+        public void Teofilo_BringsThemBack_ForAGem()
+        {
+            var (dead, told, coins) = Fallen("teofilo", true, 25);
+            Assert.That((dead, told > 0), Is.EqualTo((0, true)));
+            Assert.That(coins, Is.LessThan(25 * 40), "la gemma si paga, ognuno per quello che ha");
+            Assert.That(Fallen("teofilo", true, 0).dead, Is.GreaterThan(0), "senza gemma no");
+        }
+
+        [Test]
+        public void TheRanger_SharesHisBerries()
+        {
+            var (s, p) = Signed(3, level: 2);
+            Until(s, p, Bands.Fight);
+            p.band.mates.Clear();
+            p.band.mates.Add(new Mate { id = "silvano", hp = 8 });
+            p.band.mates.Add(new Mate { id = "baldo", hp = 8 });
+            var g = Bands.Stage(s, p);
+            (g.fight.over, g.fight.won) = (true, true);
+            var knows = g.fight.fighters.Find(f => f.id == "silvano").Knows(Act.Bacche);
+            Bands.Finish(s, p, Map(), g);
+            Assert.That(p.band.mates.Sum(m => m.hp), knows ? Is.GreaterThan(16) : Is.EqualTo(16));
+        }
+
         // ---------------------------------------------------------------- i numeri
 
         [Test]

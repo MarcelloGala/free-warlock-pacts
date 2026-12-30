@@ -84,6 +84,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 {
                     e.Lines.Add("Con Fosco: " + (who == Cast.Ottavia ? s.BondText : s.NelloText) + ".");
                     e.Lines.AddRange(Partings.About(s, who));
+                    e.Lines.AddRange(Classes.About(f));
                 }
                 if (s.InWorld)
                 {

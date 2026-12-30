@@ -29,6 +29,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public int potions;
         /// <summary>Il dono del livello 4 già diventato oggetto.</summary>
         public string gift = "";
+        /// <summary>Quello che ha già usato oggi delle azioni della sua classe (vedi <see cref="Classes"/>).</summary>
+        public List<Usage> spent = new List<Usage>();
 
         public string this[Slot s]
         {
@@ -48,6 +50,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
     public sealed class Body
     {
         public int Might, Aim, Dex, Life, Initiative;
+        /// <summary>Senza armatura si difende con questo in più: la costituzione del barbaro.</summary>
+        public int Bare;
         public Training[] Knows = Array.Empty<Training>();
         /// <summary>I pezzi del set della sua patrona li sa usare da subito.</summary>
         public string Set = "";
@@ -111,7 +115,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static int Defense(Kit kit, Body body)
         {
             var suit = kit.At(Slot.Corpo);
-            var d = suit == null ? 10 + body.Dex : suit.Base + Math.Min(body.Dex, suit.DexMax);
+            var d = suit == null ? 10 + body.Dex + body.Bare : suit.Base + Math.Min(body.Dex, suit.DexMax);
             // Uno scudo che non si sa portare è solo un vassoio.
             return d + kit.Worn.Where(i => i.Slot != Slot.Sinistra || body.CanUse(i)).Sum(i => i.Defense);
         }
@@ -143,13 +147,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (i.Slot == Slot.Arma) return Worth(i, i.TwoHanded ? null : left, body) - Worth(weapon, left, body);
             if (i.Slot == Slot.Sinistra) return weapon != null && weapon.TwoHanded ? 0 : Worth(weapon, i, body) - Worth(weapon, left, body);
             var old = kit.At(i.Slot);
-            return Worth(i, body) - (old == null ? 0 : Worth(old, body));
+            return Worth(i, body) - (old == null ? i.Slot == Slot.Corpo && body.Bare > 0 ? (10 + body.Dex + body.Bare) * 1.1 : 0 : Worth(old, body));
         }
 
         /// <summary>Si veste con il meglio di quello che possiede. Le reliquie della patrona non le tocca: senza patto non rispondono.</summary>
         public static void Choose(Kit kit, Body body)
         {
-            var mine = kit.own.Select(Items.Find).Where(i => i != null && i.Wearable && i.Slot != Slot.Reliquia && body.CanUse(i)).ToList();
+            var mine = kit.own.Select(Items.Find).Where(i => i != null && i.Wearable && i.Slot != Slot.Reliquia && body.CanUse(i) && (i.Slot != Slot.Corpo || body.Bare == 0 || i.Base + Math.Min(body.Dex, i.DexMax) + i.Defense > 10 + body.Dex + body.Bare)).ToList();
             var pairs = from w in mine.Where(i => i.Slot == Slot.Arma).DefaultIfEmpty()
                 from l in mine.Where(i => i.Slot == Slot.Sinistra).Append(null)
                 where l == null || w == null || !w.TwoHanded

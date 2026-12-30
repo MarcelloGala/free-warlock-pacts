@@ -92,7 +92,41 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool venom;
 
         /// <summary>Non reagisce a niente, anche se è lì accanto.</summary>
-        public bool Absent => asleep > 0 || haunted > 0 || posed || charmed;
+        public bool Absent => asleep > 0 || haunted > 0 || posed || charmed || still > 0;
+
+        // Le classi dei compagni (vedi Classes). Vuoto = nessuna, come i mostri e chi ha un patto.
+        public string cls = "", temper = "", style = "";
+        public int level;
+        /// <summary>La caratteristica con cui lancia le magie.</summary>
+        public int knack;
+        /// <summary>Tiene l'arma con due mani.</summary>
+        public bool heavy;
+        /// <summary>Quello che gli resta della giornata.</summary>
+        public List<Usage> uses = new List<Usage>();
+        /// <summary>Quello che ha già fatto in questo scontro (e che dura fino alla fine), e quello che vale fino al suo prossimo turno.</summary>
+        public List<string> once = new List<string>(), now = new List<string>();
+        /// <summary>Punti vita temporanei.</summary>
+        public int temp;
+        // Turni che restano, contati alla fine dei suoi.
+        /// <summary>Benedizione; Scudo della fede; Eroismo; Luminescenza; Santuario; Guardiani spirituali; Arma spirituale; senza arma in mano.</summary>
+        public int blessed, faith, hero, glow, haven, wards, spirit, unarmed;
+        /// <summary>Fermo, per quanti turni, per colpa di quale magia, e quanto è difficile liberarsi.</summary>
+        public int still, stillHard;
+        public string stillBy = "";
+        /// <summary>Il prossimo colpo contro di lui ha vantaggio; i rovi lo tengono e lo feriscono.</summary>
+        public bool lit, briars;
+        /// <summary>Chi ha marchiato il ranger.</summary>
+        public string prey = "";
+        /// <summary>Il dado di Ispirazione che ha in tasca. 0 = nessuno.</summary>
+        public int inspired;
+
+        public bool Did(Act act) => once.Contains(act.ToString());
+        public bool DidNow(Act act) => now.Contains(act.ToString());
+        public int Left(Act act) => uses.Find(u => u.what == act.ToString())?.count ?? 0;
+        /// <summary>I colpi da vicino su chi è bloccato così sono critici.</summary>
+        public bool Held => still > 0 && stillBy == nameof(Act.BloccaPersone);
+        /// <summary>I nemici non lo prendono di mira.</summary>
+        public bool Overlooked => hidden || haven > 0;
 
         /// <summary>Colpi in più, dopo il primo, nella stessa azione.</summary>
         public int extraBlows;
