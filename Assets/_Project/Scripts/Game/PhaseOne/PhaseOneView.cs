@@ -86,6 +86,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             BuildFightCorner(corner);
             BuildTownCorner(corner);
             BuildPeekCorner(corner);
+            BuildNightCorner(corner);
             _leave = Ui.Btn("Torna a guardare", () => _onLeave?.Invoke(), "f1-btn", corner);
             _skip = Ui.Btn("Salta", () => _onSkip?.Invoke(), "f1-btn", corner);
             _toMap = Ui.Btn("Mappa", () => AwayAsked?.Invoke(), "f1-btn", corner);
@@ -99,6 +100,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             BuildBag();
             BuildLetters();
             BuildNaming();
+            BuildNight();
             _menu = Ui.El("f1-fill f1-veil f1-center", Root);
             var panel = Ui.El("f1-panel", _menu);
             Ui.Text("Menu", "f1-title", panel);
@@ -113,6 +115,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }, "f1-btn", panel);
             _quality = Ui.Btn("", () => QualityClicked?.Invoke(), "f1-btn", panel);
             _narrator = Ui.Btn("", () => NarratorClicked?.Invoke(), "f1-btn", panel);
+            _dreams = Ui.Btn("", () => DreamsClicked?.Invoke(), "f1-btn", panel);
             Ui.Btn("Torna al titolo", () => TitleClicked?.Invoke(), "f1-btn", panel);
             Ui.Btn("Salva ed esci", () => QuitClicked?.Invoke(), "f1-btn", panel);
 
@@ -152,6 +155,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             HideDark();
             Hint(null);
             HideBook();
+            HideNight();
             ResetBag();
             ShowMenu(false);
             HideSlots();
@@ -175,6 +179,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>Da chiamare ogni frame.</summary>
         public void Tick()
         {
+            NightTick();
             if (_dark.style.display == DisplayStyle.Flex) _darkText.style.opacity = Mathf.Clamp01(Time.unscaledTime - _darkSince);
             if (_toastUntil > 0 && Time.unscaledTime > _toastUntil)
             {
@@ -210,6 +215,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 else if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) GiveName();
                 return;
             }
+            if (Dreaming)
+            {
+                if (e.keyCode == KeyCode.Escape) LeaveDream();
+                else if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) SayIt();
+                return;
+            }
             // Tenendo premuto Unity ripete il tasto: conta solo la prima volta.
             if (e.keyCode == KeyCode.None || !_held.Add(e.keyCode)) return;
             if (e.keyCode == KeyCode.Escape)
@@ -218,6 +229,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 else if (On(_bag)) HideBag();
                 else if (On(_book)) HideBook();
                 else if (On(_letters)) HideLetters();
+                else if (On(_sleepers)) HideSleepers();
                 else ShowMenu(!On(_menu));
                 return;
             }
@@ -227,7 +239,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 else AskBag();
                 return;
             }
-            if (On(_menu) || On(_book) || On(_bag) || On(_slots) || On(_end) || On(_letters)) return;
+            if (On(_menu) || On(_book) || On(_bag) || On(_slots) || On(_end) || On(_letters) || On(_sleepers)) return;
             if (On(_spoils))
             {
                 if (e.keyCode == KeyCode.Space || e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter || e.keyCode == KeyCode.E) _closeSpoils?.Invoke();
@@ -455,6 +467,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
         }
 
         public void Quality(string name) => _quality.text = "Qualità delle scene: " + name;
+
+        /// <summary>I sogni degli abitanti si accendono e si spengono: sono in prova.</summary>
+        public void Dreams(bool on) => _dreams.text = "Sogni degli abitanti (in prova): " + (on ? "accesi" : "spenti");
 
         /// <summary>Lo stato del narratore, sulla mappa e nel menu di pausa.</summary>
         public void Narrator(string label)

@@ -117,6 +117,13 @@ namespace FreeWarlockPacts.Game
             set => PlayerPrefs.SetInt("fwp.scene", (int)value);
         }
 
+        /// <summary>IN PROVA: di notte si vede chi dorme nei paesi, e si entra nei suoi sogni. Il resto del gioco non cambia.</summary>
+        public bool OptDreams
+        {
+            get => PlayerPrefs.GetInt("fwp.sogni", 1) == 1;
+            set => PlayerPrefs.SetInt("fwp.sogni", value ? 1 : 0);
+        }
+
         public int OptSpeed
         {
             get => PlayerPrefs.GetInt("fwp.speed", 1);

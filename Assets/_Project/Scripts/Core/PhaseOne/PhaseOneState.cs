@@ -153,6 +153,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public List<LivingTown> towns = new List<LivingTown>();
         public int folkSeed;
         public List<Plot> plots = new List<Plot>();
+        /// <summary>In prova: quello che la patrona e gli abitanti si sono detti nel sonno (vedi <see cref="Sleepers"/>).</summary>
+        public List<SleepTalk> sleepers = new List<SleepTalk>();
         /// <summary>La missione con un filo di cui hanno parlato l'ultima sera, e il giorno (vedi <see cref="Silk"/>); vuoto = nessuna.</summary>
         public string asked = "";
         public int askedOn;

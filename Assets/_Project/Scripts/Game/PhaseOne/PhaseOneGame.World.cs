@@ -130,6 +130,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             _nameless = false;
             _view.HideNaming();
+            CloseNight();
             _board = null;
             _map = null;
             _near = _onMap = _roadTried = _cityOpen = _peeking = false;

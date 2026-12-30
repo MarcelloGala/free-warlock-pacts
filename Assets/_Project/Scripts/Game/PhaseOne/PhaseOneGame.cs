@@ -39,6 +39,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 TellQuality();
             };
             TellQuality();
+            _view.DreamsClicked += () =>
+            {
+                _game.OptDreams = !_game.OptDreams;
+                _view.Dreams(_game.OptDreams);
+            };
+            _view.Dreams(_game.OptDreams);
             _view.BookAsked += Book;
             ListenBag();
             _view.NarratorClicked += () =>
@@ -65,6 +71,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             ListenWorld();
             ListenBand();
             ListenAway();
+            ListenNight();
 #endif
         }
 
@@ -82,7 +89,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// 1x, 2x e 4x valgono per tutto quello che si muove o si dice, perché corre il tempo intero. Non si ferma nemmeno con un menu aperto, tranne nei sogni.
         /// Quello che serve al giocatore per decidere si conta con <see cref="Real"/>.
         /// </summary>
-        private void KeepTime() => Time.timeScale = _menuOpen && Still ? 0 : GameSpeed;
+        private void KeepTime() => Time.timeScale = _dreaming || _menuOpen && Still ? 0 : GameSpeed;
+
+        /// <summary>Si è nel sogno di un abitante (PhaseOneGame.Night.cs): lì il tempo non passa.</summary>
+        private bool _dreaming;
 
         /// <summary>I secondi veri di questo frame, a qualunque velocità.</summary>
         private static float Real => Time.deltaTime / Mathf.Max(1, Time.timeScale);

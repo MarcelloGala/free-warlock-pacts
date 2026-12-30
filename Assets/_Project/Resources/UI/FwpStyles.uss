@@ -541,3 +541,41 @@
 .party-marker--stage { translate: -50% -50%; padding: 0; min-width: 0; }
 .party-marker--stage > .party-label { position: absolute; left: 50%; translate: -50% 0; }
 .map--stage > .map-hint { color: #d8d2c4; background-color: rgba(14, 11, 20, 0.6); padding: 2px 8px; border-radius: 4px; }
+
+/* la notte: chi dorme, e il suo sogno (in prova) */
+.f1-panel.f1-night { width: 1400px; height: 92%; }
+.f1-night-list { flex-grow: 1; margin-top: 10px; }
+.f1-night-beds { flex-direction: row; flex-wrap: wrap; }
+.f1 .f1-sleeper { width: 318px; height: 238px; margin: 0 10px 10px 0; padding: 8px 14px 10px 14px; background-color: #0d0a12; flex-direction: column; justify-content: flex-start; }
+.f1 .f1-sleeper--wishes { border-color: #ffd890; }
+.f1-sleeper-bed { height: 122px; margin-bottom: 4px; }
+.f1-dream { flex-direction: row; background-color: #1a1430; }
+.f1-dream-left { flex-grow: 1; flex-shrink: 1; }
+.f1-dream-scene { flex-grow: 1; flex-shrink: 1; }
+.f1-dream-bed { position: absolute; left: 50%; bottom: 4px; width: 480px; height: 230px; translate: -50% 0; }
+.f1-dream-name { position: absolute; translate: -50% -50%; }
+.f1 .f1-dream-bubble { flex-direction: row; align-items: center; min-height: 40px; padding: 4px 14px; background-color: rgba(243, 236, 220, 0.96); color: #241a33; border-width: 2px; border-color: #c79bff; border-radius: 20px; font-size: 20px; white-space: nowrap; }
+.f1 .f1-dream-bubble:hover { background-color: #ffffff; border-color: #ffd890; }
+.f1 .f1-dream-bubble--dear { font-size: 27px; padding: 8px 22px; border-radius: 28px; border-color: #ffd890; }
+.f1 .f1-dream-bubble--dark { font-size: 18px; background-color: rgba(38, 14, 34, 0.94); color: #e8b8c0; border-color: #a8463c; }
+.f1-dream-face { width: 34px; height: 34px; margin: 0 8px 0 -6px; }
+.f1-dream-name--gone { opacity: 0; transition-property: opacity; transition-duration: 0.8s; }
+.f1-dream-ghost { position: absolute; translate: -50% -50%; }
+.f1-dream-box { background-color: rgba(23, 17, 31, 0.97); border-top-width: 2px; border-color: #c9a35c; padding: 12px 24px 16px 24px; min-height: 272px; }
+.f1 .f1-dream-answer { font-size: 23px; white-space: normal; min-height: 62px; margin-top: 2px; }
+.f1 .f1-dream-said { font-size: 17px; color: #c0b4d6; white-space: normal; }
+.f1-dream-words { flex-direction: row; flex-wrap: wrap; min-height: 82px; align-content: flex-start; }
+.f1 .f1-dream-word { padding: 3px 13px; margin: 6px 7px 0 0; border-width: 1px; border-radius: 17px; border-color: #5c4a86; background-color: #2a1f45; color: #efe8f7; font-size: 18px; white-space: nowrap; }
+.f1 .f1-dream-word:hover { border-color: #c79bff; background-color: #3a2468; }
+.f1 .f1-dream-word--promise { border-color: #ffd890; color: #ffd890; }
+.f1-dream-write { flex-direction: row; align-items: center; margin-top: 8px; }
+.f1-dream-write .f1-name-field { flex-grow: 1; flex-shrink: 1; margin: 0 10px 0 0; font-size: 22px; }
+.f1-dream-box--over .f1-name-field > .unity-base-field__input { border-color: #ffd890; background-color: #2a1f45; }
+.f1-dream-side { width: 350px; flex-shrink: 0; background-color: rgba(23, 17, 31, 0.97); border-left-width: 2px; border-color: #c9a35c; padding: 18px 22px; }
+.f1-dream-thread { border-left-width: 3px; border-color: #3a2f52; padding: 2px 0 2px 12px; margin-top: 9px; }
+.f1-dream-thread--tied { border-color: #ffd890; }
+.f1 .f1-dream-value { font-size: 20px; white-space: normal; color: #ffd890; }
+.f1 .f1-dream-missing { font-size: 18px; white-space: normal; color: #83789c; }
+.f1-dream-side .f1-btn { margin-top: 9px; white-space: normal; }
+.f1 .f1-dream-offer { font-size: 17px; border-color: #ffd890; }
+.f1 .f1-wrap-note { white-space: normal; }

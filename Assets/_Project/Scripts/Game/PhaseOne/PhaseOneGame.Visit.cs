@@ -64,6 +64,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private void Peek(bool on, Region place = null)
         {
             SetNear(false);
+            CloseNight();
             if (_peeking) ClosePlace();
             _peeking = on;
             _place = place;
@@ -200,6 +201,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>Più volte al secondo mentre si è dentro: l'ora, cosa fanno, e la scena che cambia quando fa sera.</summary>
         private void PlaceFrame()
         {
+            if (_dreaming) return;
+            NightFrame();
             if (_outing != null) return;
             // Se ne sono andati: si torna a vedere dove.
             if (_withParty && PartyPlace?.Id != _place.Id)
