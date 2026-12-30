@@ -22,6 +22,14 @@ namespace FreeWarlockPacts.Core.Life
         public int told, deed = -1;
         /// <summary>Il paese si è arreso a chi gli portava da mangiare. Finché nessuno arriva con il pane (yields) resta fermo alla fame.</summary>
         public bool lost, yields;
+        /// <summary>Il giorno in cui si è arreso, e chi quel pane non l'ha mai mangiato (-1 = nessuno se n'è accorto).</summary>
+        public int ended, awake = -1;
+        /// <summary>Il pane adesso lo porta un warlock della patrona: il paese ubbidisce a lei.</summary>
+        public bool hers;
+        /// <summary>È la seconda volta che beve qui.</summary>
+        public bool again;
+        /// <summary>Liberi, ma con i granai vuoti: fino a questo giorno si ha ancora fame.</summary>
+        public int lean;
 
         /// <summary>A che passo si è, dopo questi giorni.</summary>
         public static int StageAfter(int days) => From.Count(d => days >= d);
@@ -30,18 +38,22 @@ namespace FreeWarlockPacts.Core.Life
 
     public static partial class Rules
     {
-        private const string FruitDeed = "frutta", BeastDeed = "bestie", WellDeed = "pozzi", HungerDeed = "fame", LostDeed = "arresa", ShutDeed = "pozzo-chiuso", ClearDeed = "acqua-buona";
+        private const string FruitDeed = "frutta", BeastDeed = "bestie", WellDeed = "pozzi", HungerDeed = "fame", LostDeed = "arresa", FastDeed = "digiuno", FreedDeed = "pane-fermato", GoodBreadDeed = "pane-buono", GrainDeed = "grano", ShutDeed = "pozzo-chiuso", ClearDeed = "acqua-buona";
 
         /// <summary>Quanti giorni si guadagnano con una sorgente buona.</summary>
         public const int Relief = 14;
+        /// <summary>Dopo quanti giorni dalla resa qualcuno si accorge di non aver mangiato, e quanti giorni di fame restano a una città liberata.</summary>
+        public const int Wakes = 5, Lean = 10;
 
         /// <summary>È un fatto della fame: tra le voci del paese viene prima degli altri.</summary>
-        public static bool OfBlight(Deed d) => d.kind == FruitDeed || d.kind == BeastDeed || d.kind == WellDeed || d.kind == HungerDeed || d.kind == LostDeed || d.kind == ShutDeed || d.kind == ClearDeed;
+        public static bool OfBlight(Deed d) => d.kind == FruitDeed || d.kind == BeastDeed || d.kind == WellDeed || d.kind == HungerDeed || d.kind == LostDeed || d.kind == FastDeed || d.kind == FreedDeed || d.kind == GoodBreadDeed || d.kind == GrainDeed || d.kind == ShutDeed || d.kind == ClearDeed;
 
         /// <summary>Ogni mattina, finché qualcosa beve là sotto.</summary>
         private static void Starve(Town t, Fate f)
         {
             var m = t.blight;
+            if (m.lost) Fed(t, f);
+            else if (m.lean > 0) Recover(t, f);
             if (m.since == 0 || m.lost || t.day < m.since) return;
             var stage = m.Stage(t.day);
             if (stage > m.told)
@@ -50,6 +62,35 @@ namespace FreeWarlockPacts.Core.Life
                 m.deed = Step(t, f, stage).id;
             }
             else if (f.Chance(stage == Blight.Hunger ? 0.25 : 0.12)) Small(t, f, stage);
+        }
+
+        /// <summary>Il paese si è arreso e mangia. Dopo qualche giorno c'è chi si guarda attorno, ed è l'unica persona ancora sveglia.</summary>
+        private static void Fed(Town t, Fate f)
+        {
+            var m = t.blight;
+            if (m.hers)
+            {
+                if (f.Chance(0.12) && Someone(t, f) is { } p)
+                    t.Tell(LostDeed, 3, m.deed, t.Say(f, $"{p.name} ha detto grazie alla pagnotta prima di mangiarla. La pagnotta era grigia, e sottile come un foglio.", $"A {t.name} hanno sognato tutti la stessa mano che taglia il pane. {p.name} dice che aveva troppe dita, e che era gentile."), p);
+                return;
+            }
+            if (t.day < m.ended + Wakes || t.Get(m.awake) is { } now && Asks(t, now)) return;
+            var a = Someone(t, f, p => p != t.Chief && !p.guest);
+            m.awake = a?.id ?? -1;
+            if (a == null) return;
+            m.deed = t.Tell(FastDeed, 5, m.deed, t.Say(f, $"{a.name} non ha mai mangiato il pane dei muli bianchi. Dice che non fa briciole. A {t.name} nessuno gli ha risposto: masticavano.".Replace("gli ha", a.E("gli ha", "le ha")), $"{a.name} ha tenuto da parte una pagnotta per vedere quando sarebbe diventata dura. È ancora calda, e {a.Lui} non dorme più nella stessa stanza."), a).id;
+        }
+
+        /// <summary>Senza quel pane si ha fame davvero, per un po'. Poi arriva il grano.</summary>
+        private static void Recover(Town t, Fate f)
+        {
+            var m = t.blight;
+            if (t.day >= m.lean)
+            {
+                m.lean = 0;
+                t.Tell(GrainDeed, 5, m.deed, $"A {t.name} sono arrivati i primi carri di grano. Il pane è venuto duro, e bruciato da una parte. Hanno litigato per le briciole, ed è stata una bella serata.");
+            }
+            else if (f.Chance(0.25) && Someone(t, f) is { } a) Starving(t, a, f, m.deed);
         }
 
         private static Person Someone(Town t, Fate f, Func<Person, bool> fits = null) => f.One(t.Living.Where(p => p.Adult && t.Free(p) && (fits == null || fits(p))).Select(p => (1.0, p)));
@@ -61,6 +102,8 @@ namespace FreeWarlockPacts.Core.Life
             var who = a?.name ?? "Qualcuno";
             switch (stage)
             {
+                case Blight.Fruit when t.blight.again:
+                    return t.Tell(FruitDeed, 6, t.blight.deed, $"A {t.name} le mele sono di nuovo grandi come teste. Stavolta non ha applaudito nessuno. {who} le ha seppellite, e la mattina erano tornate su.", a);
                 case Blight.Fruit:
                     return t.Tell(FruitDeed, 5, t.blight.deed, t.Say(f, $"A {t.name} le mele sono grandi come teste. {who} ne ha portata una in piazza con la carriola, e tutti hanno applaudito. Dentro è amara.", $"Gli orti di {t.name} non hanno mai dato tanto. Una zucca ha sfondato uno steccato. Chi l’ha assaggiata ha detto che è bellissima, e basta."), a);
                 case Blight.Beasts:
@@ -71,7 +114,7 @@ namespace FreeWarlockPacts.Core.Life
                     foreach (var p in t.Living.Where(p => p.Adult)) p.money = p.money * 2 / 3;
                     return t.Tell(HungerDeed, 7, t.blight.deed, t.Say(f, $"A {t.name} è finito il grano. Nei campi le spighe sono alte due metri, e dentro c’è polvere grigia.", $"A {t.name} hanno pesato il pane in piazza, davanti a tutti. Poi hanno pesato chi lo pesava."), a);
                 default:
-                    t.blight.lost = true;
+                    (t.blight.lost, t.blight.ended) = (true, t.day);
                     var chief = t.Chief;
                     var d = t.Tell(LostDeed, 10, t.blight.deed, $"A {t.name} è arrivata una carovana con i muli bianchi, piena di pane caldo. Nessuno ha chiesto da chi veniva. Prima di mangiare c’era da dire una parola sola, e " + (chief != null ? $"{chief.name} l’ha detta per tutti." : "l’hanno detta tutti."), chief);
                     foreach (var p in t.Living) p.traces.RemoveAll(x => x.mark == Mark.Restless || x.mark == Mark.Ambition);
@@ -112,5 +155,8 @@ namespace FreeWarlockPacts.Core.Life
 
         /// <summary>Il pozzo è tappato: la fame finisce, e in paese si ricomincia da quello che c'è.</summary>
         internal static void Quench(Town t) => t.blight = new Blight();
+
+        /// <summary>La città si è svegliata, e si accorge di quanto tempo è che non mangia.</summary>
+        private static void Wake(Town t, Deed d) => t.blight = new Blight { deed = d.id, lean = t.day + Lean };
     }
 }
