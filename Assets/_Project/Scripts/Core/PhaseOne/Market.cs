@@ -8,7 +8,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
     /// Vendere e comprare: ognuno vende la roba che non gli serve, compra pozioni, e se può permetterselo una cosa migliore di quella che indossa. Fanno
     /// da soli, ognuno con le sue monete, e le regole sono le stesse per chiunque: il gruppo di Fosco, quello di un altro warlock e quelli che verranno.
     /// </summary>
-    public static class Market
+    public static partial class Market
     {
         /// <summary>Quando sono aperte le botteghe.</summary>
         public const float Opens = 8, Closes = 20;
@@ -121,30 +121,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
             told.Add($"{Cast.Name(who)} ha venduto {string.Join(", ", names)}{(sold.Count > 3 ? " e altro" : "")}: {Coins(coins)}");
         }
 
-        /// <summary>
-        /// Uno compra: prima le pozioni, poi, se gli resta una bella somma, una cosa migliore di quella che indossa. I soldi per una pozione li tiene
-        /// sempre da parte.
-        /// </summary>
+        /// <summary>Uno compra, tutto in una volta: vedi <see cref="Shop"/>.</summary>
         public static void Buy(PhaseOneState s, string who, List<string> told)
         {
-            var kit = s.KitOf(who);
-            Stock(s, who, told);
-            // Dadi a parte: la merce sul banco non cambia il resto della storia.
-            var name = who.Aggregate(17L, (n, c) => n * 31 + c);
-            var dice = new SavedDice { state = s.dice.state ^ 0x3C6EF372L ^ s.day ^ name * 7919 };
-            var body = Wardrobe.BodyOf(s, who);
-            var best = Enumerable.Range(0, Wares).Select(_ => Items.Find(Loot.Ware(dice)))
-                .Where(i => Price(i) + PotionPrice <= kit.coins && Wardrobe.Gain(kit, i, body) > 0)
-                .OrderByDescending(i => Wardrobe.Gain(kit, i, body)).FirstOrDefault();
-            if (best == null || !PutOn(s, kit, best, body)) return;
-            kit.coins -= Price(best);
-            told.Add($"{Cast.Name(who)} ha comprato {best.Name.ToLowerInvariant()}, e l’ha già addosso");
-            // In uno zaino nuovo ci sta una pozione in più.
-            Stock(s, who, told);
+            Lay(s, who);
+            Shop(s, who, 1, told);
         }
 
-        /// <summary>Compra le pozioni che gli mancano.</summary>
-        private static void Stock(PhaseOneState s, string who, List<string> told)
+        /// <summary>Compra le pozioni che gli mancano, e rende quante.</summary>
+        private static int Stock(PhaseOneState s, string who, List<string> told)
         {
             var kit = s.KitOf(who);
             var potions = 0;
@@ -154,6 +139,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 potions++;
             }
             if (potions > 0) told.Add($"{Cast.Name(who)} ha comprato {(potions == 1 ? "una pozione" : potions + " pozioni")} di cura");
+            return potions;
         }
 
         /// <summary>Si mette la cosa nuova; quella di prima resta sua, e la vende al prossimo giro. Falso se non sa dove metterla.</summary>

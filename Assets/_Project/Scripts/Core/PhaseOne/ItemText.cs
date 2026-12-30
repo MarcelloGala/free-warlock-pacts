@@ -11,6 +11,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static string Plus(int n) => n >= 0 ? "+" + n : n.ToString();
         private static string Capital(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
 
+        private static string Lower(string s) => s.Length == 0 ? s : char.ToLowerInvariant(s[0]) + s.Substring(1);
+
         /// <summary>La riga sotto il nome: che cos'è, quanto è raro, cosa serve per usarlo.</summary>
         public static string Kind(Item i)
         {
@@ -51,31 +53,72 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return why + (i.Slot == Slot.Arma ? "-2 a colpire e niente maestria." : i.Slot == Slot.Corpo ? "niente magie e svantaggio con l’arma." : "nessun bonus alla Difesa.");
         }
 
-        /// <summary>Cosa cambia per Fosco a metterselo al posto di quello che ha, con il segno di ogni differenza.</summary>
-        public static List<(string Text, int Sign)> Compare(PhaseOneState s, Item i)
+        /// <summary>Un numero prima e dopo uno scambio.</summary>
+        public readonly struct Row
         {
-            var all = new List<(string, int)>();
-            if (!i.Wearable) return all;
-            var now = s.KitOf(Cast.Fosco);
-            var then = new Kit { who = now.who, worn = new List<string>(now.worn) };
+            public readonly string What, Now, Then;
+            /// <summary>Quanto cambia, con il segno: "+2 meglio", "uguale".</summary>
+            public readonly string Change;
+            public readonly int Sign;
+
+            /// <summary>Solo da leggere: il confronto sta in un'altra riga.</summary>
+            public Row(string what, string now, string then) => (What, Now, Then, Change, Sign) = (what, now, then, "", 0);
+
+            public Row(string what, string now, string then, float by)
+            {
+                (What, Now, Then) = (what, now, then);
+                Sign = by > 0.04f ? 1 : by < -0.04f ? -1 : 0;
+                Change = Sign == 0 ? "uguale" : (by > 0 ? "+" : "") + Number(by) + (by > 0 ? " meglio" : " peggio");
+            }
+        }
+
+        private static string Number(float n) => Math.Round(n, 1).ToString("0.#", CultureInfo.InvariantCulture).Replace('.', ',');
+
+        /// <summary>Gli stessi panni con questa cosa addosso; quello che occupava il suo posto si toglie.</summary>
+        public static Kit With(Kit kit, Item i)
+        {
+            var then = new Kit { who = kit.who, worn = new List<string>(kit.worn) };
             then[i.Slot] = i.Id;
             if (i.TwoHanded) then[Slot.Sinistra] = "";
-            var body = Wardrobe.BodyOf(s, Cast.Fosco);
-            Fighter Dressed(Kit k) => Wardrobe.Dress(Bestiary.Fosco(s.MaxHp, s.MaxHp, 0), k, body);
+            return then;
+        }
+
+        /// <summary>I numeri di due modi di vestirsi, uno accanto all'altro: quelli che contano per quel posto, e tutti quelli che cambiano.</summary>
+        public static List<Row> Rows(Kit now, Kit then, Body body, Slot slot)
+        {
+            Fighter Dressed(Kit k) => Wardrobe.Dress(Bestiary.Fosco(1, 1, 0), k, body);
             Fighter a = Dressed(now), b = Dressed(then);
-            void Add(string what, float from, float to)
+            var all = new List<Row>();
+            void Add(string what, float from, float to, bool always, Func<float, string> say = null)
             {
-                var d = (float)Math.Round(to - from, 1);
-                if (d != 0) all.Add(((d > 0 ? "+" : "") + d.ToString("0.#", CultureInfo.InvariantCulture).Replace('.', ',') + " " + what, d > 0 ? 1 : -1));
+                say ??= x => Plus((int)x);
+                if (always || Math.Abs(to - from) > 0.04f) all.Add(new Row(what, say(from), say(to), to - from));
             }
             float Average(Fighter f) => Math.Max(1, f.damageDice) * (f.damageDie + 1) / 2f + f.damageBonus;
-            Add("Difesa", a.armor, b.armor);
-            Add("a colpire", a.toHit, b.toHit);
-            Add("danni medi", Average(a), Average(b));
-            Add("vita", a.maxHp, b.maxHp);
-            Add("metri di passo", a.speed * 1.5f, b.speed * 1.5f);
-            Add("Deflagrazione", a.boltHit, b.boltHit);
+            var weapon = slot == Slot.Arma;
+            Add("A colpire", a.toHit, b.toHit, weapon);
+            if (weapon || a.DamageText != b.DamageText)
+            {
+                // Il dado si legge, ma il confronto lo fa la media.
+                all.Add(new Row("Danni", a.DamageText, b.DamageText));
+                all.Add(new Row("In media", Number(Average(a)), Number(Average(b)), Average(b) - Average(a)));
+            }
+            Add("Difesa", a.armor, b.armor, slot == Slot.Corpo || slot == Slot.Sinistra, x => ((int)x).ToString());
+            Add("Punti vita", now.Worn.Sum(i => i.Life), then.Worn.Sum(i => i.Life), false);
+            Add("Passo", now.Worn.Sum(i => i.Stride) * 1.5f, then.Worn.Sum(i => i.Stride) * 1.5f, false, x => $"+{Number(x)} m");
+            Add("Deflagrazione", a.boltHit, b.boltHit, false);
+            Add("Pozioni", now.Worn.Sum(i => i.Potions), then.Worn.Sum(i => i.Potions), false);
             return all;
+        }
+
+        /// <summary>Le parole di una cosa che non stanno già nei numeri: maestria e poteri.</summary>
+        public static List<string> Words(Item i)
+        {
+            var l = new List<string>();
+            if (i.Slot == Slot.Arma && i.Mastery != Mastery.Nessuna) l.Add($"{Items.Name(i.Mastery)}: {Lower(Items.Text(i.Mastery))}");
+            if (i.Perk.Length > 0) l.Add($"{i.PerkName}: {Lower(i.PerkText)}");
+            if (l.Count == 0) l.Add(i.Slot == Slot.Arma ? "Nessuna maestria, nessun potere." : "Nessun potere.");
+            return l;
         }
 
         /// <summary>I numeri di chi si sta guardando.</summary>

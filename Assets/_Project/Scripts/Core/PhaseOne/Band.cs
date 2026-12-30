@@ -153,7 +153,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>Quello che finiscono di fare in città lo fanno davvero: vendono, comprano, giocano. Agli altri si racconta solo cosa hanno comprato.</summary>
         private static List<string> Live(PhaseOneState s, BandState b) =>
-            Routine.Advance(s, b.life, b.clock).Select(x => (x, told: Routine.Settle(s, x))).Where(x => x.x.habit == Habits.Buy).SelectMany(x => x.told).ToList();
+            Routine.Advance(s, b.life, b.clock).Select(x => (x, told: Routine.Settle(s, x))).Where(x => x.x.habit == Habits.Buy).SelectMany(x => x.told).Concat(Routine.Shopping(s, b.life, b.clock)).ToList();
 
         internal static void Go(BandState b, string phase, float hours)
         {

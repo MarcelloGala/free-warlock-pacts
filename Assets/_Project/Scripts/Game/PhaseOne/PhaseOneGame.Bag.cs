@@ -135,7 +135,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
                     var id = "worn:" + i;
                     page.Body.Add(new PhaseOneView.Cell
                     {
-                        Id = id, Icon = item?.Icon, Frame = item == null ? "posto" : FrameOf(item), Hint = Items.SlotNames[i], On = _held == id, Fixed = who != Cast.Fosco
+                        Id = id, Icon = item?.Icon, Frame = item == null ? "posto" : FrameOf(item), Hint = Items.SlotNames[i], On = _held == id, Fixed = who != Cast.Fosco,
+                        Mark = Mark(item), Rarity = item == null ? 0 : (int)item.Rarity
                     });
                 }
                 if (who == Cast.Fosco) BagPage(page, party);
@@ -144,16 +145,32 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _view.ShowBag(page);
         }
 
+        private static string Mark(Item i) => i == null || i.Rarity == Rarity.Comune ? null : i.Rarity.ToString();
+
+        /// <summary>Una cosa, per la scheda del confronto; null = il posto è vuoto.</summary>
+        private static PhaseOneView.Half HalfOf(string head, Item i, bool words = true) => i == null
+            ? new PhaseOneView.Half { Head = head, Name = "Niente" }
+            : new PhaseOneView.Half { Head = head, Icon = i.Icon, Name = i.Name, Kind = ItemText.Kind(i), Rarity = (int)i.Rarity, Words = words ? ItemText.Words(i) : new List<string>() };
+
+        private static string HeadOf(Item i) => i.Slot == Slot.Arma || i.Slot == Slot.Sinistra ? "Ha in mano" : "Ha addosso";
+
         private void BagPage(PhaseOneView.BagPage page, List<string> party)
         {
             var s = State;
+            var body = Wardrobe.BodyOf(s, Cast.Fosco);
             for (var i = 0; i < s.Bag.Count; i++)
             {
                 var c = s.Bag[i];
                 var item = c.Empty ? null : Items.Find(c.item);
-                page.Grid.Add(new PhaseOneView.Cell { Id = "bag:" + i, Icon = item?.Icon, Frame = FrameOf(item), Badge = c.count > 1 ? c.count.ToString() : null, On = _held == "bag:" + i });
+                var weak = item != null && item.Wearable && !body.CanUse(item);
+                page.Grid.Add(new PhaseOneView.Cell
+                {
+                    Id = "bag:" + i, Icon = item?.Icon, Frame = FrameOf(item), Badge = c.count > 1 ? c.count.ToString() : null, On = _held == "bag:" + i,
+                    Mark = Mark(item), Rarity = item == null ? 0 : (int)item.Rarity, Dim = weak, Tag = weak ? "Non sa usarlo" : null, Tone = weak ? PhaseOneView.Weak : null
+                });
             }
-            page.Note = "Trascina per spostare, vestire o passare a un compagno. Due clic per mettere o togliere.";
+            page.Room = Bolas.EndlessInventory(s) ? "Zaino senza fondo" : $"{s.Bag.Count(x => x.Empty)} posti liberi su {s.Bag.Count}";
+            page.Note = "Trascina per spostare, vestire o passare a un compagno. Due clic per scambiare o togliere.";
             if (_held == null)
             {
                 Welcome(page);
@@ -184,8 +201,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             }
             if (held.Wearable)
             {
-                page.Changes = ItemText.Compare(s, held);
-                page.Buttons.Add(("Indossa", s.WhyNotWear(index) == null, true, () => Then(() => Wear(index))));
+                Compare(page, held, index);
+                page.Buttons.Add((page.ActNote != null ? "Scambia" : "Indossa", s.WhyNotWear(index) == null, true, () => Then(() => Wear(index))));
                 foreach (var w in party.Where(w => w != Cast.Fosco))
                     page.Buttons.Add(("Dai a " + Cast.Name(w), s.WhyNotHand(index, w) == null, false, () => Then(() => Hand(index, w))));
             }
@@ -217,6 +234,30 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 ShowBag();
             }));
             if (_dropping != index) _dropping = -1;
+        }
+
+        /// <summary>Quello che ha addosso accanto a quello che si è scelto: cosa esce, cosa entra e cosa cambia.</summary>
+        private void Compare(PhaseOneView.BagPage page, Item held, int at)
+        {
+            var kit = State.KitOf(Cast.Fosco);
+            var then = ItemText.With(kit, held);
+            page.Pair = new PhaseOneView.Pair
+            {
+                Now = HalfOf(HeadOf(held), kit.At(held.Slot)), Then = HalfOf("Al suo posto", held), Warning = page.Warning,
+                Rows = ItemText.Rows(kit, then, Wardrobe.BodyOf(State, Cast.Fosco), held.Slot)
+            };
+            if (State.WhyNotWear(at) is { } why)
+            {
+                page.Pair.Warning = why;
+                return;
+            }
+            var enters = page.Grid[at];
+            (enters.Tag, enters.Tone, enters.Dim) = ("Entra", PhaseOneView.Good, false);
+            var leaves = Enumerable.Range(0, Wardrobe.Slots).Where(i => kit[(Slot)i].Length > 0 && kit[(Slot)i] != then[(Slot)i]).ToList();
+            // La stessa cosa due volte: si scambiano lo stesso.
+            if (leaves.Count == 0 && kit[held.Slot].Length > 0) leaves.Add((int)held.Slot);
+            foreach (var i in leaves) (page.Body[i].Tag, page.Body[i].Tone) = ("Esce", PhaseOneView.Bad);
+            if (leaves.Count > 0) page.ActNote = string.Join(" e ", leaves.Select(i => $"«{kit.At((Slot)i).Name}»")) + (leaves.Count == 1 ? " torna nello zaino." : " tornano nello zaino.");
         }
 
         private int _dropping = -1;
@@ -255,7 +296,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             for (var i = 0; i < Math.Max(PhaseOneState.BagSize, spare.Count); i++)
             {
                 var item = i < spare.Count ? Items.Find(spare[i]) : null;
-                page.Grid.Add(new PhaseOneView.Cell { Id = "own:" + i, Icon = item?.Icon, Frame = item == null ? "casella-chiusa" : FrameOf(item), On = _held == "own:" + i, Fixed = true });
+                page.Grid.Add(new PhaseOneView.Cell { Id = "own:" + i, Icon = item?.Icon, Frame = item == null ? "casella-chiusa" : FrameOf(item), On = _held == "own:" + i, Fixed = true, Mark = Mark(item), Rarity = item == null ? 0 : (int)item.Rarity });
             }
             page.Note = "Sceglie sempre il meglio di quello che ha e che sa usare." + (OtherBand == null ? " Tu puoi solo passargli qualcosa dall’inventario di Fosco." : "");
             if (_held == null)

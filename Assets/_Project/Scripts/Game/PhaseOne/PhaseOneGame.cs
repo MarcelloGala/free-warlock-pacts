@@ -47,6 +47,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _view.Dreams(_game.OptDreams);
             _view.BookAsked += Book;
             ListenBag();
+#if FWP_URP
+            ListenShop();
+#endif
             _view.NarratorClicked += () =>
             {
                 _game.OptUseLlm = !_game.Narrator.UseLocal;
