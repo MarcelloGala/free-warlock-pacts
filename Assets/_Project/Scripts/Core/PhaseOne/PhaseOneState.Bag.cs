@@ -15,6 +15,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public List<Kit> kits = new List<Kit>();
         /// <summary>Le cose rare già trovate: ce n'è una sola al mondo, anche se poi si perde.</summary>
         public List<string> found = new List<string>();
+        /// <summary>Quello che è rimasto delle missioni, con la sua storia.</summary>
+        public List<Keepsake> keepsakes = new List<Keepsake>();
         /// <summary>L'ordine dei poteri nella barra dello scontro, per nome. Quelli che mancano vanno in fondo.</summary>
         public List<string> bar = new List<string>();
 
@@ -79,7 +81,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Butta via tutta la casella.</summary>
         public void Drop(int at)
         {
-            if (at >= 0 && at < Bag.Count && Items.Find(bag[at].item)?.Story != true) bag[at] = new Stack();
+            if (at < 0 || at >= Bag.Count || Items.Find(bag[at].item)?.Story == true || Keepsakes.Tells(this, bag[at].item)) return;
+            Keepsakes.Forget(this, bag[at].item);
+            bag[at] = new Stack();
         }
 
         /// <summary>

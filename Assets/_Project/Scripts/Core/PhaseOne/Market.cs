@@ -102,6 +102,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 var i = Items.Find(id);
                 if (i == null) continue;
+                if (Bagged(who) && s.keepsakes.Exists(k => k.item == id))
+                {
+                    var worth = Keepsakes.Sell(s, id, told);
+                    if (worth == 0) continue;
+                    Lose(s, who, id);
+                    coins += worth;
+                    sold.Add(id);
+                    continue;
+                }
                 if (!Junk.TryGetValue(id, out var price))
                 {
                     // Le cose rare non si vendono, e quelle che gli starebbero meglio di ciò che ha se le tiene.

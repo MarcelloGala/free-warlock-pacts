@@ -151,6 +151,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 Prize(BlessedCandle, "Candela benedetta", "candela", Slot.Sinistra, "Brucia e non si consuma. Come Nello.", i => Give(i, "", "Una luce accesa", "Una volta a scontro, con l’azione bonus, cura 1d8+3 al compagno messo peggio.").Does = Act.CandelaBenedetta),
                 Prize(BlackCandle, "Candela nera", "candela", Slot.Reliquia, "Fa buio. Non chiedetemi come.", i => Give(i, Vigil, "Fumo", "Ricevi 1 Potere in più a ogni scontro vinto da chi la porta."))
             });
+            all.AddRange(Keepsakes.Things());
             return all;
         }
     }

@@ -228,7 +228,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                         new Line(Tale, "Il mugnaio tiene le scorte di tutto il paese, e adesso non gliene importa più. Se un giorno scopre la bugia, il filo si spezza."));
                     break;
             }
-            Add(new Line(Tale, "Hai il primo filo di Gormash. Con tre su cinque il capo del paese comincerà a cercare Fosco."),
+            Add(Keepsakes.PrizeLine(s, MillThread), new Line(Tale, "Hai il primo filo di Gormash. Con tre su cinque il capo del paese comincerà a cercare Fosco."),
                 new Line(M, "Bravo, piccolo mio. Un paese si prende così, una porta alla volta. Poi si chiudono tutte insieme."));
             return l;
         }
@@ -238,6 +238,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             if (s.threads.Contains(MillThread)) return;
             s.threads.Add(MillThread);
+            Keepsakes.Award(s, MillThread);
             s.sinceSilk = 0;
             s.power += Reward;
             s.Learn(Xp);
