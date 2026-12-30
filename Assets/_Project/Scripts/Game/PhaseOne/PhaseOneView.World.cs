@@ -98,7 +98,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
             var lord = Ui.El("panel lord f1-lord", right);
             var head = Ui.El("lord-head", lord);
-            Portraits.Bust(new PixelCrop("lord-portrait", head), Cast.Tessitrice, false, true);
+            Portraits.Face(new PixelCrop("lord-portrait", head), Cast.Tessitrice);
             var who = Ui.El("grow f1-shrink", head);
             Ui.Text("La Tessitrice di Sogni", "lord-name", who);
             _lordStats = Ui.Text("", "f1-lord-stats", who);
