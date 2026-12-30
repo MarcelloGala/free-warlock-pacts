@@ -72,6 +72,38 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
+        public void WhenTheWellIsDrunk_TheyDreamOfIt_AndNameNobody()
+        {
+            var s = Night(4);
+            var t = Residents.Find(s, Home).town;
+            string Ask(int who, string text)
+            {
+                s.sleepers.Clear();
+                var k = Sleepers.Enter(s, Home, who);
+                Assert.That(Sleepers.Names(s, k).Any(b => b.Text == "il pozzo"), Is.True, "al pozzo ci pensano tutti");
+                Assert.That(Sleepers.Speak(s, k, text), Is.True);
+                Clean(k.answer);
+                Assert.That(k.fear, Is.Zero, text);
+                Assert.That(k.answer, Does.Not.Contain("Divoratore"));
+                return k.answer;
+            }
+            var said = new HashSet<string>();
+            foreach (var days in new[] { 1, 9, 19, 29 })
+            {
+                t.blight.since = t.day - days;
+                foreach (var p in Sleepers.Asleep(s, Home))
+                {
+                    said.Add(Ask(p.Id, "il pozzo"));
+                    Ask(p.Id, "Di che cosa hai paura?");
+                    foreach (var b in Sleepers.Names(s, s.sleepers[0]).Where(b => b.Kind == Bubble.Place || b.Kind == Bubble.Thing).ToList()) Ask(p.Id, b.Text);
+                }
+            }
+            Assert.That(said.Count, Is.EqualTo(4), "una battuta per ogni passo");
+            t.blight.lost = true;
+            Assert.That(Ask(Sleepers.Asleep(s, Home)[0].Id, "il pozzo"), Does.Contain("pane"));
+        }
+
+        [Test]
         public void ANight_IsTheSame_AfterMidnight()
         {
             var s = Night(3);
