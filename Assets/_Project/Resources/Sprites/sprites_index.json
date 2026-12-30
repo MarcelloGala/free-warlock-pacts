@@ -17165,9 +17165,9 @@
   "frames": 8,
   "w": 256,
   "h": 208,
-  "fps": 5,
+  "fps": 4,
   "loop": true,
-  "foot": 5
+  "foot": 4
  },
  {
   "file": "Lord/tessitrice/lord-tessitrice-appesa_idle_208x256.png",
@@ -17175,8 +17175,48 @@
   "frames": 8,
   "w": 208,
   "h": 256,
-  "fps": 5,
+  "fps": 4,
   "loop": true,
-  "foot": 10
+  "foot": 2
+ },
+ {
+  "file": "Sogno/sogno-letto/sogno-letto_idle_128x128.png",
+  "anim": "idle",
+  "frames": 8,
+  "w": 128,
+  "h": 128,
+  "fps": 4,
+  "loop": true,
+  "foot": 3
+ },
+ {
+  "file": "Sogno/sogno-scala/sogno-scala_idle_128x128.png",
+  "anim": "idle",
+  "frames": 8,
+  "w": 128,
+  "h": 128,
+  "fps": 4,
+  "loop": true,
+  "foot": 1
+ },
+ {
+  "file": "Sogno/sogno-luna/sogno-luna_idle_128x128.png",
+  "anim": "idle",
+  "frames": 8,
+  "w": 128,
+  "h": 128,
+  "fps": 4,
+  "loop": true,
+  "foot": 2
+ },
+ {
+  "file": "Sogno/sogno-orologio/sogno-orologio_idle_128x128.png",
+  "anim": "idle",
+  "frames": 8,
+  "w": 128,
+  "h": 128,
+  "fps": 4,
+  "loop": true,
+  "foot": 1
  }
 ]
