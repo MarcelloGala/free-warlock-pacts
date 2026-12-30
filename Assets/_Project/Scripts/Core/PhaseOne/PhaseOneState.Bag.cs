@@ -13,6 +13,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Le caselle dell'inventario di Fosco, vuote comprese.</summary>
         public List<Stack> bag = new List<Stack>();
         public List<Kit> kits = new List<Kit>();
+        /// <summary>Le cose rare già trovate: ce n'è una sola al mondo, anche se poi si perde.</summary>
+        public List<string> found = new List<string>();
         /// <summary>L'ordine dei poteri nella barra dello scontro, per nome. Quelli che mancano vanno in fondo.</summary>
         public List<string> bar = new List<string>();
 
@@ -181,7 +183,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var i = at >= 0 && at < Bag.Count ? Items.Find(bag[at].item) : null;
             if (i == null || !i.Wearable) return "Non saprebbe che farsene.";
             if (fighting) return "Non durante uno scontro.";
-            if (i.Slot == Slot.Reliquia) return "Senza patto non risponde.";
+            if (i.Slot == Slot.Reliquia || i.Pact) return "Senza patto non risponde.";
             return Wardrobe.BodyOf(this, who).CanUse(i) ? null : $"{Cast.Name(who)} non sa usare {Items.Name(i.Needs)}.";
         }
 

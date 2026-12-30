@@ -63,6 +63,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (f.hollow) yield return Turns("appeso ai fili", f.strings);
             if (f.fleeing > 0) yield return "in fuga";
             if (f.stuck) yield return "bloccato";
+            if (f.burning) yield return "in fiamme";
+            if (f.oiled) yield return "unto";
             if (f.poison > 0) yield return Turns("avvelenato", f.poison);
             if (f.asleep > 0) yield return Turns("dorme", f.asleep);
             if (f.scared > 0) yield return "spaventato";
@@ -121,6 +123,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 Mark(a, "La cosa");
                 Hurt(a, Dice.Die(6) + Dice.Die(6));
             }
+            Burn(a);
         }
 
         /// <summary>Vero se passa il turno a fare altro: dormire, posare, combattere un mostro che non c'è.</summary>
@@ -188,6 +191,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (b.bones)
             {
                 Mark(b, "Non ha sangue");
+                return;
+            }
+            if (b.Has(Items.CleanAir))
+            {
+                Mark(b, "Aria pulita");
                 return;
             }
             b.poison = PoisonTurns;

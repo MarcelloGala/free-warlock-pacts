@@ -53,13 +53,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public string Set = "";
         public bool Pacted;
 
-        public bool CanUse(Item i) => i.Needs == Training.Nessuna || Knows.Contains(i.Needs) || Set.Length > 0 && i.Set == Set;
+        public bool CanUse(Item i) => (!i.Pact || Pacted) && (i.Needs == Training.Nessuna || Knows.Contains(i.Needs) || Set.Length > 0 && i.Set == Set);
     }
 
     /// <summary>Le regole di chi si veste di cosa: Difesa, colpo e danni secondo D&amp;D, e come scelgono i compagni.</summary>
     public static class Wardrobe
     {
         private const int Proficiency = 2;
+        /// <summary>Un metro in più: le armi con il manico lungo.</summary>
+        private const float Longer = 0.65f;
         public const int Slots = (int)Slot.Nessuno;
 
         public static Body BodyOf(PhaseOneState s, string who)
@@ -84,12 +86,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var left = kit.At(Slot.Sinistra);
             var suit = kit.At(Slot.Corpo);
             f.armor = Defense(kit, body);
-            f.initiative = body.Initiative;
+            f.initiative = body.Initiative + kit.Worn.Sum(i => i.Initiative);
+            f.will += kit.Worn.Sum(i => i.Will);
+            f.longer = weapon?.Long == true ? Longer : 0;
+            f.gadgets = kit.Worn.Where(i => i.Does != null && body.CanUse(i)).Select(i => i.Id).ToList();
+            if (kit.own.Count > 0) Supplies.Pack(f, kit.own);
             f.damageDice = weapon?.Dice ?? 1;
             f.damageDie = weapon == null ? 1 : weapon.DieTwoHands > 0 && left == null ? weapon.DieTwoHands : weapon.Die;
             var skilled = weapon == null || body.CanUse(weapon);
             f.toHit = ToHit(weapon, body);
-            f.damageBonus = Strength(weapon, body) + (weapon?.Damage ?? 0);
+            f.damageBonus = Strength(weapon, body) + (weapon?.Damage ?? 0) + (weapon?.Far == true ? 0 : kit.Worn.Sum(i => i.Blow));
             f.weapon = weapon?.The ?? "i pugni";
             f.archer = weapon?.Far == true;
             f.mastery = skilled && weapon != null && weapon.Mastery != Mastery.Nessuna ? weapon.Mastery.ToString() : "";
@@ -125,7 +131,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (weapon != null)
             {
                 var die = weapon.DieTwoHands > 0 && left == null ? weapon.DieTwoHands : weapon.Die;
-                w = weapon.Dice * (die + 1) / 2.0 + Strength(weapon, body) + weapon.Damage + ToHit(weapon, body) * 0.4 + (weapon.Mastery != Mastery.Nessuna ? 0.6 : 0) + Extra(weapon);
+                w = weapon.Dice * (die + 1) / 2.0 + Strength(weapon, body) + weapon.Damage + ToHit(weapon, body) * 0.4 + (weapon.Mastery != Mastery.Nessuna ? 0.6 : 0) + (weapon.Long ? 0.3 : 0) + Extra(weapon);
             }
             return w + (left == null ? 0 : left.Defense * 1.1 + Extra(left));
         }
@@ -133,7 +139,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static double Extra(Item i) => i.Rarity == Rarity.Comune ? 0 : 0.8;
 
         private static double Worth(Item i, Body body) =>
-            (i.Slot == Slot.Corpo ? (i.Base + Math.Min(body.Dex, i.DexMax)) * 1.1 : 0) + i.Defense * 1.1 + i.Life * 0.3 + i.Stride * 0.5 + Extra(i) + 0.01;
+            (i.Slot == Slot.Corpo ? (i.Base + Math.Min(body.Dex, i.DexMax)) * 1.1 : 0) + i.Defense * 1.1 + i.Life * 0.3 + i.Stride * 0.5 + i.Blow * 0.8 + i.Will * 0.5 + i.Potions * 0.4 + Extra(i) + 0.01;
 
         /// <summary>Di quanto starebbe meglio con questo addosso, al posto di quello che ha. Zero o meno se non gli serve, o se non lo sa usare.</summary>
         public static double Gain(Kit kit, Item i, Body body)

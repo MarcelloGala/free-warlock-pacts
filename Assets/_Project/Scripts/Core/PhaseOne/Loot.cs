@@ -22,19 +22,23 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static readonly string[] Members = { Cast.Fosco, Cast.Ottavia, Cast.Nello };
 
         private static readonly string[] Pockets = { Items.Potion, "razione", "corda", "torcia", "candela", "chiave", "lettera", "fibbia", "dado-osso", "campanella", "gemma" };
+        private static readonly string[] Handy = Supplies.All.Select(x => x.Item).ToArray();
         private static readonly string[] Trophies = { "pelle-lupo", "zanna" };
         private static readonly string[] Common =
         {
-            "pugnale", "randello", "accetta", "martello-leggero", "mazza", "bastone", "falcetto", "lancia", "giavellotto", "fionda", "arco-corto", "spada-corta", "scimitarra",
+            "pugnale", "randello", "accetta", "martello-leggero", "mazza", "bastone", "falcetto", "lancia", "giavellotto", "fionda", "arco-corto", "spada-corta", "scimitarra", "dardo", "cerbottana", "frusta", "cuoio", "pelle",
             Items.Shield, "elmo", "cuoio-borchiato", "zaino", "mantello", "bracciali", "guanti", Items.Boots
         };
         private static readonly string[] Better =
         {
-            "balestra-leggera", "stocco", Items.Longsword, "ascia", "martello", "piccone", "mazzafrusto", "stella", "tridente", "spadone", "ascia-bipenne", "alabarda", "arco-lungo", "randello-pesante",
-            Items.ChainShirt, "corazza", Items.ChainMail
+            "balestra-leggera", "stocco", Items.Longsword, "ascia", "martello", "piccone", "mazzafrusto", "stella", "tridente", "spadone", "ascia-bipenne", "alabarda", "arco-lungo", "randello-pesante", "falcione-asta", "picca", "lancia-cavaliere", "maglio",
+            "balestra-mano", "balestra-pesante", Items.ChainShirt, "scaglie", "corazza", "anelli", Items.ChainMail
         };
+        /// <summary>La roba che un paese ha una volta ogni tanto, e costa di conseguenza.</summary>
+        private static readonly string[] Fine = { "pistola", "moschetto", "mezza-armatura", "strisce", "armatura-completa" };
         /// <summary>Se ne trova uno solo di ciascuno. I pezzi leggendari non cadono per caso.</summary>
-        private static readonly string[] Rare = Items.All.Where(i => i.Rarity == Rarity.Raro).Select(i => i.Id).ToArray();
+        private static readonly string[] Rare = Items.All.Where(i => i.Rarity == Rarity.Raro && !i.Earned && !i.Id.EndsWith(Items.PlusOne, StringComparison.Ordinal)).Select(i => i.Id).Append(Items.PlusOne).ToArray();
+        private static readonly string[] Sharp = Items.All.Where(i => i.Slot == Slot.Arma && i.Id.EndsWith(Items.PlusOne, StringComparison.Ordinal)).Select(i => i.Id).ToArray();
 
         /// <summary>Punti esperienza di ogni avversario (SRD 5.2, per grado di sfida). Chi non c'è vale secondo la sua vita.</summary>
         private static readonly Dictionary<string, int> Worth = new Dictionary<string, int>
@@ -99,19 +103,29 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static string Fittest(PhaseOneState s, List<string> party, Item i) => party.OrderByDescending(who => Wardrobe.Gain(s.KitOf(who), i, Wardrobe.BodyOf(s, who))).First();
 
         /// <summary>Una cosa da indossare, come se ne trovano al mercato.</summary>
-        internal static string Ware(SavedDice dice) => Pick(dice, dice.NextDouble() < 0.6 ? Common : Better);
+        internal static string Ware(SavedDice dice) => dice.NextDouble() is var r && r < 0.6 ? Pick(dice, Common) : r < 0.95 ? Pick(dice, Better) : Pick(dice, Fine);
         internal static bool IsBetter(string item) => Better.Contains(item);
+        internal static bool IsFine(string item) => Fine.Contains(item);
 
         private static string One(PhaseOneState s, SavedDice dice, List<string> found)
         {
             var r = dice.NextDouble();
-            return s.level >= 3 && r < 0.04 ? Special(s, dice, found) : r < 0.16 ? Pick(dice, Better) : r < 0.55 ? Pick(dice, Common) : Pick(dice, Pockets);
+            return s.level >= 3 && r < 0.04 ? Special(s, dice, found) : r < 0.16 ? Pick(dice, Better) : r < 0.5 ? Pick(dice, Common) : r < 0.6 ? Pick(dice, Handy) : Pick(dice, Pockets);
         }
 
         private static string Special(PhaseOneState s, SavedDice dice, List<string> found)
         {
-            var free = Rare.Where(i => !found.Contains(i) && s.Count(i) == 0 && !s.kits.Concat(s.pacted.SelectMany(p => p.band.kits)).Any(k => k.worn.Contains(i) || k.own.Contains(i))).ToArray();
-            return Pick(dice, free.Length > 0 ? free : Better);
+            bool Free(string i) => !found.Contains(i) && !s.found.Contains(i) && s.Count(i) == 0 && !s.kits.Concat(s.pacted.SelectMany(p => p.band.kits)).Any(k => k.worn.Contains(i) || k.own.Contains(i));
+            var free = Rare.Where(Free).ToArray();
+            var one = Pick(dice, free.Length > 0 ? free : Better);
+            // Le armi +1 contano tutte insieme come una cosa sola, se no non si troverebbe altro.
+            if (one == Items.PlusOne)
+            {
+                var sharp = Sharp.Where(Free).ToArray();
+                one = Pick(dice, sharp.Length > 0 ? sharp : Better);
+            }
+            if (Items.Find(one).Rarity == Rarity.Raro) s.found.Add(one);
+            return one;
         }
 
         private static string Pick(SavedDice dice, string[] from) => from[dice.Range(0, from.Length)];
