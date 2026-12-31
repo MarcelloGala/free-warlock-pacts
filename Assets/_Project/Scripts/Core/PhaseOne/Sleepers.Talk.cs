@@ -202,7 +202,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (!understood && r.Question)
             {
                 if (Wishing1.IsMatch(r.Text) && r.Names.Count == 0) (understood, _) = (true, Told("ascolto", Yearning(m)));
-                else if (Fearing.IsMatch(r.Text)) (understood, _) = (true, Told("timore", Dread(p)));
+                else if (Fearing.IsMatch(r.Text)) (understood, _) = (true, Told("timore", Dread(m)));
                 else if (r.Names.Count > 0) (understood, _) = (true, Told(null, About(m, r.Names[0])));
                 else if (WhoAreYou.IsMatch(r.Text)) (understood, _) = (true, Told(null, m.Say("tu")));
             }
