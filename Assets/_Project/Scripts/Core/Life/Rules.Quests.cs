@@ -8,7 +8,10 @@ namespace FreeWarlockPacts.Core.Life
     /// <summary>Un guaio vero di qualcuno, che può finire su un foglio in bacheca: chi chiede aiuto, chi c'è dietro, e un terzo se c'entra.</summary>
     public sealed class Trouble
     {
-        public const string Theft = "vita-furto", Missing = "vita-scomparso", Threat = "vita-minaccia", Blood = "vita-vendetta", Murder = "vita-delitto", Debt = "vita-debito", Well = "vita-pozzo";
+        public const string Theft = "vita-furto", Missing = "vita-scomparso", Threat = "vita-minaccia", Blood = "vita-vendetta", Murder = "vita-delitto", Debt = "vita-debito", Well = "vita-pozzo", Bread = "vita-pane";
+
+        /// <summary>Viene dal Divoratore: ce n'è uno solo per volta, e finché dura qualcuno riappende il foglio.</summary>
+        public static bool OfHim(string kind) => kind == Well || kind == Bread;
 
         public string Kind;
         public Person Giver, Other, Third;
@@ -75,6 +78,8 @@ namespace FreeWarlockPacts.Core.Life
                 var asks = t.people.Where(p => p != t.Chief && Asks(t, p)).OrderByDescending(p => p.Is(Trait.Curioso)).ThenByDescending(p => p.Is(Trait.Pauroso)).ThenBy(p => p.id).FirstOrDefault();
                 if (asks != null) all.Add(new Trouble { Kind = Trouble.Well, Giver = asks, Deed = t.deeds[t.blight.deed] });
             }
+            // Si è arresa, ma qualcuno quel pane non l'ha mangiato.
+            if (t.blight.lost && !t.blight.hers && t.Get(t.blight.awake) is { } awake && Asks(t, awake)) all.Add(new Trouble { Kind = Trouble.Bread, Giver = awake, Deed = t.deeds[t.blight.deed] });
             return all;
         }
 
@@ -199,6 +204,24 @@ namespace FreeWarlockPacts.Core.Life
                         t.blight.deed = d.id;
                     }
                     break;
+                case Trouble.Bread:
+                    if (end == 0)
+                    {
+                        d = t.Tell(FreedDeed, 9, root, $"{party} hanno fermato la carovana con i muli bianchi, e hanno chiuso il pozzo. La mattina dopo {t.name} si è svegliata tutta insieme, e aveva una fame terribile. Era la sua.", g);
+                        Wake(t, d);
+                        t.Leave(g, Mark.Glory, null, d, 50);
+                    }
+                    else if (end == 1)
+                    {
+                        d = t.Tell(GoodBreadDeed, 6, root, $"{party} hanno scambiato le ceste, e {t.name} ha mangiato pane normale. A metà pranzo qualcuno ha chiesto che giorno era. Il pozzo, là fuori, è ancora aperto.", g);
+                        Quench(t);
+                    }
+                    else
+                    {
+                        d = t.Hide("sussurro", 6, root, $"Il pane di {t.name} adesso lo portano {party}. È poco, è grigio, e chi lo mangia sogna dei fili.", g);
+                        (t.blight.hers, t.blight.awake, t.blight.deed) = (true, -1, d.id);
+                    }
+                    break;
                 case Trouble.Blood:
                     o.traces.RemoveAll(r => (r.mark == Mark.Vengeance || r.mark == Mark.Wrong) && r.about == z.id);
                     if (end == 0)
@@ -290,7 +313,7 @@ namespace FreeWarlockPacts.Core.Life
         private static readonly HashSet<string> Good = new HashSet<string>
         {
             "pace", "perdono", "dono", "confessione", "pacieri", "scuse", "conforto", "aiuto", "riparazione", "saldo", "condono", "matrimonio", "rinuncia", "smette", "vittoria", "battaglia-vinta", "impresa", "riscatto", "ritorno",
-            "faida-finita", "scoperta", "resa", "pozzo-chiuso", "acqua-buona"
+            "faida-finita", "scoperta", "resa", "pozzo-chiuso", "acqua-buona", "pane-fermato", "pane-buono", "grano"
         };
 
         /// <summary>Tutto quello che è nato da un fatto, in ordine di tempo, lui escluso.</summary>
