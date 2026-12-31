@@ -74,6 +74,8 @@ namespace FreeWarlockPacts.Tests
             var mates = new[] { Cast.Ottavia, Cast.Nello }.Select(x => Partings.Holder(s, x)).ToList();
             foreach (var c in Candidates.All) s.pacted.Add(new PactedState { who = c.Id, city = "zuggul", cityName = "Zuggul", level = 4 });
             s.army.Add(new TroopState());
+            (s.hunt.phase, s.hunt.town, s.hunt.prey, s.hunt.at) = (Hunt.March, "zuggul", Cast.Fosco, "zuggul");
+            s.upkeep.town = s.villages.Count > 0 ? s.villages[0].id : "";
             foreach (var v in s.villages) v.taken = true;
             var day = s.day;
             var first = (who == Ages.Hunger ? s.devourer.taken : who == Ages.Ash ? s.ashKing.taken : s.warden.taken)[0];
@@ -84,6 +86,7 @@ namespace FreeWarlockPacts.Tests
             Assert.That((s.age.count, s.age.winner, Ages.Winner(s), s.day - day), Is.EqualTo((1, who, (string)null, 1)));
             Assert.That((s.level, s.spells.Count, s.gift, s.LevelReady, s.power), Is.EqualTo((3, 5, "", false, Ages.Left)));
             Assert.That((s.siege.taken, s.army.Count, s.world.at, City.Open(s)), Is.EqualTo((false, 0, WorldTrip.Home, true)));
+            Assert.That((s.hunt.phase, s.upkeep.town, s.upkeep.owed), Is.EqualTo(("", "", 0)), "gli eroi e i ribelli di allora non ci sono più");
             Assert.That(s.pacted.Select(p => (p.who, p.level)), Is.EqualTo(new[] { (Candidates.Pepita, 2) }), "gli halfling durano, gli altri no");
             Assert.That(new[] { Cast.Ottavia, Cast.Nello }.Select(x => Partings.Holder(s, x)).Intersect(mates), Is.Empty);
             Assert.That(Ages.All.Select(w => Ages.Held(s, w)).Sum(), Is.EqualTo(1));

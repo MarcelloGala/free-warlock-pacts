@@ -35,7 +35,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Lo stesso, contro nemici precisi.</summary>
         public static Grade Of(PhaseOneState s, IReadOnlyList<Fighter> foes, IReadOnlyList<Fighter> beside = null) => Graded(Ratio(s, foes, true, beside));
 
-        private static Grade Graded(float r) => r >= Easy ? Grade.Easy : r >= Medium ? Grade.Medium : r >= Hard ? Grade.Hard : Grade.Impossible;
+        internal static Grade Graded(float r) => r >= Easy ? Grade.Easy : r >= Medium ? Grade.Medium : r >= Hard ? Grade.Hard : Grade.Impossible;
 
         /// <param name="wounded">Conta le ferite che hanno adesso.</param>
         /// <param name="beside">Chi combatterebbe accanto a loro (vedi <see cref="Joint"/>).</param>

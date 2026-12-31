@@ -202,7 +202,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             yield return Curtain(true);
             _guest = Bands.Stage(_main, p);
-            Enter(BandTales.Jobs[p.band.job].Place);
+            Enter(Bands.PlaceOf(p));
             _rig.Evening = false;
             _rig.Hour = _guest.Hour;
             ClearFigures();
@@ -234,10 +234,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator BandFight(PactedState p)
         {
             _guest = Bands.Stage(_main, p);
-            Enter(BandTales.Jobs[p.band.job].Place);
+            Enter(Bands.PlaceOf(p));
             _rig.Evening = false;
             _rig.Hour = _guest.Hour;
-            var (opening, ending) = BandTales.Words(p);
+            var (opening, ending) = p.band.hunted ? HuntTales.Words(_main) : BandTales.Words(p);
             yield return Battle(opening, ending);
             yield return Curtain(true);
             Over(p);
