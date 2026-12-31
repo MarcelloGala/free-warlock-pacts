@@ -71,7 +71,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             yield return DreamPlace();
             yield return Talk(() => Ages.Dream(State));
             yield return Awaken();
-            Ages.Pass(State, Trip.Map);
+            Ages.Wake(State, Trip.Map);
             State.GoTo(Steps.Mondo);
         }
 

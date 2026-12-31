@@ -82,7 +82,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                     var mine = id == WorldTrip.Home && City.Open(State);
                     OpenCity(mine);
                     if (mine) return;
-                    OpenVillage(Villages.Find(State, id) != null || IsAltamura(id) ? id : Siege.Ordered(State) && Trip.W.order == Scouts.Altamura ? "Vanno ad Altamura. Qualcun altro ci va da più tempo, più piano, e di notte." : null);
+                    OpenVillage(Villages.Find(State, id) != null || IsAltamura(id) || IsCrown(id) ? id : Siege.Ordered(State) && Trip.W.order == Scouts.Altamura ? "Vanno ad Altamura. Qualcun altro ci va da più tempo, più piano, e di notte." : null);
                     if (_villageOpen != null) return;
                     if (!Trip.Known().Contains(id)) _view.PlaceCard(null, null);
                     else _view.PlaceCard(Trip.NameOf(id), Trip.W.ideas.Contains(id) ? $"{Trip.About(id)}.\n{Trip.WhoWants(id)}" : Trip.About(id) + ".");
@@ -432,7 +432,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private IEnumerator WorldWalk() => OnTheRoad(Trip.W.limping && Plea.Spared(State, Ambush.Lost) ? "Li hai trascinati fuori per i fili. Vanno piano, fino al primo posto con una porta."
             : Trip.W.limping ? "Hai ricucito Fosco sul ciglio della strada. Vanno piano, fino al primo posto con una porta."
-            : Villages.Ordered(State) is { } v ? $"Hanno un ordine: {v.name}. Fosco cammina davanti, e non chiede a nessuno se è d’accordo." : null);
+            : Villages.Ordered(State) is { } v ? $"Hanno un ordine: {v.name}. Fosco cammina davanti, e non chiede a nessuno se è d’accordo."
+            : Crowns.Is(State.world.order) ? $"Hanno un ordine: {Crowns.Name(State.world.order)}. Fosco cammina davanti, e ogni tanto si volta a vedere se c’è un esercito." : null);
 
         /// <summary>Dopo quanto compare l'avviso che si possono guardare da vicino, e quanto resta. Torna a ogni viaggio finché non lo si fa una volta.</summary>
         private const float TipAfter = 2, TipFor = 25;

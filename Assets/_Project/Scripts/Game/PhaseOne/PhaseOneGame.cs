@@ -325,6 +325,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.ScontroTrono: return ThroneBattle();
                 case Steps.ReDeposto: return KingDown();
                 case Steps.RitirataAltamura: return SiegeRetreat();
+                case Steps.VigiliaCitta: return CrownCouncil();
+                case Steps.Palazzo: return CrownPalace();
+                case Steps.ScontroPalazzo: return CrownBattle();
+                case Steps.Corona: return CrownThrone();
+                case Steps.RitirataCitta: return CrownRetreat();
                 case Steps.Cacciatori: return HuntersMeet();
                 case Steps.ScontroCacciatori: return HuntersBattle();
                 case Steps.DopoCacciatori: return HuntersAfter();

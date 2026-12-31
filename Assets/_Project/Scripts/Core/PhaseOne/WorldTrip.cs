@@ -341,6 +341,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (IsGoal(Home)) W.ideas.Add(Home);
             else if (Devourer.Heard(S) is { Length: > 0 } hungry && all.Any(x => x.Id == hungry) && !W.ideas.Contains(hungry)) W.ideas.Add(hungry);
             else if (small.Count > 1) W.ideas.Add(small[1]);
+            // Dove qualcuno gli deve già un favore si torna volentieri.
+            else if (rest.Where(x => Crowns.Unsettled(S, x.Id) && Crowns.Fili(S, x.Id) > 0).OrderByDescending(x => Crowns.Fili(S, x.Id)).ThenBy(x => x.length).FirstOrDefault() is { Id: { } begun }) W.ideas.Add(begun);
             else if (rest.Count > 0) W.ideas.Add(rest[S.dice.Range(0, rest.Count)].Id);
         }
 
@@ -1064,8 +1066,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             : StayLeft > 0 ? Market.Open(S) ? "Girano il paese, ognuno per i fatti suoi. Poi si riparte." : "Cenano senza fretta. Domani si riparte."
             : "Si preparano a ripartire.";
 
-        /// <summary>Quanti lavori prendono al massimo qui: in un paesino, finché non hanno abbastanza fili.</summary>
-        private int JobsHere => Villages.Unsettled(Villages.Here(S)) ? Villages.Jobs : Quests.Enough(Here);
+        /// <summary>Quanti lavori prendono al massimo qui: in un paesino o in una città da conquistare, finché non hanno abbastanza fili.</summary>
+        private int JobsHere => Villages.Unsettled(Villages.Here(S)) ? Villages.Jobs : Crowns.Unsettled(S, W.at) ? Crowns.Jobs : Quests.Enough(Here);
 
         /// <summary>Le ore che devono ancora passare qui prima di poter ripartire: in città almeno fino a domattina, altrove un giorno intero.</summary>
         public float StayLeft => InTown ? Ready ? 0 : (24 + TownDay.MorningHour - S.Hour) % 24 : Deciding || Ordered || !(InCity(Here) || Villages.Here(S) is { taken: false }) ? 0 : Math.Max(0, W.since + CityStay - Clock.Now(S));
@@ -1116,7 +1118,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             // Un paesino già preso non si assale due volte: l'ordine era calmarlo, e ci hanno pensato da soli.
             if (Ordered && Villages.Ordered(S) is { taken: true } calm && !Upkeep.Rising(S, calm.id)) W.order = "";
-            if (Ordered) return W.at == W.order ? Steps.Vigilia : March();
+            if (Ordered) return W.at != W.order ? March() : Crowns.Is(W.order) ? Steps.VigiliaCitta : Steps.Vigilia;
             Clock.Pass(S, hours);
             if (InTown)
             {

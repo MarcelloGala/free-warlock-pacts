@@ -53,7 +53,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static readonly string[] Names = { "Virgola", "Bottone", "Ago", "Cruna", "Nodo", "Spillo", "Settimo", "Briciola", "Ditale", "Rocchetto" };
 
         /// <summary>I luoghi in cui c'è un nido della patrona.</summary>
-        public static List<string> Nests(PhaseOneState s) => City.Open(s) ? s.villages.Where(v => v.taken).Select(v => v.id).Prepend(WorldTrip.Home).Concat(s.siege.taken ? new[] { Altamura } : new string[0]).ToList() : new List<string>();
+        public static List<string> Nests(PhaseOneState s) => City.Open(s) ? s.villages.Where(v => v.taken).Select(v => v.id).Prepend(WorldTrip.Home).Concat(s.siege.taken ? new[] { Altamura } : new string[0]).Concat(s.crowns.Where(c => c.taken).Select(c => c.id)).ToList() : new List<string>();
 
         public static IEnumerable<ScoutState> Of(PhaseOneState s, string nest) => s.brood.scouts.Where(x => x.nest == nest);
         public static ScoutState Find(PhaseOneState s, string name) => s.brood.scouts.Find(x => x.name == name);

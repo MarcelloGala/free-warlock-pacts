@@ -392,6 +392,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             Villages.Collect(s);
             Siege.Collect(s);
+            Crowns.Collect(s);
             if (s.Has(Conquest.Planted) && s.day > s.nestDay)
             {
                 s.power += (s.day - s.nestDay) * PerDay(s);

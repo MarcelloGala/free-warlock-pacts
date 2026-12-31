@@ -287,7 +287,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return kin == null ? null : $"{kin.name}, che è di famiglia,";
         }
 
-        private static void Suspect(PhaseOneState s, string town, int by)
+        internal static void Suspect(PhaseOneState s, string town, int by)
         {
             if (Residents.Find(s, town) is { } t) t.suspicion = Math.Min(Residents.Full, t.suspicion + by);
         }

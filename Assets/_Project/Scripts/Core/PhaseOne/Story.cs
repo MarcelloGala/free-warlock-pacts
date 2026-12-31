@@ -312,6 +312,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 s.Learn(worth);
                 Quests.Like(s, Q.town, Q.giver, c.Regard);
                 Villages.Bind(s, Q.town, Q.giver, c.Regard);
+                Crowns.Bind(s, Q.town, Q.giver, c.Regard);
                 Siege.Learn(s, Q.town, c.Regard);
                 Ripple(s, End(s));
                 Keepsakes.Settle(s, Q, End(s));

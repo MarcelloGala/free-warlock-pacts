@@ -95,9 +95,18 @@ namespace FreeWarlockPacts.Core.PhaseOne
             (d.city, d.next) = ("", s.day + Devourer.Pause(++d.stops));
         }
 
+        /// <summary>La città adesso è della patrona: le statue restano dove sono, e la gente si muove di nuovo.</summary>
+        internal static void Leave(PhaseOneState s, string city)
+        {
+            var d = Of(s);
+            if (d.city != city) return;
+            (d.city, d.next) = ("", s.day + Devourer.Pause(++d.stops));
+            if (Residents.Find(s, city) is { } t) t.town.still = new Still { heard = t.town.deeds.Count };
+        }
+
         /// <summary>La grande città più tranquilla in cui non c'è ancora nessuno: dove succede poco, si fa prima.</summary>
         private static Region Choose(PhaseOneState s, WorldMap map) =>
-            map.Regions.Where(r => WorldTrip.IsCity(r) && r.Id != Hers && !Has(s, r.Id) && !Of(s).lost.Contains(r.Id) && !Devourer.Has(s, r.Id) && !AshKing.Has(s, r.Id)).OrderBy(r => r.Threat).ThenBy(r => r.Id, StringComparer.Ordinal).FirstOrDefault();
+            map.Regions.Where(r => WorldTrip.IsCity(r) && r.Id != Hers && !Crowns.Taken(s, r.Id) && !Has(s, r.Id) && !Of(s).lost.Contains(r.Id) && !Devourer.Has(s, r.Id) && !AshKing.Has(s, r.Id)).OrderBy(r => r.Threat).ThenBy(r => r.Id, StringComparer.Ordinal).FirstOrDefault();
 
         /// <summary>La gente di questa città comincia a rallentare, dal giorno giusto anche se il gruppo ci arriva tardi.</summary>
         internal static void Afflict(PhaseOneState s, LivingTown t)
