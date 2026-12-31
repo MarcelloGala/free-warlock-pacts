@@ -304,7 +304,8 @@ namespace FreeWarlockPacts.Tests
             var before = s.power;
             Clock.Pass(s, 48);
             s.GoTo(Steps.Mondo);
-            Assert.That(s.power - before, Is.EqualTo(2 * (Nest.PerDay(s) + 3 * Villages.PerDay + Siege.PerDay)));
+            Assert.That(s.power - before, Is.EqualTo(2 * (Nest.PerDay(s) + 3 * Villages.PerDay + Siege.PerDay) - 2 * Upkeep.PerDay(s) / 10).Within(1), "quello che rendono, meno la paga dell’esercito");
+            Assert.That(s.power, Is.GreaterThan(before), "il regno rende più di quello che costa");
             Assert.That(Siege.Kingdom(s), Does.Contain("senza nome"));
             Assert.That(Siege.Name(s, "   "), Is.False);
             Assert.That(Siege.Name(s, "  Regno <b>  dei Bottoni molto molto lungo  "), Is.True);
