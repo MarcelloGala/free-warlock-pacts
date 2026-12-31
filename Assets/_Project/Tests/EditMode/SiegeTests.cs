@@ -162,14 +162,14 @@ namespace FreeWarlockPacts.Tests
                 s.city.built.Add(City.Stable);
                 s.city.caravan.since = Clock.Now(s);
                 s.army.Add(new TroopState { phase = Army.Ready, nest = WorldTrip.Home });
-                Assert.That(Army.Guard(s, WorldTrip.Home), Is.True);
+                Assert.That(Army.Assign(s, WorldTrip.Home), Is.True);
                 Assert.That(Army.Fit(s), Is.Zero);
                 for (var i = 0; i < 40; i++)
                 {
                     Clock.Pass(s, 24);
                     Assert.That(City.Tick(s, Map()).Any(x => x.Contains("derubato")), Is.False);
                 }
-                Assert.That(Army.Guard(s, WorldTrip.Home), Is.True, "torna a casa");
+                Assert.That(Army.Assign(s, WorldTrip.Home), Is.True, "torna a casa");
                 Assert.That(Army.Fit(s), Is.EqualTo(1));
             }
         }

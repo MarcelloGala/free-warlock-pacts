@@ -127,6 +127,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             Bind(s, t);
             var cooling = Keepsakes.Carries(s, Items.Button) ? Quicker : Cooling;
+            // Un eroe con un patto dice a tutti che è una volpe.
+            if (Hunt.Covered(s, t.id)) cooling = Math.Max(1, cooling / 2);
             t.town.play.guarded = s.quests.Any(q => q.id == s.errand && q.Open && q.story == Trouble.Lines && q.town == t.id);
             while (t.town.day < day - t.start)
             {
@@ -181,6 +183,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             News(t);
             if ((Devourer.Rumour(s, map, town) ?? AshKing.Rumour(s, map, town)) is { } far) t.news.Add(far);
+            if (Hunt.Rumour(s, town) is { } letter) t.news.Add(letter);
         }
 
         // Di pozzi ce n'è uno solo: resta quello anche se intanto è arrivata la fame.

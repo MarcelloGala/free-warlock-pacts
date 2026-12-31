@@ -25,7 +25,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
     /// </summary>
     public static class Army
     {
-        public const string Egg = "uovo", Ready = "pronto", Escort = "scorta", Column = "colonna";
+        public const string Egg = "uovo", Ready = "pronto", Escort = "scorta", Column = "colonna", Guard = "guardia";
 
         /// <summary>Quanto costa un soldato, quante ore ci mette a schiudersi, e quanti ne tiene un nido oltre ai ragni.</summary>
         public const int Cost = 4, PerNest = 3;
@@ -82,7 +82,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>Un soldato di questo nido va con la carovana, o torna a casa se ce n'era già uno. Falso se non si può.</summary>
-        public static bool Guard(PhaseOneState s, string nest)
+        public static bool Assign(PhaseOneState s, string nest)
         {
             if (s.army.Find(t => t.phase == Escort) is { } out_)
             {
@@ -121,7 +121,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var eggs = all.Where(t => t.phase == Egg).ToList();
             return string.Join(", ", new[]
             {
-                Few(all.Count(t => t.phase == Ready), "un soldato nel nido", "soldati nel nido"), Few(all.Count(t => t.phase == Escort), "uno con la carovana", "con la carovana"), Few(all.Count(t => t.phase == Column), "uno in marcia", "in marcia"),
+                Few(all.Count(t => t.phase == Ready), "un soldato nel nido", "soldati nel nido"), Few(all.Count(t => t.phase == Escort), "uno con la carovana", "con la carovana"), Few(all.Count(t => t.phase == Column), "uno in marcia", "in marcia"), Few(all.Count(t => t.phase == Guard), "uno contro gli eroi", "contro gli eroi"),
                 eggs.Count == 0 ? null : $"{Few(eggs.Count, "un uovo", "uova")} (tra {City.Span(eggs.Min(t => t.since) + Hatch - Clock.Now(s))})"
             }.Where(t => t != null)) + ".";
         }

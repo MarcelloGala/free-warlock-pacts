@@ -19,7 +19,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// </summary>
         private static readonly HashSet<string> Fights = new HashSet<string>
         {
-            Steps.ScontroBosco, Steps.ScontroPascoli, Steps.ScontroLavoro, Steps.ScontroScorta, Steps.ScontroIngresso, Steps.ScontroPiazza, Steps.ScontroSalone, Steps.ScontroPaesino, Steps.ScontroTrono, Steps.Agguato
+            Steps.ScontroBosco, Steps.ScontroPascoli, Steps.ScontroLavoro, Steps.ScontroScorta, Steps.ScontroIngresso, Steps.ScontroPiazza, Steps.ScontroSalone, Steps.ScontroPaesino, Steps.ScontroTrono, Steps.Agguato, Steps.ScontroCacciatori
         };
 
         /// <summary>Quanto costa: come per tutti, pochissimo fino al livello 5, poi sale piano.</summary>
