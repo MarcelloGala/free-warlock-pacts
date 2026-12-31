@@ -151,6 +151,45 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 Warm = "Il vostro foglio di taglia l’ho strappato settimane fa. Era sbagliato, ma mi andava di dirvelo.", Plain = "Vado a prenderlo. Se vi arrestano per sbaglio, sono stata io.", Sour = "Lo sapete che su di voi c’è una taglia? No? Meglio.",
                 Keepsake = "un manifesto con la faccia di Fosco, e sotto scritto «non è lui»", After = "ha preso l’uomo giusto. Era il postino, ma era anche l’uomo giusto",
                 Hello = "Ombretta. Caccio taglie. Tu, girati un momento. ...No, niente, mi ero confusa.", Coins = "Non è una taglia intera, ma almeno questa volta era il lavoro giusto."
+            },
+            ["costanza"] = new Goal
+            {
+                Female = true, Days = 390, Wish = "restituire un libro alla biblioteca del suo ordine",
+                Hints = new[]
+                {
+                    "Un paladino non mente, non ruba e non fa tardi. Due su tre le ho sempre rispettate.", "Ho in borsa un libro del mio ordine. È in prestito. Da undici anni.",
+                    "Un giorno torno in quella biblioteca, lo poso sul banco e pago la multa. Ho combattuto draghi più piccoli di quella multa."
+                },
+                News = "La biblioteca dell’ordine perdona i ritardi, per una settimana sola. È scritto in piccolo, ma è scritto.", Asks = "Per sette giorni non si paga la multa. Devo partire oggi. Ho già spolverato la copertina, e non ho dormito.",
+                Warm = "Se fate un giuramento fatelo su di me: io almeno arrivo in orario.", Plain = "Vado. Sono in anticipo, quindi vi saluto con calma.", Sour = "Ho giurato di proteggere gli innocenti. Con voi mi annoiavo.",
+                Keepsake = "un segnalibro, con il timbro dell’ordine", After = "ha restituito il libro. Mancava l’ultima pagina, e adesso cerca quella",
+                Hello = "Costanza. Martello, scudo, un giuramento. Avevate detto alle nove, e sono le nove.", Coins = "La decima all’ordine, il resto a me. No, non si può fare il contrario, ho chiesto."
+            },
+            ["ermete"] = new Goal
+            {
+                Days = 420, Wish = "dare l’ultimo esame, che rimanda da trent’anni",
+                Hints = new[]
+                {
+                    "Quando studiavo all’accademia... Cioè, studio all’accademia. Tecnicamente.", "Mi manca un esame. Uno solo. Il professore intanto è diventato una statua: non per colpa mia, era anziano.",
+                    "Un giorno lo do, quell’esame. Tanto le domande le so tutte. È la prima, quella dove chiedono il nome, che mi agita."
+                },
+                News = "All’accademia hanno fissato un appello straordinario. Si è iscritto solo lui, trent’anni fa, e nessuno l’ha mai cancellato.", Asks = "C’è l’appello. Posso anche non andarci: è quello che faccio di solito. Però stavolta ho comprato la penna.",
+                Warm = "Nella tesi vi ho citati. In una nota, ma è una nota lunga.", Plain = "Vado a farmi interrogare. Se sentite un botto, era la parte pratica.", Sour = "Ho preso appunti su di voi. Finiscono nel capitolo degli errori.",
+                Keepsake = "la sua penna porta fortuna, mai usata", After = "ha passato l’esame con il minimo. Lo ha fatto incorniciare più grande della finestra",
+                Hello = "Ermete, mago. Quasi. Cioè, il fuoco è vero, è il diploma che manca.", Coins = "Interessante. In teoria dovevano essere di più. Rifaccio il conto, in teoria."
+            },
+            ["fiorello"] = new Goal
+            {
+                Days = 330, Wish = "finire una ballata in cui non scappa nessuno",
+                Hints = new[]
+                {
+                    "Questa l’ho scritta dopo un assedio. Si intitola «Ritirata in la minore».", "Ho quarantadue ballate, e in tutte alla fine corriamo. Il pubblico comincia a chiedere.",
+                    "Ne vorrei scrivere una dove l’eroe resta. Mi manca il finale, perché non sono mai rimasto a guardarlo."
+                },
+                News = "Un teatro vero cerca una ballata con il lieto fine. Pagano in anticipo, quindi hanno già sbagliato qualcosa.", Asks = "Mi danno un teatro. Con il tetto. Però vogliono un finale in cui si resta, e per scriverlo devo provare a restare da qualche parte.",
+                Warm = "L’eroe della ballata ha un po’ di tutti voi. Le gambe sono le mie.", Plain = "Vado. Per una volta cammino, così vedete la differenza.", Sour = "Vi metto in una ballata. Vi riconoscerete, e anche gli altri.",
+                Keepsake = "una corda di liuto, legata a braccialetto", After = "ha un teatro. La sera della prima è rimasto fino in fondo, soprattutto perché avevano chiuso le porte",
+                Hello = "Fiorello! Canto, incoraggio, e so sempre dov’è l’uscita. È lì, per dire.", Coins = "Così poche? Meglio. Si corre più leggeri."
             }
         };
 

@@ -318,6 +318,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             p.band.hp = MaxHp(p);
             foreach (var m in p.band.mates) m.hp = Fighter(p, m.id).maxHp;
+            foreach (var k in p.band.kits) k.spent.Clear();
         }
 
         /// <summary>Escono da uno scontro combattuto accanto a Fosco: le ferite restano, ma nessuno di loro ci muore.</summary>
@@ -326,8 +327,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             foreach (var o in f.fighters.Where(o => Company(p).Contains(o.id)))
             {
                 if (o.id == p.who) p.band.hp = Math.Max(1, Math.Min(MaxHp(p), o.hp));
-                else p.band.mates.Find(m => m.id == o.id).hp = Math.Max(1, o.hp);
+                else p.band.mates.Find(m => m.id == o.id).hp = Math.Max(1, Math.Min(Fighter(p, o.id).maxHp, o.hp));
                 KitOf(p, o.id).potions = o.potions;
+                Classes.Keep(KitOf(p, o.id), o);
                 Use(p, o);
             }
         }
@@ -403,7 +405,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var f = Wardrobe.Dress(Guild.Fighter(who, p.level), kit, BodyOf(who));
             Guild.Grow(f, p.level);
             f.potions = kit.potions;
-            return f;
+            return Classes.Train(f, who, p.level, kit);
         }
 
         /// <summary>Il giorno, per loro.</summary>
@@ -517,6 +519,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 if (arena.Pit.Has(at, 0.2f)) at = new Spot(at.X, arena.Pit.D0 - 0.4f > arena.Room.D0 + 0.4f ? arena.Pit.D0 - 0.4f : arena.Pit.D1 + 0.4f);
                 PhaseOneState.Put(fighters[i], arena.Stand(at, fighters.Take(i).Select(f => f.At)));
             }
+            Classes.Match(fighters, fighters.Where(o => !o.mine).ToList());
             g.fight = Core.PhaseOne.Fight.Start(arena, g.dice, fighters, p.who).S;
             g.fighting = true;
             return g;
@@ -579,6 +582,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 foreach (var o in f.fighters.Where(o => Company(p).Contains(o.id)))
                 {
                     KitOf(p, o.id).potions = o.potions;
+                    Classes.Keep(KitOf(p, o.id), o);
                     Use(p, o);
                 }
                 if (!f.won)
@@ -588,18 +592,64 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     return told;
                 }
                 Loot.Collect(s, f);
+                // Con un chierico ancora in piedi che sa come si fa, nessuno muore delle sue ferite.
+                var tended = f.fighters.Any(o => o.Alive && b.mates.Any(m => m.id == o.id) && o.Knows(Act.SalvareMorenti));
                 foreach (var m in b.mates.ToList())
                 {
-                    m.hp = Math.Max(0, f.fighters.Find(o => o.id == m.id).hp);
+                    var o = f.fighters.Find(x => x.id == m.id);
+                    m.hp = Math.Max(0, Math.Min(Fighter(p, m.id).maxHp, o.hp));
                     if (m.hp > 0) continue;
                     m.hp = 1;
-                    if (s.dice.Range(0, 100) >= Mortal) continue;
+                    if (s.dice.Range(0, 100) >= Mortal || tended) continue;
+                    if (Relive(p, f, m) is { } back)
+                    {
+                        told.Add(back);
+                        continue;
+                    }
                     Bury(b, m);
                     told.Add($"{Cast.Name(m.id)} non si rialza più. {name} ha scritto alla gilda, e la gilda ha risposto con un modulo");
                 }
+                Forage(p);
                 Go(b, Home, b.route.Count > 1 ? s.dice.Range(NearHours, FarHours + 1) : 1);
             }
             return told;
+        }
+
+        /// <summary>Il prezzo di un'ametista, se nessuno ne ha una in tasca.</summary>
+        private const int Gem = 25;
+
+        /// <summary>La Rinascita: un chierico vivo che la conosce e una gemma, trovata o comprata con i soldi di tutti. Rende cosa si racconta, o null se non si può.</summary>
+        private static string Relive(PactedState p, FightState f, Mate dead)
+        {
+            var priest = f.fighters.Find(o => o.Alive && o.id != dead.id && p.band.mates.Any(m => m.id == o.id) && o.Knows(Act.Rinascita));
+            if (priest == null) return null;
+            var kits = Company(p).Select(who => KitOf(p, who)).ToList();
+            var held = kits.Find(k => k.own.Contains("gemma"));
+            if (held != null) held.own.Remove("gemma");
+            else
+            {
+                if (kits.Sum(k => k.coins) < Gem) return null;
+                var left = Gem;
+                foreach (var k in kits.OrderByDescending(k => k.coins))
+                {
+                    var pays = Math.Min(left, k.coins);
+                    k.coins -= pays;
+                    left -= pays;
+                }
+            }
+            return $"{Cast.Name(dead.id)} è morto per quasi un minuto. {priest.name} ci ha messo una gemma e una preghiera, e ha funzionato la gemma".Replace("è morto", Goals.Of(dead.id).Female ? "è morta" : "è morto");
+        }
+
+        /// <summary>Un ranger divide le sue bacche.</summary>
+        private static void Forage(PactedState p)
+        {
+            var b = p.band;
+            var ranger = b.mates.Find(m => Fighter(p, m.id).Knows(Act.Bacche));
+            if (ranger == null) return;
+            var missing = b.mates.Select(m => (m.id, Fighter(p, m.id).maxHp - m.hp)).Append((p.who, MaxHp(p) - b.hp));
+            foreach (var (who, life) in Classes.Share(KitOf(p, ranger.id), missing))
+                if (who == p.who) b.hp += life;
+                else b.mates.Find(m => m.id == who).hp += life;
         }
 
         private static void Bury(BandState b, Mate m)
@@ -831,21 +881,27 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return f;
         }
 
-        private static GuildMember Priest(string id, string name, string trade) =>
-            new GuildMember { Id = id, Name = name, Trade = trade, Make = Bestiary.Nello, Body = new Body { Might = 2, Knows = Prays }, Wears = new[] { Items.OldMace, Items.ChainShirt, Items.Shield } };
+        private static GuildMember Priest(string id, string name, string trade, params Training[] more) =>
+            new GuildMember { Id = id, Name = name, Trade = trade, Make = Bestiary.Nello, Body = new Body { Might = 2, Knows = Prays.Concat(more).ToArray() }, Wears = new[] { Items.OldMace, Items.ChainShirt, Items.Shield } };
 
         private static Body Strong(int dex) => new Body { Might = 3, Aim = 1, Dex = dex, Initiative = 1, Knows = Fights };
+        private static Body Raging() => new Body { Might = 3, Aim = 1, Dex = 2, Bare = 3, Initiative = 2, Knows = new[] { Training.Semplici, Training.Guerra, Training.Leggere, Training.Medie, Training.Scudi } };
+        /// <summary>Chi vive di magie o di chiacchiere: poca forza, e niente ferro addosso.</summary>
+        private static Body Light(params Training[] knows) => new Body { Might = 0, Aim = 2, Dex = 2, Initiative = 2, Knows = knows };
         private static Body Sharp() => new Body { Might = 1, Aim = 3, Dex = 2, Initiative = 3, Knows = new[] { Training.Semplici, Training.Guerra, Training.Leggere, Training.Medie } };
 
         public static readonly GuildMember[] All =
         {
             Fighter("brunilde", "Brunilde", "guerriera, allergica ai cavalli", 18, Strong(1), "ascia", Items.ChainMail),
-            Priest("teofilo", "Teofilo", "chierico di un dio che non risponde"),
-            Fighter("zanna", "Zanna", "barbara, molto educata a tavola", 22, Strong(1), "ascia-bipenne", Items.Padded),
+            Priest("teofilo", "Teofilo", "chierico di un dio che non risponde", Training.Pesanti),
+            Fighter("zanna", "Zanna", "barbara, molto educata a tavola", 22, Raging(), "ascia-bipenne"),
             Fighter("silvano", "Silvano", "ranger che si perde", 14, Sharp(), "arco-corto", "cuoio-borchiato"),
-            Priest("ardesia", "Ardesia", "chierica, e lo fa pesare"),
+            Priest("ardesia", "Ardesia", "chierica, e lo fa pesare", Training.Pesanti),
             Fighter("baldo", "Baldo", "guerriero alto un metro, dice lui", 16, Strong(2), "spada-corta", Items.ChainShirt, Items.Shield),
-            Fighter("ombretta", "Ombretta", "cacciatrice di taglie, quasi mai della taglia giusta", 14, Sharp(), "balestra-leggera", "cuoio-borchiato")
+            Fighter("ombretta", "Ombretta", "cacciatrice di taglie, quasi mai della taglia giusta", 14, Sharp(), "balestra-leggera", "cuoio-borchiato"),
+            Fighter("costanza", "Costanza", "paladina, puntuale anche nei duelli", 18, Strong(0), "martello", Items.ChainMail, Items.Shield),
+            Fighter("ermete", "Ermete", "mago fuori corso da trent’anni", 12, Light(Training.Semplici), "bastone"),
+            Fighter("fiorello", "Fiorello", "bardo, con una ballata per ogni fuga", 14, Light(Training.Semplici, Training.Guerra, Training.Leggere), "stocco", "cuoio-borchiato")
         };
 
         public static GuildMember Find(string id) => Array.Find(All, m => m.Id == id);

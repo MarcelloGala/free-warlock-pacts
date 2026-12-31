@@ -166,7 +166,7 @@ namespace FreeWarlockPacts.Tests
                 Assert.That(d.city, Is.Not.Empty.And.Not.EqualTo(First), "intanto va da un’altra parte");
                 return;
             }
-            Assert.That(town.blight.Stage(town.day), Is.EqualTo(Devourer.StageAt(s, First)));
+            Assert.That(town.blight.Stage(s.day - Residents.Find(s, First).start), Is.EqualTo(Devourer.StageAt(s, First)));
             if (end == 1) Assert.That(Devourer.StageAt(s, First), Is.LessThan(Blight.Wells), "la sorgente dà tempo");
             Wait(s, 60);
             Assert.That(d.taken, Does.Contain(First), "ma lui beve ancora");
@@ -272,7 +272,7 @@ namespace FreeWarlockPacts.Tests
             Assert.That(d.taken, Does.Not.Contain(First), "non è più sua");
             Assert.That(Devourer.Threads(s, First), Is.EqualTo(end == LifeStory.Dark ? 1 : 0));
             Assert.That(d.grudges.Any(g => g.city == First), Is.EqualTo(end == 0));
-            Assert.That(town.blight.Stage(town.day), Is.EqualTo(Devourer.StageAt(s, First)).And.EqualTo(end == LifeStory.Dark ? Blight.Lost : Blight.None));
+            Assert.That(town.blight.Stage(s.day - Residents.Find(s, First).start), Is.EqualTo(Devourer.StageAt(s, First)).And.EqualTo(end == LifeStory.Dark ? Blight.Lost : Blight.None));
             Assert.That(town.blight.lean > 0, Is.EqualTo(end == 0), "fame solo se il pane l’hanno rovesciato");
             d.next = s.day + 500;
             var deeds = town.deeds.Count;

@@ -24,6 +24,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Quanto sono forti i nemici, deciso quando è nata: se il gruppo cresce diventa più facile.</summary>
         public float force = 1;
         public bool done, gone;
+        /// <summary>È finita, ma male.</summary>
+        public bool failed;
+        /// <summary>Le prove tirate finora (vedi <see cref="Checks"/>), e se hanno trovato una strada più corta per tornare.</summary>
+        public List<Check> checks = new List<Check>();
+        public bool shortcut;
         /// <summary>È sparito dalla bacheca, e la mattina dopo se ne accorgono.</summary>
         public bool missed;
 

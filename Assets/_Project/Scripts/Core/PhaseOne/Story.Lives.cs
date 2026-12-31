@@ -109,9 +109,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
         protected override Clue[] Clues => new[]
         {
-            new Clue { Text = "«Spegnete la lanterna, e aspettate la sua.»", Note = "Li hai fatti avvicinare al buio", Then = new[] { L(F, "Al buio sono bravo. Ci ho passato un sacco di tempo."), L(Tale, "La luce si avvicina, si ferma, e non si accorge di loro.") } },
-            new Clue { Text = "«Guarda i nodi del sacco, caro.»", Note = "Gli hai fatto guardare i nodi", Then = new[] { L(F, "Questo nodo l’ho già visto. In paese, stamattina."), L(O, $"È di {X.name}. Li fa tutti così, a orecchie di coniglio."), L(F, "Allora sappiamo già a chi chiedere, e come sta a casa.") } },
-            new Clue { Text = "«Dite forte che l’avete visto in faccia.»", Note = "Gli hai fatto gridare una bugia", Then = new[] { L(F, "Ti ho visto in faccia! Hai proprio una faccia!"), L(Tale, "La luce si spegne. Si sentono dei passi, e poi altri passi, più pesanti, da un’altra parte.") } }
+            new Clue { Skill = Skill.Furtivita, Text = "«Spegnete la lanterna, e aspettate la sua.»", Note = "Li hai fatti avvicinare al buio", Then = new[] { L(F, "Al buio sono bravo. Ci ho passato un sacco di tempo."), L(Tale, "La luce si avvicina, si ferma, e non si accorge di loro.") } },
+            new Clue { Skill = Skill.Indagare, Text = "«Guarda i nodi del sacco, caro.»", Note = "Gli hai fatto guardare i nodi", Then = new[] { L(F, "Questo nodo l’ho già visto. In paese, stamattina."), L(O, $"È di {X.name}. Li fa tutti così, a orecchie di coniglio."), L(F, "Allora sappiamo già a chi chiedere, e come sta a casa.") } },
+            new Clue { Skill = Skill.Inganno, Text = "«Dite forte che l’avete visto in faccia.»", Note = "Gli hai fatto gridare una bugia", Then = new[] { L(F, "Ti ho visto in faccia! Hai proprio una faccia!"), L(Tale, "La luce si spegne. Si sentono dei passi, e poi altri passi, più pesanti, da un’altra parte.") } }
         };
 
         public override string Found => A;
@@ -124,14 +124,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             new Close
             {
-                Text = "«La roba e il nome. In paese le cose si dicono ad alta voce.»", Note = $"Hai fatto denunciare {X.name}", Regard = 2, Nello = -1, Pay = 1.3f, Returns = true,
+                Skill = Skill.Intimidire, Text = "«La roba e il nome. In paese le cose si dicono ad alta voce.»", Note = $"Hai fatto denunciare {X.name}", Regard = 2, Nello = -1, Pay = 1.3f, Returns = true,
                 Vote = new[] { L(F, "Vieni con noi. E il sacco lo porto io."), L(A, "Mi guarderanno tutti."), L(O, "Sì. Dura circa un mese. Poi guardano un altro.") },
                 Home = new[] { L(G, $"{X.name}?"), L(Tale, $"{R.name} lo dice piano, poi più forte, e alla terza volta lo sa tutta la via."), L(A, "Le monete ci sono tutte. Quasi."), L(G, "Quasi."), L(F, "Noi adesso andremmo.") },
                 Outcome = $"{R.name} ha riavuto la sua roba, e un nome. {X.name} ha perso l’abitudine di passare dalla via grande."
             },
             new Close
             {
-                Text = "«Rimettete tutto davanti alla porta. Certe cose si perdono, e poi si trovano.»", Note = $"Hai fatto coprire {X.name}", Regard = 1, Bond = 1, Nello = 1, Pay = 0.8f, Leaves = true, PeaceIfKnown = true,
+                Skill = Skill.Furtivita, Text = "«Rimettete tutto davanti alla porta. Certe cose si perdono, e poi si trovano.»", Note = $"Hai fatto coprire {X.name}", Regard = 1, Bond = 1, Nello = 1, Pay = 0.8f, Leaves = true, PeaceIfKnown = true,
                 Vote = new[] { L(F, "Lo lasciamo sulla porta e bussiamo. Poi corriamo."), L(A, "Perché lo fate?"), L(N, "Perché domani tu lo saluterai, e ti costerà tantissimo."), L(O, "E perché mi pagano a roba trovata, non a gente trovata.") },
                 Home = new[] { L(G, "Era sulla porta! Tutta!"), L(F, "Forse si era persa."), L(G, "Un baule si perde?"), L(O, "Succede. Vuole i dettagli o vuole il baule?") },
                 Outcome = $"La roba {R.Di} si era persa, e poi si è trovata. {X.name} saluta per prim{X.O}, da allora."
@@ -178,9 +178,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
         protected override Clue[] Clues => new[]
         {
-            new Clue { Text = "«Seguite la gamba buona. È quella che decide.»", Note = "Gli hai fatto seguire i passi piano", Then = new[] { L(F, "Quale delle due?"), L(O, "Quella che pesa. Zitto e cammina.") } },
-            new Clue { Text = "«C’è una lettera sotto la gavetta. Leggila, e poi rimettila.»", Note = "Gli hai fatto leggere la lettera", Then = new[] { L(F, $"È per {R.name}. Dice: «Sto bene». Poi è cancellato. Poi dice: «Sto quasi bene»."), L(N, "Non l’ha spedita."), L(O, "Perché non sapeva come finirla. Allora non l’ha rapit" + X.O + " nessuno.") } },
-            new Clue { Text = "«Chiamal" + X.O + " per nome, forte.»", Note = $"Hai fatto chiamare {X.name}", Then = new[] { L(F, $"{X.name}! {X.name}!"), L(Tale, "Risponde qualcosa. Ha troppe voci per essere una persona sola.") } }
+            new Clue { Skill = Skill.Sopravvivenza, Text = "«Seguite la gamba buona. È quella che decide.»", Note = "Gli hai fatto seguire i passi piano", Then = new[] { L(F, "Quale delle due?"), L(O, "Quella che pesa. Zitto e cammina.") } },
+            new Clue { Skill = Skill.Indagare, Text = "«C’è una lettera sotto la gavetta. Leggila, e poi rimettila.»", Note = "Gli hai fatto leggere la lettera", Then = new[] { L(F, $"È per {R.name}. Dice: «Sto bene». Poi è cancellato. Poi dice: «Sto quasi bene»."), L(N, "Non l’ha spedita."), L(O, "Perché non sapeva come finirla. Allora non l’ha rapit" + X.O + " nessuno.") } },
+            new Clue { Skill = Skill.Persuasione, Text = "«Chiamal" + X.O + " per nome, forte.»", Note = $"Hai fatto chiamare {X.name}", Then = new[] { L(F, $"{X.name}! {X.name}!"), L(Tale, "Risponde qualcosa. Ha troppe voci per essere una persona sola.") } }
         };
 
         public override string Found => A;
@@ -194,14 +194,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             new Close
             {
-                Text = "«A casa. Le avventure finiscono quando qualcuno viene a prenderti.»", Note = $"Hai fatto riportare a casa {X.name}", Regard = 2, Nello = 1, Pay = 1.2f, Returns = true,
+                Skill = Skill.Persuasione, Text = "«A casa. Le avventure finiscono quando qualcuno viene a prenderti.»", Note = $"Hai fatto riportare a casa {X.name}", Regard = 2, Nello = 1, Pay = 1.2f, Returns = true,
                 Vote = new[] { L(F, "Ti portiamo a casa. A spalla, se serve. A spalla di Ottavia."), L(O, "Lo sapevo."), L(A, "Mi mancava poco."), L(F, "Manca sempre poco. È così che si muore, l’ho provato.") },
                 Home = new[] { L(Tale, $"{R.name} apre la porta, guarda {X.name}, e chiude la porta. Poi la riapre."), L(G, "La zuppa è fredda."), L(A, "Va bene fredda."), L(G, "È fredda da giorni.") },
                 Outcome = $"{X.name} è tornat{X.O} a casa. Ogni tanto guarda la strada, e {R.name} guarda {X.Lui}."
             },
             new Close
             {
-                Text = "«Fasciate" + X.Gli + " bene quella caviglia, e lasciatel" + X.O + " finire.»", Note = $"Hai fatto continuare il viaggio {X.Ad}", Regard = 0, Bond = 1, Nello = 1, Pay = 0.7f, Leaves = true, PeaceIfKnown = true,
+                Skill = Skill.Medicina, Text = "«Fasciate" + X.Gli + " bene quella caviglia, e lasciatel" + X.O + " finire.»", Note = $"Hai fatto continuare il viaggio {X.Ad}", Regard = 0, Bond = 1, Nello = 1, Pay = 0.7f, Leaves = true, PeaceIfKnown = true,
                 Vote = new[] { L(N, "Fammi vedere. Chi ti ha fatto questo nodo?"), L(A, "Io."), L(N, "Si vede. Ecco. Adesso cammini."), L(O, "Prendi questa corda. E la strada bassa, non quella bella.") },
                 Home = new[] { L(G, $"E {X.name}?"), L(F, "Sta bene. Torna tra poco. Ha detto di dirti che sta quasi bene."), L(G, "Quasi."), L(O, "È una brava parola. Fidati.") },
                 Outcome = $"{X.name} ha finito il viaggio con una caviglia fasciata come si deve."
@@ -254,9 +254,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
         protected override Clue[] Clues => new[]
         {
-            new Clue { Text = "«Passate dal lato del vento.»", Note = "Li hai fatti arrivare da dove non guardavano", Then = new[] { L(F, "Come si riconosce, il lato del vento?"), L(O, "È quello dove non parli.") } },
-            new Clue { Text = "«Guarda cosa hanno preso, e cosa no.»", Note = "Gli hai fatto guardare il mucchio", Then = new[] { L(F, "Coperte. Cibo. La porta di una stalla."), L(O, "Non è bottino. Si stanno preparando all’inverno."), L(F, Dead ? "Anche loro hanno freddo?" : "Allora forse si può parlare. O forse no, e abbiamo freddo in due.") } },
-            new Clue { Text = "«Bussate, cari. Forte. Con un’ascia.»", Note = "Li hai fatti presentare con l’ascia", Then = new[] { L(Tale, "Ottavia abbatte un palo. Il rumore fa il giro della valle, e torna indietro con compagnia.") } }
+            new Clue { Skill = Skill.Furtivita, Text = "«Passate dal lato del vento.»", Note = "Li hai fatti arrivare da dove non guardavano", Then = new[] { L(F, "Come si riconosce, il lato del vento?"), L(O, "È quello dove non parli.") } },
+            new Clue { Skill = Skill.Indagare, Text = "«Guarda cosa hanno preso, e cosa no.»", Note = "Gli hai fatto guardare il mucchio", Then = new[] { L(F, "Coperte. Cibo. La porta di una stalla."), L(O, "Non è bottino. Si stanno preparando all’inverno."), L(F, Dead ? "Anche loro hanno freddo?" : "Allora forse si può parlare. O forse no, e abbiamo freddo in due.") } },
+            new Clue { Skill = Skill.Intimidire, Text = "«Bussate, cari. Forte. Con un’ascia.»", Note = "Li hai fatti presentare con l’ascia", Then = new[] { L(Tale, "Ottavia abbatte un palo. Il rumore fa il giro della valle, e torna indietro con compagnia.") } }
         };
 
         public override string Found => Voice;
@@ -270,14 +270,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             new Close
             {
-                Text = "«Che il paese dorma. E che sappia a chi lo deve.»", Note = $"Hai fatto finire {Q.what}", Regard = 2, Nello = 1, Pay = 1.5f, Leaves = true,
+                Skill = Skill.Atletica, Text = "«Che il paese dorma. E che sappia a chi lo deve.»", Note = $"Hai fatto finire {Q.what}", Regard = 2, Nello = 1, Pay = 1.5f, Leaves = true,
                 Vote = new[] { L(F, "Il foglio dice di farla finita. E c’è gente che non dorme da settimane."), L(O, "Finalmente un foglio scritto bene.") },
                 Home = new[] { L(G, "Allora stanotte...?"), L(O, "Stanotte potete lasciare la porta aperta."), L(Tale, $"{R.name} non la lascia aperta. Però per la prima volta non ci mette davanti il tavolo.") },
                 Outcome = $"{Up(Q.what)} non {(Led ? "dà" : "danno")} più fastidio a nessuno. In paese si dorme, e c’è chi russa apposta."
             },
             new Close
             {
-                Text = "«Hanno un prezzo. Tutti hanno un prezzo, e questo è basso.»", Note = $"Hai fatto pagare il paese", Regard = -1, Bond = 1, Pay = 0.8f, Leaves = true, PeaceIfKnown = true,
+                Skill = Skill.Persuasione, Text = "«Hanno un prezzo. Tutti hanno un prezzo, e questo è basso.»", Note = $"Hai fatto pagare il paese", Regard = -1, Bond = 1, Pay = 0.8f, Leaves = true, PeaceIfKnown = true,
                 Vote = new[] { L(F, Wolves ? "Un quarto di bue, lasciato oltre il crinale. E loro restano oltre il crinale." : "Quanto volete per andarvene? Non per finta. Proprio via."), L(Tale, "Si guardano. Poi, uno alla volta, cominciano a raccogliere le coperte."), L(O, "Il paese ci amerà tantissimo.") },
                 Home = new[] { L(G, "Avete dato loro i NOSTRI soldi?"), L(F, "Se ne sono andati."), L(G, "Con i nostri soldi!"), L(O, "E senza le vostre teste. Io lo segnerei tra gli affari buoni.") },
                 Outcome = $"{Up(Q.what)} se n{(Led ? "’è andata" : "e sono andati")} a spese del paese. Il paese ne parla ancora, soprattutto delle spese."

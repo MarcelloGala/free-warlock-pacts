@@ -69,7 +69,7 @@ namespace FreeWarlockPacts.Tests
             var s = Party();
             Fighter f = s.Fosco(), o = s.Ottavia(), n = s.Nello();
             Assert.That((f.armor, f.toHit, f.DamageText, f.initiative, f.weapon), Is.EqualTo((13, 3, "1d6+1", 2, "la lama")));
-            Assert.That((o.armor, o.toHit, o.DamageText, o.initiative), Is.EqualTo((16, 5, "1d8+3", 1)));
+            Assert.That((o.armor, o.toHit, o.DamageText, o.initiative), Is.EqualTo((17, 5, "1d8+3", 1)), "un punto in più è lo stile Difesa della guerriera");
             Assert.That((n.armor, n.toHit, n.DamageText, n.initiative), Is.EqualTo((15, 4, "1d6+2", 0)));
             Assert.That(f.mastery + o.mastery + n.mastery, Is.Empty);
         }

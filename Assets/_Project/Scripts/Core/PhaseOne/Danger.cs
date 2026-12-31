@@ -23,6 +23,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>In tre c'è sempre qualcuno che rialza chi cade: vale più di una spada.</summary>
         private const float Helped = 1.3f;
 
+        /// <summary>
+        /// Quello che i compagni sanno fare con la loro classe, meno la vita in più che hanno i nemici quando li affrontano (<see cref="Classes.Match"/>).
+        /// In due conta di più, perché il compagno è metà del gruppo; al livello 5 ci guadagnano i nemici.
+        /// </summary>
+        private static readonly float[] Schooled = { 1.25f, 1.25f, 1.25f, 1.25f, 0.9f }, SchooledInThree = { 1, 1, 1, 1.12f, 0.9f };
+
         /// <param name="threat">Il pericolo del luogo sulla mappa, da 0 a 100.</param>
         public static Grade Of(PhaseOneState s, int threat) => Graded(Ratio(s, threat, true));
 
@@ -38,7 +44,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var party = Ambush.Party(s);
             if (wounded) Rest.Carry(s, party);
             if (beside != null) party = party.Concat(beside).ToList();
-            return Might(party, foes) / Might(foes, party) * (party.Count > 2 ? Helped : 1);
+            return Might(party, foes) / Might(foes, party) * (party.Count > 2 ? Helped : 1) * (party.Any(f => f.cls.Length > 0) ? (party.Count > 2 ? SchooledInThree : Schooled)[Math.Min(5, Math.Max(1, s.level)) - 1] : 1);
         }
 
         /// <summary>La forza del gruppo divisa per quella dei nemici, in media sugli incontri possibili.</summary>

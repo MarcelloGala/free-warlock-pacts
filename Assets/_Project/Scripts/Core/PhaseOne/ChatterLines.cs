@@ -43,10 +43,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
             ["silvano"] = ("Silvano", "ranger che si perde"),
             ["ardesia"] = ("Ardesia", "chierica, e lo fa pesare"),
             ["baldo"] = ("Baldo", "guerriero alto un metro, dice lui"),
-            ["ombretta"] = ("Ombretta", "cacciatrice di taglie, quasi mai della taglia giusta")
+            ["ombretta"] = ("Ombretta", "cacciatrice di taglie, quasi mai della taglia giusta"),
+            ["costanza"] = ("Costanza", "paladina, puntuale anche nei duelli"),
+            ["ermete"] = ("Ermete", "mago fuori corso da trent’anni"),
+            ["fiorello"] = ("Fiorello", "bardo, con una ballata per ogni fuga")
         };
 
-        public static readonly string[] Passersby = { "p1", "p2", "p3", "cacciatore", "musica", "fabbro", "erborista", "ortolana", "brunilde", "teofilo", "zanna", "silvano", "ardesia", "baldo", "ombretta" };
+        public static readonly string[] Passersby = { "p1", "p2", "p3", "cacciatore", "musica", "fabbro", "erborista", "ortolana", "brunilde", "teofilo", "zanna", "silvano", "ardesia", "baldo", "ombretta", "costanza", "ermete", "fiorello" };
         public static bool IsAnyone(string role) => role == "uno" || role == "altro";
 
         private static readonly Func<PhaseOneState, bool> Alone = s => !Journal.Party(s).Contains(Cast.Ottavia);
