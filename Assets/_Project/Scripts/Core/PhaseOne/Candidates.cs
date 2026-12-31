@@ -9,6 +9,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
     public sealed class Candidate
     {
         public string Id;
+        /// <summary>La razza e gli anni il giorno della firma: dicono se tra un secolo ci sarà ancora.</summary>
+        public string Race;
+        public int Age;
         /// <summary>Quello che si legge nella schermata della scelta: chi è, come si comporta, cosa sa fare.</summary>
         public string Trade, Manners, Skill;
         /// <summary>Cosa ne racconta un ragno, senza dire il nome.</summary>
@@ -42,7 +45,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             new Candidate
             {
-                Id = Isotta, Trade = "Maga senza cattedra", Manners = "Corregge i cartelli delle botteghe. Le minacce le annota, con la data. Preferisce una brutta notizia detta bene.",
+                Id = Isotta, Race = "umani", Age = 34, Trade = "Maga senza cattedra", Manners = "Corregge i cartelli delle botteghe. Le minacce le annota, con la data. Preferisce una brutta notizia detta bene.",
                 Skill = "Ha letto tutto quello che le hanno vietato di leggere.", Rumour = "una maga è stata cacciata dalla biblioteca perché aveva ragione",
                 Likes = Rite.Manner.Truth, Hates = Rite.Manner.Fear, Wish = "l’ultima pagina di un libro bruciato", Price = 4,
                 Asks = "Voglio l’ultima pagina di un libro che hanno bruciato. Ho letto le altre quattrocento, e nessuno sa come finisce.",
@@ -64,7 +67,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             },
             new Candidate
             {
-                Id = Grumo, Trade = "Paladino, ex", Manners = "Obbedisce a chi alza la voce, e dopo sembra sollevato. Se gli fanno un complimento controlla di avere ancora la borsa.",
+                Id = Grumo, Race = "orchi", Age = 29, Trade = "Paladino, ex", Manners = "Obbedisce a chi alza la voce, e dopo sembra sollevato. Se gli fanno un complimento controlla di avere ancora la borsa.",
                 Skill = "Ha giurato fedeltà a tre padroni diversi, ed è sopravvissuto a tutti e tre.", Rumour = "un paladino ha restituito il giuramento, e ha chiesto la ricevuta",
                 Likes = Rite.Manner.Fear, Hates = Rite.Manner.Gentle, Wish = "un giuramento che nessuno possa sciogliere", Price = 3,
                 Asks = "Voglio un ordine che non cambia. I miei padroni cambiavano idea ogni inverno, e io ogni inverno dovevo ricominciare a credere.",
@@ -86,7 +89,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             },
             new Candidate
             {
-                Id = Pepita, Trade = "Barda, quasi famosa", Manners = "Racconta ogni storia due volte, e la seconda è più bella. Vive di applausi. Le critiche le ricorda tutte, con il nome e l’indirizzo.",
+                Id = Pepita, Race = "halfling", Age = 31, Trade = "Barda, quasi famosa", Manners = "Racconta ogni storia due volte, e la seconda è più bella. Vive di applausi. Le critiche le ricorda tutte, con il nome e l’indirizzo.",
                 Skill = "Entra ovunque, e quando esce le devono dei soldi.", Rumour = "una barda ha venduto tre volte lo stesso teatro, e il teatro non è suo",
                 Likes = Rite.Manner.Gentle, Hates = Rite.Manner.Truth, Wish = "una sala piena che si alzi in piedi", Price = 3,
                 Asks = "Voglio una sala piena. In piedi, tutti. Una volta sola, ma che se la ricordino i nipoti.",
@@ -108,7 +111,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             },
             new Candidate
             {
-                Id = Corvino, Trade = "Ladro con una lista", Manners = "Si siede sempre con le spalle al muro. Lo minacciano da quando è nato, e ormai si annoia. Se uno è gentile non sa dove mettere le mani.",
+                Id = Corvino, Race = "tiefling", Age = 38, Trade = "Ladro con una lista", Manners = "Si siede sempre con le spalle al muro. Lo minacciano da quando è nato, e ormai si annoia. Se uno è gentile non sa dove mettere le mani.",
                 Skill = "Apre qualunque porta, tranne quella di casa sua.", Rumour = "un ladro ruba solo a chi è scritto su una lista, e la lista è di famiglia",
                 Likes = Rite.Manner.Gentle, Hates = Rite.Manner.Fear, Wish = "l’ultimo nome della sua lista", Price = 4,
                 Asks = "Ho una lista di chi ha venduto mio fratello. Manca un nome, l’ultimo. Voglio quello.",

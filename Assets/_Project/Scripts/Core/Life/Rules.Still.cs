@@ -72,12 +72,21 @@ namespace FreeWarlockPacts.Core.Life
         {
             var m = t.still;
             if (!m.On || t.day < m.since || m.guarded) return;
+            var last = m.shocks.LastOrDefault();
             if (!m.hers) Listen(t);
             if (t.still != m) return;
             if (m.stopped)
             {
                 // Chi torna da un viaggio posa la borsa, e poi non la riprende.
                 m.stone.AddRange(t.people.Where(p => t.Here(p) && p.id != m.witness && !m.safe.Contains(p.id) && !m.Holds(p.id)).Select(p => p.id));
+                return;
+            }
+            if (t.Quiet(Rivals.Stone))
+            {
+                m.since++;
+                if (m.due > 0) m.due++;
+                // Avevano promesso di non fare rumore.
+                if (m.shocks.LastOrDefault() != last) t.loudQuiet = true;
                 return;
             }
             Arrive(t);

@@ -19,7 +19,7 @@ namespace FreeWarlockPacts.Core.Life
     }
 
     /// <summary>Riempie una città di gente: famiglie, mestieri, classi, caratteri e legami, tutto dal seme.</summary>
-    public static class Settlers
+    public static partial class Settlers
     {
         private const string Orc = "orchi";
 

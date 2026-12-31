@@ -70,7 +70,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 }
             if (d.city.Length == 0)
             {
-                if (s.day < d.next || Choose(s, map) is not { } r) return;
+                if (s.day < d.next || Ages.Waits(s, Ages.Stone) || Choose(s, map) is not { } r) return;
                 (d.city, d.since, d.rumour) = (r.Id, s.day, 0);
                 if (Residents.Find(s, r.Id) is { } t) Afflict(s, t);
                 return;

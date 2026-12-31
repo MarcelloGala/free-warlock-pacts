@@ -616,6 +616,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Dove si trova qualcuno, a parole.</summary>
         public string Where(string id)
         {
+            // In paese Nello si chiama ancora come quando era solo un ragazzo che prega.
+            if (id == Cast.Nello) id = "nello";
             var p = S.Find(id);
             if (p.inside) return TownRooms.Find(p.room).Where;
             for (var i = 0; i < Marks.Count; i++)

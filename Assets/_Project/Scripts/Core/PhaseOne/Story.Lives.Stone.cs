@@ -10,7 +10,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
     /// </summary>
     internal sealed class LifeStone : LifeStory
     {
-        private const string W = Residents.Prefix + "warlock-custode-nani-m:Lo spolverino";
+        internal const string W = Residents.Prefix + "warlock-custode-nani-m:Lo spolverino";
         private const string Him = "Custode Immoto";
 
         public override string Truth => Life.Trouble.Stone;

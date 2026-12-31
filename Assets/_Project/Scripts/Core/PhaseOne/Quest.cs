@@ -109,6 +109,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (s.boardDay == s.day && s.boardTown == Town(s)) return;
             (s.boardDay, s.boardTown) = (s.day, Town(s));
             foreach (var q in s.quests) q.missed = false;
+            Truces.Tick(s, map);
             Devourer.Tick(s, map);
             AshKing.Tick(s, map);
             Warden.Tick(s, map);

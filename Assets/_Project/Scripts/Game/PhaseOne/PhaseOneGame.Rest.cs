@@ -64,6 +64,17 @@ namespace FreeWarlockPacts.Game.PhaseOne
             State.GoTo(State.afterRest);
         }
 
+        /// <summary>Ha vinto un altro: l'ultimo sogno, e poi cento anni dopo.</summary>
+        private IEnumerator Century()
+        {
+            yield return Curtain(true);
+            yield return DreamPlace();
+            yield return Talk(() => Ages.Dream(State));
+            yield return Awaken();
+            Ages.Pass(State, Trip.Map);
+            State.GoTo(Steps.Mondo);
+        }
+
         /// <summary>Fosco si sveglia: una luce, e il sogno si chiude.</summary>
         private IEnumerator Awaken()
         {

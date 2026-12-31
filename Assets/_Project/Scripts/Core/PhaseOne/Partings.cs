@@ -437,6 +437,33 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return Steps.Mondo;
         }
 
+        /// <summary>
+        /// Sono passati cento anni: chi viaggiava con Fosco non c'è più, e al suo posto si siede uno della gilda. Alla gilda i nomi si ereditano, insieme alle sedie.
+        /// </summary>
+        internal static void Heirs(PhaseOneState s)
+        {
+            var before = s.company.SelectMany(c => new[] { Own(c), c.guest }).ToList();
+            (s.leaving, s.hiring, s.lastBye) = ("", "", s.day);
+            s.offered.Clear();
+            foreach (var g in s.gone) g.told = true;
+            foreach (var c in new[] { Seat(s, O), Seat(s, N) })
+            {
+                var free = Free(s, c.seat);
+                var fresh = free.Where(m => !before.Contains(m.Id)).ToList();
+                if (fresh.Count == 0) fresh = free;
+                var one = fresh[s.dice.Range(0, fresh.Count)].Id;
+                Change(s, c, () =>
+                {
+                    (c.who, c.guest, c.kept) = (one, "", 0);
+                    (c.since, c.hints, c.hintDay, c.rolled, c.news) = (s.day, 0, s.day, 0, false);
+                    (c.bye, c.toward, c.byeDay, c.byeJobs) = ("", "", 0, 0);
+                });
+                Warmer(s, c.seat, -Bond(s, c.seat));
+            }
+            s.kits.RemoveAll(k => k.who.StartsWith("via:", StringComparison.Ordinal));
+            s.notes.Add($"Davanti al nido c’erano {string.Join(" e ", s.company.Where(c => c.seat == O || s.WithNello).Select(c => Cast.Name(c.seat)))}, con un foglio della gilda. L’appuntamento era stato preso cento anni fa");
+        }
+
         /// <summary>Il lavoro è finito: chi era in prestito torna alla gilda, e chi era rimasto in locanda si riprende il posto.</summary>
         internal static void Back(PhaseOneState s)
         {

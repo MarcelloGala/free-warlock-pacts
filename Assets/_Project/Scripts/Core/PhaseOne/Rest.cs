@@ -130,11 +130,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>
         /// Il riposo lungo: si addormentano. Rende il sogno che comincia: prima quello del livello, se è pronto, se no quello che toccava.
         /// </summary>
-        public static string FallAsleep(PhaseOneState s) => s.Asleep(s.afterDream == Steps.SognoRiposo && s.LevelReady ? s.afterRest : s.afterDream);
+        public static string FallAsleep(PhaseOneState s) => Ages.Tonight(s) ? Steps.CentoAnni : s.Asleep(s.afterDream == Steps.SognoRiposo && s.LevelReady ? s.afterRest : s.afterDream);
 
         /// <summary>È mattina, dopo un riposo lungo.</summary>
         public static void WakeUp(PhaseOneState s)
         {
+            Truces.Settle(s);
             Clock.Sleep(s);
             Mend(s);
         }
@@ -178,6 +179,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// </summary>
         public static List<Line> Dream(PhaseOneState s)
         {
+            if (Truces.Offers(s) is { } who) return Truces.Talk(s, who);
             var hard = s.bond + s.nello < 0;
             var hurt = Needed(s);
             // Dal giorno, e non da come la pensa di te: quello cambia mentre gli parli, e il sogno già raccontato no.

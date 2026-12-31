@@ -68,6 +68,7 @@ namespace FreeWarlockPacts.Tests
             trip.Stroll();
             var town = new TownDay(s.town, s.dice);
             Assert.That(() => trip.Guide(town), Throws.Nothing);
+            Assert.That(town.Where(Cast.Nello), Is.Not.Empty, "Nello in paese ha un altro nome");
             Assert.That(town.Rounds("nello"), Is.EqualTo(Routine.Heading(s.life, Cast.Nello, Clock.Now(s))));
         }
 

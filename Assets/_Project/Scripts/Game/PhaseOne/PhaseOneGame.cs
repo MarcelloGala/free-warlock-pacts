@@ -306,6 +306,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.Riposo: return ShortRest();
                 case Steps.RiposoLungo: return LongRest();
                 case Steps.SognoRiposo: return RestDream();
+                case Steps.CentoAnni: return Century();
                 case Steps.Giro: return Town();
                 case Steps.Addio: return FarewellSupper();
                 case Steps.Gilda: return GuildTable();

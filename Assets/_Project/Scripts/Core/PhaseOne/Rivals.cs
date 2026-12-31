@@ -87,6 +87,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 // Dove ha perso torna appena può, senza riposarsi prima.
                 var back = d.grudges.Where(g => !g.used && s.day >= g.due).OrderBy(g => g.due).FirstOrDefault();
+                if (Ages.Waits(s, Ages.Hunger)) return;
                 var city = back?.city ?? (s.day < d.next ? null : Choose(s, map)?.Id);
                 if (city == null) return;
                 if (back != null) back.used = true;

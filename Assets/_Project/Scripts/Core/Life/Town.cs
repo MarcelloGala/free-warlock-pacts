@@ -136,6 +136,23 @@ namespace FreeWarlockPacts.Core.Life
         public IEnumerable<Person> Around(Person a) => people.Where(p => p != a && p.Adult && Free(p));
         public IEnumerable<Person> Family(Person a) => a.bonds.Where(b => b.kin != Kin.None).Select(b => Get(b.who));
 
+        /// <summary>Con quale Lord c'è una tregua qui (vuoto = nessuna), e da che giorno a che giorno; e se nel frattempo qualcuno ha fatto rumore lo stesso.</summary>
+        public string quiet = "";
+        public int quietFrom, quietTo;
+        public bool loudQuiet;
+
+        /// <summary>Oggi il suo piano è fermo.</summary>
+        internal bool Quiet(string lord) => quiet == lord && day >= quietFrom && day <= quietTo && !loudQuiet;
+        internal void Rest(string lord, int from, int to) => (quiet, quietFrom, quietTo, loudQuiet) = (lord, from, to, false);
+        internal void Wake() => (quiet, loudQuiet) = ("", false);
+        /// <summary>Riparte più avanti di dove si era fermato.</summary>
+        internal void Hurry(string lord, int days)
+        {
+            if (lord == Rivals.Hunger && blight.since > 0) blight.since = Math.Max(1, blight.since - days);
+            else if (lord == Rivals.Ash && play.since > 0) play.since = Math.Max(1, play.since - days);
+            else if (lord == Rivals.Stone && still.since > 0) still.since = Math.Max(1, still.since - days);
+        }
+
         /// <summary>Un giorno passa: la gente si incontra, gli strascichi maturano, succede quello che deve succedere.</summary>
         public void Pass()
         {
@@ -307,5 +324,12 @@ namespace FreeWarlockPacts.Core.Life
             p.level++;
             return true;
         }
+    }
+
+    /// <summary>I tre Lord rivali, per nome breve.</summary>
+    public static class Rivals
+    {
+        public const string Hunger = "divoratore", Ash = "cenere", Stone = "custode";
+        public static readonly string[] All = { Hunger, Ash, Stone };
     }
 }

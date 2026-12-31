@@ -12,7 +12,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
     public sealed partial class PhaseOneGame
     {
         private string Rises => $"Ha abbastanza esperienza: adesso è al livello {State.level}, con {State.MaxHp} punti vita.";
-        private string Friends => State.WithNello ? " Anche Ottavia e Nello sono diventati più forti." : " Anche Ottavia è diventata più forte.";
+        private string Friends => State.WithNello ? $" Anche {Cast.Name(Cast.Ottavia)} e {Cast.Name(Cast.Nello)} sono più forti." : $" Anche {Cast.Name(Cast.Ottavia)} è più forte.";
 
         private IEnumerator SecondNight()
         {
@@ -233,7 +233,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private IEnumerator FourthNight()
         {
             yield return Curtain(true);
-            if (State.line == 0) yield return Tell("Quella notte Ottavia si mette tra Fosco e la porta. Dice che è per l’aria. Fosco si addormenta contando i saluti.", Rises + Friends);
+            if (State.line == 0) yield return Tell(State.age.count > 0 ? "Quella notte Fosco si addormenta contando i saluti. Cent’anni fa ne aveva di più." : "Quella notte Ottavia si mette tra Fosco e la porta. Dice che è per l’aria. Fosco si addormenta contando i saluti.", Rises + Friends);
             yield return DreamPlace();
             yield return Talk(() => Lesson.FourthNight(State), picked: c =>
             {

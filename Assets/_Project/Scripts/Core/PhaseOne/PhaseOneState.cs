@@ -50,6 +50,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string SognoBanda = "sogno-banda", SceltaBanda = "scelta-banda", ScontroBanda = "scontro-banda", AddioBanda = "addio-banda", GildaBanda = "gilda-banda";
         /// <summary>Qualcuno se ne va per la sua strada, e poi alla gilda si sceglie chi viene dopo, o si fa cambio per un lavoro (vedi <see cref="Partings"/>).</summary>
         public const string Addio = "addio", Gilda = "gilda", Alleati = "alleati";
+        /// <summary>Ha vinto un altro Lord: il sogno dei cento anni (vedi <see cref="Ages"/>).</summary>
+        public const string CentoAnni = "cento-anni";
     }
 
     /// <summary>
@@ -136,6 +138,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public AshKingState ashKing = new AshKingState();
         /// <summary>Il terzo Lord rivale (vedi <see cref="Warden"/>).</summary>
         public WardenState warden = new WardenState();
+        /// <summary>Quante volte ha vinto uno di loro, e sono passati cento anni (vedi <see cref="Ages"/>).</summary>
+        public AgeState age = new AgeState();
+        /// <summary>Le tregue con loro (vedi <see cref="Truces"/>).</summary>
+        public List<Truce> truces = new List<Truce>();
         /// <summary>Il rito del nuovo patto (vedi <see cref="Rite"/>), i warlock dopo Fosco, e i ragni ricognitori (vedi <see cref="Scouts"/>).</summary>
         public RiteState rite = new RiteState();
         public List<PactedState> pacted = new List<PactedState>();

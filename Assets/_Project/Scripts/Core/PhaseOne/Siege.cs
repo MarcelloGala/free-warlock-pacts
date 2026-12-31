@@ -245,6 +245,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>Le scelte: quando Fosco esce allo scoperto, cosa fa dei soldati davanti a tutti, e cosa lascia dire al re.</summary>
         public const string Soon = "altamura-subito", Late = "altamura-tardi", Struck = "altamura-colpiti", Spared = "altamura-mandati-via", KingSilenced = "altamura-re-zitto", KingHeard = "altamura-re-ascoltato";
+        internal static IEnumerable<string> Passed => Passing.Append(Counted).Append(KingSilenced).Append(KingHeard).Append(SiegeTales.Fell);
         private static readonly string[] Passing = { Soon, Late, Struck, Spared };
 
         public const float StartHour = 6;

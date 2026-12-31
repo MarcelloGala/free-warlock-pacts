@@ -10,7 +10,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
     /// </summary>
     internal sealed class LifeLines : LifeStory
     {
-        private const string W = Residents.Prefix + "warlock-cenere-elfi-m:Il suggeritore";
+        internal const string W = Residents.Prefix + "warlock-cenere-elfi-m:Il suggeritore";
         private const string Him = "Re di Cenere";
 
         public override string Truth => Life.Trouble.Lines;

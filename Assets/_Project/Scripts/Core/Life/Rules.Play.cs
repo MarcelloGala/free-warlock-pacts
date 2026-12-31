@@ -69,6 +69,12 @@ namespace FreeWarlockPacts.Core.Life
                 Finale(t);
                 return;
             }
+            if (t.Quiet(Rivals.Ash) && m.revolt < 0)
+            {
+                m.since++;
+                if (m.hunted >= 0) m.due++;
+                return;
+            }
             var stage = m.Stage(t.day);
             if (stage >= Play.Lines) Spread(t);
             Stalk(t);
@@ -179,7 +185,7 @@ namespace FreeWarlockPacts.Core.Life
         public static bool Recites(Town t, Person p) => t.play.On && t.play.reciting.Contains(p.id);
 
         /// <summary>Ha sognato un altro finale, e da domani lo racconta.</summary>
-        internal static Deed Rewrite(Town t, Person p, int night)
+        public static Deed Rewrite(Town t, Person p, int night)
         {
             var m = t.play;
             m.night = night;

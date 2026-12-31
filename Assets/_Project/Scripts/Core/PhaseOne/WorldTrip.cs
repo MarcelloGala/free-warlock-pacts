@@ -122,6 +122,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public void Open()
         {
             Villages.Appear(S, Map);
+            Truces.Tick(S, Map);
             Devourer.Tick(S, Map);
             AshKing.Tick(S, Map);
             Warden.Tick(S, Map);
@@ -150,6 +151,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>Da dove si misurano le distanze.</summary>
         private string From => Leg != null ? Leg.A : W.at;
+
+        /// <summary>Da capo: di nuovo a Gormash, con delle strade tra cui scegliere (vedi <see cref="Ages"/>).</summary>
+        internal static void Restart(PhaseOneState s, WorldMap map) => new WorldTrip(s, map).Begin();
 
         /// <summary>La prima volta sono a Gormash, e conoscono solo la strada fatta dalla rovina.</summary>
         private void Begin()
