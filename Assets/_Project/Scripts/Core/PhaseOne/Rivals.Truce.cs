@@ -49,9 +49,32 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>C'è una tregua su questa città.</summary>
         public static bool On(PhaseOneState s, string city) => s.truces.Any(t => t.on && t.city == city);
 
-        private static (string city, int since) Now(PhaseOneState s, string who) => who == Rivals.Hunger ? (s.devourer.city, s.devourer.since) : who == Rivals.Ash ? (s.ashKing.city, s.ashKing.since) : (s.warden.city, s.warden.since);
+        internal static (string city, int since) Now(PhaseOneState s, string who) => who == Rivals.Hunger ? (s.devourer.city, s.devourer.since) : who == Rivals.Ash ? (s.ashKing.city, s.ashKing.since) : (s.warden.city, s.warden.since);
 
-        private static void Shift(PhaseOneState s, string who, int days)
+        /// <summary>Come si chiama la città che ha in mano, per chi non ha la mappa davanti; vuoto se non ne ha.</summary>
+        internal static string Place(PhaseOneState s, string who) => s.truces.Find(t => t.who == who) is { } t && t.city == Now(s, who).city ? t.name : "";
+
+        /// <summary>Lascia la città che stava prendendo, e fino a quel giorno non ne sceglie altre.</summary>
+        internal static void Leave(PhaseOneState s, string who, int next)
+        {
+            if (who == Rivals.Hunger) (s.devourer.city, s.devourer.next) = ("", next);
+            else if (who == Rivals.Ash) (s.ashKing.city, s.ashKing.next) = ("", next);
+            else (s.warden.city, s.warden.next) = ("", next);
+        }
+
+        /// <summary>Comincia da oggi in questa città.</summary>
+        internal static void Settle(PhaseOneState s, string who, string city)
+        {
+            if (who == Rivals.Hunger) (s.devourer.city, s.devourer.since, s.devourer.rumour) = (city, s.day, 0);
+            else if (who == Rivals.Ash) (s.ashKing.city, s.ashKing.since, s.ashKing.rumour) = (city, s.day, 0);
+            else (s.warden.city, s.warden.since, s.warden.rumour) = (city, s.day, 0);
+            if (!(Residents.Find(s, city) is { } t)) return;
+            if (who == Rivals.Hunger) Devourer.Afflict(s, t);
+            else if (who == Rivals.Ash) AshKing.Afflict(s, t);
+            else Warden.Afflict(s, t);
+        }
+
+        internal static void Shift(PhaseOneState s, string who, int days)
         {
             if (who == Rivals.Hunger) s.devourer.since += days;
             else if (who == Rivals.Ash) s.ashKing.since += days;
@@ -142,13 +165,19 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Chi stanotte viene a proporre una tregua; null se nessuno. Non si tratta quando la città sta già cadendo.</summary>
         public static string Offers(PhaseOneState s)
         {
-            if (!s.InWorld || s.guest.Length > 0 || s.truces.Any(t => t.on)) return null;
+            if (!s.InWorld || s.guest.Length > 0 || s.truces.Any(t => t.on) || s.clash.holder.Length > 0) return null;
             return Rivals.All.FirstOrDefault(who =>
             {
                 var t = s.truces.Find(x => x.who == who);
-                var (city, since) = Now(s, who);
-                return t != null && Ages.Known(s, who) && city.Length > 0 && city == t.city && t.name.Length > 0 && s.day >= t.next && s.day - since < (who == Rivals.Stone ? Warden.Lasts - 10 : 32) && !Late(s, who, city);
+                return t != null && Ages.Known(s, who) && Place(s, who).Length > 0 && s.day >= t.next && Early(s, who);
             });
+        }
+
+        /// <summary>Ha una città in mano, e non sta ancora cadendo.</summary>
+        internal static bool Early(PhaseOneState s, string who)
+        {
+            var (city, since) = Now(s, who);
+            return city.Length > 0 && s.day - since < (who == Rivals.Stone ? Warden.Lasts - 10 : 32) && !Late(s, who, city);
         }
 
         private static bool Late(PhaseOneState s, string who, string city) => Residents.Find(s, city)?.town is { } t && (who == Rivals.Ash ? t.play.revolt >= 0 || t.play.crowned || !t.play.On : who == Rivals.Stone ? t.still.stopped : t.blight.lost);
@@ -179,7 +208,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var ask = new Line(w, "Cosa riferisco?",
                 new Choice { Text = "«Due mesi. Poi contiamo le posate.»", Kind = "Accetta la tregua", Cost = Cost, Then = new[] { new Line(w, "Una firma qui. Va bene anche una zampa."), new Line(M, "Mente. Ma anch’io, quindi siamo pari.") } },
                 new Choice { Text = $"«Digli che {name} ha già una padrona.»", Kind = "Rifiuta", Then = new[] { new Line(w, "Lo riferisco. Di solito lo prende male, e tocca sempre a me dirglielo.") } },
-                new Choice { Text = "Resta in silenzio.", Kind = "Silenzio", Then = new[] { new Line(w, "Silenzio. Lo riferisco parola per parola.") } });
+                Clashes.Target(s, who) is { } other
+                    ? new Choice
+                    {
+                        Text = $"«Chiedigli se sa cosa fa {Ages.Name(other)}, {Clashes.A(Place(s, other))}.»", Kind = "Mettili uno contro l’altro", Cost = Clashes.Cost,
+                        Then = new[] { new Line(w, "A me non lo dicono mai, dove sono gli altri."), new Line(M, "Non dire che te l’ho detto io."), new Line(w, "Dirò che l’ho sognato. È anche vero.") }
+                    }
+                    : new Choice { Text = "Resta in silenzio.", Kind = "Silenzio", Then = new[] { new Line(w, "Silenzio. Lo riferisco parola per parola.") } });
             return Dialogues.Chain(s, opening.Append(ask).ToArray(), new[] { new Line(Tale, "Quando Fosco apre gli occhi la sedia è vuota. È ancora calda.") });
         }
 
@@ -191,6 +226,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (s.picks[0] != 0)
             {
                 t.next = s.day + Refused;
+                if (s.picks[0] == 2) Clashes.Push(s, who);
                 return;
             }
             (t.on, t.since, t.last, t.until, t.breaks) = (true, s.day, s.day, s.day + Lasts, s.day + s.dice.Range(Soonest, Latest + 1));

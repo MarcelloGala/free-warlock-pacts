@@ -20,6 +20,8 @@ namespace FreeWarlockPacts.Tests
             var s = Abroad(seed, seen ? at : WorldTrip.Home).S;
             s.Remember(Conquest.Finished);
             s.power = 9;
+            // Qui si guarda uno solo: gli altri due non vengono a litigargli la città.
+            s.clash.next = 9999;
             if (seen) Residents.Open(s, Map, at);
             Wait(s, Devourer.Before + 20);
             Assert.That(Truces.Offers(s), Is.Null, "nessuno tratta con chi non lo conosce");

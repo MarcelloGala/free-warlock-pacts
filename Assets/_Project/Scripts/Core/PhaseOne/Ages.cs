@@ -197,6 +197,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             (s.devourer, s.ashKing, s.warden) = (new DevourerState(), new AshKingState(), new WardenState());
             if (seat != null) Taken(s, who).Add(seat);
             s.truces.Clear();
+            s.clash = new ClashState();
 
             Partings.Heirs(s);
             Residents.Later(s, map);
