@@ -9,7 +9,7 @@ using UnityEngine.UIElements;
 namespace FreeWarlockPacts.Game.UI
 {
     /// <summary>
-    /// Le schermate a tutto schermo sopra il gioco: titolo con i 3 slot, scelta del primo patto
+    /// Le schermate a tutto schermo sopra il gioco: titolo (<see cref="TitleMenu"/>), scelta del primo patto
     /// (carte dei candidati + anteprima grande) e introduzione a pagine.
     /// </summary>
     public sealed class Screens
@@ -18,9 +18,7 @@ namespace FreeWarlockPacts.Game.UI
         private readonly GameController _game;
         private readonly List<SpriteElement> _sprites = new List<SpriteElement>();
 
-        private int _selectedSlot;
-        private bool _confirmOverwrite;
-        private int _confirmDelete = -1;
+        private readonly TitleMenu _title;
         private int _candidate;
         private int _introPage;
 
@@ -28,11 +26,13 @@ namespace FreeWarlockPacts.Game.UI
         {
             _game = game;
             _root = Ui.El("screen", parent);
+            _title = new TitleMenu(parent, game);
             Hide();
         }
 
         public void Hide()
         {
+            _title.Hide();
             _root.Clear();
             _sprites.Clear();
             Ui.SetVisible(_root, false);
@@ -45,6 +45,7 @@ namespace FreeWarlockPacts.Game.UI
 
         private VisualElement Begin(string classes)
         {
+            _title.Hide();
             _root.Clear();
             _sprites.Clear();
             _root.ClearClassList();
@@ -68,190 +69,8 @@ namespace FreeWarlockPacts.Game.UI
 
         public void ShowTitle()
         {
-            var recent = SaveSlots.MostRecent();
-            _selectedSlot = recent >= 0 ? recent : 0;
-            _confirmOverwrite = false;
-            BuildTitle();
-        }
-
-        private const string NoScene = "La Fase 1 è in 3D e qui la scena non parte: serve il pacchetto Universal RP (vedi Console).";
-
-        private void BuildTitle() => BuildTitle(null);
-
-        private void BuildTitle(string warning)
-        {
-            var root = Begin("title-screen");
-            var left = Ui.El("title-left", root);
-            Ui.Text("FREE WARLOCK PACTS", "title-logo", left);
-            Ui.Text("Sei un'entità antica. Loro sono i tuoi patti.", "title-tagline", left);
-
-            var menu = Ui.El("title-menu", left);
-            var slots = Enumerable.Range(0, SaveSlots.Count).Select(SaveSlots.Load).ToArray();
-            var selected = slots[_selectedSlot];
-
-            Ui.Btn("Nuova partita", () =>
-            {
-                if (!_game.NewPhaseOne()) BuildTitle(NoScene);
-            }, "title-btn btn--pri", menu);
-            Ui.Btn("Salta il tutorial", () =>
-            {
-                if (!_game.NewPhaseOneAfterTutorial()) BuildTitle(NoScene);
-            }, "title-btn", menu);
-            var auto = SaveSlots.Load(SaveSlots.Auto);
-            if (auto != null && auto.Playable)
-                Ui.Btn("Riprendi da dove eri", () =>
-                {
-                    if (!_game.Continue(SaveSlots.Auto)) BuildTitle(NoScene);
-                }, "title-btn", menu);
-            if (warning != null) Ui.Text(warning, "wrap blood", menu);
-
-            void OldGame()
-            {
-                if (selected != null && !_confirmOverwrite)
-                {
-                    _confirmOverwrite = true;
-                    BuildTitle();
-                    return;
-                }
-                _game.NewGame(_selectedSlot);
-            }
-
-            var compatible = selected != null && selected.Playable;
-            var cont = Ui.Btn($"Carica lo slot {_selectedSlot + 1}", () =>
-            {
-                if (!_game.Continue(_selectedSlot)) BuildTitle(selected.IsPhaseOne ? NoScene : null);
-            }, "title-btn", menu);
-            cont.SetEnabled(compatible);
-            Ui.Btn("Opzioni", BuildOptions, "title-btn", menu);
-            Ui.Btn("Crediti", BuildCredits, "title-btn", menu);
-            Ui.Btn("Esci", () => _game.QuitGame(), "title-btn", menu);
-            Ui.Btn(_confirmOverwrite ? $"Sicuro? Sovrascrivi lo slot {_selectedSlot + 1}" : $"Gioco vecchio (nello slot {_selectedSlot + 1})", OldGame,
-                "btn--small" + (_confirmOverwrite ? " btn--bad" : ""), menu);
-
-            var right = Ui.El("title-right", root);
-            Ui.Text("Slot di salvataggio", "panel-title", right);
-            var actionRows = new Dictionary<int, VisualElement>();
-            for (var i = 0; i < SaveSlots.Count; i++)
-            {
-                var index = i;
-                var data = slots[i];
-                var card = new Button(() =>
-                {
-                    _selectedSlot = index;
-                    _confirmOverwrite = false;
-                    _confirmDelete = -1;
-                    BuildTitle();
-                }) { text = "" };
-                Ui.AddClasses(card, "btn slot" + (i == _selectedSlot ? " slot--on" : ""));
-                Ui.Text($"Slot {i + 1}", "slot-num", card);
-                if (data == null)
-                {
-                    Ui.Text("vuoto", "slot-empty", card);
-                }
-                else
-                {
-                    Ui.Text(data.lordName, "slot-lord", card);
-                    var who = string.IsNullOrEmpty(data.heroClass) ? data.heroName : $"{data.heroName} · {data.heroClass} liv. {data.heroLevel}";
-                    Ui.Text(who, "slot-line", card);
-                    Ui.Text((data.IsPhaseOne ? "Fase 1" : $"Gioco vecchio, era {data.era}") + $", giorno {data.day} · salvato il {data.savedAt}", "k", card);
-                    if (!data.Playable) Ui.Text("Versione precedente del gioco: non si può continuare.", "k blood", card);
-                    // Le azioni stanno fuori dal pulsante dello slot, così un clic non seleziona anche lo slot.
-                    var actions = Ui.El("row slot-actions");
-                    actionRows[index] = actions;
-                    if (_confirmDelete == index)
-                    {
-                        Ui.Text("Eliminare questo salvataggio? Non si torna indietro.", "k blood", actions);
-                        Ui.Btn("Sì, elimina", () =>
-                        {
-                            SaveSlots.Delete(index);
-                            FreeWarlockPacts.Game.Narration.TextCacheStore.Delete(index);
-                            _confirmDelete = -1;
-                            _confirmOverwrite = false;
-                            BuildTitle();
-                        }, "btn--bad btn--small", actions);
-                        Ui.Btn("Annulla", () => { _confirmDelete = -1; BuildTitle(); }, "btn--small", actions);
-                    }
-                    else
-                    {
-                        Ui.Btn("Elimina", () => { _confirmDelete = index; BuildTitle(); }, "btn--bad btn--small", actions);
-                    }
-                }
-                right.Add(card);
-                if (actionRows.TryGetValue(index, out var row)) right.Add(row);
-            }
-            Ui.Text("Negli slot salvi tu, quando vuoi. La partita in corso si ricorda da sola a ogni scena e quando esci: la ritrovi con \"Riprendi da dove eri\".", "k", right);
-        }
-
-        private void BuildOptions()
-        {
-            var root = Begin("title-screen");
-            var box = Ui.El("panel options", root);
-            Ui.Text("Opzioni", "modal-title", box);
-
-            Ui.Text("Narratore", "panel-title", box);
-            Ui.Text("Template: frasi già scritte, istantanee. Integrato: un piccolo modello dentro il gioco riscrive le cose che ti riguardano (preghiere, i tuoi warlock, i complotti scoperti). Gira sul tuo PC, offline; il testo arriva qualche secondo dopo.", "k wrap", box);
-            var row = Ui.El("row", box);
-            Ui.Btn("Template", () => { _game.OptUseLlm = false; BuildOptions(); }, !_game.OptUseLlm ? "btn--on" : null, row);
-            Ui.Btn("Integrato", () => { _game.OptUseLlm = true; BuildOptions(); }, _game.OptUseLlm ? "btn--on" : null, row);
-            Ui.Text("Stato: " + _game.Narrator.Local.StatusText, "k", box);
-
-            var models = LocalNarrator.AvailableModels();
-            if (models.Count > 1)
-            {
-                Ui.Text("Modello", "panel-title", box);
-                var mrow = Ui.El("row-wrap", box);
-                foreach (var m in models)
-                {
-                    var name = m;
-                    Ui.Btn(m.Replace(".gguf", ""), () => { _game.OptModel = name; BuildOptions(); }, _game.Narrator.Local.ModelFile == m ? "btn--on" : null, mrow);
-                }
-            }
-
-            Ui.Text("Velocità iniziale", "panel-title", box);
-            var speed = Ui.El("row", box);
-            foreach (var v in new[] { 1, 2, 4 })
-            {
-                var value = v;
-                Ui.Btn(v + "x", () => { _game.OptSpeed = value; BuildOptions(); }, _game.OptSpeed == v ? "btn--on" : null, speed);
-            }
-
-            Ui.Text("Scene di viaggio", "panel-title", box);
-            Ui.Text("Alta: 3D con ombre morbide, sfocatura e aloni. Bassa: 3D più leggero, se il PC fatica. 2D: il disegno piatto di prima.", "k wrap", box);
-            var scenes = Ui.El("row", box);
-            foreach (var (label, q) in new[] { ("Alta", SceneQuality.Alta), ("Bassa", SceneQuality.Bassa), ("2D", SceneQuality.Piatta) })
-            {
-                var value = q;
-                Ui.Btn(label, () => { _game.OptScenes = value; BuildOptions(); }, _game.OptScenes == q ? "btn--on" : null, scenes);
-            }
-
-            Ui.Text("Cartella dei salvataggi", "panel-title", box);
-            Ui.Text(Application.persistentDataPath, "k", box);
-
-            var bottom = Ui.El("row", box);
-            bottom.style.marginTop = 14;
-            Ui.Btn("Indietro", BuildTitle, "btn--pri", bottom);
-        }
-
-        private void BuildCredits()
-        {
-            var root = Begin("title-screen");
-            var scroll = new ScrollView();
-            scroll.AddToClassList("panel");
-            scroll.AddToClassList("options");
-            root.Add(scroll);
-            Ui.Text("Crediti", "modal-title", scroll);
-            Ui.Text("Free Warlock Pacts", "panel-title", scroll);
-            foreach (var c in FreeWarlockPacts.Core.Util.Credits.All)
-            {
-                Ui.Text(c.Title, "panel-title", scroll);
-                Ui.Text(c.What, "k wrap", scroll);
-                Ui.Text(c.Notice, "k wrap", scroll);
-            }
-            Ui.Text(FreeWarlockPacts.Core.Util.Credits.Disclaimer, "k wrap", scroll);
-
-            var bottom = Ui.El("row", scroll);
-            bottom.style.marginTop = 14;
-            Ui.Btn("Indietro", BuildTitle, "btn--pri", bottom);
+            Hide();
+            _title.Show();
         }
 
         // ================================================================ scelta del primo patto

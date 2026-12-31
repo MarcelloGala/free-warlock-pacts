@@ -1,0 +1,74 @@
+/* I menu: titolo, slot, opzioni, menu in gioco, fine di Gormash. Le cornici le disegna PixelFrame (MenuKit.cs). Va caricato dopo gli altri fogli. */
+.mk { color: #efe8f7; font-size: 20px; -unity-font-definition: resource("Fonts/CrimsonPro-Regular"); }
+.mk .mk-fill, .mk-fill { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.mk-veil { background-color: rgba(8, 5, 16, 0.68); align-items: center; justify-content: center; }
+.mk-background { background-color: #0a0614; background-image: resource("UI/Pixel/menu/titolo"); -unity-background-scale-mode: scale-and-crop; }
+
+.mk .mk-window { padding: 50px 60px; }
+.mk .mk-window--menu { width: 550px; align-items: center; }
+.mk .mk-window--wide { width: 1000px; min-height: 700px; max-height: 860px; padding: 50px 74px; }
+.mk .mk-window--new { width: 900px; padding: 50px 42px; }
+.mk .mk-window--end { width: 1350px; height: 820px; padding: 50px 70px 46px 70px; align-items: center; }
+.mk .mk-title { font-size: 40px; color: #ffd890; margin: 0; padding: 0; -unity-font-definition: resource("Fonts/Cinzel-Bold"); }
+.mk .mk-window--end > .mk-title { font-size: 55px; }
+.mk .mk-sub { font-size: 27px; color: #ffd890; margin: 0; padding: 0; white-space: normal; -unity-font-definition: resource("Fonts/Cinzel-Bold"); }
+.mk .mk-note { font-size: 18px; color: #e0d6f0; margin: 0; padding: 0; white-space: normal; }
+.mk .mk-under { color: #d8c4ff; margin: 2px 0 18px 0; }
+.mk .mk-lilac { color: #d8c4ff; margin-bottom: 10px; }
+.mk .mk-bad { color: #ff9aab; }
+.mk .mk-strong { -unity-font-definition: resource("Fonts/CrimsonPro-SemiBold"); color: #fff4d8; }
+.mk .mk-foot { flex-direction: row; justify-content: flex-end; align-self: stretch; margin-top: auto; padding-top: 18px; flex-shrink: 0; }
+
+/* Titolo */
+.mk .mk-front { position: absolute; left: 95px; top: 84px; width: 700px; align-items: flex-start; }
+.mk .mk-logo { font-size: 70px; color: #ffd890; margin: 0; padding: 0; -unity-font-definition: resource("Fonts/Cinzel-Bold"); }
+.mk .mk-tagline { font-size: 22px; color: #e0d6f0; margin: 12px 0 30px 0; padding: 0; }
+
+/* Bottoni */
+.mk .mk-btn { background-color: rgba(0, 0, 0, 0); background-image: none; border-width: 0; border-radius: 0; margin: 0; padding: 0 24px; color: #efe8f7; justify-content: center; align-items: stretch; flex-shrink: 0; -unity-text-align: middle-left; transition-duration: 0s; }
+.mk .mk-btn:hover { background-color: rgba(0, 0, 0, 0); }
+.mk .mk-btn:active { background-color: rgba(0, 0, 0, 0); translate: 0 2px; }
+.mk .mk-btn:disabled { opacity: 0.5; }
+.mk .mk-btn-text { font-size: 22px; margin: 0; padding: 0; }
+.mk .mk-entry { width: 400px; height: 65px; margin-bottom: 10px; }
+.mk .mk-entry--tall { height: 88px; }
+.mk .mk-medium { width: 275px; height: 60px; margin-left: 20px; }
+.mk .mk-medium > .mk-btn-text, .mk .mk-choice > .mk-btn-text { -unity-text-align: middle-center; }
+.mk .mk-choice { min-width: 170px; height: 55px; padding: 0 16px; margin-left: 14px; }
+.mk .mk-choice > .mk-btn-text { font-size: 20px; }
+.mk .mk-link { background-color: rgba(0, 0, 0, 0); background-image: none; border-width: 0; margin: 0; padding: 12px 16px; font-size: 20px; color: #fff4d8; -unity-font-definition: resource("Fonts/CrimsonPro-SemiBold"); }
+.mk .mk-link.mk-bad { color: #ff9aab; }
+.mk .mk-link:hover { background-color: rgba(0, 0, 0, 0); color: #ffd890; }
+
+/* Nuova partita */
+.mk .mk-starts { flex-direction: row; justify-content: space-between; }
+.mk .mk-start { width: 400px; }
+.mk .mk-start > .mk-note { padding: 6px 8px; }
+
+/* Slot */
+.mk .mk-slot { height: 125px; margin-top: 14px; flex-shrink: 0; }
+.mk .mk-slot-btn { height: 125px; flex-direction: row; align-items: center; justify-content: flex-start; padding: 0 30px; }
+.mk .mk-slot-number { width: 118px; font-size: 24px; color: #ffd890; margin: 0; padding: 0; -unity-font-definition: resource("Fonts/Cinzel-Bold"); }
+.mk .mk-slot-text { flex-grow: 1; flex-shrink: 1; }
+.mk .mk-links { position: absolute; right: 22px; top: 0; bottom: 0; flex-direction: row; align-items: center; }
+
+/* Opzioni */
+.mk .mk-option { flex-direction: row; align-items: center; border-bottom-width: 1px; border-color: #3d3158; padding: 14px 0; flex-shrink: 0; }
+.mk .mk-option-text { flex-grow: 1; flex-shrink: 1; flex-basis: 0; padding-right: 20px; }
+.mk .mk-scroll { flex-grow: 1; flex-shrink: 1; margin-top: 10px; }
+.mk .mk-scroll .mk-sub { margin-top: 14px; }
+.mk .mk-last { margin-top: 18px; }
+
+/* Gormash è tua */
+.mk .mk-outcome { font-size: 22px; margin: 2px 0 0 0; padding: 0; white-space: normal; -unity-text-align: middle-center; }
+.mk .mk-rule { width: 300px; height: 30px; margin: 8px 0 14px 0; flex-shrink: 0; }
+.mk .mk-end { flex-direction: row; align-self: stretch; flex-grow: 1; flex-shrink: 1; }
+.mk .mk-niche { width: 270px; height: 410px; margin-right: 44px; flex-shrink: 0; }
+.mk .mk-end-hero { width: 430px; margin-right: 46px; flex-shrink: 0; }
+.mk .mk-fact { flex-direction: row; justify-content: space-between; border-bottom-width: 1px; border-color: #3d3158; padding: 9px 0; }
+.mk .mk-fact-value { font-size: 19px; margin: 0; padding: 0; max-width: 68%; white-space: normal; -unity-text-align: upper-right; }
+.mk .mk-end-story { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.mk .mk-end-story .mk-sub { margin-bottom: 6px; }
+.mk .mk-item { font-size: 19px; margin: 4px 0; padding: 0; white-space: normal; }
+.mk .mk-item--missed { color: #c0b4d6; }
+.mk .mk-sub--next { margin-top: 16px; }

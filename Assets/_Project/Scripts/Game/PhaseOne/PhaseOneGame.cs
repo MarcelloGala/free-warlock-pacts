@@ -29,22 +29,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             _game = game;
             _view = new PhaseOneView(root);
-            _view.SaveClicked += () => ShowSlots(true, -1);
-            _view.ReloadClicked += () => ShowSlots(false, -1);
-            _view.TitleClicked += () => _game.QuitToTitle();
-            _view.QuitClicked += () => _game.QuitGame();
-            _view.QualityClicked += () =>
-            {
-                _game.OptScenes = _game.OptScenes == SceneQuality.Bassa ? SceneQuality.Alta : SceneQuality.Bassa;
-                TellQuality();
-            };
-            TellQuality();
-            _view.DreamsClicked += () =>
-            {
-                _game.OptDreams = !_game.OptDreams;
-                _view.Dreams(_game.OptDreams);
-            };
-            _view.Dreams(_game.OptDreams);
+            ListenMenu();
             _view.BookAsked += Book;
             ListenBag();
 #if FWP_URP
@@ -55,19 +40,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _game.OptUseLlm = !_game.Narrator.UseLocal;
                 _view.Narrator(_game.Narrator.Label);
             };
-            _view.SkipTutorialClicked += () =>
-            {
-                var state = _main;
-                Tutorial.Skip(state);
-                Open(state);
-            };
             _view.MenuToggled += open =>
             {
                 if (!Playing) return;
                 _menuOpen = open;
                 KeepTime();
                 _view.Narrator(_game.Narrator.Label);
-                _view.CanSkipTutorial(Tutorial.Running(State));
+                _view.MenuNote(TimeNote());
             };
 #if FWP_URP
             Listen();
@@ -103,39 +82,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>I secondi di gioco di questo frame, senza salti se il PC si impunta.</summary>
         private static float Step(float most) => Mathf.Min(most * Mathf.Max(1, Time.timeScale), Time.deltaTime);
 
-        private void TellQuality() => _view.Quality(_game.OptScenes == SceneQuality.Bassa ? "bassa" : "alta");
-
         private static readonly (string id, string label)[] BookTabs = { ("compagnia", "Compagnia"), ("patti", "Patti"), ("missioni", "Missioni"), ("cronaca", "Cronaca") };
 
         private void Book(string tab)
         {
             if (Playing) _view.ShowBook(tab, BookTabs, tab == "patti" ? Journal.Pacts(_main) : tab == "missioni" ? Journal.Quests(_main) : tab == "cronaca" ? Journal.Chronicle(_main) : Journal.Company(_main));
-        }
-
-        /// <summary>I 3 slot, per salvare o caricare. Per sovrascrivere serve un secondo clic (<paramref name="sure"/>).</summary>
-        private void ShowSlots(bool save, int sure)
-        {
-            var items = new List<(string, string, bool, Action)>();
-            for (var i = 0; i < SaveSlots.Count; i++)
-            {
-                var slot = i;
-                var data = SaveSlots.Load(slot);
-                var info = data == null ? "vuoto" : $"{(data.IsPhaseOne ? "Fase 1" : "Gioco vecchio")}, {data.heroName} liv. {data.heroLevel}, salvato il {data.savedAt}";
-                if (save)
-                    items.Add((sure == slot ? $"Slot {slot + 1}: sicuro? Sovrascrivi" : $"Slot {slot + 1}", info, true, () =>
-                    {
-                        if (data != null && sure != slot)
-                        {
-                            ShowSlots(true, slot);
-                            return;
-                        }
-                        _view.HideSlots();
-                        _view.Toast(_game.SavePhaseOne(slot) ? $"Partita salvata nello slot {slot + 1}." : "Salvataggio non riuscito.");
-                    }));
-                else
-                    items.Add(($"Slot {slot + 1}", info, data != null && data.IsPhaseOne && data.Playable, () => _game.Continue(slot)));
-            }
-            _view.ShowSlots(save ? "Salva" : "Carica", items);
         }
 
         /// <summary>Chiude tutto e spegne la scena.</summary>
@@ -644,26 +595,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 Slide(_panFrom - new Vector2(by.x, by.y * 1.4f) * k);
                 _rig.Pace = 0.2f;
             }
-        }
-
-        // ---------------------------------------------------------------- la fine
-
-        private void ShowEnd()
-        {
-            List<string> Titles(params SceneStatus[] which) => TownStories.Scenes.Where(s => which.Contains(State.town.Status(s.Id))).Select(s => s.Title).ToList();
-            var ends = new (string, Action)[]
-            {
-                ("Continua nel mondo", IntoTheWorld), ("Ricomincia dal bozzolo", () => _game.NewPhaseOne()), ("Carica una partita", () => ShowSlots(false, -1)), ("Torna al titolo", () => _game.QuitToTitle())
-            };
-            _view.ShowEnd(
-                Conquest.Outcome(State),
-                new[]
-                {
-                    ("Livello di Fosco", State.level.ToString()), ("Ramo di Fosco", Lesson.Path(State)), ("Dono di Fosco", Gifts.Find(State.gift)?.Name ?? "Nessuno, ancora"), ("Poteri di Fosco", Lesson.Known(State)), ("Fili di Gormash", $"{Conquest.Held(State)} su 5"), ("Fosco verso di te", State.DevotionText), ("Segni degli ordini", Relic.Marks(State)), ("Fosco e Ottavia", State.BondText), ("Fosco e Nello", State.NelloText), ("Potere rimasto", State.power.ToString()), ("Volte che Fosco è morto", State.deaths.ToString()),
-                    ("Scene viste a Gormash", $"{Titles(SceneStatus.Seen).Count} su {TownStories.Scenes.Length}")
-                },
-                State.notes, Titles(SceneStatus.Missed, SceneStatus.Never),
-                ends);
         }
     }
 #endif

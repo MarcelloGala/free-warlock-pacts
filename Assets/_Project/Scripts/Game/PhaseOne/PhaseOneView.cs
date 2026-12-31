@@ -16,10 +16,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public readonly VisualElement Root;
         /// <summary>L'immagine della telecamera 3D: riceve anche i clic sul pavimento.</summary>
         public readonly VisualElement Stage;
-        private readonly VisualElement _talk, _choices, _curtain, _dark, _end, _powers, _menu, _slots, _start;
+        private readonly VisualElement _talk, _choices, _curtain, _dark, _powers, _start;
         private readonly Label _hint, _darkText, _talkName, _talkText, _toast, _power, _startHint, _startLine;
         private readonly PixelCrop _left, _right;
-        private readonly Button _next, _skip, _leave, _toMap, _quality, _skipTutorial, _startButton, _narrator;
+        private readonly Button _next, _skip, _leave, _toMap, _startButton;
         private readonly HashSet<KeyCode> _held = new HashSet<KeyCode>();
         private RenderTexture _shown;
         private Action _onNext, _onSkip, _onStart, _onLeave;
@@ -30,7 +30,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private float _toastUntil, _powerGlow, _darkSince;
         private int _powerShown = -1;
 
-        public event Action SaveClicked, ReloadClicked, TitleClicked, QuitClicked, QualityClicked, SkipTutorialClicked, NarratorClicked;
+        public event Action NarratorClicked;
         /// <summary>Si torna alla mappa, e loro vanno avanti da soli.</summary>
         public event Action AwayAsked;
         /// <summary>Il menu si apre o si chiude.</summary>
@@ -72,7 +72,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Ui.Text("Tocca per andare avanti", "f1-dark-next", _dark);
             _dark.RegisterCallback<ClickEvent>(_ => Next());
 
-            _end = Ui.El("f1-fill f1-veil f1-center", Root);
             _powers = Ui.El("f1-fill f1-center", Root);
             _start = Ignored(Ui.El("f1-start", Root));
             _startLine = Ignored(Ui.Text("", "f1-voice f1-overheard", _start));
@@ -95,6 +94,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _diary = Ui.Btn("Diario", () => BookAsked?.Invoke("compagnia"), "f1-btn", corner);
             Ui.Btn("Menu", () => ShowMenu(true), "f1-btn", corner);
 
+            BuildEnd();
             BuildWatch();
             BuildBook();
             BuildShop();
@@ -102,25 +102,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             BuildLetters();
             BuildNaming();
             BuildNight();
-            _menu = Ui.El("f1-fill f1-veil f1-center", Root);
-            var panel = Ui.El("f1-panel", _menu);
-            Ui.Text("Menu", "f1-title", panel);
-            Ui.Btn("Torna al gioco", () => ShowMenu(false), "f1-btn f1-strong", panel);
-            Ui.Btn("Salva", () => SaveClicked?.Invoke(), "f1-btn", panel);
-            Ui.Btn("Carica", () => ReloadClicked?.Invoke(), "f1-btn", panel);
-            _skipTutorial = Ui.Btn("", () =>
-            {
-                // Non si torna indietro: serve un secondo clic.
-                if (_skipTutorial.text == SkipTutorial) _skipTutorial.text = "Sicuro? Vai al primo viaggio";
-                else SkipTutorialClicked?.Invoke();
-            }, "f1-btn", panel);
-            _quality = Ui.Btn("", () => QualityClicked?.Invoke(), "f1-btn", panel);
-            _narrator = Ui.Btn("", () => NarratorClicked?.Invoke(), "f1-btn", panel);
-            _dreams = Ui.Btn("", () => DreamsClicked?.Invoke(), "f1-btn", panel);
-            Ui.Btn("Torna al titolo", () => TitleClicked?.Invoke(), "f1-btn", panel);
-            Ui.Btn("Salva ed esci", () => QuitClicked?.Invoke(), "f1-btn", panel);
-
-            _slots = Ui.El("f1-fill f1-veil f1-center", Root);
+            BuildMenu();
             _toast = Ignored(Ui.Text("", "f1-toast", Root));
 
             // Le frecce e lo spazio sono del gioco: nessun bottone deve prendersi i tasti.
@@ -160,7 +142,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Shop(null);
             ResetBag();
             ShowMenu(false);
-            HideSlots();
             Ui.SetVisible(_end, false);
             HidePowers();
             Ui.SetVisible(_toast, false);
@@ -228,21 +209,21 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (e.keyCode == KeyCode.None || !_held.Add(e.keyCode)) return;
             if (e.keyCode == KeyCode.Escape)
             {
-                if (On(_slots)) HideSlots();
-                else if (On(_bag)) HideBag();
+                if (On(_bag)) HideBag();
                 else if (On(_book)) HideBook();
                 else if (On(_letters)) HideLetters();
                 else if (On(_sleepers)) HideSleepers();
+                else if (On(_menu) && _menuPage) MenuHome();
                 else ShowMenu(!On(_menu));
                 return;
             }
-            if (e.keyCode == KeyCode.I && !On(_menu) && !On(_book) && !On(_slots) && !On(_end) && On(_bagButton))
+            if (e.keyCode == KeyCode.I && !On(_menu) && !On(_book) && !On(_end) && On(_bagButton))
             {
                 if (On(_bag)) HideBag();
                 else AskBag();
                 return;
             }
-            if (On(_menu) || On(_book) || On(_bag) || On(_slots) || On(_end) || On(_letters) || On(_sleepers)) return;
+            if (On(_menu) || On(_book) || On(_bag) || On(_end) || On(_letters) || On(_sleepers)) return;
             if (On(_spoils))
             {
                 if (e.keyCode == KeyCode.Space || e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter || e.keyCode == KeyCode.E) _closeSpoils?.Invoke();
@@ -455,45 +436,13 @@ namespace FreeWarlockPacts.Game.PhaseOne
             SpriteElement.Shape(c, new Color32(255, 216, 144, 255), at + new Vector2(-10, -6), at + new Vector2(10, -6), at + new Vector2(0, 7));
         }
 
-        // ---------------------------------------------------------------- menu, slot, fine
+        // ---------------------------------------------------------------- narratore, scelte
 
-        public void ShowMenu(bool on)
-        {
-            Ui.SetVisible(_menu, on);
-            TellPause();
-        }
-
-        private const string SkipTutorial = "Salta il tutorial";
-
-        public void CanSkipTutorial(bool can)
-        {
-            _skipTutorial.text = SkipTutorial;
-            Ui.SetVisible(_skipTutorial, can);
-        }
-
-        public void Quality(string name) => _quality.text = "Qualità delle scene: " + name;
-
-        /// <summary>I sogni degli abitanti si accendono e si spengono: sono in prova.</summary>
-        public void Dreams(bool on) => _dreams.text = "Sogni degli abitanti (in prova): " + (on ? "accesi" : "spenti");
-
-        /// <summary>Lo stato del narratore, sulla mappa e nel menu di pausa.</summary>
+        /// <summary>Lo stato del narratore, sulla mappa.</summary>
         public void Narrator(string label)
         {
-            foreach (var b in new[] { _narrator, _worldNarrator })
-                if (b.text != label) b.text = label;
+            if (_worldNarrator.text != label) _worldNarrator.text = label;
         }
-
-        public void ShowSlots(string title, IReadOnlyList<(string label, string info, bool enabled, Action go)> slots)
-        {
-            _slots.Clear();
-            var box = Ui.El("f1-panel", _slots);
-            Ui.Text(title, "f1-title", box);
-            foreach (var (label, info, enabled, go) in slots) TwoLines(box, label, info, go, "f1-slot").SetEnabled(enabled);
-            Ui.Btn("Annulla", HideSlots, "f1-btn", box).focusable = false;
-            Ui.SetVisible(_slots, true);
-        }
-
-        public void HideSlots() => Ui.SetVisible(_slots, false);
 
         /// <summary>Un bottone con una riga piccola sotto.</summary>
         private static Button TwoLines(VisualElement parent, string label, string info, Action go, string classes)
@@ -504,38 +453,6 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Ignored(Ui.Text(info, "f1-small", b));
             return b;
         }
-
-        public void ShowEnd(string outcome, IEnumerable<(string what, string value)> facts, IReadOnlyList<string> done, IReadOnlyList<string> missed, params (string label, Action go)[] buttons)
-        {
-            _end.Clear();
-            var box = Ui.El("f1-panel f1-panel--wide", _end);
-            Ui.Text("Gormash è tua", "f1-title f1-title--big", box);
-            Ui.Text(outcome, "f1-outcome", box);
-            var scroll = new ScrollView();
-            box.Add(scroll);
-            var columns = Ui.El("f1-columns", scroll);
-            var left = Ui.El("f1-column", columns);
-            foreach (var (what, value) in facts)
-            {
-                var row = Ui.El("f1-fact", left);
-                Ui.Text(what, "f1-dim", row);
-                Ui.Text(value, "f1-fact-value", row);
-            }
-            var right = Ui.El("f1-column", columns);
-            void List(string title, IReadOnlyList<string> items)
-            {
-                if (items.Count == 0) return;
-                Ui.Text(title, "f1-subtitle", right);
-                foreach (var i in items) Ui.Text("• " + i, "f1-item", right);
-            }
-            List("Cosa hai fatto", done);
-            List("Cosa ti sei perso a Gormash", missed);
-            var last = Ui.El("f1-row", box);
-            foreach (var (label, go) in buttons) Ui.Btn(label, go, "f1-btn", last).focusable = false;
-            Ui.SetVisible(_end, true);
-        }
-
-        public void HideEnd() => Ui.SetVisible(_end, false);
 
         /// <summary>Un potere che si può scegliere.</summary>
         public sealed class PowerCard
