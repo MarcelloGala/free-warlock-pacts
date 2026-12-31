@@ -46,7 +46,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var name = who.Aggregate(17L, (n, c) => n * 31 + c);
             var dice = new SavedDice { state = s.dice.state ^ 0x3C6EF372L ^ s.day ^ name * 7919 };
-            s.KitOf(who).counter = new Counter { wares = Enumerable.Range(0, Wares).Select(_ => Loot.Ware(dice)).ToList(), goods = Supplies.OnCounter(dice) };
+            s.KitOf(who).counter = new Counter { wares = Loot.Stall(s, who, dice, Wares), goods = Supplies.OnCounter(dice) };
         }
 
         /// <summary>
@@ -71,6 +71,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (best != null && PutOn(s, kit, best.Item, Wardrobe.BodyOf(s, who)))
             {
                 kit.coins -= best.Price;
+                Loot.Sold(s, best.Item);
                 (c.bought, c.before) = (best.Item.Id, before);
                 told.Add($"{Cast.Name(who)} ha comprato {best.Item.Name.ToLowerInvariant()}, e l’ha già addosso");
                 // In uno zaino nuovo ci sta una pozione in più.
@@ -88,7 +89,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var kit = s.KitOf(who);
             var body = Wardrobe.BodyOf(s, who);
             var sold = false;
-            return kit.counter.wares.Select(Items.Find).Where(i => i != null).Select(i =>
+            return kit.counter.wares.Select(Items.Find).Where(i => i != null && (i.Rarity == Rarity.Comune || i.Id == kit.counter.bought || !s.found.Contains(i.Id))).Select(i =>
             {
                 var o = new Offer { Item = i, Price = Cost(s, who, Price(i)), Gain = Wardrobe.Gain(kit, i, body) };
                 o.Missing = Math.Max(0, o.Price + PotionPrice - kit.coins);
@@ -98,7 +99,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     : !body.CanUse(i) ? Verdict.CannotUse
                     : kit[i.Slot] == i.Id ? Verdict.Owned
                     : i.Slot == Slot.Sinistra && kit.At(Slot.Arma)?.TwoHanded == true ? Verdict.HandsFull
-                    : o.Gain <= 0 ? Verdict.Worse
+                    : o.Gain <= 0 || Chosen(who, kit.At(i.Slot)) ? Verdict.Worse
                     : o.Missing > 0 ? Verdict.TooDear : Verdict.Wants;
                 return o;
             }).ToList();

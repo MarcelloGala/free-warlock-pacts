@@ -105,7 +105,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>I poteri di Fosco per nome, compresa la Deflagrazione.</summary>
         private IEnumerable<string> Powers => State.spells.Prepend(nameof(Act.Deflagrazione));
 
-        private static string FrameOf(Item i) => i == null || i.Rarity == Rarity.Comune ? "casella" : i.Rarity == Rarity.Raro ? "casella-rara" : "casella-leggendaria";
+        private static string FrameOf(Item i) => i == null || i.Rarity <= Rarity.NonComune ? "casella" : i.Rarity <= Rarity.MoltoRaro ? "casella-rara" : "casella-leggendaria";
 
         private void ShowBag()
         {
@@ -145,7 +145,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _view.ShowBag(page);
         }
 
-        private static string Mark(Item i) => i == null || i.Rarity == Rarity.Comune ? null : i.Rarity.ToString();
+        private static string Mark(Item i) => i == null || i.Rarity == Rarity.Comune ? null : char.ToUpperInvariant(Items.Name(i.Rarity)[0]) + Items.Name(i.Rarity).Substring(1);
 
         /// <summary>Una cosa, per la scheda del confronto; null = il posto è vuoto.</summary>
         private static PhaseOneView.Half HalfOf(string head, Item i, bool words = true) => i == null
