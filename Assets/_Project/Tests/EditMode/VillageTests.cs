@@ -356,6 +356,102 @@ namespace FreeWarlockPacts.Tests
             }
         }
 
+        // ---------------------------------------------------------------- un rivale nel nido bruciato
+
+        /// <summary>Il primo paesino era della patrona, il nido è bruciato, e il Divoratore, se c'è, beve in una città lontana.</summary>
+        private static (PhaseOneState s, VillageState v) Burned(int seed, bool devourer, int tale = 0)
+        {
+            var s = Settled(seed, tale, "oste", "mugnaio", Cast.Shepherd).S;
+            var v = s.villages[tale];
+            (v.burned, v.vacant) = (true, s.day);
+            foreach (var next in new Action[] { () => s.devourer.next = s.day + 900, () => s.ashKing.next = s.day + 900, () => s.warden.next = s.day + 900 }) next();
+            if (devourer) (s.devourer.city, s.devourer.since) = ("zuggul", s.day - 3);
+            return (s, v);
+        }
+
+        private static List<string> Days(PhaseOneState s, int days)
+        {
+            var told = new List<string>();
+            for (var i = 0; i < days; i++)
+            {
+                s.day++;
+                told.AddRange(City.Tick(s, Map()));
+            }
+            return told;
+        }
+
+        [Test]
+        public void ABurnedNest_CallsTheNearestRival_WhoGainsTimeInHisCity()
+        {
+            var (s, v) = Burned(1, true);
+            Assert.That(Villages.Report(s, v).Any(l => l.Contains("Era tuo")), Is.True);
+            Assert.That(Days(s, Squatters.After - 1), Is.Empty);
+            Assert.That(v.rival, Is.Empty);
+            var since = s.devourer.since;
+            var told = Days(s, 1);
+            Assert.That(v.rival, Is.EqualTo(Core.Life.Rivals.Hunger));
+            Assert.That(s.devourer.since, Is.EqualTo(since - Squatters.Leap));
+            Assert.That(told.Count(x => x.Contains(v.name)), Is.EqualTo(1));
+            // Si vedono i segni, mai il nome: quello lo sa chi l'ha scoperto.
+            var said = string.Join(" ", told.Concat(Villages.Report(s, v)));
+            Assert.That(said, Does.Not.Contain("Divoratore"));
+            s.Remember(Devourer.Known);
+            Assert.That(string.Join(" ", Villages.Report(s, v)), Does.Contain("Divoratore"));
+            Days(s, 10);
+            Assert.That(s.devourer.since, Is.EqualTo(since - Squatters.Leap), "una volta sola");
+        }
+
+        [Test]
+        public void WithNoRivalAtWork_OrWithATruce_TheVillageStaysEmpty()
+        {
+            var (s, v) = Burned(1, false);
+            Days(s, 20);
+            Assert.That(v.rival, Is.Empty);
+            (s, v) = Burned(1, true);
+            s.truces.Add(new Truce { who = Core.Life.Rivals.Hunger, city = "zuggul", name = "Zuggul", on = true, since = s.day, last = s.day, until = s.day + 60, breaks = s.day + 50 });
+            Days(s, 20);
+            Assert.That(v.rival, Is.Empty);
+        }
+
+        [Test]
+        public void TakingItBack_SendsHimAway_AndPaysALittleMore()
+        {
+            foreach (var who in Core.Life.Rivals.All)
+            {
+                var (s, v) = Burned(2, true);
+                (v.vacant, v.rival) = (0, who);
+                s.world.order = v.id;
+                Assert.That(VillageTales.Assault(s).Any(l => l.Who == Squatters.Envoy(v)), Is.True);
+                Assert.That(VillageTales.Council(s).Any(l => l.Text.Contains("riprenderci")), Is.True);
+                Assert.That(VillageFight.Foes(s).Count(f => f.id == "inviato"), Is.EqualTo(1));
+                var before = s.power;
+                var gain = Villages.Take(s);
+                Assert.That(gain, Is.EqualTo(Villages.Reward + Squatters.Loot));
+                Assert.That(s.power, Is.EqualTo(before + gain));
+                Assert.That((v.taken, v.rival, v.burned), Is.EqualTo((true, "", false)));
+            }
+        }
+
+        [Test]
+        public void WithHisEnvoy_TheFightIsHarder_ButStillFair()
+        {
+            for (var tale = 0; tale < 3; tale++)
+            {
+                var won = 0;
+                for (var seed = 1; seed <= 40; seed++)
+                {
+                    var (s, v) = Burned(seed, true, tale);
+                    v.rival = Core.Life.Rivals.All[seed % 3];
+                    s.world.order = v.id;
+                    s.Remember(Villages.ByDay);
+                    s.GoTo(Steps.Assalto);
+                    if (Fought(s)) won++;
+                }
+                TestContext.WriteLine($"da solo {tale}: con l’inviato, di giorno con tre fili, {won * 100 / 40}");
+                Assert.That(won * 100 / 40, Is.InRange(40, 95));
+            }
+        }
+
         [Test]
         public void ATakenVillage_GivesPowerEveryDay()
         {

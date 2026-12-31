@@ -58,6 +58,20 @@ namespace FreeWarlockPacts.Core.PhaseOne
             else s.warden.since += days;
         }
 
+        /// <summary>La città in cui questo Lord sta lavorando adesso; vuota se riposa.</summary>
+        internal static string Working(PhaseOneState s, string who) => Now(s, who).city;
+
+        /// <summary>Il suo piano va avanti di qualche giorno in un colpo solo.</summary>
+        internal static void Push(PhaseOneState s, string who, int days)
+        {
+            if (Residents.Find(s, Working(s, who)) is { } town)
+            {
+                Residents.Reach(s, town, s.day);
+                town.town.Hurry(who, days);
+            }
+            Shift(s, who, -days);
+        }
+
         /// <summary>Passano i giorni: finché dura il suo tempo è fermo. Va chiamata prima che si muovano loro.</summary>
         internal static void Tick(PhaseOneState s, WorldMap map)
         {
@@ -139,7 +153,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         private static bool Late(PhaseOneState s, string who, string city) => Residents.Find(s, city)?.town is { } t && (who == Rivals.Ash ? t.play.revolt >= 0 || t.play.crowned || !t.play.On : who == Rivals.Stone ? t.still.stopped : t.blight.lost);
 
-        private static string Envoy(string who) => who == Rivals.Hunger ? LifeWell.W : who == Rivals.Ash ? LifeLines.W : LifeStone.W;
+        internal static string Envoy(string who) => who == Rivals.Hunger ? LifeWell.W : who == Rivals.Ash ? LifeLines.W : LifeStone.W;
 
         /// <summary>L'aiutante si siede, propone, e aspetta la risposta della patrona.</summary>
         internal static List<Line> Talk(PhaseOneState s, string who)

@@ -227,6 +227,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Siege.Tick(s, map, told);
             Hunt.Tick(s, map, told);
             Upkeep.Tick(s, map, told);
+            Squatters.Tick(s, map, told);
             Partings.Tick(s, told);
             Joint.Tick(s);
             if (s.city.building.Length > 0 && now >= DoneAt(s))

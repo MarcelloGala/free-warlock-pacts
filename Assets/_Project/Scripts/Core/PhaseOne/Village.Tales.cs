@@ -84,6 +84,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var l = new List<Line>();
             if (v.failed > 0)
                 l.AddRange(new[] { new Line(F, $"Dobbiamo riprovarci. {v.name}, lo stesso di prima."), new Line(O, "Lo stesso di prima è andato male."), new Line(F, "Infatti. Così stavolta sappiamo com’è.") });
+            else if (v.burned)
+                l.AddRange(new[] { new Line(F, $"Dobbiamo riprenderci {v.name}."), new Line(O, "Non era già nostro?"), new Line(F, "Sì. Poi hanno acceso un fuoco, e noi eravamo quello che bruciava.") });
             else
             {
                 l.Add(new Line(Tale, "Fosco non tocca la cena. Per Fosco è una dichiarazione."));
@@ -119,6 +121,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var v = Villages.Ordered(s);
             var c = Boss(v.tale);
             var night = s.Has(Villages.ByNight);
+            if (v.burned && v.failed == 0)
+                return Heard(s, new[] { new Line(c, "Il pozzo l’abbiamo appena ripulito. Tre giorni, ci abbiamo messo."), new Line(F, "È venuto bene."), new Line(c, "E adesso lo sporcate di nuovo."), new Line(O, "È il suo mestiere. Tu spostati, che facciamo prima.") }.Concat(v.rival.Length > 0 ? new[] { Squatters.Greets(v) } : new Line[0]));
             if (v.failed > 0) return Heard(s, new[] { new Line(c, "Voi. Di nuovo. A uno avevamo anche fatto la buca."), new Line(F, "Era comoda?"), new Line(c, "Corta."), new Line(O, "Allora scavatene un’altra. Stavolta prendete bene le misure.") });
             return Heard(s, v.tale switch
             {
