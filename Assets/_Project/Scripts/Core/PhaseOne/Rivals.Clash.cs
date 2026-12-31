@@ -62,8 +62,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return true;
         }
 
-        /// <summary>La sua città è ancora da prendere: non sta già cadendo, e nessuno ha firmato niente.</summary>
-        private static bool Ripe(PhaseOneState s, string who) => !Truces.On(s, Truces.Now(s, who).city) && Truces.Early(s, who);
+        /// <summary>La sua città è ancora da prendere: non è già della patrona, non sta già cadendo, e nessuno ha firmato niente.</summary>
+        private static bool Ripe(PhaseOneState s, string who) => !Crowns.Taken(s, Truces.Now(s, who).city) && !Truces.On(s, Truces.Now(s, who).city) && Truces.Early(s, who);
 
         /// <summary>Qui ha già perso, o ci vuole tornare quando dice lui.</summary>
         private static bool Done(PhaseOneState s, string who, string city) => who == Rivals.Hunger ? s.devourer.shut.Contains(city) || s.devourer.grudges.Any(g => g.city == city) : who == Rivals.Ash ? s.ashKing.lost.Contains(city) : s.warden.lost.Contains(city);

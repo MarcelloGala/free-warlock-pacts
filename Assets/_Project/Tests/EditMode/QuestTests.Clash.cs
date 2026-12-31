@@ -134,5 +134,28 @@ namespace FreeWarlockPacts.Tests
             SameClock(s, Rivals.Ash);
             Assert.That(Residents.Find(s, Last).town.quiet, Is.EqualTo(""));
         }
+
+        [Test]
+        public void ACityOfThePatron_IsNotWorthAFight([Values] bool pushed)
+        {
+            var s = Dealing(Rivals.Ash, false);
+            foreach (var o in new[] { Rivals.Hunger, Rivals.Ash }) s.Remember(Fact(o));
+            s.clash.next = 0;
+            if (pushed) Answer(s, 2);
+            Assert.That(s.clash.holder, Is.EqualTo(pushed ? Rivals.Ash : ""));
+            // La patrona se la prende mentre qualcuno ci lavora: se la litigavano, non c'è più niente da litigare.
+            s.siege.taken = true;
+            s.world.order = First;
+            Crowns.Order(s, First);
+            Crowns.Take(s);
+            Assert.That(Crowns.Taken(s, First), Is.True);
+            Wait(s, 1);
+            Assert.That((s.clash.holder, s.clash.winner, Clashes.On(s, First), Where(s, Rivals.Ash)), Is.EqualTo(("", "", false, Last)));
+            for (var day = 0; day < 200; day++)
+            {
+                Wait(s, 1);
+                Assert.That(Rivals.All.Select(w => Where(s, w)).Append(s.clash.city), Has.None.EqualTo(First));
+            }
+        }
     }
 }
