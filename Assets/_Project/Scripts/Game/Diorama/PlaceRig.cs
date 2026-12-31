@@ -33,7 +33,7 @@ namespace FreeWarlockPacts.Game.Scene3D
     /// La scena 3D della Fase 1: tiene i luoghi (<see cref="PlaceScene"/>), accende luci ed effetti, ci mette i personaggi e riprende
     /// tutto in <see cref="Output"/>, che la UI mostra a tutto schermo. Non conosce le regole: esegue e basta.
     /// </summary>
-    public sealed class PlaceRig : MonoBehaviour
+    public sealed partial class PlaceRig : MonoBehaviour
     {
         private const int Layer = 29;
         /// <summary>Come FWP_MAX_LAMPS in FwpComune.hlsl.</summary>
@@ -72,7 +72,7 @@ namespace FreeWarlockPacts.Game.Scene3D
         private readonly Dictionary<string, PlaceScene> _places = new Dictionary<string, PlaceScene>();
         private readonly List<Object> _owned = new List<Object>();
         private readonly List<RoomFigure> _figures = new List<RoomFigure>();
-        private const string WeaverSprite = "lord-tessitrice-ragno";
+        private const string WeaverSprite = "lord-tessitrice-tela";
         private RoomFigure _weaver;
         private readonly Dictionary<string, SkyThread> _threads = new Dictionary<string, SkyThread>();
         private Camera _cam;
@@ -309,15 +309,17 @@ namespace FreeWarlockPacts.Game.Scene3D
             return true;
         }
 
-        /// <summary>Nel sogno, al posto del ragno di palline in fondo alla tela, c'è il suo disegno.</summary>
+        /// <summary>Nel sogno, al posto del ragno di palline in fondo alla tela, c'è il suo disegno, grande quasi quanto la tela.</summary>
         private void BuildWeaver()
         {
             _weaver?.Drop();
             _weaver = null;
+            ClearDream();
             if (Place.Id != "sogno" || !SpriteLibrary.Has(WeaverSprite, "idle")) return;
             var spider = Place.Find("ragno");
             if (spider != null) spider.gameObject.SetActive(false);
-            _weaver = new RoomFigure(WeaverSprite, Child("tessitrice"), Child("fili"), _shaders.Standing, _threadMat) { At = new Spot(0, -2.6f), Size = 0.6f };
+            BuildDream();
+            _weaver = new RoomFigure(WeaverSprite, Child("tessitrice"), Child("fili"), _shaders.Standing, _threadMat) { At = new Spot(0, -7.5f), Ground = -2.9f, Size = 1.2f, Shine = 0.75f };
         }
 
         /// <summary>Mentre parla è in primo piano, grande: allora in fondo alla tela non c'è, se no sarebbero due.</summary>
@@ -525,6 +527,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             if (Arena != null) MoveLamp(dt);
             foreach (var f in _figures) f.Tick(dt, _lean);
             _weaver?.Tick(dt, _lean);
+            TickDream(Time.time);
             MoveSparks(dt);
             foreach (var t in _threads.Values) t.Tick(Time.time);
             if (_goal.activeSelf) _goal.transform.localScale = Vector3.one * (0.78f * (1 + Mathf.Sin(Time.time * 6) * 0.12f));
@@ -873,6 +876,7 @@ namespace FreeWarlockPacts.Game.Scene3D
             Shader.SetGlobalFloat("_FwpFogDensity", 0);
             foreach (var f in _figures) f.Drop();
             _weaver?.Drop();
+            ClearDream();
             foreach (var f in _flames) f.Sprite.Drop();
             ClearThreads();
             foreach (var p in _places.Values) p.Drop();

@@ -182,6 +182,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public void Tick()
         {
             NightTick();
+            _right.Tick();
             if (_dark.style.display == DisplayStyle.Flex) _darkText.style.opacity = Mathf.Clamp01(Time.unscaledTime - _darkSince);
             if (_toastUntil > 0 && Time.unscaledTime > _toastUntil)
             {
@@ -345,6 +346,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Talking(true);
             void Figure(PixelCrop e, string who, bool flip)
             {
+                if (who == null) e.Unhang();
                 e.style.visibility = who == null ? Visibility.Hidden : Visibility.Visible;
                 // Il ragno deve incombere: più grande di chiunque.
                 e.EnableInClassList("f1-figure--huge", who == Cast.Tessitrice && dream);
@@ -433,6 +435,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             _onNext = _onSkip = null;
             _onPick = null;
+            _right.Unhang();
             Ui.SetVisible(_skip, false);
             CanLeave(null);
             TimeLeft(-1);
