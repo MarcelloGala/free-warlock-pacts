@@ -89,6 +89,8 @@ namespace FreeWarlockPacts.Core.Life
         public int settledOn, size;
         /// <summary>Qualcosa beve sotto il paese (vedi <see cref="Life.Blight"/>).</summary>
         public Blight blight = new Blight();
+        /// <summary>La storia che gira in paese (vedi <see cref="Life.Play"/>).</summary>
+        public Play play = new Play();
 
         // ---------------------------------------------------------------- quanto succede
 
@@ -126,8 +128,8 @@ namespace FreeWarlockPacts.Core.Life
         public Person Chief => Get(chief) is { dead: false, gone: false } c ? c : null;
         /// <summary>È in paese, vivo.</summary>
         public bool Here(Person p) => p != null && !p.dead && !p.gone && p.awayUntil <= day;
-        /// <summary>Può capitargli qualcosa oggi.</summary>
-        public bool Free(Person p) => Here(p) && p.busyOn < day;
+        /// <summary>Può capitargli qualcosa oggi. Chi ha le maschere sotto casa non esce.</summary>
+        public bool Free(Person p) => Here(p) && p.busyOn < day && p.id != play.hunted;
         public IEnumerable<Person> Living => people.Where(p => !p.dead && !p.gone && !p.guest);
         public IEnumerable<Person> Around(Person a) => people.Where(p => p != a && p.Adult && Free(p));
         public IEnumerable<Person> Family(Person a) => a.bonds.Where(b => b.kin != Kin.None).Select(b => Get(b.who));

@@ -87,7 +87,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 // Dove ha perso torna appena può, senza riposarsi prima.
                 var back = d.grudges.Where(g => !g.used && s.day >= g.due).OrderBy(g => g.due).FirstOrDefault();
-                var city = back?.city ?? (s.day < d.next ? null : Choose(d, map)?.Id);
+                var city = back?.city ?? (s.day < d.next ? null : Choose(s, map)?.Id);
                 if (city == null) return;
                 if (back != null) back.used = true;
                 (d.city, d.since, d.rumour) = (city, s.day, 0);
@@ -112,6 +112,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             (d.city, d.next) = ("", s.day + Pause(++d.meals));
         }
 
+        /// <summary>Ci beve, ci ha già bevuto, o ci vuole tornare: gli altri Lord la lasciano stare.</summary>
+        internal static bool Has(PhaseOneState s, string city) => Of(s).city == city || Of(s).taken.Contains(city) || Of(s).hers.Contains(city) || Of(s).grudges.Any(g => g.city == city);
+
         /// <summary>L'hanno fermato in questa città. La prima volta se la lega al dito; la seconda non torna più.</summary>
         private static void Beaten(PhaseOneState s, string city)
         {
@@ -127,10 +130,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static int Threads(PhaseOneState s, string city) => Of(s).hers.Contains(city) ? 1 : 0;
 
         /// <summary>La grande città più vicina a Gormash che non ha ancora toccato.</summary>
-        private static Region Choose(DevourerState d, WorldMap map)
+        private static Region Choose(PhaseOneState s, WorldMap map)
         {
+            var d = Of(s);
             var home = map.Get(WorldTrip.Home);
-            return map.Regions.Where(r => WorldTrip.IsCity(r) && r.Id != Hers && !d.taken.Contains(r.Id) && !d.shut.Contains(r.Id) && !d.hers.Contains(r.Id) && !d.grudges.Any(g => !g.used && g.city == r.Id)).OrderBy(r => WorldMap.Distance(home, r)).ThenBy(r => r.Id, StringComparer.Ordinal).FirstOrDefault();
+            return map.Regions.Where(r => WorldTrip.IsCity(r) && r.Id != Hers && !d.taken.Contains(r.Id) && !d.shut.Contains(r.Id) && !d.hers.Contains(r.Id) && !AshKing.Has(s, r.Id) && !d.grudges.Any(g => !g.used && g.city == r.Id)).OrderBy(r => WorldMap.Distance(home, r)).ThenBy(r => r.Id, StringComparer.Ordinal).FirstOrDefault();
         }
 
         /// <summary>La gente di questa città comincia ad accorgersene, dal giorno giusto anche se il gruppo ci arriva tardi.</summary>
