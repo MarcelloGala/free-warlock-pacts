@@ -134,6 +134,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public List<VillageState> villages = new List<VillageState>();
         /// <summary>Il Lord che affama le città (vedi <see cref="Devourer"/>).</summary>
         public DevourerState devourer = new DevourerState();
+        /// <summary>Il secondo Lord rivale (vedi <see cref="AshKing"/>).</summary>
+        public AshKingState ashKing = new AshKingState();
         /// <summary>Il rito del nuovo patto (vedi <see cref="Rite"/>), i warlock dopo Fosco, e i ragni ricognitori (vedi <see cref="Scouts"/>).</summary>
         public RiteState rite = new RiteState();
         public List<PactedState> pacted = new List<PactedState>();

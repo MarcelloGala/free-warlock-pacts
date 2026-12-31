@@ -119,7 +119,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             [Trouble.Debt] = R("il pegno del debito", true, "Il pegno è tornato indietro quando sono arrivate le monete.", "Il pegno resta appeso finché non è pagato tutto.", "Il pegno l’hai comprato tu, insieme al debito.",
                 (2, "pegno", Taken, "di chi aveva un debito in paese", "Era la garanzia. Chi l’ha dato via lo riconosce da lontano.")),
             [Trouble.Well] = R("un secchio tirato su asciutto", false, "Il secchio adesso torna su pieno.", "Il secchio torna su pieno, per ora.", "Il secchio torna su vuoto, e un po’ morso."),
-            [Trouble.Bread] = R("una pagnotta che non fa molliche", false, "La pagnotta è finita nel fuoco. Ci ha messo tutta la notte.", "La pagnotta l’hanno sepolta fuori le mura, sotto un sasso.", "La pagnotta era la prima di tante. Adesso le porti tu.")
+            [Trouble.Bread] = R("una pagnotta che non fa molliche", false, "La pagnotta è finita nel fuoco. Ci ha messo tutta la notte.", "La pagnotta l’hanno sepolta fuori le mura, sotto un sasso.", "La pagnotta era la prima di tante. Adesso le porti tu."),
+            [Trouble.Lines] = R("un copione senza l’ultima pagina", false, "L’ultima pagina adesso c’è, scritta da chi l’ha sognata.", "Il copione è nascosto con chi lo sapeva a memoria.", "L’ultima pagina l’hai scritta tu, e c’è un nome.")
         };
 
         /// <summary>I ricordi come oggetti. Le icone sono quelle che ci sono già.</summary>

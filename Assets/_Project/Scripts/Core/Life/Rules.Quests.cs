@@ -8,7 +8,7 @@ namespace FreeWarlockPacts.Core.Life
     /// <summary>Un guaio vero di qualcuno, che può finire su un foglio in bacheca: chi chiede aiuto, chi c'è dietro, e un terzo se c'entra.</summary>
     public sealed class Trouble
     {
-        public const string Theft = "vita-furto", Missing = "vita-scomparso", Threat = "vita-minaccia", Blood = "vita-vendetta", Murder = "vita-delitto", Debt = "vita-debito", Well = "vita-pozzo", Bread = "vita-pane";
+        public const string Theft = "vita-furto", Missing = "vita-scomparso", Threat = "vita-minaccia", Blood = "vita-vendetta", Murder = "vita-delitto", Debt = "vita-debito", Well = "vita-pozzo", Bread = "vita-pane", Lines = "vita-battuta";
 
         /// <summary>Viene dal Divoratore: ce n'è uno solo per volta, e finché dura qualcuno riappende il foglio.</summary>
         public static bool OfHim(string kind) => kind == Well || kind == Bread;
@@ -78,6 +78,8 @@ namespace FreeWarlockPacts.Core.Life
                 var asks = t.people.Where(p => p != t.Chief && Asks(t, p)).OrderByDescending(p => p.Is(Trait.Curioso)).ThenByDescending(p => p.Is(Trait.Pauroso)).ThenBy(p => p.id).FirstOrDefault();
                 if (asks != null) all.Add(new Trouble { Kind = Trouble.Well, Giver = asks, Deed = t.deeds[t.blight.deed] });
             }
+            // Ha sognato un altro finale, e sotto casa c'è chi vuole quello di prima.
+            if (t.play.On && t.Get(t.play.hunted) is { } hunted && Asks(t, hunted)) all.Add(new Trouble { Kind = Trouble.Lines, Giver = hunted, Deed = t.deeds[t.play.threat] });
             // Si è arresa, ma qualcuno quel pane non l'ha mangiato.
             if (t.blight.lost && !t.blight.hers && t.Get(t.blight.awake) is { } awake && Asks(t, awake)) all.Add(new Trouble { Kind = Trouble.Bread, Giver = awake, Deed = t.deeds[t.blight.deed] });
             return all;
@@ -204,6 +206,31 @@ namespace FreeWarlockPacts.Core.Life
                         t.blight.deed = d.id;
                     }
                     break;
+                case Trouble.Lines:
+                    var tale = t.play;
+                    tale.hunted = -1;
+                    if (end == 0)
+                    {
+                        d = t.Tell(SafeDeed, 7, root, $"{party} hanno tolto la maschera a chi aspettava sotto casa di {g.name}. Sotto c’erano tre persone qualunque, molto stanche. Per un po’ a {t.name} non brucia niente.", g);
+                        tale.safe.Add(g.id);
+                        if (tale.revolt < 0) tale.since = Math.Min(t.day, tale.since + Stall);
+                        if (tale.revolt < 0) tale.told = Math.Min(tale.told, tale.Stage(t.day));
+                        t.Leave(g, Mark.Glory, null, d, 40);
+                    }
+                    else if (end == 1)
+                    {
+                        d = t.Tell(HiddenDeed, 5, root, $"{party} hanno portato {g.name} fuori da {t.name}, sotto una coperta. Torna quando avranno smesso di cercarl{g.O}. Il finale nuovo intanto lo sanno i vicini.", g);
+                        tale.safe.Add(g.id);
+                        g.awayUntil = t.day + Away;
+                    }
+                    else
+                    {
+                        d = t.Hide("sussurro", 6, root, $"{g.name} è tornat{g.O} in piazza, a {t.name}, con una maschera. La battuta è quella vecchia. Il nome del re no.", g);
+                        tale.changed.Remove(g.id);
+                        if (tale.revolt < 0) tale.heir = g.id;
+                        if (!tale.reciting.Contains(g.id)) tale.reciting.Add(g.id);
+                    }
+                    break;
                 case Trouble.Bread:
                     if (end == 0)
                     {
@@ -307,13 +334,13 @@ namespace FreeWarlockPacts.Core.Life
         private static readonly HashSet<string> Bad = new HashSet<string>
         {
             "lite", "rissa", "furto", "colto", "dispetto", "maldicenza", "minaccia", "pignoramento", "agguato", "omicidio", "duello-morte", "faida", "scontro", "scontro-morte", "rivolta", "bando", "giuramento", "attacco",
-            "battaglia-persa", "vizio", "tradimento", "accusa", "fuga", "divieto", "capo-caduto", "morte", "partenza", "caduto", "duello", "ricatto", "bestie", "pozzi", "fame", "arresa"
+            "battaglia-persa", "vizio", "tradimento", "accusa", "fuga", "divieto", "capo-caduto", "morte", "partenza", "caduto", "duello", "ricatto", "bestie", "pozzi", "fame", "arresa", "battute", "incendio", "incoronato", "zittito", "maschere"
         };
 
         private static readonly HashSet<string> Good = new HashSet<string>
         {
             "pace", "perdono", "dono", "confessione", "pacieri", "scuse", "conforto", "aiuto", "riparazione", "saldo", "condono", "matrimonio", "rinuncia", "smette", "vittoria", "battaglia-vinta", "impresa", "riscatto", "ritorno",
-            "faida-finita", "scoperta", "resa", "pozzo-chiuso", "acqua-buona", "pane-fermato", "pane-buono", "grano"
+            "faida-finita", "scoperta", "resa", "pozzo-chiuso", "acqua-buona", "pane-fermato", "pane-buono", "grano", "altro-finale", "storia-finita", "maschere-cacciate", "in-salvo"
         };
 
         /// <summary>Tutto quello che è nato da un fatto, in ordine di tempo, lui escluso.</summary>

@@ -110,6 +110,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             (s.boardDay, s.boardTown) = (s.day, Town(s));
             foreach (var q in s.quests) q.missed = false;
             Devourer.Tick(s, map);
+            AshKing.Tick(s, map);
             Residents.Evening(s, map, Town(s));
             Keepsakes.Evening(s, Town(s));
             foreach (var q in Here(s).ToList())
@@ -128,6 +129,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     q.force *= 1.15f;
                 }
             }
+            // Chi ha cinque giorni di tempo non aspetta che si liberi un posto: copre un foglio suo, o il più vecchio.
+            if (Residents.Urgent(s, Town(s)) is { } giver && Here(s).Where(q => q.id != s.errand && !q.big && q.meets.Length == 0).OrderByDescending(q => q.giver == giver).ThenBy(q => q.born).FirstOrDefault() is { } under && (under.giver == giver || Here(s).Count() >= Sheets)) under.gone = true;
             for (var left = Sheets - Here(s).Count(); left > 0; left--)
             {
                 var q = Residents.Sheet(s, map, Town(s), place => Toward(map, Town(s), place, s.dice)) ?? Invent(s, map);
