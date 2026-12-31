@@ -97,6 +97,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
             BuildWatch();
             BuildBook();
+            BuildShop();
             BuildBag();
             BuildLetters();
             BuildNaming();
@@ -156,6 +157,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Hint(null);
             HideBook();
             HideNight();
+            Shop(null);
             ResetBag();
             ShowMenu(false);
             HideSlots();

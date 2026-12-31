@@ -496,6 +496,9 @@
 .f1 .f1-xp-text { position: absolute; left: 0; right: 0; top: 0; bottom: 0; font-size: 17px; -unity-text-align: middle-center; color: #fff4d8; text-shadow: 1px 1px 2px #07050b; }
 .f1-bag-page { flex-grow: 1; flex-shrink: 1; }
 .f1-bag-column { flex-shrink: 0; }
+.f1-bag-left { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.f1-bag-dressed { flex-grow: 1; flex-shrink: 1; }
+.f1 .f1-bag-room { margin-right: 26px; }
 .f1-bag-middle { flex-grow: 1; flex-basis: 0; align-items: center; padding: 0 14px; }
 .f1-bag-info { -unity-text-align: middle-center; white-space: normal; }
 .f1-bag-niche { flex-grow: 1; align-self: stretch; margin: 6px 0; }
@@ -515,7 +518,8 @@
 .f1 .f1-bag-good { color: #8fe0a0; }
 .f1 .f1-bag-bad { color: #ff8f7d; }
 .f1-bag-side { width: 190px; flex-shrink: 0; }
-.f1 .f1-bag-change { font-size: 18px; }
+.f1 .f1-bag-act { white-space: normal; margin: 4px 0 6px 0; }
+.f1 .f1-bag-aside { white-space: normal; font-size: 16px; }
 .f1 .f1-bag-do { min-height: 36px; padding: 2px 10px; margin-top: 5px; font-size: 18px; -unity-text-align: middle-center; }
 .f1 .f1-bag-do--strong { background-color: #4b2f86; border-color: #c79bff; }
 .f1 .f1-bag-note { height: 22px; margin-top: 6px; -unity-text-align: middle-center; }
@@ -523,10 +527,63 @@
 .f1-cell { flex-shrink: 0; }
 .f1-cell-glow { border-width: 2px; border-color: rgba(0, 0, 0, 0); }
 .f1-cell:hover .f1-cell-glow { border-color: #ffd890; }
-.f1-cell--dim { opacity: 0.45; }
+.f1-cell--dim > .f1-cell-icon { opacity: 0.4; }
 .f1 .f1-cell-hint { position: absolute; left: 0; right: 0; top: 0; bottom: 0; font-size: 16px; color: #82759c; -unity-text-align: middle-center; }
 .f1 .f1-cell-badge { position: absolute; right: 10px; bottom: 6px; font-size: 20px; color: #ffffff; text-shadow: 1px 1px 2px #07050b; -unity-font-definition: resource("Fonts/CrimsonPro-SemiBold"); }
+.f1 .f1-cell-mark { position: absolute; left: 9px; top: 5px; font-size: 15px; text-shadow: 1px 1px 2px #07050b; -unity-font-definition: resource("Fonts/CrimsonPro-SemiBold"); }
+.f1 .f1-cell-tag { position: absolute; left: 4px; right: 4px; bottom: 4px; font-size: 16px; color: #ffffff; -unity-text-align: middle-center; -unity-font-definition: resource("Fonts/CrimsonPro-SemiBold"); }
+.f1 .f1-cell-tag--good { background-color: #1f5232; }
+.f1 .f1-cell-tag--bad { background-color: #6b1f1f; }
+.f1 .f1-cell-tag--weak { color: #ff8f7d; text-shadow: 1px 1px 2px #07050b; }
+.f1-cell-edge { border-width: 3px; }
+.f1-cell-edge--good { border-color: #8fe0a0; }
+.f1-cell-edge--bad { border-color: #ff8f7d; }
 .f1-ghost { position: absolute; }
+
+/* Il confronto: a sinistra quello che ha, a destra quello che prenderebbe il suo posto. */
+.f1-pair-half { flex-grow: 1; flex-shrink: 1; flex-basis: 0; padding: 0 16px; }
+.f1-pair-half--now { flex-basis: 0; flex-grow: 0.85; padding-left: 0; border-right-width: 1px; border-color: #5b4684; }
+.f1 .f1-pair-head { font-size: 17px; -unity-font-definition: resource("Fonts/CrimsonPro-SemiBold"); }
+.f1-pair-top { align-items: center; height: 64px; }
+.f1-pair-icon { width: 58px; height: 58px; flex-shrink: 0; margin-right: 8px; }
+.f1-pair-names { flex-shrink: 1; }
+.f1 .f1-pair-name { font-size: 19px; white-space: normal; -unity-font-definition: resource("Fonts/CrimsonPro-SemiBold"); }
+.f1 .f1-pair-kind { font-size: 15px; white-space: normal; }
+.f1 .f1-pair-row { padding: 2px 0; font-size: 18px; }
+.f1-pair-what { flex-grow: 1; }
+.f1 .f1-pair-change { width: 92px; font-size: 16px; color: #c0b4d6; -unity-text-align: middle-right; }
+.f1 .f1-pair-change.f1-bag-good { color: #8fe0a0; }
+.f1 .f1-pair-change.f1-bag-bad { color: #ff8f7d; }
+.f1 .f1-pair-word { font-size: 16px; white-space: normal; margin-top: 4px; color: #efe8f7; }
+.f1 .f1-pair-word.f1-bag-bad { color: #ff8f7d; }
+.f1 .f1-pair-half--now .f1-pair-word { color: #c0b4d6; }
+
+/* Il banco di una bottega, accanto alla stanza. */
+.f1-shop { position: absolute; right: 14px; top: 74px; bottom: 12px; width: 637px; background-color: #17111f; padding: 20px 24px 18px 24px; }
+.f1 .f1-shop-open { position: absolute; right: 14px; bottom: 14px; }
+.f1-shop-head { align-items: center; padding-bottom: 8px; border-bottom-width: 1px; border-color: #3d3158; }
+.f1-shop-face { width: 56px; height: 56px; background-color: #0d0a12; border-width: 1px; border-color: #c79bff; margin-right: 12px; }
+.f1-shop-names { flex-grow: 1; flex-shrink: 1; }
+.f1-shop-purse { align-items: flex-end; }
+.f1-shop-coins { align-items: center; height: 36px; }
+.f1-shop-coins > .f1-bag-coin { width: 56px; height: 56px; }
+.f1 .f1-shop-sum { margin-right: 0; }
+.f1-shop-texts { flex-shrink: 1; }
+.f1 .f1-shop-line { margin: 0; }
+.f1-shop-supply { align-items: center; height: 50px; border-bottom-width: 1px; border-color: #3d3158; }
+.f1-shop-supply-icon { width: 58px; height: 58px; margin-right: 6px; }
+.f1 .f1-shop-status { flex-shrink: 1; -unity-text-align: middle-right; }
+.f1-shop-grid { flex-direction: row; flex-wrap: wrap; flex-shrink: 0; padding: 6px 0; }
+.f1-shop-ware { align-items: center; margin: 3px 0; }
+.f1 .f1-shop-price { position: absolute; right: 5px; bottom: 5px; padding: 0 6px; font-size: 16px; color: #ffd890; background-color: rgba(11, 8, 18, 0.88); -unity-font-definition: resource("Fonts/CrimsonPro-SemiBold"); }
+.f1 .f1-shop-price.f1-bag-bad { color: #ff8f7d; }
+.f1 .f1-shop-name { font-size: 18px; -unity-font-definition: resource("Fonts/CrimsonPro-SemiBold"); }
+.f1 .f1-shop-why { font-size: 16px; }
+.f1-shop-card { flex-grow: 1; flex-shrink: 1; padding: 14px 24px 9px 24px; overflow: hidden; }
+.f1-shop-pair { flex-grow: 1; flex-shrink: 1; }
+.f1-shop-pair .f1-pair-top { height: 54px; }
+.f1 .f1-shop-foot { margin: 0; }
+.f1 .f1-shop-close { margin-top: 8px; -unity-text-align: middle-center; }
 
 .f1-spoils { min-width: 760px; max-width: 1300px; padding: 40px 54px 36px 54px; align-items: center; }
 .f1-spoils > .f1-xp { width: 620px; margin-top: 12px; }

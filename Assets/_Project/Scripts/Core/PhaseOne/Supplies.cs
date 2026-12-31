@@ -57,20 +57,24 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return level < x.Level ? 0 : Wardrobe.BodyOf(s, who).Pacted ? x.Pacted : x.Others;
         }
 
-        /// <summary>Compra quello che gli manca tra le cose sul banco oggi, tenendo da parte i soldi per una pozione.</summary>
-        internal static void Buy(PhaseOneState s, string who, SavedDice dice, List<string> told)
+        /// <summary>Quelle in vendita oggi.</summary>
+        internal static List<string> OnCounter(SavedDice dice) => All.OrderBy(_ => dice.NextDouble()).Take(OnSale).Select(x => x.Item).ToList();
+
+        /// <summary>Compra quello che gli manca tra le cose sul banco oggi, tenendo da parte i soldi per una pozione. Rende cosa ha preso.</summary>
+        internal static List<string> Buy(PhaseOneState s, string who, List<string> goods, List<string> told)
         {
             var kit = s.KitOf(who);
             var spare = Market.Spare(s, who);
             var bought = new List<string>();
-            foreach (var x in All.OrderBy(_ => dice.NextDouble()).Take(OnSale).ToList())
+            foreach (var x in goods.Select(Find).Where(x => x != null))
             {
                 var price = Market.Cost(s, who, x.Price);
                 if (bought.Count >= AtOnce || spare.Count(i => i == x.Item) >= Wanted(s, who, x) || kit.coins < price + Market.PotionPrice || !Market.Own(s, who, x.Item)) continue;
                 kit.coins -= price;
-                bought.Add(Items.Find(x.Item).Name.ToLowerInvariant());
+                bought.Add(x.Item);
             }
-            if (bought.Count > 0) told.Add($"{Cast.Name(who)} ha comprato {string.Join(" e ", bought)}");
+            if (bought.Count > 0) told.Add($"{Cast.Name(who)} ha comprato {string.Join(" e ", bought.Select(i => Items.Find(i).Name.ToLowerInvariant()))}");
+            return bought;
         }
     }
 }
