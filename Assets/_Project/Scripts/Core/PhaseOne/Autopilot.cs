@@ -28,7 +28,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Una supplica resta aperta più a lungo di un momento da vedere.</summary>
         private float Patience => Plea.Open(S) ? Plea.Patience : Bands.Patience;
 
-        private static readonly string[] Fights = { Steps.Agguato, Steps.ScontroPaesino, Steps.ScontroLavoro, Steps.ScontroMura, Steps.ScontroTrono };
+        private static readonly string[] Fights = { Steps.Agguato, Steps.ScontroPaesino, Steps.ScontroLavoro, Steps.ScontroMura, Steps.ScontroTrono, Steps.ScontroPalazzo };
 
         /// <summary>Sa andare avanti da solo da questa tappa: tutto quello che succede nel mondo aperto, non il racconto.</summary>
         public static bool Knows(string step) => Alone.Contains(step);
@@ -37,7 +37,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             Steps.Mondo, Steps.Cammino, Steps.VersoLavoro, Steps.DalLavoro, Steps.VotoMondo, Steps.SognoMondo, Steps.Agguato, Steps.Gufo, Steps.Riposo, Steps.RiposoLungo, Steps.SognoRiposo, Steps.SognoFogli, Steps.Bacheca,
             Steps.Lavoro, Steps.Bivio, Steps.AttesaLavoro, Steps.ScontroLavoro, Steps.DopoLavoro, Steps.RitornoLavoro, Steps.Incontro, Steps.Paesino, Steps.Vigilia, Steps.Assalto, Steps.ScontroPaesino, Steps.CullaPaesino, Steps.RitirataPaesino,
-            Steps.VigiliaAltamura, Steps.Mura, Steps.ScontroMura, Steps.PiazzaAltamura, Steps.Trono, Steps.ScontroTrono, Steps.ReDeposto, Steps.RitirataAltamura, Steps.Addio, Steps.Gilda, Steps.Alleati, Steps.CentoAnni
+            Steps.VigiliaAltamura, Steps.Mura, Steps.ScontroMura, Steps.PiazzaAltamura, Steps.Trono, Steps.ScontroTrono, Steps.ReDeposto, Steps.RitirataAltamura, Steps.VigiliaCitta, Steps.Palazzo, Steps.ScontroPalazzo, Steps.Corona, Steps.RitirataCitta, Steps.Addio, Steps.Gilda, Steps.Alleati, Steps.CentoAnni
         };
 
         /// <summary>È in una scena che senza la patrona non va avanti: aspetta che lo si guardi.</summary>
@@ -140,6 +140,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case Steps.ScontroPaesino:
                 case Steps.ScontroMura:
                 case Steps.ScontroTrono:
+                case Steps.ScontroPalazzo:
                 case Steps.ScontroLavoro:
                 case Steps.AttesaLavoro:
                     if (s.step == Steps.AttesaLavoro)
@@ -168,7 +169,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     break;
                 case Steps.CentoAnni:
                     Say(() => Ages.Dream(s));
-                    Ages.Pass(s, _map);
+                    Ages.Wake(s, _map);
                     s.GoTo(Steps.Mondo);
                     break;
                 case Steps.SognoFogli:
@@ -282,6 +283,25 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case Steps.RitirataAltamura:
                     Say(() => SiegeTales.Retreat(s));
                     s.facts.Remove(SiegeTales.Fell);
+                    Clock.Sleep(s);
+                    s.GoTo(Steps.Mondo);
+                    break;
+                case Steps.VigiliaCitta:
+                    Say(() => CrownTales.Council(s));
+                    s.GoTo(Steps.Palazzo);
+                    break;
+                case Steps.Palazzo:
+                    Say(() => CrownTales.Palace(s));
+                    Fought(s);
+                    break;
+                case Steps.Corona:
+                    Say(() => CrownTales.Throne(s));
+                    Clock.Sleep(s);
+                    Crowns.Take(s);
+                    s.GoTo(Steps.Mondo);
+                    break;
+                case Steps.RitirataCitta:
+                    Say(() => CrownTales.Retreat(s));
                     Clock.Sleep(s);
                     s.GoTo(Steps.Mondo);
                     break;

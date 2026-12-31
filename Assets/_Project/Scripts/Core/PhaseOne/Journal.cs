@@ -150,6 +150,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             foreach (var v in s.villages.Where(v => v.seen || v.taken)) Add(v.name, v.taken ? done : open, Villages.Report(s, v).ToArray());
             if (PhaseOne.Siege.Known(s)) Add("Altamura", s.siege.taken ? done : open, PhaseOne.Siege.Report(s).ToArray());
+            foreach (var c in s.crowns.Where(c => c.taken || Crowns.Known(s, c.id))) Add(Crowns.Name(c.id), c.taken ? done : open, Crowns.Report(s, c.id).ToArray());
             if (!s.Has(Conquest.Finished) && Siege.Contains(s.step)) Add(Conquest.Title, open, new[] { Conquest.Task(s) }.Concat(s.threads.Where(t => !s.broken.Contains(t)).Select(Conquest.Effect)).ToArray());
             if (!s.Has(Relic.Finished) && s.errand == Relic.Name) Add(Relic.Title, open, Relic.Task(s));
             foreach (var e in Errands.All)

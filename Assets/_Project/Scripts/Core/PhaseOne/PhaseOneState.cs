@@ -46,11 +46,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const string Incontro = "incontro", Lettera = "lettera", SognoPatto = "sogno-patto";
         /// <summary>L'assedio di Altamura (vedi <see cref="Siege"/>): la vigilia, l'esercito alle mura, la piazza, la sala del trono, il re deposto, e se va male.</summary>
         public const string VigiliaAltamura = "vigilia-altamura", Mura = "mura", ScontroMura = "scontro-mura", PiazzaAltamura = "piazza-altamura", Trono = "trono", ScontroTrono = "scontro-trono", ReDeposto = "re-deposto", RitirataAltamura = "ritirata-altamura";
+        /// <summary>Le altre grandi città (vedi <see cref="Crowns"/>): la vigilia, il palazzo, lo scontro, chi si siede sul trono, e se va male.</summary>
+        public const string VigiliaCitta = "vigilia-citta", Palazzo = "palazzo", ScontroPalazzo = "scontro-palazzo", Corona = "corona", RitirataCitta = "ritirata-citta";
         /// <summary>I momenti del secondo gruppo (vedi <see cref="Bands"/>): stanno solo nella partita piccola che li contiene, mai in quella vera.</summary>
         public const string SognoBanda = "sogno-banda", SceltaBanda = "scelta-banda", ScontroBanda = "scontro-banda", AddioBanda = "addio-banda", GildaBanda = "gilda-banda";
         /// <summary>Qualcuno se ne va per la sua strada, e poi alla gilda si sceglie chi viene dopo, o si fa cambio per un lavoro (vedi <see cref="Partings"/>).</summary>
         public const string Addio = "addio", Gilda = "gilda", Alleati = "alleati";
-        /// <summary>Ha vinto un altro Lord: il sogno dei cento anni (vedi <see cref="Ages"/>).</summary>
+        /// <summary>Qualcuno ha cinque grandi città, un altro Lord o la patrona: il sogno dei cento anni (vedi <see cref="Ages"/>).</summary>
         public const string CentoAnni = "cento-anni";
     }
 
@@ -151,6 +153,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>I soldati e l'ariete della patrona (vedi <see cref="Army"/>), e l'assedio di Altamura (vedi <see cref="Siege"/>).</summary>
         public List<TroopState> army = new List<TroopState>();
         public SiegeState siege = new SiegeState();
+        /// <summary>Le grandi città dopo Altamura in cui è già successo qualcosa (vedi <see cref="Crowns"/>).</summary>
+        public List<CrownState> crowns = new List<CrownState>();
         /// <summary>Quale warlock si sta guardando: vuoto = Fosco, se no il nome di uno in <see cref="pacted"/>.</summary>
         public string follow = "";
         /// <summary>Questa non è la partita, ma un momento di un altro warlock (vedi <see cref="Bands.Stage"/>): chi è, e il Potere che c'era all'inizio.</summary>
@@ -319,11 +323,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var village = step == Steps.Assalto || step == Steps.ScontroPaesino;
             var walls = step == Steps.Mura || step == Steps.ScontroMura;
             var throne = step == Steps.Trono || step == Steps.ScontroTrono;
+            var palace = step == Steps.Palazzo || step == Steps.ScontroPalazzo;
             if (guest.Length > 0) return new Fight(fight, Bands.ArenaOf(errand), dice);
-            var arena = walls || throne ? SiegeFight.ArenaOf(step) : village ? Arena.Village : siege ? ConquestFight.ArenaOf(step) : job != null ? job.Arena : road || ambush || escort ? Arena.Road : woods ? Arena.Woods : pastures ? Arena.Pastures : Arena.Crypt;
+            var arena = palace ? Arena.Throne : walls || throne ? SiegeFight.ArenaOf(step) : village ? Arena.Village : siege ? ConquestFight.ArenaOf(step) : job != null ? job.Arena : road || ambush || escort ? Arena.Road : woods ? Arena.Woods : pastures ? Arena.Pastures : Arena.Crypt;
             if (fighting) return new Fight(fight, arena, dice);
             // In questi scontri i nemici hanno meno vita del normale: da solo Fosco deve vincere circa sette volte su dieci.
-            var fighters = walls ? SiegeFight.Column(this).Concat(SiegeFight.OnTheWalls(this)).ToList() : throne ? SiegeFight.Party(this).Concat(SiegeFight.InTheHall(this)).ToList() : village ? VillageFight.Party(this).Concat(VillageFight.Foes(this)).ToList() : siege ? ConquestFight.Party(this, step).Concat(ConquestFight.Foes(this, step)).ToList() : job != null ? job.Fighters(this) : dead || last ? RelicFight.Fighters(this, RelicFight.Dead(this, last)) : escort ? RelicFight.Fighters(this, RelicFight.Escort(this)) : mirror ? DoubleFight.Fighters(this) : trial ? WoodsFight.Nightmare(this) : pastures ? PastureFight.Fighters(this) : woods ? WoodsFight.Fighters(this) : ambush ? Ambush.Fighters(this) : road
+            var fighters = palace ? CrownFight.Party(this).Concat(CrownFight.Foes(this)).ToList() : walls ? SiegeFight.Column(this).Concat(SiegeFight.OnTheWalls(this)).ToList() : throne ? SiegeFight.Party(this).Concat(SiegeFight.InTheHall(this)).ToList() : village ? VillageFight.Party(this).Concat(VillageFight.Foes(this)).ToList() : siege ? ConquestFight.Party(this, step).Concat(ConquestFight.Foes(this, step)).ToList() : job != null ? job.Fighters(this) : dead || last ? RelicFight.Fighters(this, RelicFight.Dead(this, last)) : escort ? RelicFight.Fighters(this, RelicFight.Escort(this)) : mirror ? DoubleFight.Fighters(this) : trial ? WoodsFight.Nightmare(this) : pastures ? PastureFight.Fighters(this) : woods ? WoodsFight.Fighters(this) : ambush ? Ambush.Fighters(this) : road
                 ? new List<Fighter>
                 {
                     Put(Fosco(), RoadFight.FoscoAt), Put(Ottavia(), RoadFight.OttaviaAt), Put(Bestiary.Goblin("goblin1", "Goblin", 7), RoadFight.GoblinAt),
@@ -333,9 +338,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             // Nessuno comincia dentro una roccia, o dentro un altro.
             for (var i = 0; i < fighters.Count; i++)
                 if (!fighters[i].Absent) Put(fighters[i], arena.Stand(fighters[i].At, fighters.Take(i).Select(f => f.At)));
-            var crypt = !road && !woods && !pastures && !ambush && !mirror && !dead && !last && !escort && !siege && !village && !walls && !throne && job == null;
+            var crypt = !road && !woods && !pastures && !ambush && !mirror && !dead && !last && !escort && !siege && !village && !walls && !throne && !palace && job == null;
             if (crypt && goblinHp > 0) fighters[1].hp = goblinHp;
-            if (road || woods && !trial || pastures || ambush || job != null || dead || escort || village || throne) Rest.Carry(this, fighters);
+            if (road || woods && !trial || pastures || ambush || job != null || dead || escort || village || throne || palace) Rest.Carry(this, fighters);
             Classes.Match(fighters, fighters.Where(o => !o.mine).ToList());
             var f = Fight.Start(arena, dice, fighters, Cast.Fosco);
             f.S.lessons = crypt && deaths == 0;
@@ -346,7 +351,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             fight = f.S;
             fighting = true;
-            GoTo(walls ? Steps.ScontroMura : throne ? Steps.ScontroTrono : village ? Steps.ScontroPaesino : siege ? arena == Arena.Gate ? Steps.ScontroIngresso : arena == Arena.Square ? Steps.ScontroPiazza : Steps.ScontroSalone : job != null ? Steps.ScontroLavoro : dead ? Steps.ScontroCripta : last ? Steps.ScontroUltima : escort ? Steps.ScontroScorta : road ? Steps.ScontroStrada : trial ? Steps.ScontroProva : woods ? Steps.ScontroBosco : pastures ? Steps.ScontroPascoli : ambush ? Steps.Agguato : mirror ? Steps.ScontroRamo : Steps.Scontro);
+            GoTo(palace ? Steps.ScontroPalazzo : walls ? Steps.ScontroMura : throne ? Steps.ScontroTrono : village ? Steps.ScontroPaesino : siege ? arena == Arena.Gate ? Steps.ScontroIngresso : arena == Arena.Square ? Steps.ScontroPiazza : Steps.ScontroSalone : job != null ? Steps.ScontroLavoro : dead ? Steps.ScontroCripta : last ? Steps.ScontroUltima : escort ? Steps.ScontroScorta : road ? Steps.ScontroStrada : trial ? Steps.ScontroProva : woods ? Steps.ScontroBosco : pastures ? Steps.ScontroPascoli : ambush ? Steps.Agguato : mirror ? Steps.ScontroRamo : Steps.Scontro);
             return f;
         }
 
@@ -426,6 +431,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var siege = Besieging;
             var village = step == Steps.ScontroPaesino;
             var throne = step == Steps.ScontroTrono;
+            var palace = step == Steps.ScontroPalazzo;
             if (step == Steps.ScontroMura)
             {
                 // Qui Fosco non c'è: ha combattuto l'esercito, e il bottino resta a chi abita lì.
@@ -491,6 +497,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             else if (siege) Conquest.Close(this, won);
             else if (village) Villages.Close(this, won);
+            else if (palace)
+            {
+                if (won) bond++;
+                Crowns.Close(this, won);
+            }
             else if (throne)
             {
                 if (won) bond++;
@@ -527,7 +538,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             else if (!ambush && !won) goblinHp = Math.Max(3, fight.fighters.First(f => !f.mine).hp);
             // L'assalto a Gormash è una battaglia sola in tre parti, e nella prima cripta il bozzolo è lì accanto: lì le ferite non restano.
-            if (road || woods || pastures || ambush || job != null || dead || escort || village || throne)
+            if (road || woods || pastures || ambush || job != null || dead || escort || village || throne || palace)
             {
                 if (!won && spared) Rest.Halve(this);
                 else if (won || road || dead) Rest.Hurt(this, fight.fighters);
@@ -548,7 +559,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             spared = false;
             fighting = false;
             fight = new FightState();
-            GoTo(throne ? won ? Steps.ReDeposto : Steps.RitirataAltamura : village ? won ? Steps.CullaPaesino : Steps.RitirataPaesino : siege ? won ? Conquest.Next(this) : Steps.Ritirata : job != null ? Steps.DopoLavoro : dead ? Steps.Reliquia : escort ? Steps.FuocoScorta : ambush ? afterAmbush : woods ? Steps.Capanna : pastures ? Steps.Cuccioli : road ? Steps.Fuoco : won ? Steps.Vittoria : Steps.Rinascita);
+            GoTo(palace ? won ? Steps.Corona : Steps.RitirataCitta : throne ? won ? Steps.ReDeposto : Steps.RitirataAltamura : village ? won ? Steps.CullaPaesino : Steps.RitirataPaesino : siege ? won ? Conquest.Next(this) : Steps.Ritirata : job != null ? Steps.DopoLavoro : dead ? Steps.Reliquia : escort ? Steps.FuocoScorta : ambush ? afterAmbush : woods ? Steps.Capanna : pastures ? Steps.Cuccioli : road ? Steps.Fuoco : won ? Steps.Vittoria : Steps.Rinascita);
             return spoils;
         }
     }

@@ -357,8 +357,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Come si chiama il regno, anche finché un nome non ce l'ha.</summary>
         public static string Kingdom(PhaseOneState s) => s.siege.kingdom.Length > 0 ? s.siege.kingdom : "Un regno senza nome";
 
-        /// <summary>I luoghi del regno: Altamura, Gormash e i paesini presi.</summary>
-        public static int Places(PhaseOneState s) => 2 + s.villages.Count(v => v.taken);
+        /// <summary>I luoghi del regno: Altamura, Gormash, i paesini e le altre grandi città.</summary>
+        public static int Places(PhaseOneState s) => 2 + s.villages.Count(v => v.taken) + s.crowns.Count(c => c.taken);
 
         // ---------------------------------------------------------------- a parole
 
@@ -369,7 +369,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var g = s.siege;
             if (g.taken)
             {
-                l.Add($"{Kingdom(s)}: Altamura, Gormash e {(Places(s) == 3 ? "un paesino" : Places(s) - 2 + " paesini")}.");
+                int small = s.villages.Count(v => v.taken), big = Crowns.Held(s) - 1;
+                l.Add($"{Kingdom(s)}: Altamura, Gormash{(big > 0 ? "," : " e")} {(small == 1 ? "un paesino" : small + " paesini")}{(big == 0 ? "" : big == 1 ? " e un’altra grande città" : $" e altre {big} grandi città")}.");
+                l.Add($"Grandi città: {Crowns.Held(s)} su {Ages.Cities}. A {Ages.Cities} hai vinto.");
                 l.Add($"L’erede è Fosco. Governa un reggente, che non si ricorda chi l’ha scelto. Il nido sotto al trono rende {PerDay} di Potere al giorno.");
                 l.Add($"Il re è in prigione. {(s.Has(KingSilenced) ? "Fosco non ci va mai: gli hai detto che è un vecchio confuso." : "Fosco gli porta la cena, e ascolta. Tu ascolti lui.")}");
                 l.Add($"Esercito del regno, qui: {Army.Report(s, Town)}");

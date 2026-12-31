@@ -231,7 +231,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         public float X => _party.X;
         public float Y => _party.Y;
 
-        public IEnumerable<string> Owned => City.Open(Trip.S) ? Trip.S.villages.Where(v => v.taken).Select(v => v.id).Concat(Trip.S.siege.taken ? new[] { Scouts.Altamura } : new string[0]).Prepend(WorldTrip.Home) : Enumerable.Empty<string>();
+        public IEnumerable<string> Owned => City.Open(Trip.S) ? Trip.S.villages.Where(v => v.taken).Select(v => v.id).Concat(Trip.S.siege.taken ? new[] { Scouts.Altamura } : new string[0]).Concat(Trip.S.crowns.Where(c => c.taken).Select(c => c.id)).Prepend(WorldTrip.Home) : Enumerable.Empty<string>();
 
         private static readonly Color Gold = new Color(1.9f, 1.15f, 0.35f), Teal = new Color(0.35f, 1.35f, 1.5f), Violet = new Color(1.5f, 0.6f, 1.9f);
 

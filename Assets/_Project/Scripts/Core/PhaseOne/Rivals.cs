@@ -116,6 +116,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Ci beve, ci ha già bevuto, o ci vuole tornare: gli altri Lord la lasciano stare.</summary>
         internal static bool Has(PhaseOneState s, string city) => Of(s).city == city || Of(s).taken.Contains(city) || Of(s).hers.Contains(city) || Of(s).grudges.Any(g => g.city == city);
 
+        /// <summary>La città adesso è della patrona: smette di berci, e non ci torna.</summary>
+        internal static void Leave(PhaseOneState s, string city)
+        {
+            var d = Of(s);
+            d.grudges.RemoveAll(g => g.city == city);
+            if (d.city != city) return;
+            Rests(s);
+            if (Residents.Find(s, city) is { } t) t.town.blight = new Blight();
+        }
+
         /// <summary>L'hanno fermato in questa città. La prima volta se la lega al dito; la seconda non torna più.</summary>
         private static void Beaten(PhaseOneState s, string city)
         {
@@ -135,7 +145,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var d = Of(s);
             var home = map.Get(WorldTrip.Home);
-            return map.Regions.Where(r => WorldTrip.IsCity(r) && r.Id != Hers && !d.taken.Contains(r.Id) && !d.shut.Contains(r.Id) && !d.hers.Contains(r.Id) && !AshKing.Has(s, r.Id) && !Warden.Has(s, r.Id) && !d.grudges.Any(g => !g.used && g.city == r.Id)).OrderBy(r => WorldMap.Distance(home, r)).ThenBy(r => r.Id, StringComparer.Ordinal).FirstOrDefault();
+            return map.Regions.Where(r => WorldTrip.IsCity(r) && r.Id != Hers && !Crowns.Taken(s, r.Id) && !d.taken.Contains(r.Id) && !d.shut.Contains(r.Id) && !d.hers.Contains(r.Id) && !AshKing.Has(s, r.Id) && !Warden.Has(s, r.Id) && !d.grudges.Any(g => !g.used && g.city == r.Id)).OrderBy(r => WorldMap.Distance(home, r)).ThenBy(r => r.Id, StringComparer.Ordinal).FirstOrDefault();
         }
 
         /// <summary>La gente di questa città comincia ad accorgersene, dal giorno giusto anche se il gruppo ci arriva tardi.</summary>

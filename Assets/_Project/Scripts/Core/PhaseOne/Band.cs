@@ -272,6 +272,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     foreach (var who in Party(b, p.who)) KitOf(p, who).coins += Fee(p.level);
                     s.power += Pay;
                     told.Add($"{name} è di nuovo a {p.cityName}. {BandTales.Jobs[b.job].Done}. A te torna {Pay} di Potere");
+                    Crowns.Vouch(s, p);
                     if (Won(s, p) is { } grown) told.Add(grown);
                     break;
                 default: throw new InvalidOperationException("Fase sconosciuta: " + b.phase);
