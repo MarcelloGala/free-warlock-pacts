@@ -33,9 +33,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
         protected override Clue[] Clues => new[]
         {
-            new Clue { Text = "«Entrate quando tocca al coro. Il coro non lo guarda nessuno.»", Note = "Li hai fatti entrare con il coro", Then = new[] { L(F, "E cosa dice il coro?"), L(O, "Niente. Per questo lo fai tu."), L(F, "È la parte più difficile che mi hanno mai dato.") } },
-            new Clue { Text = "«Ascolta chi parla per primo, caro. Gli altri sono solo l’eco.»", Note = "Gli hai fatto ascoltare il suggeritore", Then = new[] { L(F, "Quello seduto dice la battuta un attimo prima. Poi la dicono loro."), L(O, "Quindi non recitano. Ripetono."), L(F, "Se lui sbaglia, sbagliano tutti. Basta fargli perdere il segno.") } },
-            new Clue { Text = "«Applaudi, piccolo mio. Forte.»", Note = "Lo hai fatto applaudire", Then = new[] { L(Tale, "Fosco applaude. Le maschere si girano, si inchinano, e non tornano più su con la stessa faccia.") } }
+            new Clue { Skill = Skill.Furtivita, Text = "«Entrate quando tocca al coro. Il coro non lo guarda nessuno.»", Note = "Li hai fatti entrare con il coro", Then = new[] { L(F, "E cosa dice il coro?"), L(O, "Niente. Per questo lo fai tu."), L(F, "È la parte più difficile che mi hanno mai dato.") } },
+            new Clue { Skill = Skill.Percezione, Text = "«Ascolta chi parla per primo, caro. Gli altri sono solo l’eco.»", Note = "Gli hai fatto ascoltare il suggeritore", Then = new[] { L(F, "Quello seduto dice la battuta un attimo prima. Poi la dicono loro."), L(O, "Quindi non recitano. Ripetono."), L(F, "Se lui sbaglia, sbagliano tutti. Basta fargli perdere il segno.") } },
+            new Clue { Skill = Skill.Intrattenere, Text = "«Applaudi, piccolo mio. Forte.»", Note = "Lo hai fatto applaudire", Then = new[] { L(Tale, "Fosco applaude. Le maschere si girano, si inchinano, e non tornano più su con la stessa faccia.") } }
         };
 
         public override string Found => W;
@@ -50,21 +50,21 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             new Close
             {
-                Text = "«Togliete la maschera a tutti e tre. Senza trucco la gente torna a casa da sola.»", Note = $"Hai fatto cacciare le maschere del {Him}", Regard = 3, Nello = 1, Bond = 1, Pay = 1.4f, Power = 2, Leaves = true,
+                Skill = Skill.Intimidire, Text = "«Togliete la maschera a tutti e tre. Senza trucco la gente torna a casa da sola.»", Note = $"Hai fatto cacciare le maschere del {Him}", Regard = 3, Nello = 1, Bond = 1, Pay = 1.4f, Power = 2, Leaves = true,
                 Vote = new[] { L(O, "Lo spettacolo è finito. Uscite dal fondo."), L(W, "Non potete fermarlo voi. Non siete nemmeno in scena."), L(F, "Mi capita spesso. Poi inciampo, e ci finisco dentro.") },
                 Home = new[] { L(G, "Se ne sono andati?"), L(O, "Avevano le vesciche ai piedi. Uno ha chiesto che giorno era."), L(G, "E io posso raccontarla, adesso?"), L(F, "Sì. A me piace, il finale. È corto.") },
                 Outcome = $"Le maschere sono tornate a casa con la loro faccia. {R.name} racconta il finale nuovo, e per un po’ non brucia niente."
             },
             new Close
             {
-                Text = "«Portate via chi ha cambiato la storia, una settimana o due. Il finale è già in giro, e quello non si nasconde.»", Note = $"Hai fatto nascondere {R.name}", Regard = 2, Nello = 1, Pay = 0.8f, Leaves = true, PeaceIfKnown = true,
+                Skill = Skill.Furtivita, Text = "«Portate via chi ha cambiato la storia, una settimana o due. Il finale è già in giro, e quello non si nasconde.»", Note = $"Hai fatto nascondere {R.name}", Regard = 2, Nello = 1, Pay = 0.8f, Leaves = true, PeaceIfKnown = true,
                 Vote = new[] { L(N, "Ho un cugino con una stalla. Non fa domande, è sordo."), L(W, "E io cosa dico alle maschere?"), L(O, "Che la scena è saltata."), L(W, "Una scena vuota. È quasi peggio. Lui odia i vuoti.") },
                 Home = new[] { L(G, "Devo proprio stare sotto la coperta?"), L(O, "Fino al ponte."), L(G, "E poi?"), L(F, "Poi c’è la stalla. Porta un’altra coperta.") },
                 Outcome = $"{R.name} sta in campagna, sotto falso nome. Il finale nuovo lo raccontano i vicini, e lo raccontano meglio."
             },
             Set(Tempt("«Lasciate che torni in scena, tesoro. Una battuta sola è diversa: quando chiedono il nome del re, dice il suo.»", $"Hai rimesso {R.name} nella storia del {Him}, con un nome scelto da te"), c =>
             {
-                (c.Bond, c.Nello, c.Regard, c.Pay, c.Leaves, c.Peace) = (-2, -3, -1, 0.4f, true, true);
+                (c.Skill, c.Bond, c.Nello, c.Regard, c.Pay, c.Leaves, c.Peace) = (Skill.Inganno, -2, -3, -1, 0.4f, true, true);
                 c.Vote = new[] { L(Tale, "Fosco prende la penna del suggeritore, e scrive una parola su una pagina bianca. L’inchiostro è un filo."), L(W, "Questo non c’era."), L(F, "Adesso c’è sempre stato."), L(N, $"Fosco. {R.name} ci ha chiesto aiuto."), L(F, "Lo so. Avrà una corona.") };
                 c.Home = new[] { L(Tale, $"{R.name} apre la porta. La maschera gli va bene, come se l’avessero misurata di notte.".Replace("gli va", R.E("gli va", "le va"))), L(G, "Mi ricordo la battuta, adesso. Quella vecchia."), L(O, "Tutta?"), L(G, "Tutta. Solo che alla fine c’è il mio nome.") };
                 c.Outcome = $"{R.name} recita di nuovo. La città brucerà lo stesso, ma il re avrà un nome che hai scelto tu.";
@@ -81,6 +81,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             ? new[] { L(Tale, "Il suggeritore rilegge la pagina, e muove le labbra sulla parola nuova."), L(W, "Lui se ne accorgerà. Gli piacerà, temo."), L(O, $"Il {Him}. E noi, adesso, siamo in cartellone.") }
             : End(s) == 0 ? new[] { L(Tale, "Sotto le maschere ci sono un fornaio, una sarta e uno che passava. Si guardano le mani, e poi le spade."), L(N, "Il suggeritore non c’è più. Ha lasciato il copione."), L(F, "È tutto bianco. Lo tengo, la carta costa.") }
             : new[] { L(Tale, "Le maschere restano al loro posto, ad aspettare qualcuno che non arriva."), L(O, "Il palco vuoto li tiene fermi un po’."), L(F, $"E il {Him}?"), L(O, "Quello scriverà un altro atto.") };
+
+        protected override Line[] Gone() => new[] { L(Tale, "Le maschere fanno un inchino, tutte insieme, e le candele si spengono. Quando Fosco ne riaccende una, il cerchio è vuoto."), L(O, "Sono già sotto quella casa."), L(F, "Ci hanno lasciato un biglietto. Per la prossima replica.") };
 
         private static Close Set(Close c, Action<Close> set) { set(c); return c; }
     }

@@ -250,6 +250,28 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
+        public void IfTheJobFails_NobodyIsProtectedAnyMore()
+        {
+            var failed = 0;
+            for (var seed = 1; seed <= 20; seed++)
+            {
+                var (s, t) = Onstage(seed, 14);
+                Dream(s, Actor(s, t), Good);
+                Wait(s, 1);
+                var q = Masks(s);
+                s.errand = q.id;
+                Do(s, 0, 1, false);
+                s.errand = "";
+                if (!q.failed) continue;
+                failed++;
+                Assert.That((t.play.hunted, t.play.safe.Count), Is.EqualTo((q.asks.id, 0)));
+                Wait(s, Rules.Hunt + 3);
+                Assert.That(t.play.mute, Does.Contain(q.asks.id));
+            }
+            Assert.That(failed, Is.InRange(1, 19));
+        }
+
+        [Test]
         public void TheStory_SavedAndLoaded_GoesOnTheSame()
         {
             var (s, t) = Onstage(6, 15);
