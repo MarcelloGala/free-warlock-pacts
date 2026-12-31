@@ -153,7 +153,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (!s.Has(Conquest.Finished) && Siege.Contains(s.step)) Add(Conquest.Title, open, new[] { Conquest.Task(s) }.Concat(s.threads.Where(t => !s.broken.Contains(t)).Select(Conquest.Effect)).ToArray());
             if (!s.Has(Relic.Finished) && s.errand == Relic.Name) Add(Relic.Title, open, Relic.Task(s));
             foreach (var e in Errands.All)
-                if (s.threads.Contains(e.Id)) Add(e.Title, done, e.Outcome(s));
+                if (s.threads.Contains(e.Id)) Add(e.Title, done, ThreadChecks.Told(s, e.Id).Prepend(e.Outcome(s)).ToArray());
                 else if (s.errand == e.Id) Add(e.Title, open, e.Sheet);
             foreach (var q in s.quests.Where(q => q.id == s.errand && q.Open || q.done).Reverse().Take(Remembered))
             {
@@ -161,9 +161,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 if (q.done) Add(story.Title, done, new[] { story.Outcome(s), q.failed ? "" : Keepsakes.Fate(q, story.End(s)) }.Concat(q.checks.Select(Checks.Short)).Where(x => x.Length > 0).ToArray());
                 else Add(story.Title, open, story.Sheet);
             }
-            if (s.threads.Contains(Beast.PoacherThread)) Add("La bestia dei pascoli", done, Beast.Outcome(s));
+            if (s.threads.Contains(Beast.PoacherThread)) Add("La bestia dei pascoli", done, ThreadChecks.Told(s, Beast.PoacherThread).Prepend(Beast.Outcome(s)).ToArray());
             else if (s.step == Steps.Mattina || BeastHunt.Contains(s.step)) Add("La bestia dei pascoli", open, "Qualcosa scende di notte tra le pecore del pastore.");
-            if (s.threads.Contains(Dagna.MillThread)) Add("La ricerca di Dagna", done, Dagna.Outcome(s));
+            if (s.threads.Contains(Dagna.MillThread)) Add("La ricerca di Dagna", done, ThreadChecks.Told(s, Dagna.MillThread).Prepend(Dagna.Outcome(s)).ToArray());
             else if (DagnaTalk.Contains(s.step) || DagnaHunt.Contains(s.step))
                 Add("La ricerca di Dagna", open, "La figlia del mugnaio non è tornata a casa.", DagnaHunt.Contains(s.step) ? "La cercano nel bosco di Gormash." : "Se andarci, lo decidono loro la mattina.");
             if (!before) Add("I fili di Gormash", s.threads.Count >= 5 || City.Open(s) ? done : open, City.Open(s) ? "Gormash è tua. I fili ormai li tengono loro." : $"{Conquest.Held(s)} su 5 in mano tua." + (s.broken.Count > 0 ? $" Spezzati: {s.broken.Count}." : ""), City.Open(s) ? "" : "Li portano solo certe missioni, e arrivano poco a poco. Con 3 si può pensare a prenderlo.");

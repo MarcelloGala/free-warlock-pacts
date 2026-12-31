@@ -139,29 +139,20 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 new Line(Tale, "Fra i sassi c’è del sangue che non è di pecora, e mezza freccia spezzata.",
                     new Choice
                     {
-                        Text = "«Raccoglila, piccolo mio. Le cose rotte parlano.»", Kind = "Sussurro", Fact = Arrow, Note = "Gli hai fatto raccogliere la freccia",
-                        Then = new[]
-                        {
-                            new Line(F, "C’è un disegno sull’asta. Una testa di toro."), new Line(O, "È il marchio del capo di Gormash. Lo mette anche sui cucchiai."),
-                            new Line(N, "Allora qualcuno tornerà a prendersi quello che ha colpito.")
-                        }
+                        Text = "«Raccoglila, piccolo mio. Le cose rotte parlano.»", Kind = ThreadChecks.Sniff(s, PoacherThread, 0), Fact = Arrow, Note = "Gli hai fatto raccogliere la freccia",
+                        Then = ThreadChecks.After(s, PoacherThread, 0, new Line(F, "C’è un disegno sull’asta. Una testa di toro."), new Line(O, "È il marchio del capo di Gormash. Lo mette anche sui cucchiai."),
+                            new Line(N, "Allora qualcuno tornerà a prendersi quello che ha colpito."))
                     },
                     new Choice
                     {
-                        Text = "«Manda avanti il ragazzo, piano, senza armi.»", Kind = "Sussurro", Fact = Calm, Note = "Hai mandato avanti Nello disarmato",
-                        Then = new[]
-                        {
-                            new Line(F, "Nello, dice... dico io: vai avanti tu. Piano."), new Line(N, "Va bene. Le parlo. Sono abituato a chi non risponde."),
-                            new Line(O, "Se ti mangia, la mazza la prendo io.")
-                        }
+                        Text = "«Manda avanti il ragazzo, piano, senza armi.»", Kind = ThreadChecks.Sniff(s, PoacherThread, 1), Fact = Calm, Note = "Hai mandato avanti Nello disarmato",
+                        Then = ThreadChecks.After(s, PoacherThread, 1, new Line(F, "Nello, dice... dico io: vai avanti tu. Piano."), new Line(N, "Va bene. Le parlo. Sono abituato a chi non risponde."),
+                            new Line(O, "Se ti mangia, la mazza la prendo io."))
                     },
                     new Choice
                     {
-                        Text = "«Sali su quella roccia, caro. Dall’alto si muore meno.»", Kind = "Sussurro", Fact = Ambush, Note = "Gli hai fatto preparare un agguato",
-                        Then = new[]
-                        {
-                            new Line(F, "Io vado lassù. Per la vista."), new Line(O, "Ha avuto un’idea giusta. Segnatevi il giorno.")
-                        }
+                        Text = "«Sali su quella roccia, caro. Dall’alto si muore meno.»", Kind = ThreadChecks.Sniff(s, PoacherThread, 2), Fact = Ambush, Note = "Gli hai fatto preparare un agguato",
+                        Then = ThreadChecks.After(s, PoacherThread, 2, new Line(F, "Io vado lassù. Per la vista."), new Line(O, "Ha avuto un’idea giusta. Segnatevi il giorno."))
                     })
             });
             return Dialogues.Chain(s, l.ToArray());
@@ -185,12 +176,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 },
                 new Choice
                 {
-                    Text = "«Lascia fare al ragazzo, caro. Una madre in debito è utile.»", Kind = "Con dolcezza", Fact = SaidHeal, Note = "Gli hai detto di curare l’orsa",
+                    Text = "«Lascia fare al ragazzo, caro. Una madre in debito è utile.»", Kind = ThreadChecks.Try(s, PoacherThread, (int)Ending.Heal, "Con dolcezza"), Fact = SaidHeal, Note = "Gli hai detto di curare l’orsa",
                     Then = Vote(s)
                 },
                 new Choice
                 {
-                    Text = "«Quella freccia ha un padrone. Aspettatelo.»", Kind = "Con dolcezza", Fact = SaidHunt, Note = "Gli hai detto di aspettare il bracconiere",
+                    Text = "«Quella freccia ha un padrone. Aspettatelo.»", Kind = ThreadChecks.Try(s, PoacherThread, (int)Ending.Hunt, "Con dolcezza"), Fact = SaidHunt, Note = "Gli hai detto di aspettare il bracconiere",
                     Then = Vote(s)
                 },
                 new Choice
@@ -216,6 +207,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             s.nello += end == Ending.Heal ? 2 : end == Ending.Hunt ? 1 : -2;
             // Ottavia sopporta di perdere una paga solo da chi le sta simpatico.
             s.bond += end == Ending.Hunt ? 1 : end == Ending.Heal && s.bond < 1 ? -1 : 0;
+            ThreadChecks.Turn(s, PoacherThread, (int)end, s.Has(SaidKill));
         }
 
         private static bool Settled(PhaseOneState s) => s.Has(EndedKill) || s.Has(EndedHeal) || s.Has(EndedHunt);
@@ -224,10 +216,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static Ending Result(PhaseOneState s) => s.Has(EndedHeal) ? Ending.Heal : s.Has(EndedHunt) ? Ending.Hunt : Ending.Kill;
 
         /// <summary>Chi arriva piano e disarmato, per curarla, non deve combattere.</summary>
-        public static bool Peaceful(PhaseOneState s) => Result(s) == Ending.Heal && s.Has(Calm);
+        public static bool Peaceful(PhaseOneState s) => Result(s) == Ending.Heal && s.Has(Calm) && !ThreadChecks.Botched(s, PoacherThread);
 
         /// <summary>Cosa si dicono dopo il sussurro; vuoto finché il giocatore non ha scelto.</summary>
-        private static Line[] Vote(PhaseOneState s)
+        private static Line[] Vote(PhaseOneState s) => ThreadChecks.Turned(s, PoacherThread, Voted(s));
+
+        private static Line[] Voted(PhaseOneState s)
         {
             if (!Settled(s)) return new Line[0];
             switch (Result(s))
@@ -365,13 +359,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Add(new Line(Tale, "Il capo guarda la freccia, poi la piazza, poi di nuovo la freccia. In piazza ci sono almeno sei persone."),
                 new Line(C, "Quanto?"), new Line(F, "Quanto cosa?"), new Line(O, "Per stare zitti."),
                 new Line(M, "Niente, piccolo mio. Digli che non hai fretta. Un debito che non si paga è un guinzaglio."),
-                new Line(F, "Niente. Non... ho fretta."), new Line(Tale, "Il capo ha paura di molte cose. Da oggi ha paura anche di uno che non vuole niente."),
-                Keepsakes.PrizeLine(s, PoacherThread),
+                new Line(F, "Niente. Non... ho fretta."), new Line(Tale, "Il capo ha paura di molte cose. Da oggi ha paura anche di uno che non vuole niente."));
+            if (ThreadChecks.Shame(PoacherThread, Half(s)) is { } shame) Add(shame);
+            Add(Keepsakes.PrizeLine(s, PoacherThread),
                 new Line(Tale, "Hai il secondo filo di Gormash. Te ne manca uno perché il capo cominci a cercare Fosco."));
             Add(new Line(N, s.nello >= 1 ? "Posso restare con voi? Con voi almeno succede qualcosa." : "Se per voi va bene, resto. Qualcuno deve pur tenerlo d’occhio."),
                 new Line(O, "Chi cura resta."), new Line(M, "Siete in tre, tesoro. Quattro, se conti me. Conta sempre me."));
             return l;
         }
+
+        /// <summary>Riuscita a metà: è andata male davanti alla tana, e non hanno rimediato.</summary>
+        private static bool Half(PhaseOneState s) => ThreadChecks.Failed(s, PoacherThread, s.Has(Lost) && !Plea.Spared(s, Lost));
 
         /// <summary>La missione è finita: il filo, il Potere e l'esperienza.</summary>
         public static void Finish(PhaseOneState s)
@@ -380,8 +378,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             s.threads.Add(PoacherThread);
             Keepsakes.Award(s, PoacherThread);
             s.sinceSilk = 0;
-            s.power += Reward;
-            s.Learn(Xp);
+            ThreadChecks.Pay(s, Reward, Xp, Half(s));
         }
 
         public static string Outcome(PhaseOneState s) => Result(s) == Ending.Kill ? "L’orsa è morta. Nello dà il latte a due cuccioli, e non racconta a nessuno come si chiamano."

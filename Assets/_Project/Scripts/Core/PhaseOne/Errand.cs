@@ -113,6 +113,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 if (s.Has(Forced(i)) || s.Has(Said(i)) && s.devotion >= -1) end = i;
             s.Remember(Ended(end));
             Settled(s, end);
+            if (!(this is Story)) ThreadChecks.Turn(s, Id, end, s.Has(Forced(end)));
         }
 
         /// <summary>Gli hai detto una cosa e ne ha fatta un'altra.</summary>
@@ -125,6 +126,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), FoscoAt), PhaseOneState.Put(s.Ottavia(), OttaviaAt) };
             if (s.WithNello) all.Add(PhaseOneState.Put(s.Nello(), NelloAt));
             all.AddRange(Others(s));
+            ThreadChecks.Match(s, Id, all);
             all.AddRange(Joint.Fighters(s, Arena, FoscoAt, all.Select(f => f.At)));
             return all;
         }
@@ -133,6 +135,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public virtual List<Line> Home(PhaseOneState s)
         {
             var l = Ending(s).ToList();
+            if (ThreadChecks.Shame(Id, Half(s)) is { } shame) l.Add(shame);
             if (Keepsakes.PrizeLine(s, Id) is { } prize) l.Add(prize);
             // Il filo di questo lavoro arriva alla fine del discorso, ma se si ricarica subito dopo è già contato.
             var count = s.threads.Count + (s.threads.Contains(Id) ? 0 : 1);
@@ -150,9 +153,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
             s.threads.Add(Id);
             Keepsakes.Award(s, Id);
             s.sinceSilk = 0;
-            s.power += Reward;
-            s.Learn(Xp);
+            ThreadChecks.Pay(s, Reward, Xp, Half(s));
         }
+
+        /// <summary>Una missione con un filo riuscita a metà (vedi <see cref="ThreadChecks"/>).</summary>
+        private bool Half(PhaseOneState s) => ThreadChecks.Failed(s, Id, Peaceful(s) || s.Has(Lost) && !Plea.Spared(s, Lost));
+
+        /// <summary>Le tracce e il bivio di quelle scritte a mano: cosa si legge sulla scelta, e cosa succede dopo.</summary>
+        protected string Sniff(PhaseOneState s, int way) => ThreadChecks.Sniff(s, Id, way);
+        protected Line[] After(PhaseOneState s, int way, params Line[] well) => ThreadChecks.After(s, Id, way, well);
+        protected string Try(PhaseOneState s, int end) => ThreadChecks.Try(s, Id, end, "Con dolcezza");
 
         /// <summary>I nemici crescono con Fosco: dal livello 4 sono più duri.</summary>
         protected static int Tougher(PhaseOneState s, int hp) => s.level >= 4 ? (int)(hp * 1.35f) : hp;
