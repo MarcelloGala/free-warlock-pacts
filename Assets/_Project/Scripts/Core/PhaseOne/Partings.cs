@@ -82,6 +82,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static string Holder(PhaseOneState s, string seat) => s.company.Find(x => x.seat == seat) is { } c ? c.guest.Length > 0 ? c.guest : Own(c) : seat;
         private static string Own(Companion c) => c.who.Length > 0 ? c.who : c.seat;
 
+        /// <summary>Le classi di chi viaggia con Fosco.</summary>
+        internal static IEnumerable<string> Trades(PhaseOneState s) => (s.WithNello ? new[] { O, N } : new[] { O }).Select(seat => Classes.Of(Holder(s, seat)));
+
         /// <summary>Chi è arrivato dopo, pronto a combattere; null se al suo posto c'è ancora chi c'era all'inizio.</summary>
         internal static Fighter Fighter(PhaseOneState s, string seat)
         {
@@ -91,7 +94,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Guild.Grow(f, s.level);
             f.potions = kit.potions;
             f.id = seat;
-            return f;
+            return Classes.Train(f, m.Id, s.level, kit);
         }
 
         private static string Other(string seat) => seat == O ? N : O;

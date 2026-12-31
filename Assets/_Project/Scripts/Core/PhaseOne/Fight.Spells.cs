@@ -26,9 +26,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private bool InWoven(Spot p) => S.webs.Any(w => p.To(new Spot(w.x, w.d)) < WebRadius);
 
         /// <summary>Se una tela in quel punto lo blocca. Quelle tessute nello scontro prendono ognuno una volta sola; quella del luogo no, c'era già.</summary>
-        private bool Snares(Fighter f, Spot p) => !f.pacted && !f.stuck && !f.Has(Items.SpiderStep) && (Arena.InWeb(p) || !f.snared && InWoven(p));
+        private bool Snares(Fighter f, Spot p) => !f.pacted && !f.stuck && !f.Has(Items.SpiderStep) && !f.Has(Items.Trail) && (Arena.InWeb(p) || !f.snared && InWoven(p));
 
-        private static bool NearOnly(Act act) => act == Act.Lama || act == Act.Rapida || act == Act.Rialza || act == Act.Spinta || act == Act.MorsoAffamato || act == Act.OttoZampe || act == Act.MorsoVedova || act == Act.BacioAmaro;
+        private static bool NearOnly(Act act) => act == Act.Lama || act == Act.Rapida || act == Act.Rialza || act == Act.Spinta || act == Act.MorsoAffamato || act == Act.OttoZampe || act == Act.MorsoVedova || act == Act.BacioAmaro || act == Act.StrettaFolgorante;
         /// <summary>Non è un colpo: è il bersaglio a tirare per evitarla.</summary>
         private static bool Resisted(Act act) => act == Act.Ronzio || act == Act.Voce || act == Act.OttoZampe || act == Act.TreNodi
             || act == Act.Strattone || act == Act.ColpisciLui || act == Act.CambioPosto || act == Act.InPosa || act == Act.SanguePesante || act == Act.NinnaNanna || act == Act.GuardaDietro || act == Act.CosaStriscia || act == Act.FacciaAmica || act == Act.Teatrino || act == Act.StessoIncubo || ItemResisted(act);

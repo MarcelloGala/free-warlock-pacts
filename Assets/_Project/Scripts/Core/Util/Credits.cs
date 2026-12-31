@@ -32,6 +32,11 @@ namespace FreeWarlockPacts.Core.Util
             "available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 " +
             "International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.";
 
+        public const string Srd521Notice =
+            "This work includes material from the System Reference Document 5.2.1 (\"SRD 5.2.1\") by Wizards of the Coast LLC, " +
+            "available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 " +
+            "International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.";
+
         public static readonly IReadOnlyList<Entry> All = new[]
         {
             new Entry("System Reference Document 5.1",
@@ -40,6 +45,9 @@ namespace FreeWarlockPacts.Core.Util
             new Entry("System Reference Document 5.2",
                 "Regole di combattimento, budget degli scontri e scelte del warlock (tradotte e adattate da noi).",
                 Srd52Notice),
+            new Entry("System Reference Document 5.2.1",
+                "Azioni e magie delle otto classi dei compagni (semplificate da noi).",
+                Srd521Notice),
             new Entry("Azgaar's Fantasy Map Generator",
                 "Dati di partenza della mappa del mondo, ridisegnata in pixel art.",
                 "https://azgaar.github.io/Fantasy-Map-Generator/ (MIT License)"),

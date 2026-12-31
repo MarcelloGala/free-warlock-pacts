@@ -265,7 +265,7 @@ namespace FreeWarlockPacts.Tests
             }
             for (var level = 2; level <= PhaseOneState.MaxLevel; level++)
             {
-                var all = Magic.Where(i => i.Level == level && !i.Pact && !i.Earned && !i.Far && i.Slot != Slot.Reliquia && i.Set == "" && !(i.Id.EndsWith("-1") || i.Id.EndsWith("-2")))
+                var all = Magic.Where(i => i.Level == level && !i.Pact && !i.Earned && !i.Far && i.Slot != Slot.Reliquia && i.Set == "" && i.Class == "" && !(i.Id.EndsWith("-1") || i.Id.EndsWith("-2")))
                     .Select(i => (i.Name, More: Wins(level, i.Id, true) - Wins(level, i.Id, false))).OrderBy(x => x.More).ToList();
                 TestContext.WriteLine($"livello {level}: {string.Join(", ", all.Select(x => $"{x.Name} {x.More * 100:+0;-0;0}"))}");
                 Assert.That(all.Max(x => x.More), Is.LessThan(0.4), "livello " + level);

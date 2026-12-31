@@ -61,6 +61,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             // Gli avventurieri della gilda, anche loro dal gioco vecchio.
             ["brunilde"] = new Body("avv-guerriero-nani-f", 14, 10, 50, 54), ["teofilo"] = new Body("avv-chierico-gnomi-m", 12, 11, 56, 56), ["zanna"] = new Body("avv-barbaro-orchi-f", 11, 12, 56, 57), ["silvano"] = new Body("avv-ranger-elfi-m", 19, 11, 53, 57),
             ["ardesia"] = new Body("avv-chierico-dragonidi-f", 12, 11, 57, 57), ["baldo"] = new Body("avv-guerriero-halfling-m", 14, 10, 49, 53), ["ombretta"] = new Body("avv-ranger-tiefling-f", 15, 11, 55, 57),
+            ["costanza"] = new Body("avv-paladino-nani-f", 11, 11, 57, 56), ["ermete"] = new Body("avv-mago-gnomi-m", 11, 10, 57, 57), ["fiorello"] = new Body("avv-bardo-elfi-m", 17, 11, 56, 57),
             // Le evocazioni: disegni loro.
             ["ragno"] = new Body("f1-ragno-ricognitore", 9, 12, 39, 38),
             // L'assedio di Altamura: tutti disegni in prestito, tinti e ingranditi in Look.

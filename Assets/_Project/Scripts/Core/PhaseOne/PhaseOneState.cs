@@ -273,6 +273,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Remember(c.Fact);
             if (step == Steps.Capanna) Dagna.Settle(this);
             if (step == Steps.Tana) Beast.Settle(this);
+            if (step == Steps.Lavoro) (Errands.Of(this) as Story)?.Track(this, index);
             if (step == Steps.Bivio) Errands.Of(this).Settle(this);
             if (step == Steps.Reliquia) Relic.Settle(this);
             if (step == Steps.QuintaNotte) Relic.Obey(this);
@@ -320,9 +321,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var crypt = !road && !woods && !pastures && !ambush && !mirror && !dead && !last && !escort && !siege && !village && !walls && !throne && job == null;
             if (crypt && goblinHp > 0) fighters[1].hp = goblinHp;
             if (road || woods && !trial || pastures || ambush || job != null || dead || escort || village || throne) Rest.Carry(this, fighters);
+            Classes.Match(fighters, fighters.Where(o => !o.mine).ToList());
             var f = Fight.Start(arena, dice, fighters, Cast.Fosco);
             f.S.lessons = crypt && deaths == 0;
-            if (arena == Arena.Hall) f.S.reserves = ConquestFight.Reserves(this);
+            if (arena == Arena.Hall) 
+            {
+                f.S.reserves = ConquestFight.Reserves(this);
+                Classes.Match(fighters, f.S.reserves);
+            }
             fight = f.S;
             fighting = true;
             GoTo(walls ? Steps.ScontroMura : throne ? Steps.ScontroTrono : village ? Steps.ScontroPaesino : siege ? arena == Arena.Gate ? Steps.ScontroIngresso : arena == Arena.Square ? Steps.ScontroPiazza : Steps.ScontroSalone : job != null ? Steps.ScontroLavoro : dead ? Steps.ScontroCripta : last ? Steps.ScontroUltima : escort ? Steps.ScontroScorta : road ? Steps.ScontroStrada : trial ? Steps.ScontroProva : woods ? Steps.ScontroBosco : pastures ? Steps.ScontroPascoli : ambush ? Steps.Agguato : mirror ? Steps.ScontroRamo : Steps.Scontro);
@@ -350,8 +356,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>I compagni crescono con lui, dal livello 4, e di nuovo al 5.</summary>
-        public Fighter Ottavia() => Partings.Fighter(this, Cast.Ottavia) ?? Grown(Dressed(Bestiary.Ottavia(), Cast.Ottavia));
-        public Fighter Nello() => Partings.Fighter(this, Cast.Nello) ?? Grown(Dressed(Bestiary.Nello(), Cast.Nello));
+        public Fighter Ottavia() => Partings.Fighter(this, Cast.Ottavia) ?? Trained(Grown(Dressed(Bestiary.Ottavia(), Cast.Ottavia)));
+        public Fighter Nello() => Partings.Fighter(this, Cast.Nello) ?? Trained(Grown(Dressed(Bestiary.Nello(), Cast.Nello)));
+        private Fighter Trained(Fighter f) => Classes.Train(f, f.id, level, KitOf(f.id));
 
         private Fighter Dressed(Fighter f, string who)
         {
@@ -428,7 +435,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
             // Al primo scontro si impara: se Fosco si disfa, al secondo tentativo la pozione c'è di nuovo.
             if (fosco != null && (won || step != Steps.Scontro))
                 for (var left = Count(Items.Potion) - fosco.potions; left > 0; left--) Take(Items.Potion);
-            foreach (var f in fight.fighters.Where(f => f.mine && !f.pacted && Friend(f.id))) KitOf(f.id).potions = f.potions;
+            foreach (var f in fight.fighters.Where(f => f.mine && !f.pacted && Friend(f.id)))
+            {
+                KitOf(f.id).potions = f.potions;
+                Classes.Keep(KitOf(f.id), f);
+            }
             foreach (var f in fight.fighters.Where(f => f == fosco || f.mine && Friend(f.id))) Supplies.Used(this, f.id, f);
             Clock.Pass(this, Clock.Fight);
             var afterAmbush = ambush ? Ambush.Close(this, won) : null;
@@ -508,6 +519,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 // Chi perde per strada ci mette giorni a ritrovarsi, e intanto guarisce.
                 else Rest.Mend(this);
                 if (!won && !spared) Rest.Reborn(this);
+                if (won) Rest.Forage(this, fight.fighters);
             }
             Spoils spoils = null;
             if (won)

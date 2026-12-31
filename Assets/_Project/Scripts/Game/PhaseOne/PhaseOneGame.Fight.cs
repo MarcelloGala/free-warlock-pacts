@@ -510,7 +510,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (_fight == null) return;
             foreach (var w in _fight.S.webs) DrawWeb(new Spot(w.x, w.d), new Color32(226, 214, 255, 190));
             foreach (var z in _fight.S.zones)
-                if (Enum.TryParse(z.act, out Act act)) DrawArea(act, z.At, act == Act.TelaOmbra ? new Color32(120, 80, 190, 230) : new Color32(255, 235, 245, 220));
+                if (Enum.TryParse(z.act, out Act act)) DrawArea(act, z.At, act switch
+                {
+                    Act.TelaOmbra => new Color32(120, 80, 190, 230), Act.NubeNebbia => new Color32(215, 225, 235, 200), Act.CrescitaSpine => new Color32(130, 190, 90, 230), Act.Unto => new Color32(200, 180, 90, 220),
+                    _ => new Color32(255, 235, 245, 220)
+                });
             foreach (var t in _fight.S.traps) DrawTrap(t.At, t.Radius, t.item == Items.Snare, new Color32(235, 225, 205, 230));
         }
 
@@ -559,6 +563,24 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Act.TelaOmbra:
                     m.Disc(at.X, at.D, Fight.ShadowRadius, new Color32(8, 2, 20, 205));
                     m.Ring(at.X, at.D, Fight.ShadowRadius, color);
+                    break;
+                case Act.NubeNebbia:
+                    for (var i = 0; i < 4; i++) m.Disc(at.X, at.D, Fight.RadiusOf(act) * (1 - i * 0.18f), new Color32(200, 212, 225, 60));
+                    m.Ring(at.X, at.D, Fight.RadiusOf(act), color);
+                    break;
+                case Act.Unto:
+                    m.Disc(at.X, at.D, Fight.RadiusOf(act), new Color32(70, 60, 20, 150));
+                    m.Ring(at.X, at.D, Fight.RadiusOf(act), color);
+                    break;
+                case Act.CrescitaSpine:
+                    // Spine sparse in tondo, ognuna girata a modo suo.
+                    m.Ring(at.X, at.D, Fight.RadiusOf(act), color);
+                    for (var i = 0; i < 30; i++)
+                    {
+                        float turn = i * 2.4f, far = Fight.RadiusOf(act) * Mathf.Sqrt((i + 0.5f) / 30), lean = i * 1.7f;
+                        float x = at.X + Mathf.Cos(turn) * far, d = at.D + Mathf.Sin(turn) * far;
+                        m.Line(x, d, x + Mathf.Cos(lean) * 0.22f, d + Mathf.Sin(lean) * 0.22f, color, 0.04f);
+                    }
                     break;
                 case Act.LameSeta:
                     // Fili tesi da bordo a bordo, tutti storti.
@@ -821,18 +843,22 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>Il gesto di una magia: da vicino morde, da lontano parte un filo, su se stesso si illumina.</summary>
         private IEnumerator ShowSpell(FightEvent e, Shown who, Shown target)
         {
-            var near = e.Act == Act.MorsoAffamato || e.Act == Act.MorsoVedova || e.Act == Act.BacioAmaro;
+            var near = e.Act == Act.MorsoAffamato || e.Act == Act.MorsoVedova || e.Act == Act.BacioAmaro || e.Act == Act.StrettaFolgorante || e.Act == Act.Punizione || e.Act == Act.CuraFerite || e.Act == Act.ImposizioneMani;
             var alone = target == who || e.Act == Act.OttoZampe;
             if (!alone) who.Figure.Face(target.Figure.At);
             who.Figure.Once(near ? "attack" : "cast", 12);
             yield return Wait(near ? 0.32f : 0.42f);
             var chest = Vector3.up * 0.8f;
-            if (alone) _rig.Sparks(who.Figure.Feet + chest, Violet, e.Act == Act.OttoZampe ? 36 : 18);
+            if (alone) _rig.Sparks(who.Figure.Feet + chest, Light(who), e.Act == Act.OttoZampe ? 36 : 18);
+            else if (near && e.Hit) _rig.Sparks(target.Figure.Feet + chest, Light(who), 18);
             else if (!near) yield return Bolt(who, target.Figure.Feet + (e.Hit ? new Vector3(0, 0.9f, -0.1f) : new Vector3(0.5f, 0.9f, 0.5f)));
             _view.Voice(e.Text);
             if (!e.Hit) Rise(target, near ? "Mancato" : "Resiste", CalmColor);
             yield return Wait(e.Hit ? 0.25f : 0.6f);
         }
+
+        /// <summary>Le magie dei compagni non vengono dalla patrona: hanno la luce d'oro, non viola.</summary>
+        private Color Light(Shown who) => _shown.Where(p => p.Value == who).Any(p => _fight.Find(p.Key)?.cls.Length > 0) ? new Color(1f, 0.82f, 0.4f) : Violet;
 
         private static void Gone(Shown s) => Ui.SetVisible(s.Sign.Root, false);
 
@@ -858,7 +884,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 _rig.SetBolt(Vector3.Lerp(start, to, d / length), arrow);
             }
             _rig.SetBolt(null);
-            if (!arrow) _rig.Sparks(to, Violet, 18);
+            if (!arrow) _rig.Sparks(to, Light(from), 18);
         }
     }
 }

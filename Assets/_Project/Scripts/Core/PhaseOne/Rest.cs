@@ -53,6 +53,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 if (f.mine && Party(s).Contains(f.id)) Set(s, f.id, Math.Min(f.maxHp - 1, f.maxHp - f.hp));
         }
 
+        /// <summary>Se con loro c'è un ranger, dopo lo scontro divide le bacche.</summary>
+        internal static void Forage(PhaseOneState s, IEnumerable<Fighter> fighters)
+        {
+            var ranger = fighters.FirstOrDefault(f => f.mine && Party(s).Contains(f.id) && f.Knows(Act.Bacche));
+            if (ranger == null) return;
+            foreach (var (who, life) in Classes.Share(s.KitOf(ranger.id), Party(s).Select(who => (who, MaxHp(s, who) - Hp(s, who))))) Heal(s, who, life);
+        }
+
         /// <summary>Qualcuno riprende un po' di vita, senza passare quella intera. Rende quanta.</summary>
         public static int Heal(PhaseOneState s, string who, int life)
         {
@@ -72,6 +80,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             s.wounds.Clear();
             s.naps = 0;
+            foreach (var k in s.kits) k.spent.Clear();
         }
 
         /// <summary>Tirati fuori per un pelo: hanno tutti metà della vita.</summary>
@@ -108,6 +117,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Clock.Pass(s, Hours - waited);
             s.naps++;
             s.wounds.Clear();
+            foreach (var k in s.kits) Classes.Nap(k, s.level);
         }
 
         /// <summary>Un riposo breve è finito, durante il racconto: riprendono da dove erano.</summary>

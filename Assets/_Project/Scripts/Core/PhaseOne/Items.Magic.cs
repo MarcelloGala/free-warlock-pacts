@@ -15,6 +15,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Mended = "buona-cura", Spark = "scintilla", Storm = "tempesta", Jinx = "malaugurio", Flame = "lama-accesa", Keen = "occhio-fino", Second = "seconda-occasione", Blurred = "sfocato", Spare = "carica-in-piu",
             Haste = "scatto", Escort = "scorta", Regrowth = "ricrescita", Runaway = "fuggiasco";
 
+        // I poteri dei rari di classe, letti da Fight.ClassItems.
+        public const string Brawl = "un-ira-in-piu", Verse = "dado-piu-grande", Fervor = "prima-cura", Veteran = "veterano", Traceless = "senza-impronte", Folded = "giuramento", Trail = "sentiero";
+
         public const string PlusTwo = "-2";
 
         /// <summary>In una classe a parte, perché ci sia già quando si costruisce <see cref="All"/>.</summary>
@@ -26,7 +29,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 [Stubborn] = 1.5f, [Opener] = 1, [Finisher] = 2.2f, [Hunter] = 1.5f, [Hermit] = 1.5f, [Cornered] = 2.2f, [Thorny] = 2, [Leech] = 2.2f, [Mended] = 1.5f, [Spark] = 1.5f, [Storm] = 2.5f, [Jinx] = 2.5f, [Flame] = 3.5f,
                 [Keen] = 1.5f, [Second] = 3.8f, [Blurred] = 4.5f, [Spare] = 4.5f, [Haste] = 1, [Escort] = 2.2f, [Regrowth] = 3.2f, [Runaway] = 1,
                 [LiveTrap] = 1.5f, [Despair] = 1, [Thirst] = 1, [Echo] = 1, [TautThread] = 1.5f, [LooseThread] = 1.5f, [SpiderStep] = 1.5f, [SoftFall] = 0.5f, [Vigil] = 1.5f, [Plot] = 3,
-                [Insight] = 1, [Elven] = 2.2f, [CleanAir] = 1, [Feather] = 1, [BeastPeace] = 1, [Loner] = 1, [Undead] = 1.5f, [Discount] = 1, [Button] = 1, [Ribbon] = 1
+                [Insight] = 1, [Elven] = 2.2f, [CleanAir] = 1, [Feather] = 1, [BeastPeace] = 1, [Loner] = 1, [Undead] = 1.5f, [Discount] = 1, [Button] = 1, [Ribbon] = 1,
+                [Brawl] = 2.5f, [Verse] = 1.5f, [Fervor] = 2.2f, [Veteran] = 1.5f, [Traceless] = 1.5f, [Folded] = 2.5f, [Trail] = 1.5f
             };
             public static readonly Dictionary<Act, float> Deeds = new Dictionary<Act, float> { [Act.Dardi] = 2.2f, [Act.Ragnatela] = 1.8f, [Act.Ariete] = 2.5f, [Act.Campanaccio] = 1, [Act.Ruota] = 1.5f, [Act.CandelaBenedetta] = 1.8f };
         }

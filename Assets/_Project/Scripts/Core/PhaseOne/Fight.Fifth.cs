@@ -19,7 +19,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var id = Act.TagliaFilo.ToString();
             var b = Living.FirstOrDefault(f => f.pacted && f.mine != caster.mine && f.reaction && f.charges > 0 && f.asleep <= 0 && f.Knows(Act.TagliaFilo) && !f.never.Contains(id)
                 && (!f.strongOnly.Contains(id) || Strong(f, caster)) && f.At.To(caster.At) <= BoltRange);
-            if (b == null) return false;
+            if (b == null) return Counter(caster);
             b.reaction = false;
             b.charges--;
             Announce(b, caster, Act.TagliaFilo, true, $"{b.name} pizzica un filo che non aveva visto nessuno. La magia di {caster.name} finisce lì.");
@@ -150,6 +150,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static void Clean(Fighter b)
         {
             b.stuck = b.pinned = b.burning = b.oiled = b.posed = b.charmed = b.dazed = b.marked = false;
+            b.still = b.glow = b.unarmed = 0;
+            b.lit = b.briars = false;
             b.poison = b.asleep = b.scared = b.weak = b.haunted = b.turned = b.knots = b.fleeing = 0;
         }
     }

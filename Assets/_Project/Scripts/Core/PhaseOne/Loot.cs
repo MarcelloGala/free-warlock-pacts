@@ -87,10 +87,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 // Una bestia che se n'è andata viva si tiene la pelliccia.
                 if (f.beast && f.Alive) continue;
-                if (Boss(f)) found.Add(dice.NextDouble() < BossMagic ? Special(s, dice, found, level) : Pick(dice, Better));
-                else if (dice.NextDouble() < 0.5) found.Add(f.beast ? Pick(dice, Trophies) : One(s, dice, found, level));
+                if (Boss(f)) found.Add(dice.NextDouble() < BossMagic ? Special(s, dice, found, level, party) : Pick(dice, Better));
+                else if (dice.NextDouble() < 0.5) found.Add(f.beast ? Pick(dice, Trophies) : One(s, dice, found, level, party));
             }
-            if (found.Count == 0 && foes.Any(f => !f.beast)) found.Add(One(s, dice, found, level));
+            if (found.Count == 0 && foes.Any(f => !f.beast)) found.Add(One(s, dice, found, level, party));
             else if (found.Count == 0 && foes.Any(f => !f.Alive)) found.Add(Pick(dice, Trophies));
             var turn = 0;
             foreach (var item in found)
@@ -121,7 +121,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var level = Bands.With(s, who)?.level ?? s.level;
             var all = Enumerable.Range(0, wares).Select(_ => Ware(dice, level)).ToList();
-            if (dice.NextDouble() < MagicOnSale && all.Count > 0 && Enchanted(s, dice, new List<string>(), level) is { } one) all[all.Count - 1] = one;
+            if (dice.NextDouble() < MagicOnSale && all.Count > 0 && Enchanted(s, dice, new List<string>(), level, Market.PartyOf(s, who)) is { } one) all[all.Count - 1] = one;
             return all;
         }
 
@@ -133,30 +133,31 @@ namespace FreeWarlockPacts.Core.PhaseOne
         internal static bool IsBetter(string item) => Better.Contains(item);
         internal static bool IsFine(string item) => Fine.Contains(item);
 
-        private static string One(PhaseOneState s, SavedDice dice, List<string> found, int level)
+        private static string One(PhaseOneState s, SavedDice dice, List<string> found, int level, IEnumerable<string> party)
         {
             var r = dice.NextDouble();
-            return r < AnyMagic ? Special(s, dice, found, level) : r < 0.16 ? Pick(dice, Better) : r < 0.5 ? Pick(dice, Common) : r < 0.6 ? Pick(dice, Handy) : Pick(dice, Pockets);
+            return r < AnyMagic ? Special(s, dice, found, level, party) : r < 0.16 ? Pick(dice, Better) : r < 0.5 ? Pick(dice, Common) : r < 0.6 ? Pick(dice, Handy) : Pick(dice, Pockets);
         }
 
         /// <summary>
         /// Una cosa magica che non ha ancora nessuno, adatta a chi la trova: di solito proprio del suo livello, a volte di quello prima, mai di uno
-        /// dopo. Se non ce n'è, una buona cosa comune.
+        /// dopo. I pezzi di una classe si trovano solo se nel gruppo c'è chi li sa usare. Se non ce n'è, una buona cosa comune.
         /// </summary>
-        private static string Special(PhaseOneState s, SavedDice dice, List<string> found, int level)
+        private static string Special(PhaseOneState s, SavedDice dice, List<string> found, int level, IEnumerable<string> party)
         {
-            var one = Enchanted(s, dice, found, level);
+            var one = Enchanted(s, dice, found, level, party);
             if (one == null) return Pick(dice, Better);
             s.found.Add(one);
             return one;
         }
 
-        private static string Enchanted(PhaseOneState s, SavedDice dice, List<string> found, int level)
+        private static string Enchanted(PhaseOneState s, SavedDice dice, List<string> found, int level, IEnumerable<string> party)
         {
+            var trades = party.Select(who => Classes.Of(Partings.Holder(s, who))).ToList();
             var roll = dice.NextDouble();
             for (var l = Math.Max(Math.Min(2, level), level - (roll < 0.65 ? 0 : roll < 0.9 ? 1 : 2)); l > 1; l--)
             {
-                var free = Magic.Where(i => i.Level == l && Free(s, i.Id, found)).Select(i => i.Id).ToList();
+                var free = Magic.Where(i => i.Level == l && (i.Class.Length == 0 || trades.Contains(i.Class)) && Free(s, i.Id, found)).Select(i => i.Id).ToList();
                 var named = free.Where(i => !Forged.Contains(i)).ToArray();
                 var forged = free.Where(Forged.Contains).ToArray();
                 var share = forged.Length == 0 ? 0 : ForgedShare;

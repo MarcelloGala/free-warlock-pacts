@@ -20,7 +20,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>All'inizio del suo turno.</summary>
-        private void Kindle(Fighter a)
+        private void Warm(Fighter a)
         {
             if (a.perks.Count == 0) return;
             a.blurred = a.Has(Items.Blurred);

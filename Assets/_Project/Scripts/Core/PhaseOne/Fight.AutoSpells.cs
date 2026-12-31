@@ -35,7 +35,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static double Threat(Fighter b) => b.Absent || b.stuck ? 0 : (Math.Max(1, b.damageDice) * (b.damageDie + 1) / 2.0 + b.damageBonus) * (1 + b.extraBlows) * 0.6 / (b.weak > 0 ? 2 : 1);
 
         /// <summary>Chi dorme o è diventato amico si lascia stare, finché c'è altro da fare.</summary>
-        private static bool Spared(Fighter b) => b.asleep > 0 || b.charmed;
+        private static bool Spared(Fighter b) => b.asleep > 0 || b.charmed || b.still > 0 && b.stillBy == nameof(Act.TramaIpnotica);
 
         /// <summary>Sta male e gli sono quasi addosso: meglio farsi dimenticare che bere.</summary>
         private bool Vanishes(Fighter a) => S.bonus && a.hp < a.maxHp * 0.6f && a.Knows(Act.NessunoRicorda) && WhyNot(Act.NessunoRicorda) == null && Allowed(a, Act.NessunoRicorda)
@@ -182,7 +182,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Each(Act.OttoZampe, _ => TargetsOf(Act.OttoZampe).Sum(b => Math.Min(b.hp, 5.5) + 1));
             Each(Act.TreNodi, _ => TargetsOf(Act.TreNodi).Count(b => b.knots <= 0 && !b.Absent) * 2.3);
             var between = foes.SelectMany(one => foes.Select(two => one.At.Toward(two.At, 0.5f))).ToList();
-            EachSpot(Act.Ragnatela, between, at => Living.Where(f => !f.pacted && !f.stuck && !f.snared && !f.Has(Items.SpiderStep) && !f.Absent && f.At.To(at) < WebRadius).Sum(f => f.mine ? -8 : 5.5));
+            EachSpot(Act.Ragnatela, between, at => Living.Where(f => !f.pacted && !f.stuck && !f.snared && !f.Has(Items.SpiderStep) && !f.Has(Items.Trail) && !f.Absent && f.At.To(at) < WebRadius).Sum(f => f.mine ? -8 : 5.5));
 
             if (a.branch.Length > 0 || a.spells.Count > 3 || a.Reads)
             {

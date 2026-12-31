@@ -23,6 +23,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return what + (i.Rarity == Rarity.Comune ? "" : " · " + Items.Name(i.Rarity)) + (i.Level > 1 ? " · livello " + i.Level : "") + (i.Set == Items.WeaverSet ? " · set della Tessitrice" : "");
         }
 
+        /// <summary>Di chi è il potere, se non è di tutti.</summary>
+        private static string Only(Item i) => i.Class.Length == 0 ? "" : $" (solo {Classes.Find(i.Class).Name.ToLowerInvariant()})";
+
         /// <summary>Quello che fa, una cosa per riga.</summary>
         public static List<string> Lines(Item i)
         {
@@ -42,7 +45,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (i.Potions != 0) l.Add(Plus(i.Potions) + " pozione di scorta");
             if (i.Stride > 0) l.Add($"+{(i.Stride * 1.5f).ToString("0.#", CultureInfo.InvariantCulture).Replace('.', ',')} metri di movimento");
             if (i.BoltHit != 0) l.Add(Plus(i.BoltHit) + " a colpire con la Deflagrazione");
-            if (i.PerkText.Length > 0) l.Add($"{i.PerkName}: {i.PerkText}");
+            if (i.PerkText.Length > 0) l.Add($"{i.PerkName}{Only(i)}: {i.PerkText}");
             if (i.Use.Length > 0) l.Add(i.Use);
             if (l.Count == 0) l.Add("Per ora cambia solo l’aspetto.");
             return l;
@@ -121,7 +124,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var l = new List<string>();
             if (i.Slot == Slot.Arma && i.Mastery != Mastery.Nessuna) l.Add($"{Items.Name(i.Mastery)}: {Lower(Items.Text(i.Mastery))}");
-            if (i.PerkText.Length > 0) l.Add($"{i.PerkName}: {Lower(i.PerkText)}");
+            if (i.PerkText.Length > 0) l.Add($"{i.PerkName}{Only(i)}: {Lower(i.PerkText)}");
             if (l.Count == 0) l.Add(i.Slot == Slot.Arma ? "Nessuna maestria, nessun potere." : "Nessun potere.");
             return l;
         }

@@ -59,6 +59,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public int Blow, Will, Initiative;
         /// <summary>Senza un patto non risponde.</summary>
         public bool Pact;
+        /// <summary>La classe per cui funziona il suo potere (vedi <see cref="Classes"/>). Lo può portare chiunque, ma agli altri non fa niente.</summary>
+        public string Class = "";
         /// <summary>Viene dal finale di una missione: non cade per caso e non si compra.</summary>
         public bool Earned;
 

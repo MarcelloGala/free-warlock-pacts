@@ -30,6 +30,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             else if (a.pacted && !a.clumsy) Coward(a);
             else if (a.calls > 0 && Call(a)) return;
             else if (a.stone > 0 && Lift(a)) return;
+            else if (a.cls.Length > 0 && !a.clumsy && a.turned <= 0) Skilled(a);
             else if (a.archer && !Crowded(a) && Archer(a)) return;
             else Brawler(a);
         });
@@ -110,7 +111,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var turned = a.turned > 0;
             bool Sees(Spot p, Fighter b) => !InShadow(b.At) || InShadow(p);
-            var all = (turned ? Living.Where(f => f != a) : FoesOf(a)).Where(f => !f.hidden && (a.mine ? !Spared(f) : true)).ToList();
+            var all = (turned ? Living.Where(f => f != a) : FoesOf(a)).Where(f => !f.Overlooked && (a.mine ? !Spared(f) : true)).ToList();
             if (all.Count == 0) return false;
             if (turned) a.turned--;
             var enemies = FoesOf(a).Where(f => !f.Absent).Select(f => f.At).ToList();
@@ -138,7 +139,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             if (S.over || !a.Alive || !b.Alive || a.stuck || !S.action || a.At.To(b.At) > BoltRange || !Sees(a.At, b)) return true;
             S.action = false;
-            Shoot(a, b);
+            // Dal livello 5 chi combatte tira due volte: caduto il primo, il secondo va a chi è più vicino.
+            for (var i = 0; i <= (a.cls.Length > 0 ? a.extraBlows : 0) && a.Alive && b != null && !S.over; i++)
+            {
+                Shoot(a, b);
+                if (!b.Alive) b = all.Where(f => f.Alive && !f.Overlooked && a.At.To(f.At) <= BoltRange && Sees(a.At, f)).OrderBy(f => a.At.To(f.At)).FirstOrDefault();
+            }
             return true;
         }
 
@@ -152,14 +158,20 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             if (a.prayers > 0) Pray(a);
             if (a.mine && AutoRaise(a, false)) return;
+            Brawl(a);
+        }
+
+        /// <summary>Si avvicina e colpisce, e basta.</summary>
+        private void Brawl(Fighter a)
+        {
             // Chi è manovrato se la prende con il più vicino, chiunque sia. Gli altri lasciano stare chi dorme, se c'è altro da fare.
             var turned = a.turned > 0;
             if (turned) a.turned--;
-            var all = (turned ? Living.Where(f => f != a) : FoesOf(a)).Where(f => !f.hidden && !(a.scared > 0 && f.pacted && a.At.To(f.At) > Reach)).ToList();
-            if (a.mine && all.Any(f => !Spared(f))) all.RemoveAll(Spared);
+            var all = (turned ? Living.Where(f => f != a) : FoesOf(a)).Where(f => !f.Overlooked && !(a.scared > 0 && f.pacted && a.At.To(f.At) > Reach)).ToList();
+            if (a.mine && all.Any(f => !Spared(f))) all.RemoveAll(f => Spared(f) && !Finishes(a, f));
             var b = all.OrderBy(f => a.At.To(f.At) - (!a.mine && f.pacted && !turned ? 1 : 0)).FirstOrDefault();
             if (b == null) return;
-            if (a.mine && a.id != Brood && Dice.NextDouble() < 0.5) Say(a, Pick(a.id == PhaseOne.Cast.Nello ? Kind : Brave));
+            if (a.mine && a.id != Brood && a.cls.Length == 0 && Dice.NextDouble() < 0.5) Say(a, Pick(a.id == PhaseOne.Cast.Nello ? Kind : Brave));
             // Al buio si colpisce solo da dentro.
             bool Sees(Spot p) => !InShadow(b.At) || InShadow(p);
             if ((a.At.To(b.At) > a.Arm || !Sees(a.At) || InBlades(a.At)) && S.moveLeft > 0)
@@ -186,7 +198,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     S.bonus = false;
                     Again(a, b);
                 }
-                if (!b.Alive) b = all.Where(f => f.Alive && !f.hidden && a.At.To(f.At) <= a.Arm + 0.05f && Sees(a.At)).OrderBy(f => a.At.To(f.At)).FirstOrDefault();
+                if (!b.Alive) b = all.Where(f => f.Alive && !f.Overlooked && a.At.To(f.At) <= a.Arm + 0.05f && Sees(a.At)).OrderBy(f => a.At.To(f.At)).FirstOrDefault();
             }
         }
 

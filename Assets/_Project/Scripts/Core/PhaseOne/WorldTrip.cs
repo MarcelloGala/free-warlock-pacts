@@ -81,6 +81,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const float UnitsPerHour = DayWalk / 11;
         /// <summary>Unità di mappa al secondo, a 1x: una tappa dura quasi cinque minuti.</summary>
         public const float Speed = UnitsPerHour / Timing.IdleHour;
+        /// <summary>Con loro c'è un ranger che sa dove mettere i piedi.</summary>
+        private bool Guided => Partings.Trades(S).Any(cls => Classes.Guides(cls, S.level));
+        private float Pace => Speed * (Guided ? Classes.GuidedPace : 1) * (S.step == Steps.DalLavoro && Quests.Find(S, S.errand)?.shortcut == true ? Shortcut : 1);
+        /// <summary>Quanto fanno prima, se sulle tracce hanno trovato una scorciatoia (<see cref="Checks"/>).</summary>
+        private const float Shortcut = 1.6f;
         /// <summary>Quante ore stanno almeno in un paesino, e dopo quante da quando arrivano (o tornano da un lavoro) guardano la bacheca.</summary>
         public const float CityStay = 24, BoardAfter = 2;
         /// <summary>A quest'ora la gente è in giro: si guardano i fogli. E dopo quest'altra non si comincia a votare: aspettano il mattino.</summary>
@@ -730,7 +735,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             var first = W.ambushes == 0;
             if (first) W.threat = Math.Min(15, W.threat);
-            var chance = first ? 1 : Math.Min(0.75, 0.2 + W.threat / 100.0);
+            var chance = first ? 1 : Math.Min(0.75, 0.2 + W.threat / 100.0) * (Guided ? Classes.GuidedDanger : 1);
             W.ambushAt = S.dice.NextDouble() < chance ? W.walked + (W.rollAt - W.walked) * (0.35f + 0.3f * (float)S.dice.NextDouble()) : -1;
         }
 
@@ -788,7 +793,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (W.limping) return Limp(seconds);
             var before = W.walked;
             var length = Map.PathLength(W.route);
-            W.walked = Math.Min(length, W.walked + seconds * Speed);
+            W.walked = Math.Min(length, W.walked + seconds * Pace);
             // Ridotti male evitano chiunque: l'agguato non parte.
             if (W.ambushAt >= 0 && W.walked >= W.ambushAt && !Rest.CanFight(S)) W.ambushAt = -1;
             var ambushed = W.ambushAt >= 0 && W.walked >= W.ambushAt;
@@ -882,7 +887,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var before = W.walked;
             var length = Map.PathLength(W.route);
-            W.walked = Math.Min(length, W.walked + seconds * Speed);
+            W.walked = Math.Min(length, W.walked + seconds * Pace);
             Clock.Pass(S, (W.walked - before) / UnitsPerHour);
             if (W.walked < length) return null;
             W.limping = false;
@@ -1114,7 +1119,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var path = Path();
             var length = Math.Abs(leg.To - leg.From) * Map.PathLength(path);
             var before = W.walked;
-            W.walked = Math.Min(length, W.walked + seconds * Speed);
+            W.walked = Math.Min(length, W.walked + seconds * Pace);
             var halt = S.InWorld ? HaltOnLeg(leg, path, before) : -1;
             if (halt >= 0) W.walked = halt;
             Clock.Pass(S, (W.walked - before) / UnitsPerHour);

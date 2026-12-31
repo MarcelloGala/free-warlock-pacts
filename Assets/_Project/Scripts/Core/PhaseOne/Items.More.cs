@@ -153,6 +153,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var common = Basics.Concat(all).Where(i => i.Rarity == Rarity.Comune).ToList();
             all.AddRange(common.Where(i => i.Slot == Slot.Corpo).SelectMany(i => new[] { Forged(i, 1, "Non è cambiato niente. Tranne che adesso funziona."), Forged(i, 2, "Una freccia ha chiesto scusa.") }).ToList());
             all.AddRange(Enchanted(common));
+            all.AddRange(ForClasses());
             all.AddRange(Keepsakes.Things());
             return all;
         }

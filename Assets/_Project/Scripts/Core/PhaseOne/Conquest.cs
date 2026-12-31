@@ -402,7 +402,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
     public static class ConquestFight
     {
         /// <summary>Quanta vita hanno le guardie dei tre scontri, prima dei fili, e il capo.</summary>
-        private const int GateHp = 51, SquareHp = 39, HallHp = 34, ChiefHp = 73, ReserveHp = 19;
+        private const int GateHp = 51, SquareHp = 46, HallHp = 34, ChiefHp = 73, ReserveHp = 19;
         /// <summary>Senza Ottavia sono in due: chi hanno davanti è meno.</summary>
         private const float Fewer = 0.62f;
 

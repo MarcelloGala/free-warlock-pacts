@@ -22,7 +22,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
     /// Una verità del generatore: un lavoro come quelli scritti a mano (<see cref="Errand"/>), ma con chi chiede, il luogo, la colpa e i nemici
     /// presi dalla sua <see cref="Quest"/>. Chi la scrive mette le parole di una traccia, un bivio e tre finali; il resto è uguale per tutte.
     /// </summary>
-    public abstract class Story : Errand
+    public abstract partial class Story : Errand
     {
         /// <summary>Un finale: come si suggerisce, cosa costa e cosa lascia.</summary>
         protected sealed class Close
@@ -38,16 +38,20 @@ namespace FreeWarlockPacts.Core.PhaseOne
             /// <summary>Quanto pagano rispetto al solito, e quanto Potere torna alla patrona.</summary>
             public float Pay = 1;
             public int Power = 1;
-            /// <summary>Si risolve sempre a parole; oppure solo se hanno capito la verità dalle tracce.</summary>
+            /// <summary>Si risolve sempre a parole; oppure solo se hanno capito la verità dalle tracce, o se la prova va benissimo.</summary>
             public bool Peace, PeaceIfKnown;
             /// <summary>Chi hanno trovato torna in paese con loro; oppure se n'è già andato quando lo scontro finisce.</summary>
             public bool Returns, Leaves;
+            /// <summary>L'abilità con cui ci si prova (vedi <see cref="Checks"/>).</summary>
+            public Skill Skill;
         }
 
         /// <summary>Un modo di seguire le tracce.</summary>
         protected sealed class Clue
         {
             public string Text, Note;
+            /// <summary>L'abilità con cui ci si prova.</summary>
+            public Skill Skill;
             public Line[] Then = Array.Empty<Line>();
         }
 
@@ -189,7 +193,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Cosa si legge mentre camminano sulla mappa.</summary>
         public override string OnTheWay(PhaseOneState s) => $"Li ha mandati {Who.The}. Dice che è {Where}.";
 
-        // Seguire le tracce in tre modi: piano (li colgono di sorpresa), con attenzione (capiscono la verità), facendo rumore (uno scappa).
+        // Seguire le tracce in tre modi, se la prova riesce: piano (li colgono di sorpresa), con attenzione (capiscono la verità), facendo rumore (uno scappa).
         private string Quiet => Id + "-piano";
         private string Truly => Id + "-capito";
         private string Noise => Id + "-rumore";
@@ -199,10 +203,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         public sealed override List<Line> Approach(PhaseOneState s)
         {
-            var facts = new[] { Quiet, Truly, Noise };
             var traces = Traces;
             var last = traces[traces.Length - 1];
-            var ways = Clues.Select((c, i) => new Choice { Text = c.Text, Kind = "Sussurro", Fact = facts[i], Note = c.Note, Then = Heard(s, i == 1 ? c.Then.Append(Keepsakes.Clue(Q)) : c.Then) }).ToArray();
+            var ways = Clues.Select((c, i) => new Choice { Text = c.Text, Kind = Odds(s, "Sussurro", c.Skill, false), Note = c.Note, Then = Heard(s, Tracked(i)) }).ToArray();
             return Dialogues.Chain(s, Joint.Arriving(s).Concat(Heard(s, traces.Take(traces.Length - 1).ToArray())).Append(Theirs(new Line(last.Who, last.Text, ways))).ToArray());
         }
 
@@ -211,7 +214,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var choices = new List<Choice> { new Choice { Text = "«Scegli tu, tesoro. Io guardo.»", Kind = "Lascialo scegliere", Devotion = 1, Fact = SaidOwn, Note = $"Per «{Title}» hai lasciato scegliere Fosco", Then = Vote(s) } };
             var closes = Closes(s);
             for (var i = 0; i < closes.Length; i++)
-                choices.Add(new Choice { Text = closes[i].Text, Kind = closes[i].Kind, Cost = closes[i].Cost, Devotion = closes[i].Devotion, Fact = closes[i].Cost > 0 ? Forced(i) : Said(i), Note = closes[i].Note, Then = Vote(s) });
+                choices.Add(new Choice { Text = closes[i].Text, Kind = closes[i].Cost > 0 ? closes[i].Kind + " · riesce sempre" : Odds(s, closes[i].Kind, closes[i].Skill, Knows(s)), Cost = closes[i].Cost, Devotion = closes[i].Devotion, Fact = closes[i].Cost > 0 ? Forced(i) : Said(i), Note = closes[i].Note, Then = Vote(s) });
             return Dialogues.Chain(s, Heard(s, Meeting(s)).Append(Theirs(new Line(Question.Who == N && !s.WithNello ? O : Question.Who, Question.Text, choices.ToArray()))).ToArray());
         }
 
@@ -222,7 +225,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var end = End(s);
             if (end < 0) return Array.Empty<Line>();
-            var said = Heard(s, new[] { Before(s, end) }.Concat(Closes(s)[end].Vote));
+            var said = Heard(s, new[] { Before(s, end) }.Concat(Closes(s)[end].Vote).Concat(Turned(s)));
             return Ignored(s) ? said.Prepend(new Line(F, "C’è chi mi dice di fare in un altro modo. Oggi no.")).ToArray() : said;
         }
 
@@ -239,14 +242,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var c = Closes(s)[end];
             s.bond += c.Bond;
             if (s.WithNello) s.nello += c.Nello;
+            Turned(s, end);
         }
 
         private Close Now(PhaseOneState s) => End(s) < 0 ? null : Closes(s)[End(s)];
 
-        public sealed override bool Peaceful(PhaseOneState s) => Now(s) is { } c && (c.Peace || c.PeaceIfKnown && Knows(s));
-        public sealed override bool Returns(PhaseOneState s) => Now(s)?.Returns ?? false;
-        public sealed override bool Stays(PhaseOneState s) => !(Now(s)?.Leaves ?? false);
-        public sealed override string Outcome(PhaseOneState s) => Now(s)?.Outcome ?? "";
+        public sealed override bool Peaceful(PhaseOneState s) => Now(s) is { } c && (Slipped || !Botched && (c.Peace || c.PeaceIfKnown && (Knows(s) || Turn is { } t && t.Margin >= Checks.Wide)));
+        public sealed override bool Returns(PhaseOneState s) => !Failed(s) && (Now(s)?.Returns ?? false);
+        public sealed override bool Stays(PhaseOneState s) => !Failed(s) && !(Now(s)?.Leaves ?? false);
+        public sealed override string Outcome(PhaseOneState s) => Failed(s) ? Shame : Now(s)?.Outcome ?? "";
 
         public sealed override Line[] Before(PhaseOneState s) => Heard(s, Q.big ? Trouble(s).Append(new Line("", "E dietro ne spuntano altrettanti. Il foglio lo diceva.")).Append(new Line(O, "Ecco, adesso i numeri tornano.")).ToArray() : Trouble(s));
 
@@ -255,12 +259,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var l = new List<Line>();
             if (Plea.Spared(s, Lost)) l.AddRange(Plea.Told(s, "lo stesso posto, senza nessuno contro"));
             else if (s.Has(Lost)) l.AddRange(new[] { new Line("", "Fosco torna due giorni dopo, con le gambe nuove. Gli altri hanno tenuto duro senza di lui."), new Line(O, "Se ne sono andati loro. Tu però te ne sei andato prima.") });
-            l.AddRange(Afterwards(s));
-            l.AddRange(Joint.After(s));
+            l.AddRange(Failed(s) ? Gone() : Afterwards(s));
+            if (!Failed(s)) l.AddRange(Joint.After(s));
             return Dialogues.Chain(s, Heard(s, l));
         }
 
-        protected sealed override IEnumerable<Line> Ending(PhaseOneState s) => Heard(s, Now(s).Home);
+        protected sealed override IEnumerable<Line> Ending(PhaseOneState s) => Heard(s, Failed(s) ? Emptyhanded() : Now(s).Home);
 
         /// <summary>Il ritorno: niente filo, ma le monete si contano sul tavolo.</summary>
         public sealed override List<Line> Home(PhaseOneState s)
@@ -269,7 +273,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var coins = Coins(s);
             l.Add(coins == 0 ? new Line(O, "Niente monete. Lo segno, così lo so di chi è la colpa.")
                 : new Line(O, $"{coins} monete a testa. {(Partings.Coins(s) is { Length: > 0 } own ? own : $"Le ho contate due volte, la seconda guardando {Who.The}.")}"));
-            if (Keepsakes.Told(Q, End(s)) is { } kept) l.Add(kept);
+            if (!Failed(s) && Keepsakes.Told(Q, End(s)) is { } kept) l.Add(kept);
             l.AddRange(Joint.Home(s, Q));
             l.AddRange(Partings.Hint(s));
             l.AddRange(Partings.Returning(s));
@@ -277,7 +281,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>Quante monete vengono a testa.</summary>
-        public int Coins(PhaseOneState s) => Q.done ? 0 : Joint.Share(s, Q, (int)Math.Round(Pay * (3 + 2 * s.level) * Now(s).Pay));
+        public int Coins(PhaseOneState s) => Q.done || Failed(s) ? 0 : Joint.Share(s, Q, (int)Math.Round(Pay * (3 + 2 * s.level) * Now(s).Pay));
 
         /// <summary>Quanta esperienza vale un lavoro fatto, scontro a parte: poca, perché ne arrivano tanti.</summary>
         public static int Worth(int level) => level <= 1 ? 40 : level == 2 ? 60 : level == 3 ? 80 : level == 4 ? 100 : 120;
@@ -288,15 +292,26 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (Q.done) return;
             var c = Now(s);
             var coins = Coins(s);
+            Q.failed = Failed(s);
             foreach (var who in s.WithNello ? new[] { F, O, N } : new[] { F, O }) s.KitOf(who).coins += coins;
-            s.power += c.Power;
-            s.power += Joint.Finish(s, Q, coins);
-            s.Learn(Q.big ? (int)(Worth(s.level) * Joint.BigXp) : Worth(s.level));
-            Quests.Like(s, Q.town, Q.giver, c.Regard);
-            Villages.Bind(s, Q.town, Q.giver, c.Regard);
-            Siege.Learn(s, Q.town, c.Regard);
-            Ripple(s, End(s));
-            Keepsakes.Settle(s, Q, End(s));
+            var more = Joint.Finish(s, Q, coins);
+            var worth = Q.big ? (int)(Worth(s.level) * Joint.BigXp) : Worth(s.level);
+            if (Q.failed)
+            {
+                // Si impara anche sbagliando, ma la metà. Il guaio va avanti per conto suo.
+                s.Learn(worth / 2);
+                Quests.Like(s, Q.town, Q.giver, -1);
+            }
+            else
+            {
+                s.power += c.Power + more;
+                s.Learn(worth);
+                Quests.Like(s, Q.town, Q.giver, c.Regard);
+                Villages.Bind(s, Q.town, Q.giver, c.Regard);
+                Siege.Learn(s, Q.town, c.Regard);
+                Ripple(s, End(s));
+                Keepsakes.Settle(s, Q, End(s));
+            }
             Q.done = true;
             s.rite.passing = Q.meets;
             s.sinceSilk++;
@@ -304,17 +319,19 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Partings.Back(s);
             if (s.InWorld) s.world.jobs++;
             // Di come ci sono arrivati non importa più a nessuno; di com'è finita sì.
-            s.facts.RemoveAll(f => f == Quiet || f == Truly || f == Noise || f == SaidOwn);
+            s.facts.RemoveAll(f => f == Quiet || f == Truly || f == Noise || f == Alarm || f == SaidOwn);
         }
 
         /// <summary>Quanto Potere rende il finale scelto.</summary>
-        public int PowerFor(PhaseOneState s) => Now(s)?.Power ?? 0;
+        public int PowerFor(PhaseOneState s) => Failed(s) ? 0 : Now(s)?.Power ?? 0;
 
         // ---------------------------------------------------------------- nemici
 
-        public sealed override List<Fighter> Others(PhaseOneState s) => Band(Crept(s) ? 0.85f : Loud(s) ? 1.1f : 1, Loud(s));
+        public sealed override List<Fighter> Others(PhaseOneState s) => Band((Crept(s) ? 0.85f : s.Has(Alarm) ? 1.1f : 1) * (Turn is { Passed: true } ? Ready : 1), Loud(s));
+        /// <summary>Se la prova del bivio è riuscita, quando arrivano i nemici sono già al posto giusto.</summary>
+        private const float Ready = 0.9f;
 
-        /// <summary>I nemici al loro posto. Con il rumore uno scappa, ma gli altri sono pronti.</summary>
+        /// <summary>I nemici al loro posto. Con il rumore giusto uno scappa.</summary>
         private List<Fighter> Band(float vigor, bool oneLess = false)
         {
             var foes = Foes();
