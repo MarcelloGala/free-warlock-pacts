@@ -29,6 +29,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public int potions;
         /// <summary>Il dono del livello 4 già diventato oggetto.</summary>
         public string gift = "";
+        /// <summary>L'ultima volta che è andato a comprare.</summary>
+        public Counter counter = new Counter();
 
         public string this[Slot s]
         {
