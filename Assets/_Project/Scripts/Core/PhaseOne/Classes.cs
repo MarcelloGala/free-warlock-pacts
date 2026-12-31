@@ -292,6 +292,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
         }
 
+        /// <summary>Lo stesso, con quello che aggiunge ciò che ha addosso.</summary>
+        private static IEnumerable<(Act act, int count)> Daily(Fighter f) => Daily(f.cls, f.level).Select(u => u.act == Act.Ira && f.Has(Items.Brawl) ? (u.act, u.count + 1) : u);
+
         /// <summary>Quelle che tornano anche con un riposo breve.</summary>
         private static bool Quick(string what, int level) => what == nameof(Act.Memorizzare) || what == nameof(Act.Ispirazione) && level >= 5;
 
@@ -319,7 +322,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             f.spells.Clear();
             if (c.Cantrips.Length > 0) f.spells.AddRange(Order(cantrips, c.Cantrips).Take(thaumaturge ? 3 : 2).Select(a => a.ToString()));
             f.spells.AddRange(Order(spells, c.Spells).Where(a => SpellOf(a).Level <= level).Take(Known(cls, level)).Select(a => a.ToString()));
-            f.uses = Daily(cls, level).Select(u => new Usage { what = u.act.ToString(), count = Math.Max(0, u.count - (kit?.spent.Find(x => x.what == u.act.ToString())?.count ?? 0)) }).ToList();
+            f.uses = Daily(f).Select(u => new Usage { what = u.act.ToString(), count = Math.Max(0, u.count - (kit?.spent.Find(x => x.what == u.act.ToString())?.count ?? 0)) }).ToList();
 
             var weapon = kit?.At(Slot.Arma);
             f.heavy = weapon != null && !weapon.Far && (weapon.TwoHanded || weapon.DieTwoHands > 0 && kit.At(Slot.Sinistra) == null);
@@ -342,7 +345,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static void Keep(Kit kit, Fighter f)
         {
             if (f.cls.Length == 0) return;
-            kit.spent = Daily(f.cls, f.level).Select(u => new Usage { what = u.act.ToString(), count = u.count - f.Left(u.act) }).Where(u => u.count > 0).ToList();
+            kit.spent = Daily(f).Select(u => new Usage { what = u.act.ToString(), count = u.count - f.Left(u.act) }).Where(u => u.count > 0).ToList();
         }
 
         /// <summary>Un riposo breve: torna solo quello che torna subito.</summary>

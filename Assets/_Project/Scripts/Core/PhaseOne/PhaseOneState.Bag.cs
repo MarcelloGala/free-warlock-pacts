@@ -187,8 +187,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var i = at >= 0 && at < Bag.Count ? Items.Find(bag[at].item) : null;
             if (i == null || !i.Wearable) return "Non saprebbe che farsene.";
             if (fighting) return "Non durante uno scontro.";
-            if (i.Slot == Slot.Reliquia || i.Pact) return "Senza patto non risponde.";
-            return Wardrobe.BodyOf(this, who).CanUse(i) ? null : $"{Cast.Name(who)} non sa usare {Items.Name(i.Needs)}.";
+            var body = Wardrobe.BodyOf(this, who);
+            if (i.Slot == Slot.Reliquia && i.Class.Length > 0 && !body.Accepts(i)) return $"Risponde solo a un {Classes.Find(i.Class).Name.ToLowerInvariant()}.";
+            if (i.Slot == Slot.Reliquia && !body.Accepts(i) || i.Pact) return "Senza patto non risponde.";
+            return body.CanUse(i) ? null : $"{Cast.Name(who)} non sa usare {Items.Name(i.Needs)}.";
         }
 
         /// <summary>Passa un oggetto a un compagno, che decide da sé se usarlo. Da lì in poi è suo. Vero se se lo mette.</summary>

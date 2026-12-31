@@ -7,7 +7,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
     /// <summary>Dove si indossa. L'ordine è quello salvato in <see cref="Kit.worn"/>: i nuovi in fondo.</summary>
     public enum Slot { Arma, Sinistra, Testa, Corpo, Schiena, Mani, Piedi, Collo, Anello, Reliquia, Nessuno }
 
-    public enum Rarity { Comune, Raro, Leggendario }
+    /// <summary>Come in Baldur's Gate: verde, blu, viola, oro. Dice anche a che livello si trova (vedi Items.Magic).</summary>
+    public enum Rarity { Comune, NonComune, Raro, MoltoRaro, Leggendario }
 
     /// <summary>Le competenze di D&amp;D che servono per usare bene un oggetto.</summary>
     public enum Training { Nessuna, Semplici, Guerra, Leggere, Medie, Pesanti, Scudi }
@@ -26,6 +27,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public Slot Slot = Slot.Nessuno;
         public Rarity Rarity;
         public Training Needs;
+        /// <summary>Da che livello si può trovare o comprare. Per le cose magiche viene da quanto valgono i loro bonus.</summary>
+        public int Level = 1;
 
         // Armi.
         public int Dice = 1, Die;
@@ -56,11 +59,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public int Blow, Will, Initiative;
         /// <summary>Senza un patto non risponde.</summary>
         public bool Pact;
+        /// <summary>La classe per cui funziona il suo potere (vedi <see cref="Classes"/>). Lo può portare chiunque, ma agli altri non fa niente.</summary>
+        public string Class = "";
         /// <summary>Viene dal finale di una missione: non cade per caso e non si compra.</summary>
         public bool Earned;
 
         /// <summary>Serve a una storia: non si butta.</summary>
         public bool Story;
+
+        internal Item Copy() => (Item)MemberwiseClone();
 
         public bool Wearable => Slot != Slot.Nessuno;
         public bool Stacks => !Wearable;
@@ -223,11 +230,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>Tutto quello che c'è. Le cose che si consumano, quelle magiche e quelle delle missioni stanno in Items.More.</summary>
-        public static readonly Item[] All = Basics.Concat(More()).ToArray();
+        public static readonly Item[] All = Weigh(Basics.Concat(More()).ToArray());
 
         private static readonly Dictionary<string, Item> ById = All.ToDictionary(i => i.Id);
 
         public static Item Find(string id) => id != null && ById.TryGetValue(id, out var i) ? i : null;
+
+        public static string Name(Rarity r) => r == Rarity.NonComune ? "non comune" : r == Rarity.MoltoRaro ? "molto raro" : r.ToString().ToLowerInvariant();
 
         public static string Name(Mastery m) => m.ToString();
 

@@ -114,14 +114,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     Order(a, b);
                     break;
                 case Act.CuraFerite:
-                    Mend(a, b, act, Dices(2, 8) + a.knack);
+                    Mend(a, b, act, Cure(a, 2, 8, FirstCure(a)));
                     break;
                 case Act.ParolaGuaritrice:
-                    Mend(a, b, act, Dices(2, 4) + a.knack);
+                    Mend(a, b, act, Cure(a, 2, 4, FirstCure(a)));
                     break;
                 case Act.ParolaMassa:
                     Announce(a, a, act, true, $"{a.name} dice una parola sola, e la sentono tutti dove fa male.");
-                    foreach (var f in S.fighters.Where(f => f.mine == a.mine && (f.Alive || CanRise(f)) && f.hp < f.maxHp && a.At.To(f.At) <= BoltRange).OrderBy(f => f.hp).Take(6).ToList()) Mend(a, f, act, Dices(2, 4) + a.knack, true);
+                    var full = FirstCure(a);
+                    foreach (var f in S.fighters.Where(f => f.mine == a.mine && (f.Alive || CanRise(f)) && f.hp < f.maxHp && a.At.To(f.At) <= BoltRange).OrderBy(f => f.hp).Take(6).ToList()) Mend(a, f, act, Cure(a, 2, 4, full), true);
                     break;
                 case Act.Benedizione:
                     Announce(a, a, act, true, $"{a.name} benedice tutti. Qualcuno, da qualche parte, prende nota.");
@@ -377,7 +378,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private void Spark(Fighter a, Fighter b)
         {
             Spends(a, Act.ScintillaDivina);
-            var n = Dice.Die(8) + a.knack;
+            var n = Cure(a, 1, 8, b.mine == a.mine && FirstCure(a));
             if (b.mine == a.mine)
             {
                 Announce(a, b, Act.ScintillaDivina, true, $"Una scintilla passa da {a.name} a {b.name}.");

@@ -870,7 +870,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static readonly Training[] Prays = { Training.Semplici, Training.Leggere, Training.Medie, Training.Scudi };
 
         private static GuildMember Fighter(string id, string name, string trade, int hp, Body body, params string[] wears) =>
-            new GuildMember { Id = id, Name = name, Trade = trade, Make = () => Sturdy(hp, body), Body = body, Wears = wears };
+            new GuildMember { Id = id, Name = name, Trade = trade, Make = () => Sturdy(hp, body), Body = Trained(id, body), Wears = wears };
 
         private static Fighter Sturdy(int hp, Body body)
         {
@@ -882,7 +882,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         private static GuildMember Priest(string id, string name, string trade, params Training[] more) =>
-            new GuildMember { Id = id, Name = name, Trade = trade, Make = Bestiary.Nello, Body = new Body { Might = 2, Knows = Prays.Concat(more).ToArray() }, Wears = new[] { Items.OldMace, Items.ChainShirt, Items.Shield } };
+            new GuildMember { Id = id, Name = name, Trade = trade, Make = Bestiary.Nello, Body = Trained(id, new Body { Might = 2, Knows = Prays.Concat(more).ToArray() }), Wears = new[] { Items.OldMace, Items.ChainShirt, Items.Shield } };
+
+        private static Body Trained(string id, Body body)
+        {
+            body.Class = Classes.Of(id);
+            return body;
+        }
 
         private static Body Strong(int dex) => new Body { Might = 3, Aim = 1, Dex = dex, Initiative = 1, Knows = Fights };
         private static Body Raging() => new Body { Might = 3, Aim = 1, Dex = 2, Bare = 3, Initiative = 2, Knows = new[] { Training.Semplici, Training.Guerra, Training.Leggere, Training.Medie, Training.Scudi } };

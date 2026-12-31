@@ -94,8 +94,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     Mark(a, "Ira");
                     return;
                 case Classes.Fighter:
-                    if (!Hurts(a, a, 0.5f) || !Spends(a, Act.RecuperareEnergie)) return;
+                    if (!Hurts(a, a, 0.5f) && !Shaken(a) || !Spends(a, Act.RecuperareEnergie)) return;
                     S.bonus = false;
+                    Steady(a);
                     Heal(a, Dice.Die(10) + a.level, n => $"{a.name} riprende fiato: +{n}.");
                     if (a.level < 5) return;
                     Now(a, Act.Sgancio);
@@ -183,8 +184,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 return true;
             }
             if (!Approaches(a, needy)) return false;
-            var life = Math.Min(pool, needy.maxHp - needy.hp);
-            Spends(a, Act.ImposizioneMani, life);
+            var life = Laid(a, pool, needy.maxHp - needy.hp, out var spent);
+            Spends(a, Act.ImposizioneMani, spent);
             S.bonus = false;
             Announce(a, needy, Act.ImposizioneMani, true, $"{a.name} posa una mano su {(needy == a ? "di sé" : needy.name)}. È calda.");
             if (needy.Alive) Heal(needy, life, n => $"{needy.name}: +{n}.");

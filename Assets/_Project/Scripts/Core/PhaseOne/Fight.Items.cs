@@ -201,7 +201,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// </summary>
         private void Prepare()
         {
-            foreach (var f in S.fighters.Where(f => f.Has(Items.Elven))) f.hidden = true;
+            foreach (var f in S.fighters)
+            {
+                Enchant(f);
+                if (f.Has(Items.Elven)) f.hidden = true;
+            }
             var a = S.fighters.Find(f => f.supplies.Contains(Items.Snare));
             if (a == null || !Hard(a)) return;
             var b = FoesOf(a).Where(f => !f.archer).OrderBy(f => f.At.To(a.At)).FirstOrDefault();

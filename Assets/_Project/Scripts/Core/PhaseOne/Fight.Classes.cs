@@ -63,6 +63,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private void ClassEdge(Fighter a, Fighter b, bool magic, bool far, ref int edge, List<string> why)
         {
             if (!magic && !far && a.DidNow(Act.AttaccoIrruento)) { edge++; why.Add("irruento"); }
+            if (!magic && Traceless(a)) { edge++; why.Add("senza impronte"); }
             if (b.DidNow(Act.AttaccoIrruento)) { edge++; why.Add("scoperto"); }
             if (a.DidNow(Act.MiraFerma)) { edge++; why.Add("mira ferma"); }
             if (b.lit) { edge++; why.Add("tracciato"); }
@@ -112,7 +113,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return false;
         }
 
-        private static int Inspiration(Fighter bard) => bard.level >= 5 ? 8 : 6;
+        private static int Inspiration(Fighter bard) => (bard.level >= 5 ? 8 : 6) + (bard.Has(Items.Verse) ? 2 : 0);
 
         /// <summary>I danni in più che vengono dalla classe, quando un colpo d'arma va a segno.</summary>
         private int Skill(Fighter a, Fighter b, bool near, bool critical, ref string how)
@@ -136,6 +137,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             if (!Sneaks(a, b, near)) return more;
             Now(a, Act.Furtivo);
+            Once(a, Act.Furtivo);
             var dice = Skilled(a, 1, 2, 3);
             how += ", di nascosto";
             if (Trick(a, b)) dice--;
@@ -331,9 +333,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private bool InFog(Spot p) => S.zones.Count > 0 && InZone(Act.NubeNebbia, p);
 
         /// <summary>Spine o unto messi da chi non sta dalla sua parte.</summary>
-        private static bool Rough(Zone z, Fighter f) => z.mine != f.mine && (z.act == nameof(Act.CrescitaSpine) || z.act == nameof(Act.Unto));
+        private static bool Rough(Zone z, Fighter f) => z.mine != f.mine && !f.Has(Items.Trail) && (z.act == nameof(Act.CrescitaSpine) || z.act == nameof(Act.Unto));
         private bool InRough(Fighter f, Spot p) => S.zones.Any(z => Rough(z, f) && z.At.To(p) < z.Radius);
-        private Zone Patch(Fighter f, Act act, Spot p) => S.zones.Count == 0 ? null : S.zones.Find(z => z.act == act.ToString() && z.mine != f.mine && z.At.To(p) < z.Radius);
+        private Zone Patch(Fighter f, Act act, Spot p) => S.zones.Count == 0 || f.Has(Items.Trail) ? null : S.zones.Find(z => z.act == act.ToString() && z.mine != f.mine && z.At.To(p) < z.Radius);
 
         /// <summary>Un passo su spine o unto. Vero se è ora di fermarsi a vedere cosa succede.</summary>
         /// <param name="thorny">La strada fatta tra le spine dall'ultima ferita.</param>
