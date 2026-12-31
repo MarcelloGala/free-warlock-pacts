@@ -61,6 +61,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var d = Rules.Obey(town, a, p.act, b, p.the, well);
             t.told = Math.Max(t.told, d.id);
             p.deed = d.id;
+            Rules.Plant(town, d, false);
             if (!well)
             {
                 (p.over, p.result, p.told) = (true, -1, d.text);

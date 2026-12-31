@@ -134,7 +134,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var d = Of(s);
             var home = map.Get(WorldTrip.Home);
-            return map.Regions.Where(r => WorldTrip.IsCity(r) && r.Id != Hers && !d.taken.Contains(r.Id) && !d.shut.Contains(r.Id) && !d.hers.Contains(r.Id) && !AshKing.Has(s, r.Id) && !d.grudges.Any(g => !g.used && g.city == r.Id)).OrderBy(r => WorldMap.Distance(home, r)).ThenBy(r => r.Id, StringComparer.Ordinal).FirstOrDefault();
+            return map.Regions.Where(r => WorldTrip.IsCity(r) && r.Id != Hers && !d.taken.Contains(r.Id) && !d.shut.Contains(r.Id) && !d.hers.Contains(r.Id) && !AshKing.Has(s, r.Id) && !Warden.Has(s, r.Id) && !d.grudges.Any(g => !g.used && g.city == r.Id)).OrderBy(r => WorldMap.Distance(home, r)).ThenBy(r => r.Id, StringComparer.Ordinal).FirstOrDefault();
         }
 
         /// <summary>La gente di questa città comincia ad accorgersene, dal giorno giusto anche se il gruppo ci arriva tardi.</summary>

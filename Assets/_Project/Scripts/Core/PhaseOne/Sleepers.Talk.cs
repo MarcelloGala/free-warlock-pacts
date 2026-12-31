@@ -98,7 +98,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var m = new Mind(s, k);
             var r = Read(m, text);
             bool New(string push) => !k.pushes.Contains(push);
-            return Ending(m, r) is { Length: > 0 } end && end[0] == 'p' && k.finale != end || r.Threat && New("minaccia") || r.Against != null && !Hates(r.Against.Who, m.P) && New("m" + r.Against.Id) || r.Fond != null && !Likes(r.Fond.Who, m.P) && New("b" + r.Fond.Id) ? LieCost : 0;
+            return Ending(m, r) is { Length: > 0 } end && end[0] == 'p' && k.finale != end || Rousing(m, r) && k.finale != Up || r.Threat && New("minaccia") || r.Against != null && !Hates(r.Against.Who, m.P) && New("m" + r.Against.Id) || r.Fond != null && !Likes(r.Fond.Who, m.P) && New("b" + r.Fond.Id) ? LieCost : 0;
         }
 
         /// <summary>La patrona dice una frase, e lui risponde (<see cref="SleepTalk.answer"/>). Falso se non succede niente: è vuota, o manca il Potere per una bugia.</summary>
@@ -115,8 +115,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var r = Read(m, text);
             var ending = Ending(m, r);
             // Se parla della storia risponde sulla storia; se no, quando comincia a fidarsi, si ricorda del finale che aveva sentito.
-            var told = ending.Length > 0 ? "" : Answer(m, k, r);
-            k.answer = (told + " " + (k.fear < Awake ? Retell(s, k, m, ending) : null)).Trim();
+            var rouse = Rousing(m, r);
+            var told = ending.Length > 0 || rouse ? "" : Answer(m, k, r);
+            k.answer = (told + " " + (k.fear < Awake ? Retell(s, k, m, ending) ?? Rouse(s, k, m, rouse) : null)).Trim();
             if (k.fear >= Awake)
             {
                 (k.over, k.ready) = (true, false);

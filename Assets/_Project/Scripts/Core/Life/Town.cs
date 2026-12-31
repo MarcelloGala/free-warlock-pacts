@@ -91,6 +91,8 @@ namespace FreeWarlockPacts.Core.Life
         public Blight blight = new Blight();
         /// <summary>La storia che gira in paese (vedi <see cref="Life.Play"/>).</summary>
         public Play play = new Play();
+        /// <summary>Quanto il paese si è fermato (vedi <see cref="Life.Still"/>).</summary>
+        public Still still = new Still();
 
         // ---------------------------------------------------------------- quanto succede
 
@@ -128,8 +130,8 @@ namespace FreeWarlockPacts.Core.Life
         public Person Chief => Get(chief) is { dead: false, gone: false } c ? c : null;
         /// <summary>È in paese, vivo.</summary>
         public bool Here(Person p) => p != null && !p.dead && !p.gone && p.awayUntil <= day;
-        /// <summary>Può capitargli qualcosa oggi. Chi ha le maschere sotto casa non esce.</summary>
-        public bool Free(Person p) => Here(p) && p.busyOn < day && p.id != play.hunted;
+        /// <summary>Può capitargli qualcosa oggi. Chi ha le maschere sotto casa non esce, e chi è fermo è fermo.</summary>
+        public bool Free(Person p) => Here(p) && p.busyOn < day && p.id != play.hunted && !still.Holds(p.id);
         public IEnumerable<Person> Living => people.Where(p => !p.dead && !p.gone && !p.guest);
         public IEnumerable<Person> Around(Person a) => people.Where(p => p != a && p.Adult && Free(p));
         public IEnumerable<Person> Family(Person a) => a.bonds.Where(b => b.kin != Kin.None).Select(b => Get(b.who));
@@ -138,7 +140,7 @@ namespace FreeWarlockPacts.Core.Life
         public void Pass()
         {
             day++;
-            _pace = 0.25 * Math.Round(4 * Math.Max(0.15, Math.Min(1.25, 2 - Latest().TakeWhile(d => d.day > day - Window).Count() / (Busy * Math.Max(1, Living.Count()))))) * (day <= calmUntil && !great.on ? Hush : 1);
+            _pace = 0.25 * Math.Round(4 * Math.Max(0.15, Math.Min(1.25, 2 - Latest().TakeWhile(d => d.day > day - Window).Count() / (Busy * Math.Max(1, Living.Count()))))) * (day <= calmUntil && !great.on ? Hush : 1) * still.Pace(day);
             Rules.Morning(this);
             // Chi nasce o arriva oggi comincia domani.
             var count = people.Count;
@@ -148,6 +150,7 @@ namespace FreeWarlockPacts.Core.Life
                 foreach (var old in p.traces.Where(x => x.until <= day).ToList()) Cool(p, old);
                 p.embers.RemoveAll(x => x.until + 120 <= day);
                 if (p.dead) continue;
+                if (still.Holds(p.id) || still.stopped && !p.gone) continue;
                 if (p.gone) Rules.Outside(this, p);
                 else if (p.awayUntil <= day) Rules.Live(this, p);
             }

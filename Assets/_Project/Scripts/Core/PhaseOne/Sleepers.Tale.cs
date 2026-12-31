@@ -46,6 +46,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>I pezzi della storia da trascinare nella frase.</summary>
         private static IEnumerable<string> Pieces(Mind m)
         {
+            if (Rules.Wakeable(m.T, m.P)) return new[] { Upright };
             if (!Tells(m)) return new string[0];
             return m.T.play.revolt < 0 ? Ends.Append(Crowning) : Ends;
         }

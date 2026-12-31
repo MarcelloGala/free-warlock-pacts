@@ -40,7 +40,7 @@ namespace FreeWarlockPacts.Tests
             var seen = new HashSet<(string, int)>();
             int boards = 0, sheets = 0;
             // I guai dei Lord rivali a Gormash non ci sono mai: hanno le loro prove in QuestTests.Devourer e QuestTests.King.
-            var all = LifeStory.Lives.Where(l => !Trouble.OfHim(l.Truth) && l.Truth != Trouble.Lines).SelectMany(l => new[] { 0, 1, LifeStory.Dark }.Select(e => (l.Truth, e))).ToList();
+            var all = LifeStory.Lives.Where(l => !Trouble.OfHim(l.Truth) && l.Truth != Trouble.Lines && l.Truth != Trouble.Stone).SelectMany(l => new[] { 0, 1, LifeStory.Dark }.Select(e => (l.Truth, e))).ToList();
             // Dopo le prime cento partite si cercano solo i guai rari che mancano ancora: i delitti non capitano tutti i giorni.
             for (var seed = 1; seed <= 1500 && (seed <= 100 || !all.All(seen.Contains)); seed++)
             {

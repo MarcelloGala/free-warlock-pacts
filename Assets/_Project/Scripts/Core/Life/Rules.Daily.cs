@@ -17,6 +17,9 @@ namespace FreeWarlockPacts.Core.Life
         {
             var f = t.Dice(null, 11);
             Returns(t);
+            Stiffen(t, t.Dice(null, 19));
+            // In un paese fermo non succede niente, nemmeno le feste.
+            if (t.still.stopped) return;
             if (t.great.on) Rages(t);
             if (t.Chief == null) Elect(t, f);
             if (Array.Find(Feasts, x => x.day == t.day % 365) is { name: { } } feast)

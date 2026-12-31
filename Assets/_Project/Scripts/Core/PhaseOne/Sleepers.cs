@@ -95,7 +95,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>In questo luogo, adesso, c'è qualcuno che dorme in cui si può entrare.</summary>
         public static bool Ready(PhaseOneState s, string town) => Open(s) && Visits.IsNight(s.Hour) && Residents.Find(s, town) != null;
 
-        private static bool Suits(Town t, Person p) => t.Here(p) && p.Adult && p.age >= Grown && !p.guest;
+        private static bool Suits(Town t, Person p) => t.Here(p) && p.Adult && p.age >= Grown && !p.guest && !t.still.Holds(p.id);
 
         /// <summary>Uno che dorme, come si legge scegliendolo.</summary>
         public sealed class Sleeper
@@ -153,7 +153,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             // Chi c'era può non esserci più.
             if (k.toward.Length > 0 && m.Get(k.toward) == null) k.toward = "";
             if (k.where.Length > 0 && m.Get(k.where) == null) k.where = "";
-            k.answer = Tells(m) ? Opening(m, k) : k.nights == 1 ? m.Say("apre") : k.act.Length > 0 ? $"Ancora tu. L’altra volta mi hai chiesto di {Phrase(m, k)}. Non l’ho scordato." : "Ancora tu. Pensavo di averti sognata.";
+            k.answer = Tells(m) ? Opening(m, k) : k.nights == 1 && m.T.still.Stage(m.T.day) >= Still.Near && !m.T.still.hers ? Settled : k.nights == 1 ? m.Say("apre") : k.act.Length > 0 ? $"Ancora tu. L’altra volta mi hai chiesto di {Phrase(m, k)}. Non l’ho scordato." : "Ancora tu. Pensavo di averti sognata.";
             return k;
         }
 

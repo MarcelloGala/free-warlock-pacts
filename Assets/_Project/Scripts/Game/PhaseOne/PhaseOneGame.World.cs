@@ -227,6 +227,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (City.Open(State)) briefing.Add(City.News(State, Trip.Map));
             if (Devourer.News(State, Trip.Map) is { } rival) briefing.Add(rival);
             if (AshKing.News(State, Trip.Map) is { } king) briefing.Add(king);
+            if (Warden.News(State, Trip.Map) is { } warden) briefing.Add(warden);
             briefing.AddRange(Journal.Quests(State).Where(e => e.State == JournalEntry.Mark.Open));
             _view.WorldNews(briefing, Journal.Chronicle(State), Journal.Lord(State), State.power);
         }

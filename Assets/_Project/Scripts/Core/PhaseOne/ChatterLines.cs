@@ -64,6 +64,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static Func<PhaseOneState, bool> Starved(int from, int to) => s => s.InWorld && Devourer.StageAt(s, s.world.at) is var x && x >= from && x <= to;
         /// <summary>Sono in una città che recita (vedi <see cref="AshKing"/>).</summary>
         private static Func<PhaseOneState, bool> Staged(int from, int to) => s => s.InWorld && AshKing.StageAt(s, s.world.at) is var x && x >= from && x <= to;
+        /// <summary>Sono in una città che si sta fermando (vedi <see cref="Warden"/>).</summary>
+        private static Func<PhaseOneState, bool> Slowed(int from, int to) => s => s.InWorld && Warden.StageAt(s, s.world.at) is var x && x >= from && x <= to;
 
         public static readonly IReadOnlyList<Chat> All = new[]
         {
@@ -307,6 +309,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 "fosco: Per spegnere il fuoco?", "ottavia: No. Dicevano che nel terzo atto i secchi non ci sono.", "fosco: E noi in che atto siamo?", "ottavia: In quello dove si dorme vestiti."),
             Talk("tavola", Staged(Play.Crowned, Play.Crowned), "L’applauso", "ottavia: Fosco, smetti di applaudire.", "fosco: Applaudono tutti, Ottavia. È passato il re.", "ottavia: Il re è passato un’ora fa.", "fosco: E nessuno ha ancora smesso.",
                 "ottavia: Appunto. Chi smette per primo lo guardano.", "fosco: Mi fanno male le mani.", "ottavia: Tieni il boccale. Con il boccale in mano non si applaude.", "fosco: Sei un genio, Ottavia. Tienine uno anche tu."),
+            // E quelli del Custode Immoto.
+            Talk("tavola", Slowed(Still.Statue, Still.Near), "La statua alla finestra", "fosco: Ottavia, la statua ci guarda.", "ottavia: Le statue non guardano, Fosco. Hanno solo gli occhi aperti.", "fosco: Ieri la statua era vicino alla fontana.", "ottavia: E oggi dov’è?",
+                "fosco: Vicino alla finestra. La nostra.", "ottavia: Magari hanno spostato la fontana.", "fosco: La fontana è rimasta là.", "ottavia: Chiudi la tenda. E mangia dando le spalle al muro."),
+            Talk("tavola", Slowed(Still.Habit, Still.Slow), "La stessa zuppa", "ottavia: Fosco, l’oste ci ha già portato la zuppa?", "fosco: Tre volte, Ottavia. La stessa zuppa.", "ottavia: E noi le altre due le abbiamo mangiate?", "fosco: Io sì. Mi sembrava scortese.",
+                "ottavia: Adesso l’oste sta tornando.", "fosco: Con la zuppa?", "ottavia: Con la zuppa. Sorridi, e fai cadere un cucchiaio. Forte."),
+            Talk("tavola", Slowed(Still.Stopped, Still.Stopped), "Il conto fermo", "fosco: Ottavia, l’oste è fermo con la mano tesa.", "ottavia: Vuole il conto, Fosco.", "fosco: Da ieri?", "ottavia: Il conto è sempre quello.",
+                "fosco: Glielo metto in mano?", "ottavia: Mettiglielo. E non toccargli le dita.", "fosco: Le dita sono fredde.", "ottavia: Ti avevo detto di non toccarle."),
             Talk("tavola", Friends, "Il pane di Ottavia", "ottavia: Fosco, prendi il mio pane.", "fosco: Non hai fame, Ottavia?", "ottavia: No. Il pane mangialo tu.", "fosco: Hai lo stomaco che parla.", "ottavia: Il mio stomaco parla da solo.",
                 "fosco: Ha detto pane.", "ottavia: Il mio stomaco dice sempre pane, Fosco.", "fosco: Allora facciamo metà. Così sta zitto."),
             Talk("tavola", null, "La mancia di Nello", "chierico: Ottavia, all’oste ho lasciato la mancia.", "ottavia: Con quali soldi, Nello?", "chierico: Una benedizione. Bella grande.", "fosco: E l’oste cosa ha detto?",

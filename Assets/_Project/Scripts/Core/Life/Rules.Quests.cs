@@ -8,7 +8,7 @@ namespace FreeWarlockPacts.Core.Life
     /// <summary>Un guaio vero di qualcuno, che può finire su un foglio in bacheca: chi chiede aiuto, chi c'è dietro, e un terzo se c'entra.</summary>
     public sealed class Trouble
     {
-        public const string Theft = "vita-furto", Missing = "vita-scomparso", Threat = "vita-minaccia", Blood = "vita-vendetta", Murder = "vita-delitto", Debt = "vita-debito", Well = "vita-pozzo", Bread = "vita-pane", Lines = "vita-battuta";
+        public const string Theft = "vita-furto", Missing = "vita-scomparso", Threat = "vita-minaccia", Blood = "vita-vendetta", Murder = "vita-delitto", Debt = "vita-debito", Well = "vita-pozzo", Bread = "vita-pane", Lines = "vita-battuta", Stone = "vita-statua";
 
         /// <summary>Viene dal Divoratore: ce n'è uno solo per volta, e finché dura qualcuno riappende il foglio.</summary>
         public static bool OfHim(string kind) => kind == Well || kind == Bread;
@@ -26,7 +26,7 @@ namespace FreeWarlockPacts.Core.Life
         /// <summary>Le minacce che si sanno combattere davvero.</summary>
         public static bool Fightable(Threat th) => th.leader >= 0 || th.the.StartsWith("i lupi") || th.the.StartsWith("i briganti") || th.the.StartsWith("i morti");
 
-        private static bool Asks(Town t, Person p) => t.Here(p) && p.Adult && !p.guest;
+        private static bool Asks(Town t, Person p) => t.Here(p) && p.Adult && !p.guest && !t.still.Holds(p.id);
 
         /// <summary>I guai aperti adesso, uno per ogni finale possibile della gente: se ne sono occupati da soli, non c'è più.</summary>
         public static List<Trouble> Troubles(Town t)
@@ -80,6 +80,14 @@ namespace FreeWarlockPacts.Core.Life
             }
             // Ha sognato un altro finale, e sotto casa c'è chi vuole quello di prima.
             if (t.play.On && t.Get(t.play.hunted) is { } hunted && Asks(t, hunted)) all.Add(new Trouble { Kind = Trouble.Lines, Giver = hunted, Deed = t.deeds[t.play.threat] });
+            // Qualcuno si è fermato, e chi gli vuole bene ha già provato con l'acqua fredda.
+            if (t.still.On && !t.still.hers && t.still.stone.Count > 0 && t.still.deed >= 0)
+            {
+                var asks = t.still.stopped ? t.Get(t.still.witness) : null;
+                var held = t.still.stone.Select(t.Get).Where(t.Here).ToList();
+                var pair = held.SelectMany(h => (asks != null ? new List<Person> { asks } : t.people).Where(p => p != h && Asks(t, p)).Select(p => (h, p))).OrderByDescending(x => x.p.KinOf(x.h) != Kin.None).ThenByDescending(x => x.p.Feels(x.h)).ThenBy(x => x.h.id).ThenBy(x => x.p.id).FirstOrDefault();
+                if (pair.p != null) all.Add(new Trouble { Kind = Trouble.Stone, Giver = pair.p, Other = pair.h, Deed = t.deeds[t.still.deed] });
+            }
             // Si è arresa, ma qualcuno quel pane non l'ha mangiato.
             if (t.blight.lost && !t.blight.hers && t.Get(t.blight.awake) is { } awake && Asks(t, awake)) all.Add(new Trouble { Kind = Trouble.Bread, Giver = awake, Deed = t.deeds[t.blight.deed] });
             return all;
@@ -231,6 +239,35 @@ namespace FreeWarlockPacts.Core.Life
                         if (!tale.reciting.Contains(g.id)) tale.reciting.Add(g.id);
                     }
                     break;
+                case Trouble.Stone:
+                    var still = t.still;
+                    if (end == 0)
+                    {
+                        d = t.Tell(LooseDeed, 7, root, $"{party} hanno preso a martellate la statua di {t.name}, in pieno giorno. {o.name} si è moss{o.O} al terzo colpo, e ha chiesto chi pagava.", g, o);
+                        still.stone.Remove(o.id);
+                        if (still.stopped) Crack(t, d.id);
+                        else Plant(t, d, true);
+                    }
+                    else if (end == 1)
+                    {
+                        d = t.Tell(LooseDeed, 5, root, $"{party} hanno coperto gli occhi alla statua di {t.name}, giusto il tempo di portare via {o.name}. {g.name} non {o.Lo} lascia più sol{o.O}. La statua è sempre lì.", g, o);
+                        still.stone.Remove(o.id);
+                        still.safe.Add(o.id);
+                        t.Warm(g, o, 4);
+                    }
+                    else
+                    {
+                        d = t.Hide("sussurro", 6, root, $"{o.name} si muove di nuovo, a {t.name}. Però si muove solo quando qualcosa tira.", o, g);
+                        still.stone.Remove(o.id);
+                        still.awake = o.id;
+                        if (still.stopped)
+                        {
+                            still.hers = true;
+                            if (still.witness >= 0 && still.witness != o.id) still.stone.Add(still.witness);
+                            still.witness = o.id;
+                        }
+                    }
+                    break;
                 case Trouble.Bread:
                     if (end == 0)
                     {
@@ -334,13 +371,13 @@ namespace FreeWarlockPacts.Core.Life
         private static readonly HashSet<string> Bad = new HashSet<string>
         {
             "lite", "rissa", "furto", "colto", "dispetto", "maldicenza", "minaccia", "pignoramento", "agguato", "omicidio", "duello-morte", "faida", "scontro", "scontro-morte", "rivolta", "bando", "giuramento", "attacco",
-            "battaglia-persa", "vizio", "tradimento", "accusa", "fuga", "divieto", "capo-caduto", "morte", "partenza", "caduto", "duello", "ricatto", "bestie", "pozzi", "fame", "arresa", "battute", "incendio", "incoronato", "zittito", "maschere"
+            "battaglia-persa", "vizio", "tradimento", "accusa", "fuga", "divieto", "capo-caduto", "morte", "partenza", "caduto", "duello", "ricatto", "bestie", "pozzi", "fame", "arresa", "battute", "incendio", "incoronato", "zittito", "maschere", "statua", "gesti", "fermo", "tutti-fermi"
         };
 
         private static readonly HashSet<string> Good = new HashSet<string>
         {
             "pace", "perdono", "dono", "confessione", "pacieri", "scuse", "conforto", "aiuto", "riparazione", "saldo", "condono", "matrimonio", "rinuncia", "smette", "vittoria", "battaglia-vinta", "impresa", "riscatto", "ritorno",
-            "faida-finita", "scoperta", "resa", "pozzo-chiuso", "acqua-buona", "pane-fermato", "pane-buono", "grano", "altro-finale", "storia-finita", "maschere-cacciate", "in-salvo"
+            "faida-finita", "scoperta", "resa", "pozzo-chiuso", "acqua-buona", "pane-fermato", "pane-buono", "grano", "altro-finale", "storia-finita", "maschere-cacciate", "in-salvo", "statua-rotta", "sciolto"
         };
 
         /// <summary>Tutto quello che è nato da un fatto, in ordine di tempo, lui escluso.</summary>
