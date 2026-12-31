@@ -23,9 +23,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
         protected override Clue[] Clues => new[]
         {
-            new Clue { Text = "«Vai piano, caro. Non spaventare chi ha appena smesso di avere paura.»", Note = "Gli hai fatto seguire le orme in silenzio", Then = new[] { new Line(F, "Cammino come un gatto."), new Line(O, "Come un gatto con gli stivali. Va bene lo stesso.") } },
-            new Clue { Text = "«Fruga nella cenere. La gente ci brucia quello che non vuole dire.»", Note = "Gli hai fatto trovare la lettera nella cenere", Then = new[] { new Line(F, "Mezza lettera. «Non cercatemi, sto bene, il pane l’ho preso io»."), new Line(O, $"Non l’hanno rapit{Ko}. Se n’è andat{Ko}."), new Line(N, "E ha confessato il pane. È una brava persona.") } },
-            new Clue { Text = "«Chiama forte. Se vuole farsi trovare, risponde.»", Note = "Gli hai fatto chiamare ad alta voce", Then = new[] { new Line(F, "Siamo amici! Più o meno! Dipende da chi ci paga!"), new Line(Tale, "Non risponde nessuno. Però qualcuno, più lontano, si è fermato ad ascoltare.") } }
+            new Clue { Skill = Skill.Furtivita, Text = "«Vai piano, caro. Non spaventare chi ha appena smesso di avere paura.»", Note = "Gli hai fatto seguire le orme in silenzio", Then = new[] { new Line(F, "Cammino come un gatto."), new Line(O, "Come un gatto con gli stivali. Va bene lo stesso.") } },
+            new Clue { Skill = Skill.Indagare, Text = "«Fruga nella cenere. La gente ci brucia quello che non vuole dire.»", Note = "Gli hai fatto trovare la lettera nella cenere", Then = new[] { new Line(F, "Mezza lettera. «Non cercatemi, sto bene, il pane l’ho preso io»."), new Line(O, $"Non l’hanno rapit{Ko}. Se n’è andat{Ko}."), new Line(N, "E ha confessato il pane. È una brava persona.") } },
+            new Clue { Skill = Skill.Persuasione, Text = "«Chiama forte. Se vuole farsi trovare, risponde.»", Note = "Gli hai fatto chiamare ad alta voce", Then = new[] { new Line(F, "Siamo amici! Più o meno! Dipende da chi ci paga!"), new Line(Tale, "Non risponde nessuno. Però qualcuno, più lontano, si è fermato ad ascoltare.") } }
         };
 
         public override string Found => KinId;
@@ -41,21 +41,21 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             new Close
             {
-                Text = "«Riportal" + Ko + " a casa. La strada resta dov’è.»", Note = $"Hai voluto che riportassero {Kin} {Who.Of_}", Regard = 2, Nello = -1, Returns = true,
+                Skill = Skill.Persuasione, Text = "«Riportal" + Ko + " a casa. La strada resta dov’è.»", Note = $"Hai voluto che riportassero {Kin} {Who.Of_}", Regard = 2, Nello = -1, Returns = true,
                 Vote = new[] { new Line(F, "Torna a dirglielo in faccia. Poi, se vuoi, scappi meglio."), new Line(KinId, "È il consiglio peggiore che mi abbiano mai dato."), new Line(O, "Però ha ragione. Capita.") },
                 Home = new[] { new Line(G, "Dov’eri?"), new Line(KinId, "Fuori."), new Line(Tale, "Restano a guardarsi. Poi qualcuno sposta una sedia, e l’altro ci si siede."), new Line(F, "È andata bene?"), new Line(O, "È andata. Il bene arriva dopo, se arriva.") },
                 Outcome = $"{Up(Kin)} {Who.Of_} è tornat{Ko} a casa. Lo zaino è ancora vicino alla porta."
             },
             new Close
             {
-                Text = "«Lascial" + Ko + " andare, tesoro. Tu non hai potuto.»", Note = $"Hai voluto che lasciassero andare {Kin} {Who.Of_}", Devotion = 1, Regard = -1, Nello = 1, Pay = 0.3f, Leaves = true, PeaceIfKnown = true,
+                Skill = Skill.Furtivita, Text = "«Lascial" + Ko + " andare, tesoro. Tu non hai potuto.»", Note = $"Hai voluto che lasciassero andare {Kin} {Who.Of_}", Devotion = 1, Regard = -1, Nello = 1, Pay = 0.3f, Leaves = true, PeaceIfKnown = true,
                 Vote = new[] { new Line(F, "Noi non abbiamo trovato nessuno. Siamo famosi per questo."), new Line(KinId, "Perché lo fate?"), new Line(F, "Perché una volta anch’io volevo andarmene. Credo. Non me lo ricordo.") },
                 Home = new[] { new Line(F, $"Non l’abbiamo trovat{Ko}."), new Line(G, "Però state mentendo."), new Line(F, "Sì."), new Line(G, "Sta bene?"), new Line(N, "Sì."), new Line(Tale, "Non fa altre domande. Paga quello che ha in tasca, che è poco.") },
                 Outcome = $"{Up(Kin)} {Who.Of_} se n’è andat{Ko} per la sua strada. A casa lo sanno, e non lo dicono."
             },
             new Close
             {
-                Text = "«Di" + (Who.KinFem ? "lle" : "gli") + " che di notte non sarà mai sol" + Ko + ". Ci penso io.»", Kind = "Tenta", Cost = 1, Power = 3, Note = $"Hai promesso i tuoi sogni {(Who.KinFem ? "alla" : "al")} giovane in fuga", Bond = -1, Regard = -1, Pay = 0.3f, Leaves = true,
+                Skill = Skill.Persuasione, Text = "«Di" + (Who.KinFem ? "lle" : "gli") + " che di notte non sarà mai sol" + Ko + ". Ci penso io.»", Kind = "Tenta", Cost = 1, Power = 3, Note = $"Hai promesso i tuoi sogni {(Who.KinFem ? "alla" : "al")} giovane in fuga", Bond = -1, Regard = -1, Pay = 0.3f, Leaves = true,
                 Vote = new[] { new Line(F, "C’è una signora che... Quando dormi, non sarai mai sol" + Ko + "."), new Line(KinId, "È una minaccia?"), new Line(F, "Me lo sono chiesto anch’io."), new Line(Tale, "Un filo " + (Who.KinFem ? "le" : "gli") + " resta sulla manica. Non lo scuote via.") },
                 Home = new[] { new Line(G, "Niente?"), new Line(F, "Niente. Però ha buoni sogni. Cioè: avrà. Spero."), new Line(O, "Fosco, cammina.") },
                 Outcome = $"{Up(Kin)} {Who.Of_} è lontan{Ko}, e dorme benissimo. Troppo."
@@ -97,9 +97,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
         protected override Clue[] Clues => new[]
         {
-            new Clue { Text = "«Sottovento, tesoro. Chi aspetta ha il naso buono.»", Note = "Gli hai fatto prendere i lupi sottovento", Then = new[] { new Line(F, "Come si fa a sapere dov’è il vento?"), new Line(O, "Se senti il tuo odore, è dalla parte sbagliata.") } },
-            new Clue { Text = "«Guarda cosa c’è in cima al ramo.»", Note = "Gli hai fatto guardare in cima al ramo", Then = new[] { new Line(Tale, "Lassù c’è un nido. Dentro, tra le uova, un anello legato a un nastro."), new Line(F, "L’ha messo lì apposta. E poi è cadut" + Ko + "."), new Line(N, "Voleva farlo trovare a qualcuno. È la cosa più scema e più bella che ho visto da mesi.") } },
-            new Clue { Text = "«Fate chiasso. Le bestie contano le voci.»", Note = "Gli hai fatto fare chiasso contro i lupi", Then = new[] { new Line(F, "Siamo in venti! Venti e mezzo!"), new Line(Tale, "Una delle orme più fresche se ne va. Le altre no.") } }
+            new Clue { Skill = Skill.Furtivita, Text = "«Sottovento, tesoro. Chi aspetta ha il naso buono.»", Note = "Gli hai fatto prendere i lupi sottovento", Then = new[] { new Line(F, "Come si fa a sapere dov’è il vento?"), new Line(O, "Se senti il tuo odore, è dalla parte sbagliata.") } },
+            new Clue { Skill = Skill.Percezione, Text = "«Guarda cosa c’è in cima al ramo.»", Note = "Gli hai fatto guardare in cima al ramo", Then = new[] { new Line(Tale, "Lassù c’è un nido. Dentro, tra le uova, un anello legato a un nastro."), new Line(F, "L’ha messo lì apposta. E poi è cadut" + Ko + "."), new Line(N, "Voleva farlo trovare a qualcuno. È la cosa più scema e più bella che ho visto da mesi.") } },
+            new Clue { Skill = Skill.Intimidire, Text = "«Fate chiasso. Le bestie contano le voci.»", Note = "Gli hai fatto fare chiasso contro i lupi", Then = new[] { new Line(F, "Siamo in venti! Venti e mezzo!"), new Line(Tale, "Una delle orme più fresche se ne va. Le altre no.") } }
         };
 
         public override string Found => KinId;
@@ -114,21 +114,21 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             new Close
             {
-                Text = "«La verità. Una risata guarisce prima di una bugia.»", Note = "Hai voluto che dicessero la verità sull’albero", Regard = 1, Bond = 1, Returns = true,
+                Skill = Skill.Persuasione, Text = "«La verità. Una risata guarisce prima di una bugia.»", Note = "Hai voluto che dicessero la verità sull’albero", Regard = 1, Bond = 1, Returns = true,
                 Vote = new[] { new Line(F, "Diciamo che sei cadut" + Ko + ". Però da un albero altissimo."), new Line(KinId, "Quanto alto?"), new Line(F, "Quanto vuoi.") },
                 Home = new[] { new Line(G, "Un albero."), new Line(KinId, "Altissimo."), new Line(Tale, $"{Up(Who.The)} ride finché non deve sedersi. Poi piange un po’, ma dando la colpa al ridere."), new Line(N, "È la medicina migliore. Dopo le bende.") },
                 Outcome = $"{Up(Kin)} {Who.Of_} è tornat{Ko} a casa su una barella, e in paese gli alberi adesso si salutano."
             },
             new Close
             {
-                Text = "«Dieci goblin, caro. Tieni il segreto: i segreti si pagano.»", Note = "Hai fatto tenere il segreto della caduta", Regard = 1, Nello = -1, Pay = 1.6f, Returns = true,
+                Skill = Skill.Inganno, Text = "«Dieci goblin, caro. Tieni il segreto: i segreti si pagano.»", Note = "Hai fatto tenere il segreto della caduta", Regard = 1, Nello = -1, Pay = 1.6f, Returns = true,
                 Vote = new[] { new Line(F, "Erano dodici. Se dobbiamo mentire, facciamolo bene."), new Line(KinId, "Siete degli eroi."), new Line(N, "Siamo dei bugiardi con le bende.") },
                 Home = new[] { new Line(G, "Dodici goblin!"), new Line(F, "Grossi."), new Line(Tale, $"{Up(Who.The)} mette sul tavolo il doppio di quello che aveva promesso. Nello guarda per terra."), new Line(N, "Dodici mi sembrano tanti, Fosco. Bastavano tre.") },
                 Outcome = $"In paese raccontano di {Kin} {Who.Of_} e dei dodici goblin. Ogni volta sono di più."
             },
             new Close
             {
-                Text = "«Mando un sogno a chi doveva trovare l’anello. Voglio vedere come va a finire.»", Kind = "Mostrati", Cost = 1, Power = 3, Note = "Hai mandato un sogno a chi doveva trovare l’anello", Nello = 1, Returns = true,
+                Skill = Skill.Intuizione, Text = "«Mando un sogno a chi doveva trovare l’anello. Voglio vedere come va a finire.»", Kind = "Mostrati", Cost = 1, Power = 3, Note = "Hai mandato un sogno a chi doveva trovare l’anello", Nello = 1, Returns = true,
                 Vote = new[] { new Line(F, "Non dico niente a nessuno. Però credo che stanotte qualcuno sognerà un nido."), new Line(KinId, "Come fai a..."), new Line(F, "Conosco una persona. Diciamo persona.") },
                 Home = new[] { new Line(Tale, $"Davanti alla porta {Who.Of_} c’è già qualcuno che aspetta. Ha un anello al dito, un nastro nei capelli e le ginocchia sbucciate."), new Line(G, "Ma chi è?"), new Line(KinId, "Uno dei goblin."), new Line(F, "Ha funzionato. Non funziona mai niente.") },
                 Outcome = $"Qualcuno ha sognato un nido, ed è salit{Ko} a guardare. In paese preparano una festa."
@@ -169,9 +169,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
         protected override Clue[] Clues => new[]
         {
-            new Clue { Text = "«Il sentiero, caro. I rapitori guardano sempre la strada.»", Note = "Gli hai fatto girare attorno ai rapitori", Then = new[] { new Line(O, "Buona idea. Di chi è?"), new Line(F, "Mia. Credo.") } },
-            new Clue { Text = "«Guarda meglio la lettera. L’inchiostro.»", Note = "Gli hai fatto riconoscere l’inchiostro della lettera", Then = new[] { new Line(F, "È violetto. In paese ce l’ha solo chi ci ha dato il foglio da firmare."), new Line(O, "Quello che tiene i conti in bacheca?"), new Line(F, "Quello. Sapeva quanto poteva pagare. Al soldo.") } },
-            new Clue { Text = "«Fatti vedere, tesoro. Uno solo che viene a contrattare non spaventa nessuno.»", Note = "Hai mandato Fosco avanti a contrattare", Then = new[] { new Line(F, "Vado io? Da solo? Con questa faccia?"), new Line(O, "È la faccia giusta. Sembri uno che ha già perso.") } }
+            new Clue { Skill = Skill.Furtivita, Text = "«Il sentiero, caro. I rapitori guardano sempre la strada.»", Note = "Gli hai fatto girare attorno ai rapitori", Then = new[] { new Line(O, "Buona idea. Di chi è?"), new Line(F, "Mia. Credo.") } },
+            new Clue { Skill = Skill.Indagare, Text = "«Guarda meglio la lettera. L’inchiostro.»", Note = "Gli hai fatto riconoscere l’inchiostro della lettera", Then = new[] { new Line(F, "È violetto. In paese ce l’ha solo chi ci ha dato il foglio da firmare."), new Line(O, "Quello che tiene i conti in bacheca?"), new Line(F, "Quello. Sapeva quanto poteva pagare. Al soldo.") } },
+            new Clue { Skill = Skill.Inganno, Text = "«Fatti vedere, tesoro. Uno solo che viene a contrattare non spaventa nessuno.»", Note = "Hai mandato Fosco avanti a contrattare", Then = new[] { new Line(F, "Vado io? Da solo? Con questa faccia?"), new Line(O, "È la faccia giusta. Sembri uno che ha già perso.") } }
         };
 
         public override string Found => KinId;
@@ -186,21 +186,21 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             new Close
             {
-                Text = "«Liberat" + (Who.KinFem ? "ela" : "elo") + " e basta. Poi in paese si fanno i nomi.»", Note = "Hai voluto che facessero i nomi in paese", Regard = 2, Bond = 1, Returns = true,
+                Skill = Skill.RapiditaDiMano, Text = "«Liberat" + (Who.KinFem ? "ela" : "elo") + " e basta. Poi in paese si fanno i nomi.»", Note = "Hai voluto che facessero i nomi in paese", Regard = 2, Bond = 1, Returns = true,
                 Vote = new[] { new Line(F, "Riportiamo a casa te, i bottoni, e un nome."), new Line(KinId, "I bottoni sono sette."), new Line(F, "Sette. Li ho contati anch’io.") },
                 Home = new[] { new Line(KinId, "Sto bene. Ho anche insegnato un nodo."), new Line(Tale, "Quello che teneva i conti in bacheca oggi non è venuto. Ha lasciato la penna, il calamaio violetto e la porta aperta."), new Line(G, "Gli ho anche fatto gli auguri, a primavera."), new Line(O, "Gli auguri non si possono riprendere. Ci ho provato.") },
                 Outcome = $"{Up(Kin)} {Who.Of_} è a casa. Chi aveva indicato la porta è scappato dalla sua."
             },
             new Close
             {
-                Text = "«Il riscatto prendetelo voi. A lui non cambia niente.»", Note = "Hai suggerito di tenersi il riscatto", Bond = -1, Nello = -2, Regard = -1, Pay = 2.2f, PeaceIfKnown = true, Returns = true,
+                Skill = Skill.Inganno, Text = "«Il riscatto prendetelo voi. A lui non cambia niente.»", Note = "Hai suggerito di tenersi il riscatto", Bond = -1, Nello = -2, Regard = -1, Pay = 2.2f, PeaceIfKnown = true, Returns = true,
                 Vote = new[] { new Line(F, "Facciamo a metà. Voi tenete la metà che avete già, noi quella che ci danno in paese."), new Line("bandito", "E noi che ci guadagniamo?"), new Line(F, "Che vi riprendiamo " + (Who.KinFem ? "lei" : "lui") + "."), new Line("bandito", "Ci sto. Ci sto subito.") },
                 Home = new[] { new Line(G, "Avete dovuto pagare?"), new Line(F, "Tutto. Fino all’ultima moneta."), new Line(KinId, "Io veramente..."), new Line(N, "Io vado fuori."), new Line(Tale, "Nello resta fuori fino a sera. Quando rientra non chiede quanto c’è nella borsa.") },
                 Outcome = $"{Up(Kin)} {Who.Of_} è a casa, e il riscatto è nella borsa di Fosco. Nello lo sa."
             },
             new Close
             {
-                Text = "«Quello con il calamaio lascialo a me. Dormirà pochissimo.»", Kind = "Spaventa", Cost = 1, Devotion = -1, Power = 3, Note = "Ti sei presa chi aveva indicato la casa", Regard = 1, Returns = true,
+                Skill = Skill.Intimidire, Text = "«Quello con il calamaio lascialo a me. Dormirà pochissimo.»", Kind = "Spaventa", Cost = 1, Devotion = -1, Power = 3, Note = "Ti sei presa chi aveva indicato la casa", Regard = 1, Returns = true,
                 Vote = new[] { new Line(F, "Chi vi ha fatto il nome non lo denunciamo. Lo... lo cerca una signora."), new Line("bandito", "È peggio?"), new Line(F, "Io glielo chiederei a lui, tra una settimana.") },
                 Home = new[] { new Line(G, "Siete arrivati in tempo!"), new Line(Tale, "In fondo alla piazza un uomo con le dita violette guarda la scena. Ha gli occhi rossi. Appena sbatte le palpebre, trasalisce."), new Line(O, "Quello sta male."), new Line(F, "Non dorme bene. Così ho sentito.") },
                 Outcome = "In paese c’è un uomo con le dita violette che ha paura di chiudere gli occhi. Fa tutto quello che sogna."
@@ -243,9 +243,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
         protected override Clue[] Clues => new[]
         {
-            new Clue { Text = "«Non toccare i fili, tesoro. Suonano.»", Note = "Gli hai insegnato a passare tra i tuoi fili", Then = new[] { new Line(F, "Mettete i piedi dove li metto io."), new Line(O, "E tu come fai a saperlo?"), new Line(F, "Li sento sotto le unghie. Non chiedere.") } },
-            new Clue { Text = "«Segui quello più spesso. Porta sempre alla dispensa.»", Note = "Gli hai detto qual era il filo giusto", Then = new[] { new Line(F, "Questo. Porta alla... Porta di là."), new Line(O, "Stavi per dire un’altra parola."), new Line(F, "Era una brutta parola.") } },
-            new Clue { Text = "«Tagliateli pure. Ne ho altri.»", Note = "Hai lasciato che tagliassero i tuoi fili", Then = new[] { new Line(Tale, "Ottavia taglia. Ogni filo che cade fa una nota, e Fosco fa la stessa smorfia ogni volta."), new Line(N, "Ti fanno male?"), new Line(F, "No. È come quando qualcuno dice il tuo nome in un’altra stanza.") } }
+            new Clue { Skill = Skill.Furtivita, Text = "«Non toccare i fili, tesoro. Suonano.»", Note = "Gli hai insegnato a passare tra i tuoi fili", Then = new[] { new Line(F, "Mettete i piedi dove li metto io."), new Line(O, "E tu come fai a saperlo?"), new Line(F, "Li sento sotto le unghie. Non chiedere.") } },
+            new Clue { Skill = Skill.Arcano, Text = "«Segui quello più spesso. Porta sempre alla dispensa.»", Note = "Gli hai detto qual era il filo giusto", Then = new[] { new Line(F, "Questo. Porta alla... Porta di là."), new Line(O, "Stavi per dire un’altra parola."), new Line(F, "Era una brutta parola.") } },
+            new Clue { Skill = Skill.Atletica, Text = "«Tagliateli pure. Ne ho altri.»", Note = "Hai lasciato che tagliassero i tuoi fili", Then = new[] { new Line(Tale, "Ottavia taglia. Ogni filo che cade fa una nota, e Fosco fa la stessa smorfia ogni volta."), new Line(N, "Ti fanno male?"), new Line(F, "No. È come quando qualcuno dice il tuo nome in un’altra stanza.") } }
         };
 
         public override string Found => KinId;
@@ -259,21 +259,21 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             new Close
             {
-                Text = "«Svegliat" + (Who.KinFem ? "ela" : "elo") + ". Ho già mangiato.»", Note = $"Hai restituito {Kin} {Who.Of_}", Devotion = 1, Regard = 2, Nello = 1, Returns = true, Power = 1,
+                Skill = Skill.Medicina, Text = "«Svegliat" + (Who.KinFem ? "ela" : "elo") + ". Ho già mangiato.»", Note = $"Hai restituito {Kin} {Who.Of_}", Devotion = 1, Regard = 2, Nello = 1, Returns = true, Power = 1,
                 Vote = new[] { new Line(Tale, "Fosco taglia la seta con due dita. Piano, dal lato giusto, senza cercarlo."), new Line(KinId, "Che ore sono?"), new Line(O, "Tardi."), new Line(N, "Come hai fatto a non sbagliare?"), new Line(F, "Fortuna.") },
                 Home = new[] { new Line(KinId, "Ho fatto un sogno bellissimo. C’era una signora con tante mani."), new Line(G, "Tante quante?"), new Line(KinId, "Abbastanza."), new Line(Tale, "Ottavia guarda Fosco. Fosco guarda una nuvola.") },
                 Outcome = $"{Up(Kin)} {Who.Of_} è a casa. Dice che era più comodo prima."
             },
             new Close
             {
-                Text = "«Lascial" + Ko + " dormire ancora un po’. È quasi finit" + Ko + ".»", Note = $"Hai tenuto per te {Kin} {Who.Of_}", Devotion = -1, Bond = -1, Nello = -2, Regard = -2, Pay = 0, Power = 4,
+                Skill = Skill.Inganno, Text = "«Lascial" + Ko + " dormire ancora un po’. È quasi finit" + Ko + ".»", Note = $"Hai tenuto per te {Kin} {Who.Of_}", Devotion = -1, Bond = -1, Nello = -2, Regard = -2, Pay = 0, Power = 4,
                 Vote = new[] { new Line(F, "È troppo tardi. Se " + Klo + " svegliamo muore."), new Line(N, "Respira benissimo!"), new Line(F, "È troppo tardi, Nello."), new Line(Tale, "È la prima volta che mente senza balbettare. Se ne accorge anche lui.") },
                 Home = new[] { new Line(F, $"Non l’abbiamo trovat{Ko}."), new Line(G, "Nemmeno un segno?"), new Line(F, "No."), new Line(Tale, "Nello tiene gli occhi bassi. Ottavia no: li tiene su Fosco."), new Line(O, "Un giorno questa cosa me la racconti.") },
                 Outcome = $"{Up(Kin)} {Who.Of_} dorme ancora. Ogni notte ti arriva un sogno in più."
             },
             new Close
             {
-                Text = "«Svegliat" + (Who.KinFem ? "ela" : "elo") + " tu, da dentro. Fagli vedere come si esce.»", Kind = "Mostrati", Cost = 1, Power = 3, Devotion = 2, Note = "Hai mandato Fosco nel sogno di un altro", Regard = 1, Bond = 1, Returns = true,
+                Skill = Skill.Arcano, Text = "«Svegliat" + (Who.KinFem ? "ela" : "elo") + " tu, da dentro. Fagli vedere come si esce.»", Kind = "Mostrati", Cost = 1, Power = 3, Devotion = 2, Note = "Hai mandato Fosco nel sogno di un altro", Regard = 1, Bond = 1, Returns = true,
                 Vote = new[] { new Line(Tale, "Fosco chiude gli occhi. Per un minuto respirano insieme, lui fuori e l’altr" + Ko + " dentro."), new Line(KinId, "C’eri tu. Mi hai detto di spingere."), new Line(F, "Con i gomiti. Funziona meglio con i gomiti."), new Line(O, "Fosco. Siediti. Sei bianco."), new Line(F, "Più del solito?") },
                 Home = new[] { new Line(KinId, "È stato lui. È entrato e mi ha portat" + Ko + " fuori."), new Line(G, "Entrato dove?"), new Line(F, "Nel bosco."), new Line(O, "Nel bosco. Certo.") },
                 Outcome = $"Fosco ha tirato fuori {Kin} {Who.Of_} da un sogno. Adesso sa di poterlo fare."

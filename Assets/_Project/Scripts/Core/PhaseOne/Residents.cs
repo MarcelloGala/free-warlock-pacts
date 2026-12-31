@@ -204,7 +204,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (open.Count(q => q.lived) >= most) return null;
             var used = s.quests.Where(q => q.lived && q.town == town).ToList();
             // Il foglio del pozzo, se nessuno l'ha preso, qualcuno lo riappende.
-            var all = Rules.Troubles(t.town).Where(x => used.All(q => q.deed != x.Deed.id || Trouble.OfHim(x.Kind) && q.gone) && Fits(s, town, x)).ToList();
+            var all = Rules.Troubles(t.town).Where(x => used.All(q => q.deed != x.Deed.id || Trouble.OfHim(x.Kind) && (q.gone || q.failed)) && Fits(s, town, x)).ToList();
             all.RemoveAll(x => open.Any(q => q.giver == Voice(town, x.Giver) || Story.Of(q).Fact == LifeStory.FactOf(x.Kind)));
             if (all.Count == 0) return null;
             // Prima i generi che non si sentono da un po'.

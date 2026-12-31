@@ -84,7 +84,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 {
                     e.Lines.Add("Con Fosco: " + (who == Cast.Ottavia ? s.BondText : s.NelloText) + ".");
                     e.Lines.AddRange(Partings.About(s, who));
+                    e.Lines.AddRange(Classes.About(f));
                 }
+                e.Lines.Add(Checks.About(Partings.Holder(s, who), s.level));
                 if (s.InWorld)
                 {
                     e.Lines.Add("In città, oltre a vendere, comprare e cercare missioni: " + string.Join(", ", Habits.Of(s, who, s.day).mine.Select(id => Habits.Find(id).Name.ToLowerInvariant())) + ".");
@@ -156,7 +158,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             foreach (var q in s.quests.Where(q => q.id == s.errand && q.Open || q.done).Reverse().Take(Remembered))
             {
                 var story = Story.Of(q);
-                if (q.done) Add(story.Title, done, new[] { story.Outcome(s), Keepsakes.Fate(q, story.End(s)) }.Where(x => x.Length > 0).ToArray());
+                if (q.done) Add(story.Title, done, new[] { story.Outcome(s), q.failed ? "" : Keepsakes.Fate(q, story.End(s)) }.Concat(q.checks.Select(Checks.Short)).Where(x => x.Length > 0).ToArray());
                 else Add(story.Title, open, story.Sheet);
             }
             if (s.threads.Contains(Beast.PoacherThread)) Add("La bestia dei pascoli", done, Beast.Outcome(s));

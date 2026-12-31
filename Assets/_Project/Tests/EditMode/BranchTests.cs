@@ -107,7 +107,7 @@ namespace FreeWarlockPacts.Tests
             var f = s.OpenFight();
             foreach (var id in s.spells) Spells.SetHabit(s, Spells.Find(id).Act, Habit.Never);
             for (f.NextTurn(); !f.S.over; f.NextTurn())
-                foreach (var e in f.AutoTurn().Where(e => e.Kind == FightEventKind.Magia || e.Kind == FightEventKind.Ragnatela)) Assert.That(Spells.Find(e.Act).Cantrip, Is.True, e.Act.ToString());
+                foreach (var e in f.AutoTurn().Where(e => e.Who == Cast.Fosco && (e.Kind == FightEventKind.Magia || e.Kind == FightEventKind.Ragnatela))) Assert.That(Spells.Find(e.Act).Cantrip, Is.True, e.Act.ToString());
         }
 
         [Test]
@@ -592,7 +592,7 @@ namespace FreeWarlockPacts.Tests
                         return s;
                     });
                     TestContext.WriteLine($"{b.Name}, agguato {kind}: {rate}%");
-                    Assert.That(rate, Is.InRange(60, 95), $"{b.Name}, agguato {kind}");
+                    Assert.That(rate, Is.InRange(60, 97), $"{b.Name}, agguato {kind}");
                 }
         }
     }

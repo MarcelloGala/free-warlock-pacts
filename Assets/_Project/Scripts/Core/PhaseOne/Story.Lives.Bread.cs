@@ -32,9 +32,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
         protected override Clue[] Clues => new[]
         {
-            new Clue { Text = "«Camminate dietro all’ultimo mulo. Nessuno conta mai i muli.»", Note = "Li hai fatti mettere in fila con la carovana", Then = new[] { L(F, "E se si gira?"), L(O, "Fai la faccia di chi porta il pane."), L(F, "Che faccia è?"), L(O, "Quella. Non muoverla.") } },
-            new Clue { Text = "«Spezzane uno, caro. Non mangiarlo: ascoltalo.»", Note = "Gli hai fatto spezzare una pagnotta", Then = new[] { L(Tale, "Dentro la pagnotta è vuota. Dal vuoto esce un sospiro, e sa di terra bagnata."), L(F, "Non è pane. È quello che lui ha bevuto dai campi, con la crosta sopra."), L(O, "Quindi gli rivende la loro farina.") } },
-            new Clue { Text = "«Dite che avete fame. È la parola che aspettano.»", Note = "Gli hai fatto dire che avevano fame", Then = new[] { L(F, "Abbiamo fame!"), L(Tale, "I dodici muli si fermano nello stesso momento. Poi si girano, tutti dalla stessa parte.") } }
+            new Clue { Skill = Skill.Furtivita, Text = "«Camminate dietro all’ultimo mulo. Nessuno conta mai i muli.»", Note = "Li hai fatti mettere in fila con la carovana", Then = new[] { L(F, "E se si gira?"), L(O, "Fai la faccia di chi porta il pane."), L(F, "Che faccia è?"), L(O, "Quella. Non muoverla.") } },
+            new Clue { Skill = Skill.Percezione, Text = "«Spezzane uno, caro. Non mangiarlo: ascoltalo.»", Note = "Gli hai fatto spezzare una pagnotta", Then = new[] { L(Tale, "Dentro la pagnotta è vuota. Dal vuoto esce un sospiro, e sa di terra bagnata."), L(F, "Non è pane. È quello che lui ha bevuto dai campi, con la crosta sopra."), L(O, "Quindi gli rivende la loro farina.") } },
+            new Clue { Skill = Skill.Inganno, Text = "«Dite che avete fame. È la parola che aspettano.»", Note = "Gli hai fatto dire che avevano fame", Then = new[] { L(F, "Abbiamo fame!"), L(Tale, "I dodici muli si fermano nello stesso momento. Poi si girano, tutti dalla stessa parte.") } }
         };
 
         public override string Found => W;
@@ -49,21 +49,21 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             new Close
             {
-                Text = "«Rovesciate le ceste, e poi andate a chiudere il pozzo. Avranno fame: è la prova che sono svegli.»", Note = $"Hai fatto fermare il pane del {Him}, e chiudere il pozzo", Regard = 3, Nello = 1, Bond = 1, Pay = 1.4f, Power = 3, Leaves = true,
+                Skill = Skill.Atletica, Text = "«Rovesciate le ceste, e poi andate a chiudere il pozzo. Avranno fame: è la prova che sono svegli.»", Note = $"Hai fatto fermare il pane del {Him}, e chiudere il pozzo", Regard = 3, Nello = 1, Bond = 1, Pay = 1.4f, Power = 3, Leaves = true,
                 Vote = new[] { L(O, "Giù le ceste. Tutte."), L(W, "Vi malediranno, stasera."), L(F, "Succede spesso. Di solito prima di cena.") },
                 Home = new[] { L(Tale, "In piazza sono seduti tutti per terra. Qualcuno piange, qualcuno cerca una gallina, e tutti parlano insieme."), L(G, "Hanno fame."), L(F, "Lo so. Mi dispiace."), L(G, "No. Hanno FAME. Ieri non avevano niente.") },
                 Outcome = "La città si è svegliata, e per qualche giorno si mangerà poco. Il pozzo è chiuso."
             },
             new Close
             {
-                Text = "«Scambiate le ceste con del pane vero. Si sveglieranno a metà boccone, senza farsi male.»", Note = "Hai fatto cambiare il pane, e il pozzo è rimasto aperto", Regard = 2, Nello = 2, Pay = 0.8f, Leaves = true, PeaceIfKnown = true,
+                Skill = Skill.Furtivita, Text = "«Scambiate le ceste con del pane vero. Si sveglieranno a metà boccone, senza farsi male.»", Note = "Hai fatto cambiare il pane, e il pozzo è rimasto aperto", Regard = 2, Nello = 2, Pay = 0.8f, Leaves = true, PeaceIfKnown = true,
                 Vote = new[] { L(N, "Al mulino dopo il ponte fanno il pane. Brutto, ma vero."), L(O, "E il pozzo?"), L(N, "Il pozzo non ha sette anni e non piange."), L(W, "Fate pure. Io dico che le ceste le ho perse. Lui, tanto, ha un altro invito.") },
                 Home = new[] { L(Tale, "Un bambino morde, si ferma, e fa una smorfia. Poi la fanno tutti. È pane cotto malissimo."), L(G, "Che giorno è?"), L(O, "Tardi. Il pozzo però è ancora aperto, là fuori."), L(G, "E quello torna?"), L(F, "Quando avrà appetito.") },
                 Outcome = $"La città si è svegliata senza saltare un pasto. Il pozzo è aperto, e il {Him} sa la strada."
             },
             Set(Tempt("«Il pane portatelo voi, tesoro. Uno sottile, con un mio filo dentro. Hanno già imparato a dire di sì: basta che lo dicano a me.»", $"Hai preso la città al {Him}: adesso il pane lo porti tu"), c =>
             {
-                (c.Bond, c.Nello, c.Regard, c.Pay, c.Leaves, c.Peace) = (-2, -3, -1, 0.4f, true, true);
+                (c.Skill, c.Bond, c.Nello, c.Regard, c.Pay, c.Leaves, c.Peace) = (Skill.Inganno, -2, -3, -1, 0.4f, true, true);
                 c.Vote = new[] { L(Tale, "Fosco prende le redini del primo mulo. Il mulo non fa differenza."), L(W, "È un furto."), L(F, "È un cambio di fornaio."), L(N, "Fosco. Dovevamo svegliarli."), L(F, "Lo so. Dormono così bene, però.") };
                 c.Home = new[] { L(Tale, "La città fa la fila in silenzio. Le fette sono grigie, e così sottili che ci si vede attraverso."), L(G, "È lo stesso pane."), L(F, "No. Questo è il nostro."), L(Tale, $"{R.name} guarda la fetta, poi la fila, poi Fosco. Ha molta fame. Alla fine morde.") };
                 c.Outcome = $"La città mangia dalla tua mano, poco, e dice sempre di sì. Il {Him} ha perso una tavola, e tu hai un filo in più.";
@@ -80,6 +80,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             ? new[] { L(Tale, "La nana se ne va a piedi, con il suo pranzo freddo sotto il braccio."), L(W, "Glielo dirò, chi siede al suo posto."), L(O, "Fosco, tu stasera non cucini.") }
             : End(s) == 0 ? new[] { L(Tale, "Le orme dei muli riportano al pozzo. La pietra pesa, e dal fondo qualcuno chiede il conto. Poi la pietra va a posto, e non chiede più niente."), L(O, "Adesso la parte difficile: dirlo a gente che ha saltato il pranzo."), L(F, "Il pane rovesciato si è sciolto. Sembra acqua. Era acqua.") }
             : new[] { L(Tale, "Il pane vero pesa il triplo, e un mulo si offende."), L(N, "È la prima volta che rubo per mettere dentro."), L(O, "E il pozzo resta aperto. Che lo sappiamo tutti, quando torna.") };
+
+        protected override Line[] Gone() => new[] { L(Tale, "I muli ripartono senza una frusta e senza un verso. In città suona già la campana del pranzo."), L(O, "Ci hanno girato attorno. Come se fossimo una buca."), L(F, "Mi hanno anche lasciato una pagnotta. Non la mangio. La tengo e basta.") };
 
         private static Close Set(Close c, Action<Close> set) { set(c); return c; }
     }

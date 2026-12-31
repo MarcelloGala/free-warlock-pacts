@@ -90,6 +90,21 @@ namespace FreeWarlockPacts.Core.PhaseOne
         Rialza,
         /// <summary>Il secondo colpo di un'arma rapida.</summary>
         Rapida,
+        // Le azioni delle classi dei compagni (vedi Classes).
+        Ira, AttaccoIrruento, Frenesia,
+        RecuperareEnergie, AzioneImpetuosa,
+        Furtivo, Scatto, Sgancio, Nascondersi, MiraFerma, ManiVeloci, SchivataProdigiosa,
+        ImposizioneMani, Punizione, ArmaConsacrata,
+        MarchioCacciatore, Colossi,
+        ScintillaDivina, ScacciareNonMorti,
+        RecuperoArcano, Memorizzare,
+        Ispirazione, ParoleTaglienti,
+        // I loro trucchetti e le loro magie.
+        Benedizione, ScudoFede, Eroismo, Comando, Aiuto,
+        ColpoIntrappolante, Bacche, NubeNebbia, CrescitaSpine, SenzaTracce,
+        FiammaSacra, SalvareMorenti, Guida, CuraFerite, ParolaGuaritrice, DardoTracciante, Santuario, ArmaSpirituale, BloccaPersone, GuardianiSpirituali, Rinascita,
+        DardoFuoco, RaggioGelo, StrettaFolgorante, DardoIncantato, Scudo, ManiBrucianti, Sonno, Unto, RaggioRovente, ImmagineSpeculare, PallaFuoco, Controincantesimo,
+        BeffaCrudele, LuceSplendente, IllusioneMinore, SussurriDissonanti, Risata, Luminescenza, Charme, Frantumare, Suggestione, TramaIpnotica, ParolaMassa,
         // Quello che si fa con un oggetto (vedi Fight.Items).
         PozioneMaggiore,
         Antitossina,
@@ -204,10 +219,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static Fight Start(Arena arena, SavedDice dice, IEnumerable<Fighter> fighters, string first = null)
         {
             var all = fighters.ToList();
+            var tracker = Unseen(all);
             // Le bestie lasciano la prima mossa a chi porta il dono di una di loro.
             var peace = all.Any(f => f.Has(Items.BeastPeace));
-            var order = all.Select(f => (f, roll: f.id == first ? 99 : dice.Die(20) + f.initiative - (peace && f.beast ? 30 : 0))).OrderByDescending(o => o.roll).Select(o => o.f).ToList();
+            var order = all.Select(f => (f, roll: f.id == first ? 99 : Roll20(dice, tracker != null && f.mine != tracker.mine) + f.initiative - (peace && f.beast ? 30 : 0))).OrderByDescending(o => o.roll).Select(o => o.f).ToList();
             foreach (var f in order) f.reaction = true;
+            foreach (var f in order) Memorize(f, order);
             var fight = new Fight(new FightState { fighters = order }, arena, dice);
             fight.Prepare();
             return fight;
@@ -229,7 +246,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
             for (var guard = 0; guard < S.fighters.Count * 3 && !S.over; guard++)
             {
                 Rouse();
-                if (S.turn < 0) S.round = 1;
+                if (S.turn < 0)
+                {
+                    S.round = 1;
+                    Approach();
+                }
                 else
                 {
                     Tire(Current);
@@ -246,6 +267,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 if (S.over || !a.Alive) continue;
                 a.reaction = true;
                 a.silk = a.tiedNow = a.fed = false;
+                a.now.Clear();
                 if (a.pacted) Fade(a);
                 S.moveLeft = a.speed;
                 S.action = S.bonus = true;
@@ -278,8 +300,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         // ---------------------------------------------------------------- probabilità
 
-        public Odds OddsFor(Fighter a, Fighter b, Act act)
+        public Odds OddsFor(Fighter a, Fighter b, Act act) => Weigh(a, b, act, 0, out _);
+
+        /// <param name="tilt">Quanto si aggiunge al dado (o si toglie).</param>
+        /// <param name="edge">Vantaggi meno svantaggi.</param>
+        private Odds Weigh(Fighter a, Fighter b, Act act, double tilt, out int edge)
         {
+            edge = 0;
             if (act == Act.Spinta) return new Odds(Math.Max(0.1, Math.Min(0.9, 0.6 - b.weight * 0.1)), PushEnd(a, b).falls ? "finisce di sotto" : "indietro");
             if (act == Act.CambioPosto && b.mine == a.mine) return new Odds(1, "");
             if (Resisted(act)) return ResistOdds(b, act);
@@ -288,7 +315,6 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (act == Act.NodoDoppio || act == Act.UltimaGoccia || act == Act.CambioPosto || act == Act.BurattinoVuoto) return new Odds(1, "");
             var magic = act != Act.Lama && act != Act.Tiro && act != Act.Rapida;
             var far = act == Act.Tiro || magic && !NearOnly(act);
-            var edge = 0;
             var hinder = 0f;
             var why = new List<string>();
             if (a.climbing > 0 || Arena.Height(a.At) >= Arena.Height(b.At) + 0.4f) { edge++; why.Add("dall'alto"); }
@@ -308,9 +334,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (!a.pacted && InShadow(b.At)) { edge--; why.Add("al buio"); }
             if (far && Crowded(a)) { edge--; why.Add("nemico addosso"); }
             if (far && a.climbing <= 0 && Arena.Covered(a.At, b.At, act == Act.Tiro ? Peek : 0)) { edge--; why.Add("al riparo"); }
+            ClassEdge(a, b, magic, far, ref edge, why);
             if (a.knots > 0) { hinder += Hindrance; why.Add("annodato"); }
             if (b.silk) { hinder += Hindrance; why.Add("seta"); }
-            var p = Math.Max(0.05, Math.Min(0.95, (21 + (magic ? BoltToHit + a.art + (act == Act.Deflagrazione ? a.boltHit : 0) : a.toHit) - DefenseOf(b) - hinder) / 20.0));
+            var p = Math.Max(0.05, Math.Min(0.95, (21 + (magic ? a.cls.Length > 0 ? SpellHit(a) : BoltToHit + a.art + (act == Act.Deflagrazione ? a.boltHit : 0) : a.toHit + (a.Did(Act.ArmaConsacrata) ? a.knack : 0)) + (a.blessed > 0 ? Hindrance : 0) + tilt - DefenseOf(b) - hinder) / 20.0));
             // Vantaggio e svantaggio di D&D: due dadi, si tiene il migliore o il peggiore.
             if (edge > 0) p = 1 - (1 - p) * (1 - p);
             else if (edge < 0) p *= p;
@@ -462,7 +489,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 ? $"{Arena.LampFalls} su {string.Join(" e ", under.Select(f => f.name))}."
                 : $"{Arena.LampFalls} {Arena.LampMisses}.";
             foreach (var f in under)
-                if (!S.over) Hurt(f, Dice.Die(6) + Dice.Die(6));
+                if (!S.over) Hurt(f, Dodges(f) ? (Dice.Die(6) + Dice.Die(6)) / 2 : Dice.Die(6) + Dice.Die(6));
         }
 
         // ---------------------------------------------------------------- effetti
@@ -470,6 +497,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private void Walk(Fighter a, List<Spot> path)
         {
             var shown = new List<Spot> { path[0] };
+            var thorny = 0f;
             for (var i = 1; i < path.Count; i++)
             {
                 Spot from = path[i - 1], to = path[i];
@@ -478,7 +506,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 {
                     var before = a.At;
                     a.MoveTo(from.Toward(to, k / (float)n));
-                    foreach (var foe in a.hidden || a.climbing > 0 ? new List<Fighter>() : FoesOf(a).ToList())
+                    foreach (var foe in a.hidden || a.climbing > 0 || a.DidNow(Act.Sgancio) ? new List<Fighter>() : FoesOf(a).ToList())
                     {
                         if (!foe.reaction || foe.stuck || foe.Absent || before.To(foe.At) >= Reach || a.At.To(foe.At) < Reach) continue;
                         foe.reaction = false;
@@ -487,6 +515,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
                         shown = new List<Spot> { a.At };
                         Strike(foe, a, $"{a.name} si allontana e {foe.name} ne approfitta. ");
                         if (!a.Alive || S.over) return;
+                    }
+                    if (Underfoot(a, before, ref thorny))
+                    {
+                        shown.Add(a.At);
+                        Tell(FightEventKind.Cammina, a).Path = shown;
+                        shown = new List<Spot> { a.At };
+                        if (Stumbles(a, thorny)) return;
+                        if (thorny >= 1) thorny = 0;
                     }
                     if (Treads(a) is { } trap)
                     {
@@ -521,8 +557,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <param name="second">Il colpo in più di un'arma rapida: senza bonus ai danni, e non ne chiama un altro.</param>
         private void Strike(Fighter a, Fighter b, string before = "", bool second = false)
         {
-            var hit = Dice.NextDouble() < OddsFor(a, b, Act.Lama).Chance;
-            var critical = hit && (b.asleep > 0 || b.posed);
+            var hit = Lands(a, b, Act.Lama, out var critical);
+            critical = hit && (critical || b.asleep > 0 || b.posed || b.Held);
             var damage = Roll(a) + (second ? 0 : a.damageBonus) + Marked(a, b);
             if (critical) damage += Roll(a);
             if (hit) damage += Edge(a, b);
@@ -530,12 +566,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var cracks = hit && b.bones && a.weapon.StartsWith("la mazza", StringComparison.Ordinal);
             if (cracks) damage += Dice.Die(6);
             if (hit) damage += Bitter(a, b);
+            var how = "";
+            if (hit) damage = Soften(a, b, damage + Skill(a, b, true, critical, ref how));
             Spend(a, b);
             Reveal(a);
             if (hit && Decoy(a, b, before)) return;
             var e = Tell(FightEventKind.Colpo, a, b);
             e.Hit = hit;
-            e.Text = before + (hit ? $"{a.name} colpisce {b.name} con {a.weapon}: {damage} danni{(critical ? ", in pieno" : "")}{(cracks ? ", e qualcosa si spezza" : "")}." : $"{a.name} manca {b.name}.");
+            e.Text = before + (hit ? $"{a.name} colpisce {b.name} con {a.weapon}: {damage} danni{(critical ? ", in pieno" : "")}{(cracks ? ", e qualcosa si spezza" : "")}{how}." : $"{a.name} manca {b.name}.");
             if (!hit)
             {
                 // Con le armi grandi anche un colpo mancato fa male.
@@ -559,7 +597,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         private void Bolt(Fighter a, Fighter b)
         {
-            var hit = Dice.NextDouble() < OddsFor(a, b, Act.Deflagrazione).Chance;
+            var hit = Lands(a, b, Act.Deflagrazione, out _);
             var damage = Dice.Die(10) + a.art + BoltEdge(a) + Marked(a, b) + (hit ? Bitter(a, b) : 0);
             Reveal(a);
             var e = Tell(FightEventKind.Deflagrazione, a, b);
@@ -570,17 +608,20 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         private void Shoot(Fighter a, Fighter b)
         {
-            var hit = Dice.NextDouble() < OddsFor(a, b, Act.Tiro).Chance;
+            var hit = Lands(a, b, Act.Tiro, out var critical);
             var damage = Roll(a) + a.damageBonus + (a.pacted ? Marked(a, b) : 0);
+            if (critical) damage += Roll(a);
             if (a.weak > 0) damage = (damage + 1) / 2;
             if (hit) damage += Edge(a, b);
+            var how = "";
+            if (hit) damage = Soften(a, b, damage + Skill(a, b, false, critical, ref how));
             Spend(a, b);
             Reveal(a);
             // Le copie ingannano anche da lontano.
             var copy = hit && b.copies > 0 && Dice.Range(0, b.copies + 1) != 0;
             var e = Tell(FightEventKind.Tiro, a, b);
             e.Hit = hit && !copy;
-            e.Text = copy ? $"{a.name} colpisce {b.name}. Quello sbagliato." : hit ? $"Il tiro di {a.name} prende {b.name}: {damage} danni." : $"Il tiro di {a.name} manca {b.name}.";
+            e.Text = copy ? $"{a.name} colpisce {b.name}. Quello sbagliato." : hit ? $"Il tiro di {a.name} prende {b.name}: {damage} danni{(critical ? ", in pieno" : "")}{how}." : $"Il tiro di {a.name} manca {b.name}.";
             if (copy)
             {
                 b.copies--;
@@ -634,6 +675,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
             b.shell -= kept;
             amount -= kept;
             if (kept > 0) Mark(b, "-" + kept + " spine");
+            var spare = Math.Min(b.temp, amount);
+            b.temp -= spare;
+            amount -= spare;
+            if (spare > 0) Mark(b, "-" + spare + " temporanei");
             if (amount <= 0) return;
             b.hp = Math.Max(b.yields > 0 ? 1 : 0, b.hp - amount);
             var e = Tell(FightEventKind.Danno, b, b);
@@ -678,6 +723,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         private void Say(Fighter who, string text) => Tell(FightEventKind.Battuta, who).Text = text;
+
+        /// <summary>Fa succedere una cosa sola, e la racconta: per le prove.</summary>
+        public List<FightEvent> Do(Action what) => Collect(what);
 
         private List<FightEvent> Collect(Action what)
         {
