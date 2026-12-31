@@ -36,9 +36,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
         /// <summary>La roba che un paese ha una volta ogni tanto, e costa di conseguenza.</summary>
         private static readonly string[] Fine = { "pistola", "moschetto", "mezza-armatura", "strisce", "armatura-completa" };
-        /// <summary>Se ne trova uno solo di ciascuno. I pezzi leggendari non cadono per caso.</summary>
-        private static readonly string[] Rare = Items.All.Where(i => i.Rarity == Rarity.Raro && !i.Earned && !i.Id.EndsWith(Items.PlusOne, StringComparison.Ordinal)).Select(i => i.Id).Append(Items.PlusOne).ToArray();
-        private static readonly string[] Sharp = Items.All.Where(i => i.Slot == Slot.Arma && i.Id.EndsWith(Items.PlusOne, StringComparison.Ordinal)).Select(i => i.Id).ToArray();
+        /// <summary>Le cose magiche che si trovano per caso, una sola di ciascuna. I pezzi leggendari no, e i premi delle missioni nemmeno.</summary>
+        private static readonly Item[] Magic = Items.All.Where(i => i.Wearable && i.Rarity != Rarity.Comune && i.Rarity != Rarity.Leggendario && !i.Earned).ToArray();
+        private static readonly HashSet<string> Forged = new HashSet<string>(Magic.Where(i => i.Id.EndsWith(Items.PlusOne, StringComparison.Ordinal) || i.Id.EndsWith(Items.PlusTwo, StringComparison.Ordinal)).Select(i => i.Id));
+        /// <summary>Quanto spesso chi comanda ha addosso qualcosa di magico, e quanto spesso ce l'ha uno qualunque.</summary>
+        private const double BossMagic = 0.4, AnyMagic = 0.05;
+        /// <summary>Quante voci valgono tutte le armi +1 e simili, in mezzo a quelle con un nome.</summary>
+        private const int ForgedShare = 4;
 
         /// <summary>Punti esperienza di ogni avversario (SRD 5.2, per grado di sfida). Chi non c'è vale secondo la sua vita.</summary>
         private static readonly Dictionary<string, int> Worth = new Dictionary<string, int>
@@ -64,6 +68,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var foes = fight.fighters.Where(f => !f.mine).ToList();
             var party = fight.fighters.Where(f => f.mine && (Members.Contains(f.id) || Bands.With(s, f.id) != null)).Select(f => f.id).ToList();
             var ours = party.Any(Members.Contains);
+            var level = ours || party.Count == 0 ? s.level : Bands.With(s, party[0])?.level ?? s.level;
 
             var purse = foes.Where(f => !f.beast).Sum(f => Boss(f) ? dice.Die(6) + dice.Die(6) + dice.Die(6) + 5 : 1 + dice.Die(6));
             for (var i = 0; i < party.Count; i++)
@@ -82,10 +87,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 // Una bestia che se n'è andata viva si tiene la pelliccia.
                 if (f.beast && f.Alive) continue;
-                if (Boss(f)) found.Add(dice.NextDouble() < 0.3 ? Special(s, dice, found) : Pick(dice, Better));
-                else if (dice.NextDouble() < 0.5) found.Add(f.beast ? Pick(dice, Trophies) : One(s, dice, found));
+                if (Boss(f)) found.Add(dice.NextDouble() < BossMagic ? Special(s, dice, found, level) : Pick(dice, Better));
+                else if (dice.NextDouble() < 0.5) found.Add(f.beast ? Pick(dice, Trophies) : One(s, dice, found, level));
             }
-            if (found.Count == 0 && foes.Any(f => !f.beast)) found.Add(One(s, dice, found));
+            if (found.Count == 0 && foes.Any(f => !f.beast)) found.Add(One(s, dice, found, level));
             else if (found.Count == 0 && foes.Any(f => !f.Alive)) found.Add(Pick(dice, Trophies));
             var turn = 0;
             foreach (var item in found)
@@ -107,26 +112,35 @@ namespace FreeWarlockPacts.Core.PhaseOne
         internal static bool IsBetter(string item) => Better.Contains(item);
         internal static bool IsFine(string item) => Fine.Contains(item);
 
-        private static string One(PhaseOneState s, SavedDice dice, List<string> found)
+        private static string One(PhaseOneState s, SavedDice dice, List<string> found, int level)
         {
             var r = dice.NextDouble();
-            return s.level >= 3 && r < 0.04 ? Special(s, dice, found) : r < 0.16 ? Pick(dice, Better) : r < 0.5 ? Pick(dice, Common) : r < 0.6 ? Pick(dice, Handy) : Pick(dice, Pockets);
+            return r < AnyMagic ? Special(s, dice, found, level) : r < 0.16 ? Pick(dice, Better) : r < 0.5 ? Pick(dice, Common) : r < 0.6 ? Pick(dice, Handy) : Pick(dice, Pockets);
         }
 
-        private static string Special(PhaseOneState s, SavedDice dice, List<string> found)
+        /// <summary>
+        /// Una cosa magica che non ha ancora nessuno, adatta a chi la trova: di solito proprio del suo livello, a volte di quello prima, mai di uno
+        /// dopo. Se non ce n'è, una buona cosa comune.
+        /// </summary>
+        internal static string Special(PhaseOneState s, SavedDice dice, List<string> found, int level)
         {
-            bool Free(string i) => !found.Contains(i) && !s.found.Contains(i) && s.Count(i) == 0 && !s.kits.Concat(s.pacted.SelectMany(p => p.band.kits)).Any(k => k.worn.Contains(i) || k.own.Contains(i));
-            var free = Rare.Where(Free).ToArray();
-            var one = Pick(dice, free.Length > 0 ? free : Better);
-            // Le armi +1 contano tutte insieme come una cosa sola, se no non si troverebbe altro.
-            if (one == Items.PlusOne)
+            var roll = dice.NextDouble();
+            for (var l = Math.Max(Math.Min(2, level), level - (roll < 0.65 ? 0 : roll < 0.9 ? 1 : 2)); l > 1; l--)
             {
-                var sharp = Sharp.Where(Free).ToArray();
-                one = Pick(dice, sharp.Length > 0 ? sharp : Better);
+                var free = Magic.Where(i => i.Level == l && Free(s, i.Id, found)).Select(i => i.Id).ToList();
+                var named = free.Where(i => !Forged.Contains(i)).ToArray();
+                var forged = free.Where(Forged.Contains).ToArray();
+                var share = forged.Length == 0 ? 0 : ForgedShare;
+                if (named.Length + share == 0) continue;
+                var one = Pick(dice, dice.Range(0, named.Length + share) < named.Length ? named : forged);
+                s.found.Add(one);
+                return one;
             }
-            if (Items.Find(one).Rarity == Rarity.Raro) s.found.Add(one);
-            return one;
+            return Pick(dice, Better);
         }
+
+        private static bool Free(PhaseOneState s, string i, List<string> found) =>
+            !found.Contains(i) && !s.found.Contains(i) && s.Count(i) == 0 && !s.kits.Concat(s.pacted.SelectMany(p => p.band.kits)).Any(k => k.worn.Contains(i) || k.own.Contains(i));
 
         private static string Pick(SavedDice dice, string[] from) => from[dice.Range(0, from.Length)];
     }

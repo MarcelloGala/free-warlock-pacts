@@ -25,8 +25,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         public static bool Open(PhaseOneState s) => s.Hour >= Opens && s.Hour < Closes;
 
+        /// <summary>Quanto costa una cosa magica, livello per livello.</summary>
+        private static readonly int[] Dear = { 60, 120, 220, 350, 520 };
+
         /// <summary>Quanto costa una cosa da indossare; chi la rivende ne prende la metà.</summary>
-        public static int Price(Item i) => i.Rarity != Rarity.Comune ? 60 : Supplies.Find(i.Id)?.Price ?? (Loot.IsFine(i.Id) ? 120 : Loot.IsBetter(i.Id) ? 30 : 12);
+        public static int Price(Item i) => i.Rarity != Rarity.Comune ? Dear[Math.Min(i.Level, Dear.Length) - 1] : Supplies.Find(i.Id)?.Price ?? (Loot.IsFine(i.Id) ? 120 : Loot.IsBetter(i.Id) ? 30 : 12);
 
         /// <summary>Quanto paga davvero lui: con il sigillo della carovana, un quinto in meno.</summary>
         internal static int Cost(PhaseOneState s, string who, int price) => Friendly(s, who) ? price - price / 5 : price;

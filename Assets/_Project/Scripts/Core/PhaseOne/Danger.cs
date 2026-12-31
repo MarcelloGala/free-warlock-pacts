@@ -49,11 +49,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var armor = (float)against.Average(f => f.armor);
             var blows = side.Sum(f => Math.Max(0.05f, Math.Min(0.95f, (21 + f.toHit - armor) / 20)) * (Math.Max(1, f.damageDice) * (f.damageDie + 1) / 2f + f.damageBonus) * (Math.Max(1, f.blasts) + f.extraBlows) + f.charges * SpellDamage);
-            return side.Sum(f => f.hp + f.prayers * PrayerHealing) * blows;
+            // I poteri degli oggetti non stanno nei numeri: ogni punto vale un po' di forza in più.
+            return side.Sum(f => f.hp + f.prayers * PrayerHealing) * blows * (1 + Magic * side.Sum(f => f.magic) / side.Count);
         }
 
         /// <summary>Quanto vale, a turno, una carica di magia; e quanta vita rende una preghiera di Nello.</summary>
         private const float SpellDamage = 1, PrayerHealing = 4;
+        /// <summary>Quanto conta un punto di potere a testa (vedi Items.Magic).</summary>
+        private const float Magic = 0.05f;
 
         public static string Name(Grade g) => g == Grade.Easy ? "facile" : g == Grade.Medium ? "medio" : g == Grade.Hard ? "difficile" : "impossibile";
         public static string Color(Grade g) => g == Grade.Easy ? "#7ddc8a" : g == Grade.Medium ? "#ffd86b" : g == Grade.Hard ? "#ff9a4d" : "#ff5a5a";

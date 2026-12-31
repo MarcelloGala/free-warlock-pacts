@@ -151,6 +151,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Quanto l'arma arriva più in là di un braccio.</summary>
         public float longer;
 
+        // Gli oggetti magici (vedi Fight.Magic).
+        /// <summary>Ha mancato l'ultimo colpo; ha già dato il primo; non si capisce bene dov'è; ha già avuto la sua seconda occasione.</summary>
+        public bool missed, opened, blurred, endured;
+        /// <summary>Quanto valgono i poteri che porta, per giudicare quanto è pericoloso uno scontro.</summary>
+        public float magic;
+
         /// <summary>Fin dove colpisce da vicino.</summary>
         public float Arm => Fight.Reach + longer;
 

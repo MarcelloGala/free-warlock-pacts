@@ -255,6 +255,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 Suffer(a);
                 if (S.over || !a.Alive || Loses(a)) continue;
                 StandUp(a);
+                Kindle(a);
                 if (!a.stuck) return;
                 a.stuck = false;
                 // La tela si attacca ai piedi: anche dopo cammina peggio.
@@ -310,6 +311,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (far && a.climbing <= 0 && Arena.Covered(a.At, b.At, act == Act.Tiro ? Peek : 0)) { edge--; why.Add("al riparo"); }
             if (a.knots > 0) { hinder += Hindrance; why.Add("annodato"); }
             if (b.silk) { hinder += Hindrance; why.Add("seta"); }
+            Charm(a, b, magic, ref edge, ref hinder, why);
             var p = Math.Max(0.05, Math.Min(0.95, (21 + (magic ? BoltToHit + a.art + (act == Act.Deflagrazione ? a.boltHit : 0) : a.toHit) - DefenseOf(b) - hinder) / 20.0));
             // Vantaggio e svantaggio di D&D: due dadi, si tiene il migliore o il peggiore.
             if (edge > 0) p = 1 - (1 - p) * (1 - p);
@@ -531,6 +533,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (cracks) damage += Dice.Die(6);
             if (hit) damage += Bitter(a, b);
             Spend(a, b);
+            a.missed = !hit;
             Reveal(a);
             if (hit && Decoy(a, b, before)) return;
             var e = Tell(FightEventKind.Colpo, a, b);
@@ -565,7 +568,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var e = Tell(FightEventKind.Deflagrazione, a, b);
             e.Hit = hit;
             e.Text = hit ? $"La Deflagrazione prende {b.name}: {damage} danni." : "La Deflagrazione va fuori bersaglio.";
-            if (hit) Hurt(b, damage);
+            if (!hit) return;
+            Hurt(b, damage);
+            AfterBolt(a, b);
         }
 
         private void Shoot(Fighter a, Fighter b)
@@ -575,6 +580,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (a.weak > 0) damage = (damage + 1) / 2;
             if (hit) damage += Edge(a, b);
             Spend(a, b);
+            a.missed = !hit;
             Reveal(a);
             // Le copie ingannano anche da lontano.
             var copy = hit && b.copies > 0 && Dice.Range(0, b.copies + 1) != 0;
@@ -617,7 +623,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         private void Heal(Fighter a, int amount, Func<int, string> text)
         {
-            var n = Math.Min(a.maxHp - a.hp, amount);
+            var n = Math.Min(a.maxHp - a.hp, amount + (a.Has(Items.Mended) ? MendedMore : 0));
             a.hp += n;
             var e = Tell(FightEventKind.Cura, a, a);
             e.Amount = n;
@@ -634,6 +640,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             b.shell -= kept;
             amount -= kept;
             if (kept > 0) Mark(b, "-" + kept + " spine");
+            amount = amount > 0 ? Endure(b, amount) : 0;
             if (amount <= 0) return;
             b.hp = Math.Max(b.yields > 0 ? 1 : 0, b.hp - amount);
             var e = Tell(FightEventKind.Danno, b, b);

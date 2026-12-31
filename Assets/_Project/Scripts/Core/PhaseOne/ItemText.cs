@@ -18,7 +18,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 : i.Slot == Slot.Arma ? "Arma " + (i.Needs == Training.Guerra ? "da guerra" : "semplice") + (i.TwoHanded ? ", a due mani" : "")
                 : i.Slot == Slot.Corpo ? "Armatura " + (i.Needs == Training.Leggere ? "leggera" : i.Needs == Training.Medie ? "media" : "pesante")
                 : i.Slot == Slot.Sinistra && i.Needs == Training.Scudi ? "Scudo" : Items.SlotNames[(int)i.Slot];
-            return what + (i.Rarity == Rarity.Comune ? "" : i.Rarity == Rarity.Raro ? " · raro" : " · leggendario") + (i.Set == Items.WeaverSet ? " · set della Tessitrice" : "");
+            return what + (i.Rarity == Rarity.Comune ? "" : " · " + Items.Name(i.Rarity)) + (i.Level > 1 ? " · livello " + i.Level : "") + (i.Set == Items.WeaverSet ? " · set della Tessitrice" : "");
         }
 
         /// <summary>Quello che fa, una cosa per riga.</summary>

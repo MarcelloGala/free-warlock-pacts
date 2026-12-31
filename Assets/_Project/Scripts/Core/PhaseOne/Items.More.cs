@@ -46,13 +46,6 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         private static Item Supply(string id, string name, string icon, string use, Act? does, string quote) => new Item { Id = id, Name = name, Icon = icon, Use = use, Does = does, Quote = quote };
 
-        /// <summary>Le armi comuni che esistono anche in versione +1.</summary>
-        private static Item Better(Item i) => new Item
-        {
-            Id = i.Id + PlusOne, Name = i.Name + " +1", Icon = i.Icon, The = i.The, Slot = i.Slot, Rarity = Rarity.Raro, Needs = i.Needs, Dice = i.Dice, Die = i.Die, DieTwoHands = i.DieTwoHands,
-            TwoHanded = i.TwoHanded, Far = i.Far, Agile = i.Agile, Long = i.Long, Mastery = i.Mastery, ToHit = 1, Damage = 1, Quote = "È uguale all’altra. Però questa lo sa."
-        };
-
         private static List<Item> More()
         {
             Item Icon(Item i, string icon, string quote = "")
@@ -75,7 +68,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 Icon(Weapon("moschetto", "Moschetto", "il moschetto", 1, 12, Mastery.Rallentare, W, Bow), "balestra-leggera", "Non ci guardo più dentro. Me l’hanno spiegato.")
             };
             var all = new List<Item>(arms);
-            all.AddRange(Basics.Concat(arms).Where(i => i.Slot == Slot.Arma && i.Rarity == Rarity.Comune && i.Mastery != Mastery.Nessuna).Select(Better));
+            all.AddRange(Basics.Concat(arms).Where(i => i.Slot == Slot.Arma && i.Rarity == Rarity.Comune && i.Mastery != Mastery.Nessuna).SelectMany(i => new[] { Forged(i, 1, "È uguale all’altra. Però questa lo sa."), Forged(i, 2, "Mi corregge la presa. Senza parlare, ma si capisce.") }));
             all.AddRange(new[]
             {
                 Armor("cuoio", "Armatura di cuoio", 11, 9, Training.Leggere, "Era una mucca. Adesso siamo in due ad avere paura."),
@@ -99,6 +92,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 Supply(ShadowScroll, "Pergamena: Tela d’ombra", "pergamena", "Lancia Tela d’ombra una volta senza spendere cariche. La sa leggere solo chi ha un patto.", Act.TelaOmbra, "È tutta nera. L’ho letta lo stesso."),
 
                 Magic(MagicShield, "Scudo +1", "scudo-ferro", Slot.Sinistra, "Si mette davanti da solo. Lo capisco poco.", i => (i.Needs, i.Defense) = (Training.Scudi, 3)),
+                Magic("scudo-2", "Scudo +2", "scudo-ferro", Slot.Sinistra, "Para anche i discorsi.", i => (i.Needs, i.Defense) = (Training.Scudi, 4)),
                 Magic("bacchetta-dardi", "Bacchetta dei dardi", "deflagrazione", Slot.Sinistra, "Punta dove vuole lei, e fa bene.", i => Give(i, "", "Dardi", "Una volta a scontro, tre dardi che non mancano mai: 1d4+1 ognuno.").Does = Act.Dardi),
                 Magic("bacchetta-ragnatele", "Bacchetta delle ragnatele", "ragnatela", Slot.Sinistra, "Lei dice che è un’imitazione.", i =>
                 {
@@ -140,7 +134,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     i.Perk = Button;
                 }),
                 With(Weapon(CarterWhip, "Frusta del carrettiere", "la frusta", 1, 6, Mastery.Rallentare, S, i => i.Agile = i.Long = true), i =>
-                    (i.Icon, i.Rarity, i.Earned, i.Quote) = ("corda", Rarity.Raro, true, "I cavalli la rispettavano. Io la temo.")),
+                {
+                    (i.Icon, i.Rarity, i.Earned, i.Quote) = ("corda", Rarity.Raro, true, "I cavalli la rispettavano. Io la temo.");
+                    Give(i, Hunter, "Oh, fermi", "2 danni in più a chi è bloccato, rallentato o a terra.");
+                }),
                 Prize(CaravanSeal, "Sigillo della carovana", "fibbia", Slot.Anello, "Lo mostro e i prezzi si vergognano.", i => Give(i, Discount, "Prezzi da amici", "Chi lo porta al mercato spende un quinto in meno, e vende a un quinto in più.")),
                 Prize(BrokenWheel, "Ruota spezzata", "scudo", Slot.Sinistra, "Non gira più. Però ferma.", i => Give(i, "", "Di qui non si passa", "Una volta a scontro, da lontano, blocca un nemico per un turno se non la evita.").Does = Act.Ruota),
                 With(Weapon(Candelabrum, "Candelabro", "il candelabro", 1, 6, Mastery.Fiaccare, S), i =>
@@ -151,6 +148,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 Prize(BlessedCandle, "Candela benedetta", "candela", Slot.Sinistra, "Brucia e non si consuma. Come Nello.", i => Give(i, "", "Una luce accesa", "Una volta a scontro, con l’azione bonus, cura 1d8+3 al compagno messo peggio.").Does = Act.CandelaBenedetta),
                 Prize(BlackCandle, "Candela nera", "candela", Slot.Reliquia, "Fa buio. Non chiedetemi come.", i => Give(i, Vigil, "Fumo", "Ricevi 1 Potere in più a ogni scontro vinto da chi la porta."))
             });
+            // Quelle che costano troppo per cominciare.
+            foreach (var i in all.Where(i => i.Id == "pistola" || i.Id == "moschetto" || i.Id == "mezza-armatura" || i.Id == "strisce" || i.Id == "armatura-completa")) i.Level = 3;
+            var common = Basics.Concat(all).Where(i => i.Rarity == Rarity.Comune).ToList();
+            all.AddRange(common.Where(i => i.Slot == Slot.Corpo).SelectMany(i => new[] { Forged(i, 1, "Non è cambiato niente. Tranne che adesso funziona."), Forged(i, 2, "Una freccia ha chiesto scusa.") }).ToList());
+            all.AddRange(Enchanted(common));
             all.AddRange(Keepsakes.Things());
             return all;
         }

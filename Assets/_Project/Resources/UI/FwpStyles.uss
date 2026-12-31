@@ -508,8 +508,10 @@
 .f1-bag-text { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin-right: 16px; }
 .f1 .f1-bag-title { font-size: 24px; -unity-font-definition: resource("Fonts/Cinzel-Bold"); white-space: normal; }
 .f1-rarity-0 { color: #efe8f7; }
-.f1-rarity-1 { color: #7db4ff; }
-.f1-rarity-2 { color: #ffb84a; }
+.f1-rarity-1 { color: #7ddc8a; }
+.f1-rarity-2 { color: #7db4ff; }
+.f1-rarity-3 { color: #c78bff; }
+.f1-rarity-4 { color: #ffb84a; }
 .f1 .f1-bag-line { margin: 1px 0; font-size: 18px; }
 .f1 .f1-bag-quote { color: #a99cc4; -unity-font-definition: resource("Fonts/CrimsonPro-Italic"); }
 .f1 .f1-bag-good { color: #8fe0a0; }

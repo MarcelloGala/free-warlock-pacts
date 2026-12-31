@@ -105,6 +105,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             f.hp += kit.Worn.Sum(i => i.Life);
             f.boltHit = kit.Worn.Sum(i => i.BoltHit);
             f.perks = kit.Worn.SelectMany(i => i.Perk.Split(' ')).Where(p => p.Length > 0).ToList();
+            f.magic = kit.Worn.Where(body.CanUse).Sum(Items.PowersOf);
             f.setPieces = body.Set.Length > 0 ? kit.Worn.Count(i => i.Set == body.Set) : 0;
             if (f.setPieces >= Items.WeaverBonus[0].Pieces) f.boltHit++;
             return f;
@@ -136,7 +137,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return w + (left == null ? 0 : left.Defense * 1.1 + Extra(left));
         }
 
-        private static double Extra(Item i) => i.Rarity == Rarity.Comune ? 0 : 0.8;
+        private static double Extra(Item i) => i.Rarity == Rarity.Comune ? 0 : 0.2 + Items.PowersOf(i) * 0.8;
 
         private static double Worth(Item i, Body body) =>
             (i.Slot == Slot.Corpo ? (i.Base + Math.Min(body.Dex, i.DexMax)) * 1.1 : 0) + i.Defense * 1.1 + i.Life * 0.3 + i.Stride * 0.5 + i.Blow * 0.8 + i.Will * 0.5 + i.Potions * 0.4 + Extra(i) + 0.01;

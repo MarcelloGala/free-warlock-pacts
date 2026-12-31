@@ -105,7 +105,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>I poteri di Fosco per nome, compresa la Deflagrazione.</summary>
         private IEnumerable<string> Powers => State.spells.Prepend(nameof(Act.Deflagrazione));
 
-        private static string FrameOf(Item i) => i == null || i.Rarity == Rarity.Comune ? "casella" : i.Rarity == Rarity.Raro ? "casella-rara" : "casella-leggendaria";
+        private static string FrameOf(Item i) => i == null || i.Rarity <= Rarity.NonComune ? "casella" : i.Rarity <= Rarity.MoltoRaro ? "casella-rara" : "casella-leggendaria";
 
         private void ShowBag()
         {

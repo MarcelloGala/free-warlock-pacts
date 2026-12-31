@@ -24,12 +24,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>I danni in più dell'arma, contro questo bersaglio.</summary>
         private int Edge(Fighter a, Fighter b) =>
-            (a.Has(Items.LiveTrap) && b.stuck ? Dice.Die(6) : 0) + (a.Has(Items.Despair) && a.hp * 2 < a.maxHp ? 2 : 0) + (a.Has(Items.Undead) && b.bones ? Dice.Die(6) : 0);
+            (a.Has(Items.LiveTrap) && b.stuck ? Dice.Die(6) : 0) + (a.Has(Items.Despair) && a.hp * 2 < a.maxHp ? 2 : 0) + (a.Has(Items.Undead) && b.bones ? Dice.Die(6) : 0) + Sharper(a, b);
 
         /// <summary>I danni in più della Deflagrazione, secondo quello che ha addosso.</summary>
         private static int BoltEdge(Fighter a)
         {
-            var more = (a.Has(Items.TautThread) && !a.loose ? TautDamage : 0) + (a.echo ? EchoDamage : 0);
+            var more = (a.Has(Items.TautThread) && !a.loose ? TautDamage : 0) + (a.echo ? EchoDamage : 0) + Brighter(a);
             a.echo = false;
             return more;
         }
@@ -46,6 +46,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             if (S.over || !a.Alive) return;
             if (a.Has(Items.Echo)) a.echo = true;
+            AfterMagic(a, b);
+            if (S.over || !a.Alive) return;
             if (!b.Alive && a.Has(Items.Thirst) && a == Current)
             {
                 S.moveLeft += ThreeMeters;
