@@ -48,16 +48,29 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Per gli oggetti che non si indossano: a cosa servono.</summary>
         public string Use = "";
 
+        /// <summary>Quello che permette di fare in uno scontro: una volta se si indossa, finché dura la scorta se si consuma (vedi <see cref="Fight"/>).</summary>
+        public Act? Does;
+        /// <summary>Arriva mezzo metro più in là di un braccio.</summary>
+        public bool Long;
+        /// <summary>Danni in più, ma solo da vicino; quanto resiste meglio alle magie; quanto si muove prima degli altri.</summary>
+        public int Blow, Will, Initiative;
+        /// <summary>Senza un patto non risponde.</summary>
+        public bool Pact;
+        /// <summary>Viene dal finale di una missione: non cade per caso e non si compra.</summary>
+        public bool Earned;
+
         /// <summary>Serve a una storia: non si butta.</summary>
         public bool Story;
 
         public bool Wearable => Slot != Slot.Nessuno;
         public bool Stacks => !Wearable;
+        /// <summary>Si consuma usandolo, ed è già in <see cref="Supplies"/>.</summary>
+        public bool Spent => !Wearable && Supplies.Find(Id) != null;
         public string DamageText(bool twoHands) => $"{Dice}d{(twoHands && DieTwoHands > 0 ? DieTwoHands : Die)}";
     }
 
     /// <summary>Tutti gli oggetti che si possono trovare fino al livello 5. Armi e armature: regole SRD 5.2; i pezzi con un nome sono nostri.</summary>
-    public static class Items
+    public static partial class Items
     {
         public const string RustyBlade = "lama-arrugginita", BentSword = "spada-storta", OldMace = "mazza-sbeccata", Longsword = "spada-lunga";
         public const string Padded = "tunica-imbottita", ChainMail = "maglia", ChainShirt = "giaco", Shield = "scudo", Boots = "stivali", Potion = "pozione";
@@ -80,11 +93,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         private static void Two(Item i) => i.TwoHanded = true;
         private static void Bow(Item i) => i.Far = i.TwoHanded = true;
+        private static void Pole(Item i) => i.TwoHanded = i.Long = true;
         private static void Agile(Item i) => i.Agile = true;
 
         private const Training S = Training.Semplici, W = Training.Guerra;
 
-        public static readonly Item[] All =
+        private static readonly Item[] Basics =
         {
             // Con cosa partono: niente maestria, sono roba vecchia.
             Weapon(RustyBlade, "Lama arrugginita", "la lama", 1, 6, Mastery.Nessuna, S, i => i.Quote = "Era qui prima di me. Credo."),
@@ -117,7 +131,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Weapon("tridente", "Tridente", "il tridente", 1, 8, Mastery.Atterrare, W, i => i.DieTwoHands = 10),
             Weapon("spadone", "Spadone", "lo spadone", 2, 6, Mastery.Sfiorare, W, Two),
             Weapon("ascia-bipenne", "Ascia bipenne", "l’ascia bipenne", 1, 12, Mastery.Fendente, W, Two),
-            Weapon("alabarda", "Alabarda", "l’alabarda", 1, 10, Mastery.Fendente, W, Two),
+            Weapon("alabarda", "Alabarda", "l’alabarda", 1, 10, Mastery.Fendente, W, Pole),
             Weapon("arco-lungo", "Arco lungo", "l’arco lungo", 1, 8, Mastery.Rallentare, W, Bow),
 
             Weapon("pugnale-seta", "Pugnale di seta", "il pugnale di seta", 1, 4, Mastery.Rapida, S, i =>
@@ -207,6 +221,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             i.PerkText = text;
             return i;
         }
+
+        /// <summary>Tutto quello che c'è. Le cose che si consumano, quelle magiche e quelle delle missioni stanno in Items.More.</summary>
+        public static readonly Item[] All = Basics.Concat(More()).ToArray();
 
         private static readonly Dictionary<string, Item> ById = All.ToDictionary(i => i.Id);
 

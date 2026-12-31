@@ -75,6 +75,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         protected override int Own(PhaseOneState s) => s.devotion >= 1 ? Cure : Chase;
 
+        internal override string Prize(PhaseOneState s) => s.Has(Miracle) ? Items.BlackCandle : End(s) == Cure ? Items.BlessedCandle : Items.Candelabrum;
+
         protected override void Settled(PhaseOneState s, int end)
         {
             if (s.Has(Forced(Cure))) s.Remember(Miracle);

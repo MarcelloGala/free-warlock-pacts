@@ -31,11 +31,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static bool NearOnly(Act act) => act == Act.Lama || act == Act.Rapida || act == Act.Rialza || act == Act.Spinta || act == Act.MorsoAffamato || act == Act.OttoZampe || act == Act.MorsoVedova || act == Act.BacioAmaro;
         /// <summary>Non è un colpo: è il bersaglio a tirare per evitarla.</summary>
         private static bool Resisted(Act act) => act == Act.Ronzio || act == Act.Voce || act == Act.OttoZampe || act == Act.TreNodi
-            || act == Act.Strattone || act == Act.ColpisciLui || act == Act.CambioPosto || act == Act.InPosa || act == Act.SanguePesante || act == Act.NinnaNanna || act == Act.GuardaDietro || act == Act.CosaStriscia || act == Act.FacciaAmica || act == Act.Teatrino || act == Act.StessoIncubo;
+            || act == Act.Strattone || act == Act.ColpisciLui || act == Act.CambioPosto || act == Act.InPosa || act == Act.SanguePesante || act == Act.NinnaNanna || act == Act.GuardaDietro || act == Act.CosaStriscia || act == Act.FacciaAmica || act == Act.Teatrino || act == Act.StessoIncubo || ItemResisted(act);
         /// <summary>Si usa su se stessi, senza scegliere niente.</summary>
-        public static bool OnSelf(Act act) => act == Act.Pozione || act == Act.Seta || act == Act.Bozzolo || act == Act.ZampeRagno || act == Act.Nidiata || act == Act.Doppi || act == Act.NessunoRicorda;
+        public static bool OnSelf(Act act) => act == Act.Pozione || act == Act.Seta || act == Act.Bozzolo || act == Act.ZampeRagno || act == Act.Nidiata || act == Act.Doppi || act == Act.NessunoRicorda || ItemOnSelf(act);
         /// <summary>Si sceglie un punto a terra, non un bersaglio.</summary>
-        public static bool OnGround(Act act) => act == Act.Ragnatela || act == Act.PassoSogno || act == Act.TelaOmbra || act == Act.LameSeta || act == Act.Teatrino;
+        public static bool OnGround(Act act) => act == Act.Ragnatela || act == Act.PassoSogno || act == Act.TelaOmbra || act == Act.LameSeta || act == Act.Teatrino || act == Act.Triboli;
         /// <summary>Prende tutti i bersagli mostrati, non uno solo.</summary>
         public static bool TakesAll(Act act) => act == Act.OttoZampe || act == Act.TreNodi || act == Act.StessoIncubo;
 
@@ -63,7 +63,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return Dice.NextDouble() >= p;
         }
 
-        public bool CanUseAt(Act act, Spot p) => Current != null && WhyNot(act) == null && Arena.Room.Has(p) && Current.At.To(p) <= (act == Act.PassoSogno ? LeapRange : BoltRange)
+        public bool CanUseAt(Act act, Spot p) => Current != null && WhyNot(act) == null && Arena.Room.Has(p) && Current.At.To(p) <= (act == Act.PassoSogno ? LeapRange : RangeOf(act))
             && (act != Act.PassoSogno || Free(p));
 
         /// <summary>Una magia che si lancia su un punto: ragnatela, buio, lame, o il passo che ci arriva.</summary>
@@ -77,7 +77,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         private void CastAt(Fighter a, Act act, Spot at)
         {
-            a.charges--;
+            if (act == Act.Triboli)
+            {
+                Scatter(a, at);
+                return;
+            }
+            Pay(a, act);
             if (act == Act.Ragnatela) Spin(a, at);
             else if (act == Act.PassoSogno) Leap(a, at);
             else if (act == Act.Teatrino) Stage(a, at);
@@ -102,7 +107,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private void Cast(Fighter a, Fighter b, Act act)
         {
             var spell = Spells.Find(act);
-            if (spell != null && !spell.Cantrip) a.charges--;
+            if (spell != null && !spell.Cantrip) Pay(a, act);
             Affect(a, b, act);
             if (act != Act.NessunoRicorda) Reveal(a);
         }
@@ -243,6 +248,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 Fallen(b);
             }
             else if (Snares(b, at)) Catch(b);
+            else if (Treads(b) is { } trap) Spring(b, trap);
         }
 
         /// <summary>Qualcuno è appena caduto: il marchio passa al nemico più vicino, e si vede se lo scontro è finito.</summary>

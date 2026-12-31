@@ -184,7 +184,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var between = foes.SelectMany(one => foes.Select(two => one.At.Toward(two.At, 0.5f))).ToList();
             EachSpot(Act.Ragnatela, between, at => Living.Where(f => !f.pacted && !f.stuck && !f.snared && !f.Has(Items.SpiderStep) && !f.Absent && f.At.To(at) < WebRadius).Sum(f => f.mine ? -8 : 5.5));
 
-            if (a.branch.Length > 0 || a.spells.Count > 3)
+            if (a.branch.Length > 0 || a.spells.Count > 3 || a.Reads)
             {
                 // Chi è già fermo o quasi morto non merita una carica.
                 double Stop(Fighter b) => b.stuck || b.Absent || b.hp <= 5 ? 0 : Math.Max(3, Threat(b));
