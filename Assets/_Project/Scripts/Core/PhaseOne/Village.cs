@@ -26,6 +26,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Gli assalti andati male.</summary>
         public int failed;
         public bool taken;
+        /// <summary>Era della patrona e il nido è bruciato; da che giorno il posto è libero (0 = no), e quale Lord rivale ci si è messo (<see cref="Squatters"/>).</summary>
+        public bool burned;
+        public int vacant;
+        public string rival = "";
         /// <summary>L'ultimo giorno in cui il nido ha reso.</summary>
         public int nestDay;
     }
@@ -189,7 +193,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>Quanto Potere torna adesso che è preso.</summary>
-        public static int Gain(PhaseOneState s) => Reward + (s.Has(ByDay) ? Watched : 0) + (s.Has(Feared) ? Remembered : 0);
+        public static int Gain(PhaseOneState s) => Reward + (s.Has(ByDay) ? Watched : 0) + (s.Has(Feared) ? Remembered : 0) + (Ordered(s) is { rival: { Length: > 0 } } ? Squatters.Loot : 0);
 
         /// <summary>La culla è nel pozzo: il paesino è della patrona. Rende quanto Potere è tornato.</summary>
         public static int Take(PhaseOneState s)
@@ -197,6 +201,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var v = Ordered(s);
             if (v == null) return 0;
             var gain = Gain(s);
+            if (v.rival.Length > 0) s.notes.Add($"{Cast.Name(Squatters.Envoy(v))} ha lasciato {v.name} di notte, e non ha pagato la locanda");
+            Squatters.Clear(v);
             s.power += gain;
             v.taken = true;
             v.nestDay = s.day;
@@ -230,6 +236,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 return l;
             }
             l.Add(v.seen ? VillageTales.Who(v) : "Un paesino vicino a Gormash. Non ci sono ancora stati.");
+            if (v.rival.Length > 0) l.Add(Squatters.Sign(s, v));
+            else if (v.burned) l.Add("Era tuo. Del nido resta un odore di bruciato, e gli abitanti dicono che è il pane.");
             l.Add($"Fili in mano tua: {v.threads.Count} su {Needed}.");
             l.AddRange(v.threads.Select(Effect));
             if (s.world.order == v.id) l.Add("L’ordine è dato: lo prenderanno.");
@@ -302,6 +310,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             for (var i = 0; i < guards.Count; i++) PhaseOneState.Put(guards[i], GuardsAt[i]);
             foreach (var g in guards.Take(Villages.Helping(v, Villages.Help.Sleepy) + (s.Has(Villages.ByNight) ? 1 : 0))) g.asleep = Nap;
             var all = guards.Prepend(PhaseOneState.Put(Boss(v.tale), BossAt)).ToList();
+            if (v.rival.Length > 0) all.Add(Squatters.Foe(v));
             var weak = Villages.Helping(v, Villages.Help.Weak);
             foreach (var f in all)
             {

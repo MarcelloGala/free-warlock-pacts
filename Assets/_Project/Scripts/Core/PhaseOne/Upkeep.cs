@@ -177,6 +177,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             v.taken = v.paid = false;
             v.threads.Clear();
+            Squatters.Open(s, v);
             foreach (var t in s.army.Where(t => t.nest == v.id && t.phase != Army.Column).ToList()) s.army.Remove(t);
             s.brood.scouts.RemoveAll(x => x.nest == v.id && x.route.Count == 0);
             foreach (var x in s.brood.scouts.Where(x => x.nest == v.id)) x.nest = WorldTrip.Home;

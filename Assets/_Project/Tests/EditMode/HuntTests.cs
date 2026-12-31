@@ -549,6 +549,7 @@ namespace FreeWarlockPacts.Tests
             Assert.That(told.Any(x => x.Contains("bruciato il nido")), Is.True);
             Assert.That(v.taken, Is.False);
             Assert.That(v.threads, Is.Empty);
+            Assert.That((v.burned, v.vacant > 0), Is.EqualTo((true, true)), "il posto è libero, e a qualcuno serve");
             Assert.That(s.upkeep.town, Is.Empty);
         }
 
