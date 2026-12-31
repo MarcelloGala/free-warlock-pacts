@@ -45,18 +45,18 @@ namespace FreeWarlockPacts.Core.PhaseOne
             l.Add(new Line(Tale, "Sul sentiero ci sono impronte di stivali troppo grandi, e un solco, come di sacchi trascinati.",
                 new Choice
                 {
-                    Text = "«Chiamalo per nome, caro. Con la voce del fabbro.»", Kind = "Sussurro", Fact = Hammer, Note = "Gli hai fatto imitare il fabbro",
-                    Then = new[] { new Line(F, "Il mantice non si tira da solo!"), new Line(Tale, "Dalla tana qualcosa cade, poi una voce dice: «Arrivo, scusi». Poi più niente."), new Line(O, "È vivo. Ed è un idiota. Bene.") }
+                    Text = "«Chiamalo per nome, caro. Con la voce del fabbro.»", Kind = Sniff(s, 0), Fact = Hammer, Note = "Gli hai fatto imitare il fabbro",
+                    Then = After(s, 0, new Line(F, "Il mantice non si tira da solo!"), new Line(Tale, "Dalla tana qualcosa cade, poi una voce dice: «Arrivo, scusi». Poi più niente."), new Line(O, "È vivo. Ed è un idiota. Bene."))
                 },
                 new Choice
                 {
-                    Text = "«Contate le monete, prima. Qui qualcuno verrà a riscuotere.»", Kind = "Sussurro", Fact = Purse, Note = "Li hai fatti salire con i soldi pronti",
-                    Then = new[] { new Line(F, "Quanti soldi abbiamo, tutti insieme?"), new Line(O, "Perché?"), new Line(F, "Una sensazione. Di quelle care."), new Line(N, "Io ho quattro monete e un bottone.") }
+                    Text = "«Contate le monete, prima. Qui qualcuno verrà a riscuotere.»", Kind = Sniff(s, 1), Fact = Purse, Note = "Li hai fatti salire con i soldi pronti",
+                    Then = After(s, 1, new Line(F, "Quanti soldi abbiamo, tutti insieme?"), new Line(O, "Perché?"), new Line(F, "Una sensazione. Di quelle care."), new Line(N, "Io ho quattro monete e un bottone."))
                 },
                 new Choice
                 {
-                    Text = "«Restate dietro i massi, piccolo mio. Guardate chi arriva.»", Kind = "Sussurro", Fact = Rocks, Note = "Li hai fatti appostare dietro i massi",
-                    Then = new[] { new Line(F, "Stiamo bassi. È la mia altezza preferita."), new Line(O, "Due stivali grandi vanno e vengono. Tornano ogni sera.") }
+                    Text = "«Restate dietro i massi, piccolo mio. Guardate chi arriva.»", Kind = Sniff(s, 2), Fact = Rocks, Note = "Li hai fatti appostare dietro i massi",
+                    Then = After(s, 2, new Line(F, "Stiamo bassi. È la mia altezza preferita."), new Line(O, "Due stivali grandi vanno e vengono. Tornano ogni sera."))
                 }));
             return Dialogues.Chain(s, l.ToArray());
         }
@@ -69,8 +69,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             new Line(G, "Dadi. Avevo capito le regole. Le avevo capite quasi tutte."), new Line(N, "Quante notti hai fatto?"), new Line(G, "Tre. Ogni sera però lui ne aggiunge una."),
             new Line(O, "Il ragazzo è un ladro o è uno scemo. Per la guardia è uguale. Fosco?",
                 new Choice { Text = "«Scegli tu, tesoro. Tu di notti ne sai.»", Kind = "Lascialo scegliere", Devotion = 1, Fact = SaidOwn, Note = "Davanti al garzone hai lasciato scegliere Fosco", Then = Vote(s) },
-                new Choice { Text = "«Riportalo dal fabbro, caro. E chiudete il conto.»", Kind = "Con dolcezza", Fact = Said(Back), Note = "Gli hai detto di riportare il garzone e chiudere il debito", Then = Vote(s) },
-                new Choice { Text = "«I sacchi, tesoro. Il ragazzo è solo la porta.»", Kind = "Con dolcezza", Fact = Said(Keep), Note = "Gli hai detto di tenersi la roba rubata", Then = Vote(s) },
+                new Choice { Text = "«Riportalo dal fabbro, caro. E chiudete il conto.»", Kind = Try(s, Back), Fact = Said(Back), Note = "Gli hai detto di riportare il garzone e chiudere il debito", Then = Vote(s) },
+                new Choice { Text = "«I sacchi, tesoro. Il ragazzo è solo la porta.»", Kind = Try(s, Keep), Fact = Said(Keep), Note = "Gli hai detto di tenersi la roba rubata", Then = Vote(s) },
                 new Choice
                 {
                     Text = "«Fallo dormire un momento. Voglio offrirgli un conto più comodo.»", Kind = "Mostrati", Cost = 1, Fact = Forced(Back), Note = "Sei entrata nel sogno del garzone, e il debito adesso è con te", Then = Vote(s)
@@ -88,7 +88,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             s.nello += end == Back ? 1 : -1;
         }
 
-        private Line[] Vote(PhaseOneState s)
+        private Line[] Vote(PhaseOneState s) => ThreadChecks.Turned(s, Id, Voted(s));
+
+        private Line[] Voted(PhaseOneState s)
         {
             switch (End(s))
             {
@@ -117,7 +119,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>Con i soldi già contati l'esattore si paga, e se ne va.</summary>
-        public override bool Peaceful(PhaseOneState s) => End(s) == Back && s.Has(Purse);
+        public override bool Peaceful(PhaseOneState s) => End(s) == Back && s.Has(Purse) && !ThreadChecks.Botched(s, Id);
 
         public override bool Returns(PhaseOneState s) => End(s) == Back;
 

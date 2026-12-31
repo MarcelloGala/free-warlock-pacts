@@ -49,6 +49,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public List<string> marks = new List<string>();
         /// <summary>L'ordine dato prima dello scontro: 0 = comincia tu, 1 = un filo in più, -1 = niente.</summary>
         public int order = -1;
+        /// <summary>Com'è andata la prova prima dello scontro: 1 = sono arrivati bene, -1 = li hanno visti, 0 = niente.</summary>
+        public int luck;
         /// <summary>Quante notti e quanti lavori ha visto: per non ripetere le stesse frasi.</summary>
         public int nights;
         /// <summary>Il lavoro è andato male: tornano a mani vuote.</summary>
@@ -78,8 +80,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static int Fee(int level) => 3 + 2 * level;
         /// <summary>Quante volte su cento muore un compagno rimasto a terra in uno scontro vinto.</summary>
         private const int Mortal = 20;
-        /// <summary>Con «Comincia tu» i nemici partono con questa parte della vita; con un filo in più il warlock ha questa vita in più per livello.</summary>
-        private const float Surprised = 0.7f;
+        /// <summary>Con «Comincia tu» i nemici partono con questa parte della vita; con un filo in più il warlock ha questa vita in più per livello. Se la prova va bene i nemici ne hanno un po' meno, se va male di più.</summary>
+        private const float Surprised = 0.7f, Caught = 0.95f, Awake = 1.15f;
         private const int Lent = 3;
         /// <summary>L'obbligo in più dopo una supplica pagata.</summary>
         public const int Debt = 2;
@@ -364,6 +366,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var near = map.Neighbors(p.city).Where(n => !map.IsSeaRoad(p.city, n)).ToList();
             b.route = near.Count > 0 ? new List<string> { p.city, near[s.dice.Range(0, near.Count)] } : new List<string> { p.city };
             b.order = -1;
+            b.luck = 0;
             if (s.dice.Range(0, 100) < Partings.LoanChance && Lend(s, p) is { } swap) told.Add(swap);
             Go(b, Out, s.dice.Range(NearHours, FarHours + 1));
         }
@@ -509,6 +512,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
             g.spells.AddRange(SpellsOf(p));
             // Nella partita finta porta le cose vere: si leggono e basta, quello che consuma lo riporta Finish.
             g.kits.Add(KitOf(p, p.who));
+            if (b.phase == Ask)
+            {
+                // Si tira adesso, così la scena può farlo vedere; quale dei due vale lo decide la patrona.
+                var (plain, helped) = Checks.Roll(p, g.dice, BandTales.Jobs[b.job].Skill);
+                g.checks.Add(plain);
+                g.checks.Add(helped);
+            }
             if (b.phase != Fight) return g;
             var fighters = Party(p).Concat(Foes(p)).ToList();
             var arena = BandTales.Jobs[b.job].Arena;
@@ -524,6 +534,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
             g.fighting = true;
             return g;
         }
+
+        /// <summary>Con questo margine non serve combattere; e con questo sotto zero il lavoro è già perso.</summary>
+        private const int Easy = 8;
+        internal static bool Smooth(Check c) => c.Margin >= Easy;
+        internal static bool Slipped(Check c) => c.Margin <= -Checks.Wide;
+        /// <summary>La prova del lavoro nella partita finta, con l'aiuto della patrona o senza. «Comincia tu» non ne fa: si va dritti allo scontro.</summary>
+        internal static Check Check(PhaseOneState guest, bool helped) => guest.checks.Count > 1 ? guest.checks[helped ? 1 : 0] : null;
 
         /// <summary>Il campo di battaglia di un lavoro, dal suo numero.</summary>
         internal static Arena ArenaOf(string job) => BandTales.Jobs[int.Parse(job)].Arena;
@@ -572,7 +589,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
             else if (b.phase == Ask)
             {
                 b.order = guest.picks.Count > 0 && guest.picks[0] < 2 ? guest.picks[0] : -1;
-                Go(b, Fight, 0);
+                var c = b.order == 0 ? null : Check(guest, b.order == 1);
+                b.luck = c == null ? 0 : c.Passed ? 1 : -1;
+                if (c != null && (Smooth(c) || Slipped(c)))
+                {
+                    b.failed = Slipped(c);
+                    told.Add(b.failed ? $"{name} ha perso il lavoro prima di cominciarlo ({Checks.Name(c.skill)}, {c.Total} su {c.target})" : $"{name} ha finito senza combattere ({Checks.Name(c.skill)}, {c.Total} su {c.target})");
+                    Go(b, Home, b.route.Count > 1 ? s.dice.Range(NearHours, FarHours + 1) : 1);
+                }
+                else Go(b, Fight, 0);
             }
             else
             {
@@ -761,7 +786,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>Quanta vita hanno i nemici a ogni livello, e quanto colpiscono meglio: lavori leggeri, da solo ne vince circa nove su dieci.</summary>
-        private static readonly float[] Force = { 1, 1.2f, 1.6f, 1.95f, 2.6f };
+        private static readonly float[] Force = { 1.05f, 1.2f, 1.65f, 2.1f, 2.6f };
         private static readonly int[] Harder = { 1, 1, 2, 2, 3 };
 
         public static List<Fighter> Foes(PactedState p)
@@ -771,7 +796,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             for (var i = 0; i < foes.Count; i++)
             {
                 var f = foes[i];
-                f.maxHp = Math.Max(4, (int)Math.Round(f.maxHp * Force[Math.Min(Force.Length, p.level) - 1]));
+                f.maxHp = Math.Max(4, (int)Math.Round(f.maxHp * Force[Math.Min(Force.Length, p.level) - 1] * (p.band.luck > 0 ? Caught : p.band.luck < 0 ? Awake : 1)));
                 f.hp = Math.Max(1, (int)Math.Round(f.maxHp * (p.band.order == 0 ? Surprised : 1)));
                 var harder = Harder[Math.Min(Harder.Length, p.level) - 1];
                 (f.toHit, f.damageBonus) = (f.toHit + harder, f.damageBonus + harder);

@@ -106,7 +106,7 @@ namespace FreeWarlockPacts.Tests
                 s.line = 0;
                 var f = s.OpenFight();
                 foreach (var a in f.S.fighters) Assert.That(Arena.Woods.Blocked(a.At), Is.False, a.name);
-                Assert.That(f.S.fighters.Count, Is.EqualTo((whisper == 1 ? 4 : 5) + (nello ? 2 : 0)));
+                Assert.That(f.S.fighters.Count, Is.EqualTo((s.Has(Dagna.Quiet) ? 4 : 5) + (nello ? 2 : 0)));
                 f.NextTurn();
                 for (var i = 0; i < 400 && !f.S.over; i++)
                 {

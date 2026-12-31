@@ -42,18 +42,18 @@ namespace FreeWarlockPacts.Core.PhaseOne
             l.Add(new Line(Tale, "Sull’altare più basso qualcuno ha lasciato un pezzo di pane, morso a metà.",
                 new Choice
                 {
-                    Text = "«Lasciagli qualcosa, caro. Chi ha fame ascolta.»", Kind = "Sussurro", Fact = Offering, Note = "Gli hai fatto lasciare del pane al santuario",
-                    Then = new[] { new Line(F, "Metto qui il mio formaggio. Era un buon formaggio."), new Line(Tale, "Tra le colonne qualcuno deglutisce. Forte."), new Line(N, "Ha fame. I morti non hanno fame, vero?") }
+                    Text = "«Lasciagli qualcosa, caro. Chi ha fame ascolta.»", Kind = Sniff(s, 0), Fact = Offering, Note = "Gli hai fatto lasciare del pane al santuario",
+                    Then = After(s, 0, new Line(F, "Metto qui il mio formaggio. Era un buon formaggio."), new Line(Tale, "Tra le colonne qualcuno deglutisce. Forte."), new Line(N, "Ha fame. I morti non hanno fame, vero?"))
                 },
                 new Choice
                 {
-                    Text = "«Spegnete la torcia. Al buio ci vedo io.»", Kind = "Sussurro", Fact = Dark, Note = "Li hai guidati al buio",
-                    Then = new[] { new Line(F, "Spegniamo. Conosco la strada. Non so come, ma la conosco."), new Line(O, "Non mi piace quando dici così.") }
+                    Text = "«Spegnete la torcia. Al buio ci vedo io.»", Kind = Sniff(s, 1), Fact = Dark, Note = "Li hai guidati al buio",
+                    Then = After(s, 1, new Line(F, "Spegniamo. Conosco la strada. Non so come, ma la conosco."), new Line(O, "Non mi piace quando dici così."))
                 },
                 new Choice
                 {
-                    Text = "«Fai pregare il ragazzo. A voce alta.»", Kind = "Sussurro", Fact = Pray, Note = "Hai fatto pregare Nello nel santuario",
-                    Then = new[] { new Line(F, "Nello, di’ una delle tue. Una lunga."), new Line(Tale, "Nello prega. A metà, una voce dal fondo finisce la frase al posto suo."), new Line(N, "Quella non era la mia voce.") }
+                    Text = "«Fai pregare il ragazzo. A voce alta.»", Kind = Sniff(s, 2), Fact = Pray, Note = "Hai fatto pregare Nello nel santuario",
+                    Then = After(s, 2, new Line(F, "Nello, di’ una delle tue. Una lunga."), new Line(Tale, "Nello prega. A metà, una voce dal fondo finisce la frase al posto suo."), new Line(N, "Quella non era la mia voce."))
                 }));
             return Dialogues.Chain(s, l.ToArray());
         }
@@ -65,8 +65,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             new Line(N, "Questa ferita ha una settimana."), new Line(D, "Le erbe le ho rubate. Ho lasciato una moneta. Una sola, ma era l’ultima."),
             new Line(O, "Sulla sua testa c’è un premio. Glielo dico perché è vero, non perché mi piace."), new Line(N, "Io lo curo. Fosco?",
                 new Choice { Text = "«Scegli tu, tesoro. Sei tu che lo guardi negli occhi.»", Kind = "Lascialo scegliere", Devotion = 1, Fact = SaidOwn, Note = "Davanti al disertore hai lasciato scegliere Fosco", Then = Vote(s) },
-                new Choice { Text = "«Curalo, caro. Chi sa i turni delle guardie vale più di un premio.»", Kind = "Con dolcezza", Fact = Said(Cure), Note = "Gli hai detto di curare il disertore", Then = Vote(s) },
-                new Choice { Text = "«Consegnalo. Il capo si ricorderà chi gliel’ha portato.»", Kind = "Con dolcezza", Fact = Said(HandOver), Note = "Gli hai detto di consegnare il disertore", Then = Vote(s) },
+                new Choice { Text = "«Curalo, caro. Chi sa i turni delle guardie vale più di un premio.»", Kind = Try(s, Cure), Fact = Said(Cure), Note = "Gli hai detto di curare il disertore", Then = Vote(s) },
+                new Choice { Text = "«Consegnalo. Il capo si ricorderà chi gliel’ha portato.»", Kind = Try(s, HandOver), Fact = Said(HandOver), Note = "Gli hai detto di consegnare il disertore", Then = Vote(s) },
                 new Choice
                 {
                     Text = "«Curalo io, da lontano. E lascia che il ragazzo lo creda un miracolo.»", Kind = "Menti", Cost = 2, Fact = Forced(Cure), Note = "Hai regalato a Nello un miracolo falso", Then = Vote(s)
@@ -84,7 +84,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             s.bond += end == HandOver && s.bond < 1 ? -1 : 0;
         }
 
-        private Line[] Vote(PhaseOneState s)
+        private Line[] Vote(PhaseOneState s) => ThreadChecks.Turned(s, Id, Voted(s));
+
+        private Line[] Voted(PhaseOneState s)
         {
             switch (End(s))
             {

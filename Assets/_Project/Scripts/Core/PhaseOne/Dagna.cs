@@ -53,22 +53,19 @@ namespace FreeWarlockPacts.Core.PhaseOne
             new Line(Tale, "Più avanti, fra gli alberi, qualcosa ulula. Poi ulula qualcos’altro.",
                 new Choice
                 {
-                    Text = "«Chiamala, tesoro. Il padre dice che risponde sempre.»", Kind = "Sussurro", Fact = Called, Note = "Nel bosco gli hai fatto chiamare Dagna",
-                    Then = new[]
-                    {
-                        new Line(F, "Dagna? Siamo brave persone! Una e mezza!"), new Line(Tale, "Lontano, una porta si chiude. Più vicino, tre paia di orecchie si alzano."),
-                        new Line(O, "Bravo. Adesso lo sanno tutti.")
-                    }
+                    Text = "«Chiamala, tesoro. Il padre dice che risponde sempre.»", Kind = ThreadChecks.Sniff(s, MillThread, 0), Fact = Called, Note = "Nel bosco gli hai fatto chiamare Dagna",
+                    Then = ThreadChecks.After(s, MillThread, 0, new Line(F, "Dagna? Siamo brave persone! Una e mezza!"), new Line(Tale, "Lontano, una porta si chiude. Più vicino, tre paia di orecchie si alzano."),
+                        new Line(O, "Bravo. Adesso lo sanno tutti."))
                 },
                 new Choice
                 {
-                    Text = "«Zitto e cammina piano, caro. Non siete soli.»", Kind = "Sussurro", Fact = Quiet, Note = "Nel bosco lo hai fatto andare in silenzio",
-                    Then = new[] { new Line(F, "..."), new Line(O, "Perché non parli? Stai male?"), new Line(Tale, "Fosco si mette un dito sulle labbra. Uno dei lupi passa oltre senza sentirli.") }
+                    Text = "«Zitto e cammina piano, caro. Non siete soli.»", Kind = ThreadChecks.Sniff(s, MillThread, 1), Fact = Quiet, Note = "Nel bosco lo hai fatto andare in silenzio",
+                    Then = ThreadChecks.After(s, MillThread, 1, new Line(F, "..."), new Line(O, "Perché non parli? Stai male?"), new Line(Tale, "Fosco si mette un dito sulle labbra. Uno dei lupi passa oltre senza sentirli."))
                 },
                 new Choice
                 {
-                    Text = "«Manda avanti lei. Tu mi servi intero.»", Kind = "Sussurro", Bond = -1, Note = "Nel bosco gli hai fatto mandare avanti Ottavia",
-                    Then = new[] { new Line(F, "Dopo di te. Per cavalleria."), new Line(O, "Hai paura."), new Line(F, "Una paura molto cavalleresca.") }
+                    Text = "«Manda avanti lei. Tu mi servi intero.»", Kind = ThreadChecks.Sniff(s, MillThread, 2), Bond = -1, Note = "Nel bosco gli hai fatto mandare avanti Ottavia",
+                    Then = ThreadChecks.After(s, MillThread, 2, new Line(F, "Dopo di te. Per cavalleria."), new Line(O, "Hai paura."), new Line(F, "Una paura molto cavalleresca."))
                 })
         });
 
@@ -113,12 +110,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     },
                     new Choice
                     {
-                        Text = "«A casa, caro. Un padre grato apre tutte le porte.»", Kind = "Con dolcezza", Fact = SaidBack, Note = "Gli hai detto di riportare Dagna a casa",
+                        Text = "«A casa, caro. Un padre grato apre tutte le porte.»", Kind = ThreadChecks.Try(s, MillThread, (int)Ending.Back, "Con dolcezza"), Fact = SaidBack, Note = "Gli hai detto di riportare Dagna a casa",
                         Then = Vote(s)
                     },
                     new Choice
                     {
-                        Text = "«Lasciala andare. Qualcuno deve pur vedere il mondo.»", Kind = "Con dolcezza", Fact = SaidFree, Note = "Gli hai detto di lasciare andare Dagna",
+                        Text = "«Lasciala andare. Qualcuno deve pur vedere il mondo.»", Kind = ThreadChecks.Try(s, MillThread, (int)Ending.Free, "Con dolcezza"), Fact = SaidFree, Note = "Gli hai detto di lasciare andare Dagna",
                         Then = Vote(s)
                     },
                     new Choice
@@ -164,12 +161,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
             }
             else if (end == Ending.Lie) s.bond -= 2;
             else if (end == Ending.Free) s.bond++;
+            ThreadChecks.Turn(s, MillThread, (int)end, s.Has(SaidLie) && end == Ending.Lie);
         }
 
         private static bool Settled(PhaseOneState s) => s.Has(EndedBack) || s.Has(EndedFree) || s.Has(EndedLie);
 
         /// <summary>Cosa si dicono dopo il sussurro; vuoto finché il giocatore non ha scelto.</summary>
-        private static Line[] Vote(PhaseOneState s)
+        private static Line[] Vote(PhaseOneState s) => ThreadChecks.Turned(s, MillThread, Voted(s));
+
+        private static Line[] Voted(PhaseOneState s)
         {
             if (!Settled(s)) return new Line[0];
             var l = new List<Line>();
@@ -228,10 +228,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
                         new Line(Tale, "Il mugnaio tiene le scorte di tutto il paese, e adesso non gliene importa più. Se un giorno scopre la bugia, il filo si spezza."));
                     break;
             }
+            if (ThreadChecks.Shame(MillThread, Half(s)) is { } shame) Add(shame);
             Add(Keepsakes.PrizeLine(s, MillThread), new Line(Tale, "Hai il primo filo di Gormash. Con tre su cinque il capo del paese comincerà a cercare Fosco."),
                 new Line(M, "Bravo, piccolo mio. Un paese si prende così, una porta alla volta. Poi si chiudono tutte insieme."));
             return l;
         }
+
+        /// <summary>Riuscita a metà: qui dopo la scelta non si combatte più, quindi non c’è modo di rimediare.</summary>
+        private static bool Half(PhaseOneState s) => ThreadChecks.Failed(s, MillThread, true);
 
         /// <summary>La missione è finita: il filo, il Potere e l'esperienza.</summary>
         public static void Finish(PhaseOneState s)
@@ -240,8 +244,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             s.threads.Add(MillThread);
             Keepsakes.Award(s, MillThread);
             s.sinceSilk = 0;
-            s.power += Reward;
-            s.Learn(Xp);
+            ThreadChecks.Pay(s, Reward, Xp, Half(s));
         }
 
         public static string Outcome(PhaseOneState s) => Result(s) == Ending.Back ? "Dagna è tornata a casa. Dopo cena è uscita dalla porta, e suo padre non ha contato."

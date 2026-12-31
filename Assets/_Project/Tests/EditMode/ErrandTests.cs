@@ -110,7 +110,7 @@ namespace FreeWarlockPacts.Tests
                 var (power, xp) = (s.power, s.Experience);
                 errand.Finish(s);
                 errand.Finish(s);
-                Assert.That((s.level, s.Experience, s.power, s.threads.Count), Is.EqualTo((3, xp + Errand.Xp, power + Errand.Reward, 3)));
+                Assert.That((s.level, s.Experience, s.power, s.threads.Count), Is.EqualTo(ThreadCheckTests.Half(s, errand.Id, errand.Peaceful(s) || s.Has(errand.Lost)) ? (3, xp + Errand.Xp / 2, power, 3) : (3, xp + Errand.Xp, power + Errand.Reward, 3)));
                 Assert.That(errand.Outcome(s), Is.Not.Empty);
             }
             Assert.That(endings.Count, Is.EqualTo(9));

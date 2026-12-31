@@ -90,7 +90,7 @@ namespace FreeWarlockPacts.Tests
                 var (power, xp) = (s.power, s.Experience);
                 Beast.Finish(s);
                 Beast.Finish(s);
-                Assert.That((s.level, s.Experience - xp, s.power - power, s.threads.Count), Is.EqualTo((2, Beast.Xp, Beast.Reward, 1)));
+                Assert.That((s.level, s.Experience - xp, s.power - power, s.threads.Count), Is.EqualTo(ThreadCheckTests.Half(s, Beast.PoacherThread, s.Has(Beast.Lost)) ? (2, Beast.Xp / 2, 0, 1) : (2, Beast.Xp, Beast.Reward, 1)));
                 Assert.That(Beast.Outcome(s), Is.Not.Empty);
             }
         }

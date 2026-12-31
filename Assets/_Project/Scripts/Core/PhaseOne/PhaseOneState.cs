@@ -116,6 +116,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>Quello che è successo nelle missioni, una parola per fatto (vedi <see cref="Dagna"/>).</summary>
         public List<string> facts = new List<string>();
+        /// <summary>Le prove tirate nelle missioni con un filo (vedi <see cref="ThreadChecks"/>). Quelle dei fogli stanno nel foglio.</summary>
+        public List<Check> checks = new List<Check>();
         /// <summary>I poteri imparati nel sogno, per nome (vedi <see cref="Spells"/>). La Deflagrazione è sottintesa.</summary>
         public List<string> spells = new List<string>();
         /// <summary>La strada presa al livello 3 (<see cref="Branch.Id"/>), vuota finché non sceglie.</summary>
@@ -283,7 +285,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Remember(c.Fact);
             if (step == Steps.Capanna) Dagna.Settle(this);
             if (step == Steps.Tana) Beast.Settle(this);
-            if (step == Steps.Lavoro) (Errands.Of(this) as Story)?.Track(this, index);
+            if (step == Steps.Lavoro && Errands.Of(this) is Story story) story.Track(this, index);
+            else if (step == Steps.Lavoro) ThreadChecks.Track(this, errand, index, c.Fact);
+            if (step == Steps.Bosco) ThreadChecks.Track(this, Dagna.MillThread, index, c.Fact);
+            if (step == Steps.Pascoli) ThreadChecks.Track(this, Beast.PoacherThread, index, c.Fact);
             if (step == Steps.Bivio) Errands.Of(this).Settle(this);
             if (step == Steps.Reliquia) Relic.Settle(this);
             if (step == Steps.QuintaNotte) Relic.Obey(this);
@@ -605,6 +610,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), FoscoAt), PhaseOneState.Put(s.Ottavia(), OttaviaAt) };
             if (s.WithNello) all.Add(PhaseOneState.Put(s.Nello(), NelloAt));
             all.AddRange(Wolves(s));
+            ThreadChecks.Match(s, Dagna.MillThread, all);
             return all;
         }
     }
@@ -669,6 +675,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var all = new List<Fighter> { PhaseOneState.Put(s.Fosco(), FoscoFrom(s)), PhaseOneState.Put(s.Ottavia(), OttaviaAt), PhaseOneState.Put(s.Nello(), NelloAt) };
             all.AddRange(Foes(s));
+            ThreadChecks.Match(s, Beast.PoacherThread, all);
             return all;
         }
     }
