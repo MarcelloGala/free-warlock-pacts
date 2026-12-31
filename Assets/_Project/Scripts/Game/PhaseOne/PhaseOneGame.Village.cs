@@ -13,7 +13,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
     /// </summary>
     public sealed partial class PhaseOneGame
     {
-        /// <summary>Il paesino di cui è aperta la scheda, o Altamura, o null.</summary>
+        /// <summary>Il paesino o la grande città di cui è aperta la scheda, o null.</summary>
         private string _villageOpen;
         /// <summary>Quello che c'è scritto adesso nella scheda: si rifà solo se cambia.</summary>
         private string _villageShown;
@@ -39,6 +39,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (_villageOpen == Scouts.Altamura)
             {
                 ShowAltamura();
+                return;
+            }
+            if (IsCrown(_villageOpen))
+            {
+                ShowCrown(_villageOpen);
                 return;
             }
             if (!(Villages.Find(State, _villageOpen) is { } v)) return;

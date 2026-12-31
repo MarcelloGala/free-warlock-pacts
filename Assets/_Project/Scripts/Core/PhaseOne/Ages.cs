@@ -15,11 +15,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public string winner = "";
         public int day;
         public List<string> warned = new List<string>();
+        /// <summary>Quante volte ha vinto la patrona, e fino a che giorno ha chiesto di aspettare.</summary>
+        public int won, later;
     }
 
     /// <summary>
-    /// Come si perde. Dopo Altamura, se un Lord rivale arriva a cinque grandi città la patrona cade: passano cento anni, e si ricomincia nello stesso mondo dal
-    /// solo nido di Gormash. Fosco c'è ancora, perché è fatto di fili, ma dimentica metà di quello che sapeva. I numeri da ritoccare sono tutti qui.
+    /// Come si perde, e come si vince. Dopo Altamura, se un Lord rivale arriva a cinque grandi città la patrona cade: passano cento anni, e si ricomincia nello stesso mondo dal
+    /// solo nido di Gormash. Fosco c'è ancora, perché è fatto di fili, ma dimentica metà di quello che sapeva. Se a cinque ci arriva la
+    /// patrona i cento anni passano quando vuole lei, e qualcuno si ricorda ancora il suo nome. I numeri da ritoccare sono tutti qui.
     /// </summary>
     public static class Ages
     {
@@ -27,6 +30,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const int Cities = 5, Years = 100, Left = 5;
         /// <summary>Quanti giorni dopo la caduta di Altamura un rivale che ne ha già quattro può cominciare la quinta.</summary>
         public const int Grace = 30;
+        /// <summary>Quanto Potere resta al massimo dopo una vittoria, e dopo quanti giorni lo si chiede di nuovo a chi ha detto di aspettare.</summary>
+        public const int Kept = 15, Wait = 30;
+        /// <summary>La patrona ha vinto; e ha scelto di lasciar passare gli anni.</summary>
+        public const string Us = "tessitrice", Now = "cento-anni-adesso";
 
         /// <summary>I tre Lord rivali.</summary>
         public const string Hunger = Rivals.Hunger, Ash = Rivals.Ash, Stone = Rivals.Stone;
@@ -48,8 +55,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Chi ha vinto, se qualcuno ha vinto; se no null.</summary>
         public static string Winner(PhaseOneState s) => s.InWorld && s.siege.taken && s.guest.Length == 0 ? All.FirstOrDefault(who => Held(s, who) >= Cities) : null;
 
+        /// <summary>Cinque grandi città sono della patrona. Se nel frattempo ci arriva un rivale, vince lui.</summary>
+        public static bool Triumph(PhaseOneState s) => s.InWorld && s.guest.Length == 0 && Crowns.Held(s) >= Cities && Winner(s) == null;
+
         /// <summary>È finita, e stanotte Fosco lo sogna. Non a metà di un lavoro o di una strada: chi è in viaggio prima arriva.</summary>
-        internal static bool Tonight(PhaseOneState s) => s.afterRest == Steps.Mondo && Winner(s) != null;
+        internal static bool Tonight(PhaseOneState s) => s.afterRest == Steps.Mondo && (Winner(s) != null || Triumph(s) && s.day >= s.age.later);
 
         /// <summary>Quattro città hanno lo stesso guaio, e qualcuno lo nota: è l'unico avviso. Null se non c'è niente da dire.</summary>
         internal static string Rumour(PhaseOneState s)
@@ -70,6 +80,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>L'ultimo sogno prima dei cento anni.</summary>
         public static List<Line> Dream(PhaseOneState s)
         {
+            if (Triumph(s)) return Glory(s);
             var who = Winner(s) ?? Hunger;
             var opening = new List<Line>
             {
@@ -96,27 +107,67 @@ namespace FreeWarlockPacts.Core.PhaseOne
             });
         }
 
+        /// <summary>Il sogno di chi ha vinto. Se nessuno decide si aspetta: cento anni non si fanno passare per sbaglio.</summary>
+        private static List<Line> Glory(PhaseOneState s)
+        {
+            var opening = new[]
+            {
+                new Line(Tale, "Fosco sogna cinque troni in cerchio. Sono tutti occupati, e da ognuno sale un filo. In alto si toccano."),
+                new Line(M, "Cinque, piccolo mio. Adesso è tutta una tela sola."), new Line(F, "Abbiamo vinto?"), new Line(M, "Ho vinto. Tu hai portato le borse. Molto bene, devo dire."),
+                new Line(F, "E adesso?"), new Line(M, "Adesso le uova hanno bisogno di silenzio. Cento anni, più o meno. Fuori se ne dimenticheranno quasi tutti."),
+                new Line(F, $"{Cast.Name(O)} non li ha, cento anni.",
+                    new Choice { Text = "«Allora è ora di dormire, caro. Chiudi gli occhi.»", Kind = $"Passano {Years} anni", Fact = Now, Then = new[] { new Line(F, "Posso salutarla?"), new Line(M, "L’hai già fatto. Stasera, quando le hai passato il pane.") } },
+                    new Choice { Text = "«Ancora un po’. Mi piace guardarvi.»", Kind = $"Tra {Wait} giorni te lo chiede di nuovo", Devotion = 1, Then = new[] { new Line(F, "Allora domani colazione."), new Line(M, "Domani colazione.") } },
+                    new Choice { Text = "Resta in silenzio.", Kind = "Silenzio", Then = new[] { new Line(F, "Va bene. Mi giro dall’altra parte.") } })
+            };
+            return Dialogues.Chain(s, opening, s.Has(Now)
+                ? new[]
+                {
+                    new Line(Tale, "Passano cento anni. I cinque sovrani muoiono contenti, e nessuno dei loro nipoti sa più a chi obbediva."),
+                    new Line(M, "Buongiorno, piccolo mio. Il mondo si è scordato di noi. Quasi tutto."), new Line(F, "Quasi?"), new Line(M, "In cinque città, la sera, qualcuno lascia ancora una finestra aperta.")
+                }
+                : new[] { new Line(Tale, "I cinque fili restano tesi. Fuori è ancora la stessa notte.") });
+        }
+
+        /// <summary>Il sogno è finito: passano i cento anni, o la patrona ha chiesto di aspettare.</summary>
+        public static void Wake(PhaseOneState s, WorldMap map)
+        {
+            if (Winner(s) != null || s.Has(Now))
+            {
+                Pass(s, map);
+                return;
+            }
+            Rest.WakeUp(s);
+            s.age.later = s.day + Wait;
+        }
+
         /// <summary>
         /// Passano i cento anni. I giorni della partita vanno avanti di uno solo: tutto quello che conta i giorni resta buono, e il paese è già quello di dopo.
         /// </summary>
         public static void Pass(PhaseOneState s, WorldMap map)
         {
-            var who = Winner(s);
+            var who = Winner(s) ?? (Triumph(s) ? Us : null);
             if (who == null) return;
+            var mine = who == Us;
+            var old = mine ? s.crowns.Where(c => c.taken).Select(c => c.id).ToList() : new List<string>();
+            s.facts.Remove(Now);
             Rest.WakeUp(s);
             (s.age.winner, s.age.day) = (who, s.day);
-            s.age.count++;
+            if (mine) s.age.won++;
+            else s.age.count++;
+            s.age.later = 0;
             s.age.warned.Clear();
-            s.notes.Add($"{(Known(s, who) ? Capital(who) : "Qualcuno")} ha preso la quinta città. Sono passati cento anni, e Fosco li ha dormiti");
+            s.notes.Add(mine ? "Cinque grandi città sono state tue. Sono passati cento anni, e quasi nessuno se lo ricorda" : $"{(Known(s, who) ? Capital(who) : "Qualcuno")} ha preso la quinta città. Sono passati cento anni, e Fosco li ha dormiti");
             Forget(s);
 
             // Un nido solo, quello di Gormash. Il regno, i paesini, i soldati e le opere sono nei libri di storia, scritti male.
-            s.power = Math.Min(s.power, Left);
+            s.power = Math.Min(s.power, mine ? Kept : Left);
             s.nestDay = s.day;
             s.city = new CityState();
             s.villages.Clear();
             s.army.Clear();
             s.siege = new SiegeState();
+            s.crowns.Clear();
             s.brood = new BroodState();
             s.rite = new RiteState();
             s.joint = new JointState();
@@ -125,6 +176,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             s.upkeep = new UpkeepState { day = s.day };
             s.facts.RemoveAll(Siege.All.Select(x => x.Fact).Concat(Siege.Passed).Contains);
             s.follow = "";
+            // Dove ha regnato la patrona qualcuno se lo ricorda, senza sapere cosa: è un filo in meno da trovare.
+            foreach (var id in old) s.crowns.Add(new CrownState { id = id, threads = { Crowns.Memory } });
+            if (mine) s.Remember(Siege.All[0].Fact);
             Pacts(s);
 
             // I lavori appesi non li ha più letti nessuno.
@@ -139,9 +193,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             s.life = new TownLife();
 
             // Chi ha vinto si è seduto, e i regni di chi si siede durano poco: gli resta la prima città. Poi ricominciano tutti insieme.
-            var seat = Taken(s, who)[0];
+            var seat = mine ? null : Taken(s, who)[0];
             (s.devourer, s.ashKing, s.warden) = (new DevourerState(), new AshKingState(), new WardenState());
-            Taken(s, who).Add(seat);
+            if (seat != null) Taken(s, who).Add(seat);
             s.truces.Clear();
 
             Partings.Heirs(s);
@@ -183,7 +237,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>Quello che resta scritto, per il diario; null se non è mai successo.</summary>
-        public static JournalEntry News(PhaseOneState s) => s.age.count == 0 ? null : new JournalEntry("Cento anni", s.age.count == 1 ? "Una volta ha vinto un altro. Sono passati cento anni." : $"Ha già vinto un altro {s.age.count} volte. Sono passati {s.age.count * Years} anni.",
-            s.age.winner.Length > 0 && Known(s, s.age.winner) ? $"L’ultima volta è stato {Name(s.age.winner)}." : "", "Chi arriva prima a cinque grandi città, vince. Vale per tutti.");
+        public static JournalEntry News(PhaseOneState s)
+        {
+            var (lost, won) = (s.age.count, s.age.won);
+            if (lost + won == 0) return Triumph(s) ? new JournalEntry("Cinque grandi città", "Hai vinto.", "Quando vuoi puoi lasciar passare cento anni. Te lo chiede un sogno, ogni tanto.") : null;
+            var l = new List<string>();
+            if (won > 0) l.Add(won == 1 ? "Una volta hai vinto tu." : $"Hai vinto {won} volte.");
+            if (lost > 0) l.Add(lost == 1 ? "Una volta ha vinto un altro." : $"Ha vinto un altro {lost} volte.");
+            l.Add($"Sono passati {(lost + won == 1 ? "cento" : ((lost + won) * Years).ToString())} anni.");
+            if (s.age.winner != Us && s.age.winner.Length > 0 && Known(s, s.age.winner)) l.Add($"L’ultima volta è stato {Name(s.age.winner)}.");
+            l.Add("Chi arriva prima a cinque grandi città, vince. Vale per tutti.");
+            return new JournalEntry("Cento anni", l.ToArray());
+        }
     }
 }

@@ -100,11 +100,20 @@ namespace FreeWarlockPacts.Core.PhaseOne
             (d.city, d.next) = ("", s.day + Devourer.Pause(++d.plays));
         }
 
+        /// <summary>La città adesso è della patrona: la storia si interrompe a metà.</summary>
+        internal static void Leave(PhaseOneState s, string city)
+        {
+            var d = Of(s);
+            if (d.city != city) return;
+            (d.city, d.next) = ("", s.day + Devourer.Pause(++d.plays));
+            if (Residents.Find(s, city) is { } t) t.town.play = new Play();
+        }
+
         /// <summary>La grande città più lontana da Gormash in cui non c'è ancora nessuno.</summary>
         private static Region Choose(PhaseOneState s, WorldMap map)
         {
             var home = map.Get(WorldTrip.Home);
-            return map.Regions.Where(r => WorldTrip.IsCity(r) && r.Id != Hers && !Has(s, r.Id) && !Of(s).lost.Contains(r.Id) && !Devourer.Has(s, r.Id) && !Warden.Has(s, r.Id)).OrderByDescending(r => WorldMap.Distance(home, r)).ThenBy(r => r.Id, StringComparer.Ordinal).FirstOrDefault();
+            return map.Regions.Where(r => WorldTrip.IsCity(r) && r.Id != Hers && !Crowns.Taken(s, r.Id) && !Has(s, r.Id) && !Of(s).lost.Contains(r.Id) && !Devourer.Has(s, r.Id) && !Warden.Has(s, r.Id)).OrderByDescending(r => WorldMap.Distance(home, r)).ThenBy(r => r.Id, StringComparer.Ordinal).FirstOrDefault();
         }
 
         /// <summary>La gente di questa città comincia a recitare, dal giorno giusto anche se il gruppo ci arriva tardi.</summary>

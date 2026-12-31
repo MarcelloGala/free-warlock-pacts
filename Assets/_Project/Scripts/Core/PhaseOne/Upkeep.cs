@@ -42,7 +42,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Quanto costa l'esercito in un giorno, in decimi.</summary>
         public static int PerDay(PhaseOneState s) => s.army.Where(t => t.phase != Army.Egg).Sum(t => t.ram ? Ram : Soldier);
         /// <summary>Quanto rendono i nidi in un giorno, già al netto di quello che costano.</summary>
-        public static int Yield(PhaseOneState s) => (s.Has(Conquest.Planted) ? Nest.PerDay(s) : 0) + s.villages.Count(v => v.taken && !Rising(s, v.id)) * Villages.PerDay + (s.siege.taken ? Siege.PerDay : 0);
+        public static int Yield(PhaseOneState s) => (s.Has(Conquest.Planted) ? Nest.PerDay(s) : 0) + s.villages.Count(v => v.taken && !Rising(s, v.id)) * Villages.PerDay + (s.siege.taken ? Siege.PerDay : 0) + Crowns.Yield(s);
 
         /// <summary>In questo paesino c'è una rivolta.</summary>
         public static bool Rising(PhaseOneState s, string id) => id.Length > 0 && s.upkeep.town == id;
