@@ -29,7 +29,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             switch (act)
             {
                 case Act.DardoFuoco:
-                    if (Zap(a, b, act, Dice1(a), 10)) Burn(b);
+                    if (Zap(a, b, act, Dice1(a), 10)) Kindle(b);
                     break;
                 case Act.RaggioGelo:
                     if (!Zap(a, b, act, Dice1(a), 8) || !b.Alive || b.slowed) break;
@@ -79,7 +79,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     {
                         var to = b.Alive ? b : FoesOf(a).Where(f => a.At.To(f.At) <= BoltRange && !Spared(f)).OrderBy(f => f.hp).FirstOrDefault();
                         if (to == null) break;
-                        if (Zap(a, to, act, 2, 6)) Burn(to);
+                        if (Zap(a, to, act, 2, 6)) Kindle(to);
                     }
                     break;
                 case Act.ImmagineSpeculare:
@@ -94,7 +94,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case Act.Risata:
                     if (!Tricked(a, b, act, $"{b.name} capisce la battuta. Cade a terra, e non riesce a smettere.")) break;
                     b.prone = true;
-                    Still(b, act, Lasting, Hard(a), "Ride");
+                    Still(b, act, Lasting, SaveDc(a), "Ride");
                     break;
                 case Act.Charme:
                     if (!Tricked(a, b, act, $"{b.name} abbassa l’arma. {a.name} ha proprio una bella voce.")) break;
@@ -108,7 +108,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     Mark(b, "Se ne va");
                     break;
                 case Act.BloccaPersone:
-                    if (Tricked(a, b, act, $"{b.name} resta fermo con il piede alzato.")) Still(b, act, Lasting, Hard(a), "Immobile");
+                    if (Tricked(a, b, act, $"{b.name} resta fermo con il piede alzato.")) Still(b, act, Lasting, SaveDc(a), "Immobile");
                     break;
                 case Act.Comando:
                     Order(a, b);
@@ -185,11 +185,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case Act.CrescitaSpine:
                 case Act.Unto:
                     e.Text = act == Act.NubeNebbia ? "La nebbia sale da terra. Dentro non si vede niente, nemmeno i propri piedi." : act == Act.Unto ? "Il pavimento diventa lucido. È unto, e nessuno vuole sapere di cosa." : "Il terreno si riempie di spine. Da fuori sembra un prato.";
-                    S.zones.Add(new Zone { act = act.ToString(), x = at.X, d = at.D, turns = ZoneTurns, mine = a.mine, hard = Hard(a) });
+                    S.zones.Add(new Zone { act = act.ToString(), x = at.X, d = at.D, turns = ZoneTurns, mine = a.mine, hard = SaveDc(a) });
                     if (act != Act.Unto) break;
                     foreach (var f in FoesOf(a).Where(f => f.At.To(at) < r && !f.prone).ToList())
                     {
-                        if (Holds(f, Hard(a), true)) continue;
+                        if (Holds(f, SaveDc(a), true)) continue;
                         f.prone = true;
                         Mark(f, "Scivola");
                     }
@@ -212,7 +212,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     e.Text = "Tutto brilla di viola. Chi era nascosto adesso è solo imbarazzato.";
                     foreach (var f in FoesOf(a).Where(f => f.At.To(at) < r).ToList())
                     {
-                        var shines = !Holds(f, Hard(a), true);
+                        var shines = !Holds(f, SaveDc(a), true);
                         if (shines) (f.glow, f.hidden) = (Lasting, false);
                         Mark(f, shines ? "Luminoso" : "Resiste");
                     }
@@ -221,8 +221,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case Act.TramaIpnotica:
                     e.Text = act == Act.Sonno ? "Cade una sabbia sottile. Qualcuno sbadiglia, e contagia gli altri." : "Dei colori si annodano nell’aria. È difficile guardare altro.";
                     foreach (var f in FoesOf(a).Where(f => f.At.To(at) < r && !f.Absent).ToList())
-                        if (f.bones && act == Act.Sonno || Holds(f, Hard(a), true)) Mark(f, "Resiste");
-                        else Still(f, act, act == Act.Sonno ? 1 : Lasting, Hard(a), act == Act.Sonno ? "Ha sonno" : "Incantato");
+                        if (f.bones && act == Act.Sonno || Holds(f, SaveDc(a), true)) Mark(f, "Resiste");
+                        else Still(f, act, act == Act.Sonno ? 1 : Lasting, SaveDc(a), act == Act.Sonno ? "Ha sonno" : "Incantato");
                     break;
                 default: throw new ArgumentException($"{act} non si lancia a terra");
             }
@@ -252,7 +252,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <param name="half">2 = chi resiste prende metà danni; 0 = niente.</param>
         private bool Sear(Fighter a, Fighter b, Act act, int damage, int half, string text)
         {
-            var takes = !Holds(b, Hard(a));
+            var takes = !Holds(b, SaveDc(a));
             Announce(a, b, act, takes, takes ? text : $"{b.name} resiste a {NameOf(act)}.");
             if (takes) Hurt(b, damage);
             else if (half > 0 && damage >= half) Hurt(b, damage / half);
@@ -261,7 +261,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         private bool Tricked(Fighter a, Fighter b, Act act, string text)
         {
-            var takes = !Holds(b, Hard(a));
+            var takes = !Holds(b, SaveDc(a));
             Announce(a, b, act, takes, takes ? text : $"{b.name} non ci casca.");
             return takes;
         }
@@ -271,7 +271,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             foreach (var f in all.ToList())
             {
                 if (S.over) return;
-                Hurt(f, Holds(f, Hard(a), true) ? damage / 2 : damage);
+                Hurt(f, Holds(f, SaveDc(a), true) ? damage / 2 : damage);
             }
         }
 
@@ -285,10 +285,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private const float ConeLength = 3;
 
         /// <summary>Il fuoco incendia l'olio e le tele che ha sotto i piedi chi è stato colpito.</summary>
-        private void Burn(Fighter b)
+        private void Kindle(Fighter b)
         {
             var at = b.At;
-            var burns = S.webs.RemoveAll(w => at.To(new Spot(w.x, w.d)) < WebRadius) + S.zones.RemoveAll(z => z.act == nameof(Act.Unto) && z.At.To(at) < z.Radius);
+            var burns = S.webs.RemoveAll(w => at.To(new Spot(w.x, w.d)) < WebRadius) + S.zones.RemoveAll(z => z.act == nameof(Act.Unto) && z.At.To(at) < z.Radius) + (b.oiled ? 1 : 0);
+            b.oiled = false;
             if (burns == 0 || S.over) return;
             Mark(b, "Prende fuoco");
             b.stuck = false;
@@ -327,7 +328,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     b.prone = true;
                     break;
             }
-            Still(b, Act.Comando, 1, Hard(a), word == "Giù" ? "A terra" : "Obbedisce");
+            Still(b, Act.Comando, 1, SaveDc(a), word == "Giù" ? "A terra" : "Obbedisce");
         }
 
         /// <summary>Una cura: se è a terra lo rimette anche in piedi.</summary>
@@ -361,7 +362,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             foreach (var b in FoesOf(a).Where(f => f.bones && a.At.To(f.At) <= Near).ToList())
             {
                 if (S.over) return;
-                if (Holds(b, Hard(a)))
+                if (Holds(b, SaveDc(a)))
                 {
                     Mark(b, "Resiste");
                     continue;

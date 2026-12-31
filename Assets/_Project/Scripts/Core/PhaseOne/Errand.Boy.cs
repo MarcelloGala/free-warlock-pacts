@@ -79,6 +79,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         protected override int Own(PhaseOneState s) => s.devotion >= 1 ? Back : Denounce;
 
+        internal override string Prize(PhaseOneState s) => s.Has(Dreamt) ? Items.Button : End(s) == Back ? Items.Apron : Items.KidnapperKnife;
+
         protected override void Settled(PhaseOneState s, int end)
         {
             if (s.Has(Forced(Back))) s.Remember(Dreamt);

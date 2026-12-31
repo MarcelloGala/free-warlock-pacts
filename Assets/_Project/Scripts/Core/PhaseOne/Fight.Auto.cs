@@ -24,6 +24,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var a = Current;
             if (a == null || !a.Alive) return;
             a.loose = true;
+            if (a.mine && a.fleeing <= 0) AutoItems(a);
+            if (S.over || !a.Alive) return;
             if (a.fleeing > 0) Flee(a);
             else if (a.pacted && !a.clumsy) Coward(a);
             else if (a.calls > 0 && Call(a)) return;
@@ -90,7 +92,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (!S.action || waits) return;
             if (!scared && AutoRaise(a, true)) return;
             if (S.over || !a.Alive || !S.action) return;
-            if (a.spells.Count > 0)
+            if (a.spells.Count > 0 || a.Reads)
             {
                 AutoAction(a);
                 return;
@@ -172,20 +174,20 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (a.mine && a.id != Brood && a.cls.Length == 0 && Dice.NextDouble() < 0.5) Say(a, Pick(a.id == PhaseOne.Cast.Nello ? Kind : Brave));
             // Al buio si colpisce solo da dentro.
             bool Sees(Spot p) => !InShadow(b.At) || InShadow(p);
-            if ((a.At.To(b.At) > Reach || !Sees(a.At) || InBlades(a.At)) && S.moveLeft > 0)
+            if ((a.At.To(b.At) > a.Arm || !Sees(a.At) || InBlades(a.At)) && S.moveLeft > 0)
             {
                 var field = Field(a, S.moveLeft, true);
                 var to = field.Best((p, cost) =>
                 {
                     var l = p.To(b.At);
                     var fear = a.scared > 0 ? PactedAt(a, p) : 0;
-                    return -(l < Reach - 0.1f ? 0 : l * 10) - cost * 0.1f - (Sees(p) ? 0 : 5) - (InBlades(p) ? 6 : 0) - fear;
+                    return -(l < a.Arm - 0.1f ? 0 : l * 10) - cost * 0.1f - (Sees(p) ? 0 : 5) - (InBlades(p) ? 6 : 0) - fear;
                 });
                 var path = field.PathTo(to);
                 S.moveLeft = 0;
                 if (path != null) Walk(a, path);
             }
-            if (S.over || !a.Alive || !b.Alive || a.stuck || !S.action || a.At.To(b.At) > Reach + 0.05f || !Sees(a.At)) return;
+            if (S.over || !a.Alive || !b.Alive || a.stuck || !S.action || a.At.To(b.At) > a.Arm + 0.05f || !Sees(a.At)) return;
             S.action = false;
             for (var i = 0; i <= a.extraBlows && a.Alive && b != null && !S.over; i++)
             {
@@ -196,7 +198,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     S.bonus = false;
                     Again(a, b);
                 }
-                if (!b.Alive) b = all.Where(f => f.Alive && !f.Overlooked && a.At.To(f.At) <= Reach + 0.05f && Sees(a.At)).OrderBy(f => a.At.To(f.At)).FirstOrDefault();
+                if (!b.Alive) b = all.Where(f => f.Alive && !f.Overlooked && a.At.To(f.At) <= a.Arm + 0.05f && Sees(a.At)).OrderBy(f => a.At.To(f.At)).FirstOrDefault();
             }
         }
 

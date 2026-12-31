@@ -149,7 +149,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Quello che aveva addosso è rimasto a terra.</summary>
         private static void Clean(Fighter b)
         {
-            b.stuck = b.posed = b.charmed = b.dazed = b.marked = false;
+            b.stuck = b.pinned = b.burning = b.oiled = b.posed = b.charmed = b.dazed = b.marked = false;
             b.still = b.glow = b.unarmed = 0;
             b.lit = b.briars = false;
             b.poison = b.asleep = b.scared = b.weak = b.haunted = b.turned = b.knots = b.fleeing = 0;

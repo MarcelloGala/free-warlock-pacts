@@ -13,7 +13,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static int Training(Fighter a) => a.level >= 5 ? 3 : 2;
         private static int SpellHit(Fighter a) => Training(a) + a.knack;
         /// <summary>Quanto è difficile resistere alle sue magie.</summary>
-        private static int Hard(Fighter a) => 8 + Training(a) + a.knack;
+        private static int SaveDc(Fighter a) => 8 + Training(a) + a.knack;
         private static bool Is(Fighter a, string cls, int level = 1) => a.cls == cls && a.level >= level;
 
         private int Dices(int count, int faces)
@@ -156,12 +156,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (a.level < 5 || b.hp < 20) return false;
             if (!b.bones && b.poison <= 0)
             {
-                if (Holds(b, Hard(a))) Mark(b, "Resiste al veleno");
+                if (Holds(b, SaveDc(a))) Mark(b, "Resiste al veleno");
                 else Poison(b);
                 return true;
             }
             if (b.prone || b.weight > 2) return false;
-            if (Holds(b, Hard(a))) Mark(b, "Resta in piedi");
+            if (Holds(b, SaveDc(a))) Mark(b, "Resta in piedi");
             else
             {
                 b.prone = true;
@@ -207,7 +207,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 S.bonus = false;
                 a.charges--;
-                var held = !Holds(b, Hard(a));
+                var held = !Holds(b, SaveDc(a));
                 Announce(a, b, Act.ColpoIntrappolante, held, held ? $"Dalla ferita escono dei rovi, e tengono {b.name}." : $"I rovi crescono attorno a {b.name}, che li strappa via.");
                 if (!held) return;
                 b.stuck = b.briars = true;
@@ -292,7 +292,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 S.moveLeft /= 2;
                 Mark(a, "Guardiani");
                 var pain = Dices(3, 8);
-                Hurt(a, Holds(a, Hard(w)) ? pain / 2 : pain);
+                Hurt(a, Holds(a, SaveDc(w)) ? pain / 2 : pain);
             }
             if (!a.Alive || S.over || !(Patch(a, Act.Unto, a.At) is { } z) || a.prone || Holds(a, z.hard, true)) return;
             a.prone = true;
@@ -402,7 +402,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (b == null) return false;
             b.reaction = false;
             b.charges--;
-            var stops = !Holds(caster, Hard(b));
+            var stops = !Holds(caster, SaveDc(b));
             Announce(b, caster, Act.Controincantesimo, stops, stops ? $"{b.name} finisce la formula di {caster.name}, sbagliandola apposta." : $"{b.name} prova a interrompere {caster.name}, che parla più forte.");
             if (stops) Mark(caster, "Interrotto");
             return stops;

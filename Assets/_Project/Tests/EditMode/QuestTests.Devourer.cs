@@ -167,7 +167,7 @@ namespace FreeWarlockPacts.Tests
                 Assert.That(d.taken.Count + d.city.Length, Is.GreaterThan(0), "va da un’altra parte");
                 return;
             }
-            Assert.That(town.blight.Stage(town.day), Is.EqualTo(Devourer.StageAt(s, First)));
+            Assert.That(town.blight.Stage(s.day - Residents.Find(s, First).start), Is.EqualTo(Devourer.StageAt(s, First)));
             if (end == 1) Assert.That(Devourer.StageAt(s, First), Is.LessThan(Blight.Wells), "la sorgente dà tempo");
             Wait(s, 60);
             Assert.That(d.taken, Does.Contain(First), "ma lui beve ancora");

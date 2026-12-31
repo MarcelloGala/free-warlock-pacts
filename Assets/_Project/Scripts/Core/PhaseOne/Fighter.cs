@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using FreeWarlockPacts.Core.Util;
 
 namespace FreeWarlockPacts.Core.PhaseOne
@@ -176,6 +177,40 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Già usati in questo scontro: la caduta lieve e la carica ripresa.</summary>
         public bool floated, rewoven;
 
+        // Gli oggetti (vedi Fight.Items).
+        /// <summary>Quello che ha in tasca, quello che ha usato in questo scontro, e gli oggetti magici che possono ancora fare la loro parte.</summary>
+        public List<string> supplies = new List<string>(), spent = new List<string>(), gadgets = new List<string>();
+        /// <summary>Brucia; ha addosso dell'olio; quello che lo blocca non è una ragnatela.</summary>
+        public bool burning, oiled, pinned;
+        /// <summary>Quanto l'arma arriva più in là di un braccio.</summary>
+        public float longer;
+
+        /// <summary>Fin dove colpisce da vicino.</summary>
+        public float Arm => Fight.Reach + longer;
+
+        /// <summary>L'oggetto che gli permette di fare una cosa, prima quelli che non si consumano; null se non ne ha.</summary>
+        public string Holding(Act act)
+        {
+            foreach (var id in gadgets)
+                if (Items.Find(id)?.Does == act) return id;
+            foreach (var id in supplies)
+                if (Items.Find(id)?.Does == act) return id;
+            return null;
+        }
+
+        /// <summary>Consuma l'oggetto: quelli magici tornano al prossimo scontro.</summary>
+        internal void UseUp(Act act)
+        {
+            var id = Holding(act);
+            if (id == null || gadgets.Remove(id)) return;
+            supplies.Remove(id);
+            spent.Add(id);
+        }
+
+        /// <summary>Le magie che può lanciare grazie a un oggetto: solo chi ha un patto le sa leggere.</summary>
+        public IEnumerable<Act> Scrolls => pacted ? gadgets.Concat(supplies).Select(i => Items.Find(i)?.Does).Where(x => x != null && Spells.Find(x.Value) != null).Select(x => x.Value).Distinct() : Enumerable.Empty<Act>();
+        public bool Reads => Scrolls.Any();
+
         public bool Has(string perk) => perks.Contains(perk);
         public string DamageText => $"{Math.Max(1, damageDice)}d{damageDie}+{damageBonus}";
 
@@ -185,7 +220,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             strongOnly = new List<string>(s.strongOnly);
         }
 
-        public bool Knows(Act act) => spells.Contains(act.ToString());
+        public bool Knows(Act act) => spells.Contains(act.ToString()) || pacted && Holding(act) != null && Spells.Find(act) != null;
 
         public bool Alive => hp > 0;
         public Spot At => new Spot(x, d);

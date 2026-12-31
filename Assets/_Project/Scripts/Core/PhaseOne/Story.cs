@@ -172,7 +172,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         // ---------------------------------------------------------------- quello che è uguale per tutte
 
         public sealed override string Id => Q.id;
-        public sealed override string Sheet => $"{Notice}{(Q.worse > 0 ? " " + Worse : "")}{(Q.big ? " Sotto, più in grande: «Un gruppo solo non basta»." : "")}";
+        public sealed override string Sheet => $"{Notice}{(Q.lived && Keepsakes.IsStake(Q) ? $" In ballo c’è {Keepsakes.NameOf(Q)}." : "")}{(Q.worse > 0 ? " " + Worse : "")}{(Q.big ? " Sotto, più in grande: «Un gruppo solo non basta»." : "")}";
         public sealed override string Giver => Q.giver;
         public sealed override string Door => Who.Door;
         public sealed override string Place => Q.place;
@@ -197,7 +197,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private string Quiet => Id + "-piano";
         private string Truly => Id + "-capito";
         private string Noise => Id + "-rumore";
-        protected bool Knows(PhaseOneState s) => s.Has(Truly);
+        protected bool Knows(PhaseOneState s) => s.Has(Truly) || Keepsakes.Carries(s, Items.Insight);
         protected bool Loud(PhaseOneState s) => s.Has(Noise);
         protected bool Crept(PhaseOneState s) => s.Has(Quiet);
 
@@ -273,6 +273,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var coins = Coins(s);
             l.Add(coins == 0 ? new Line(O, "Niente monete. Lo segno, così lo so di chi è la colpa.")
                 : new Line(O, $"{coins} monete a testa. {(Partings.Coins(s) is { Length: > 0 } own ? own : $"Le ho contate due volte, la seconda guardando {Who.The}.")}"));
+            if (!Failed(s) && Keepsakes.Told(Q, End(s)) is { } kept) l.Add(kept);
             l.AddRange(Joint.Home(s, Q));
             l.AddRange(Partings.Hint(s));
             l.AddRange(Partings.Returning(s));
@@ -309,6 +310,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 Villages.Bind(s, Q.town, Q.giver, c.Regard);
                 Siege.Learn(s, Q.town, c.Regard);
                 Ripple(s, End(s));
+                Keepsakes.Settle(s, Q, End(s));
             }
             Q.done = true;
             s.rite.passing = Q.meets;

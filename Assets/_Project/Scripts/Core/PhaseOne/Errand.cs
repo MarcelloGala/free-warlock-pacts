@@ -67,6 +67,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         protected abstract IEnumerable<Line> Ending(PhaseOneState s);
         public abstract string Outcome(PhaseOneState s);
 
+        /// <summary>Il pezzo che resta a chi ha finito il lavoro, secondo com'è andata.</summary>
+        internal virtual string Prize(PhaseOneState s) => "";
+
         /// <summary>Chi c'è da combattere, già al suo posto; può esserci anche qualcuno dalla parte di Fosco.</summary>
         public abstract List<Fighter> Others(PhaseOneState s);
         /// <summary>Come si risolve senza combattere.</summary>
@@ -130,6 +133,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public virtual List<Line> Home(PhaseOneState s)
         {
             var l = Ending(s).ToList();
+            if (Keepsakes.PrizeLine(s, Id) is { } prize) l.Add(prize);
             // Il filo di questo lavoro arriva alla fine del discorso, ma se si ricarica subito dopo è già contato.
             var count = s.threads.Count + (s.threads.Contains(Id) ? 0 : 1);
             l.Add(new Line(Tale, count == 3 ? "Hai il terzo filo di Gormash. Da stasera il capo del paese chiede in giro chi è quell’uomo pallido."
@@ -144,6 +148,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             if (s.threads.Contains(Id)) return;
             s.threads.Add(Id);
+            Keepsakes.Award(s, Id);
             s.sinceSilk = 0;
             s.power += Reward;
             s.Learn(Xp);

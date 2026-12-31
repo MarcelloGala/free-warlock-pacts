@@ -24,6 +24,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public List<WebPatch> webs = new List<WebPatch>();
         /// <summary>Le zone che dopo un po' svaniscono.</summary>
         public List<Zone> zones = new List<Zone>();
+        /// <summary>Triboli e tagliole.</summary>
+        public List<Trap> traps = new List<Trap>();
         /// <summary>I due legati dal Nodo doppio, e per quanti turni di Fosco.</summary>
         public string knotOne = "", knotTwo = "";
         public int knotTurns;
@@ -102,7 +104,19 @@ namespace FreeWarlockPacts.Core.PhaseOne
         ColpoIntrappolante, Bacche, NubeNebbia, CrescitaSpine, SenzaTracce,
         FiammaSacra, SalvareMorenti, Guida, CuraFerite, ParolaGuaritrice, DardoTracciante, Santuario, ArmaSpirituale, BloccaPersone, GuardianiSpirituali, Rinascita,
         DardoFuoco, RaggioGelo, StrettaFolgorante, DardoIncantato, Scudo, ManiBrucianti, Sonno, Unto, RaggioRovente, ImmagineSpeculare, PallaFuoco, Controincantesimo,
-        BeffaCrudele, LuceSplendente, IllusioneMinore, SussurriDissonanti, Risata, Luminescenza, Charme, Frantumare, Suggestione, TramaIpnotica, ParolaMassa
+        BeffaCrudele, LuceSplendente, IllusioneMinore, SussurriDissonanti, Risata, Luminescenza, Charme, Frantumare, Suggestione, TramaIpnotica, ParolaMassa,
+        // Quello che si fa con un oggetto (vedi Fight.Items).
+        PozioneMaggiore,
+        Antitossina,
+        Fuoco,
+        Olio,
+        AcquaSanta,
+        Triboli,
+        Dardi,
+        Ariete,
+        Campanaccio,
+        Ruota,
+        CandelaBenedetta
     }
 
     public enum FightEventKind
@@ -206,10 +220,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var all = fighters.ToList();
             var tracker = Unseen(all);
-            var order = all.Select(f => (f, roll: f.id == first ? 99 : Roll20(dice, tracker != null && f.mine != tracker.mine) + f.initiative)).OrderByDescending(o => o.roll).Select(o => o.f).ToList();
+            // Le bestie lasciano la prima mossa a chi porta il dono di una di loro.
+            var peace = all.Any(f => f.Has(Items.BeastPeace));
+            var order = all.Select(f => (f, roll: f.id == first ? 99 : Roll20(dice, tracker != null && f.mine != tracker.mine) + f.initiative - (peace && f.beast ? 30 : 0))).OrderByDescending(o => o.roll).Select(o => o.f).ToList();
             foreach (var f in order) f.reaction = true;
             foreach (var f in order) Memorize(f, order);
-            return new Fight(new FightState { fighters = order }, arena, dice);
+            var fight = new Fight(new FightState { fighters = order }, arena, dice);
+            fight.Prepare();
+            return fight;
         }
 
         // ---------------------------------------------------------------- chi c'è
@@ -268,7 +286,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 a.MoveTo(free);
                 var e = Tell(FightEventKind.Libero, a);
                 e.Path = new List<Spot> { free };
-                e.Text = $"{a.name} strappa la ragnatela e perde il turno.";
+                e.Text = a.pinned ? $"{a.name} si libera i piedi, e perde il turno." : $"{a.name} strappa la ragnatela e perde il turno.";
+                a.pinned = false;
             }
         });
 
@@ -291,10 +310,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (act == Act.Spinta) return new Odds(Math.Max(0.1, Math.Min(0.9, 0.6 - b.weight * 0.1)), PushEnd(a, b).falls ? "finisce di sotto" : "indietro");
             if (act == Act.CambioPosto && b.mine == a.mine) return new Odds(1, "");
             if (Resisted(act)) return ResistOdds(b, act);
+            if (act == Act.Dardi || act == Act.Olio) return new Odds(1, "");
             if (act == Act.Marchio || act == Act.Strappo || act == Act.Rialza) return new Odds(1, "");
             if (act == Act.NodoDoppio || act == Act.UltimaGoccia || act == Act.CambioPosto || act == Act.BurattinoVuoto) return new Odds(1, "");
             var magic = act != Act.Lama && act != Act.Tiro && act != Act.Rapida;
             var far = act == Act.Tiro || magic && !NearOnly(act);
+            var hinder = 0f;
             var why = new List<string>();
             if (a.climbing > 0 || Arena.Height(a.At) >= Arena.Height(b.At) + 0.4f) { edge++; why.Add("dall'alto"); }
             if (b.stuck) { edge++; why.Add("nella tela"); }
@@ -304,6 +325,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (a.scared > 0) { edge--; why.Add("spaventato"); }
             if (a.sapped) { edge--; why.Add("fiaccato"); }
             if (a.clumsy && !magic) { edge--; why.Add("armatura scomoda"); }
+            if (a.Has(Items.Loner) && !magic && Lonely(b)) { hinder -= 1; why.Add("da solo"); }
             if (b.vexedBy == a.id) { edge++; why.Add("incalzato"); }
             if (b.prone) { edge += far ? -1 : 1; why.Add("a terra"); }
             if (b.Has(Items.SpiderStep) && InWeb(b.At)) { edge--; why.Add("protetto dalla tela"); }
@@ -313,7 +335,6 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (far && Crowded(a)) { edge--; why.Add("nemico addosso"); }
             if (far && a.climbing <= 0 && Arena.Covered(a.At, b.At, act == Act.Tiro ? Peek : 0)) { edge--; why.Add("al riparo"); }
             ClassEdge(a, b, magic, far, ref edge, why);
-            var hinder = 0f;
             if (a.knots > 0) { hinder += Hindrance; why.Add("annodato"); }
             if (b.silk) { hinder += Hindrance; why.Add("seta"); }
             var p = Math.Max(0.05, Math.Min(0.95, (21 + (magic ? a.cls.Length > 0 ? SpellHit(a) : BoltToHit + a.art + (act == Act.Deflagrazione ? a.boltHit : 0) : a.toHit + (a.Did(Act.ArmaConsacrata) ? a.knack : 0)) + (a.blessed > 0 ? Hindrance : 0) + tilt - DefenseOf(b) - hinder) / 20.0));
@@ -327,6 +348,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var a = Current;
             if (a == null || OnSelf(act) || OnGround(act)) return Enumerable.Empty<Fighter>();
+            if (WithItem(act)) return ItemTargets(a, act);
             if (act == Act.Rialza) return Downed(a).Where(b => a.At.To(b.At) <= Reach);
             if (act == Act.TreNodi) return Knotted(a);
             if (act == Act.Strappo) return FoesOf(a).Where(b => b.id == a.tied);
@@ -334,12 +356,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (act == Act.StessoIncubo) return FoesOf(a).Where(b => a.At.To(b.At) <= ThreadLength);
             if (act == Act.CambioPosto) return Living.Where(b => b != a && a.At.To(b.At) <= LeapRange);
             if (act == Act.NodoDoppio && FoesOf(a).Count(b => a.At.To(b.At) <= BoltRange) < 2) return Enumerable.Empty<Fighter>();
-            return FoesOf(a).Where(b => (act != Act.UltimaGoccia || b.poison > 0) && (act != Act.InPosa && act != Act.FacciaAmica || !b.beast) && a.At.To(b.At) <= (NearOnly(act) ? Reach : BoltRange));
+            return FoesOf(a).Where(b => (act != Act.UltimaGoccia || b.poison > 0) && (act != Act.InPosa && act != Act.FacciaAmica || !b.beast) && a.At.To(b.At) <= (act == Act.Lama || act == Act.Rapida ? a.Arm : NearOnly(act) ? Reach : BoltRange));
         }
 
         public bool CanTargetLamp => S.lampUp && (S.action || S.bolts > 0) && Current != null && Current.pacted && !Current.clumsy;
 
-        public static bool IsBonus(Act act) => act == Act.Spinta || act == Act.Pozione || act == Act.Strappo || act == Act.Rapida || Spells.Find(act)?.Bonus == true;
+        public static bool IsBonus(Act act) => act == Act.Spinta || act == Act.Pozione || act == Act.Strappo || act == Act.Rapida || ItemBonus(act) || Spells.Find(act)?.Bonus == true;
 
         /// <summary>Nel primo scontro si comincia con la Deflagrazione; le altre arrivano nei giri dopo.</summary>
         public bool Unlocked(Act act) => !S.lessons || S.round >= (act == Act.Deflagrazione ? 1 : act == Act.Pozione ? 3 : 2);
@@ -355,6 +377,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (a.clumsy && (act == Act.Deflagrazione || Spells.Find(act) != null)) return "armatura troppo scomoda";
             if (act == Act.Rapida && !a.nimble) return "dopo un colpo a segno";
             if (act == Act.Pozione) return a.potions <= 0 ? "finita" : a.hp >= a.maxHp ? "sei sano" : null;
+            if (WithItem(act)) return WhyNotItem(a, act);
             if (act == Act.Deflagrazione && S.lampUp) return null;
             if (act == Act.Strappo && a.tied.Length > 0 && a.tiedNow) return "dal prossimo turno";
             var spell = Spells.Find(act);
@@ -362,7 +385,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 if (!a.Knows(act)) return "non la conosce";
                 if (spell.Reaction) return a.charges > 0 ? "scatta da solo" : "cariche finite";
-                if (!spell.Cantrip && a.charges <= 0) return "cariche finite";
+                if (!spell.Cantrip && a.charges <= 0 && a.Holding(act) == null) return "cariche finite";
                 if (act == Act.Seta || OnGround(act)) return null;
                 if (act == Act.ZampeRagno) return a.climbing > 0 ? "già appeso" : null;
                 if (act == Act.Doppi) return a.copies > 0 ? "ci sono già" : null;
@@ -431,7 +454,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case Act.Spinta: Push(a, b); break;
                 case Act.Pozione: Drink(a); break;
                 case Act.Rialza: Raise(a, b); break;
-                default: Cast(a, b, act); break;
+                default:
+                    if (WithItem(act)) UseItem(a, b, act);
+                    else Cast(a, b, act);
+                    break;
             }
         });
 
@@ -497,6 +523,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
                         shown = new List<Spot> { a.At };
                         if (Stumbles(a, thorny)) return;
                         if (thorny >= 1) thorny = 0;
+                    }
+                    if (Treads(a) is { } trap)
+                    {
+                        shown.Add(a.At);
+                        Tell(FightEventKind.Cammina, a).Path = shown;
+                        S.moveLeft = 0;
+                        Spring(a, trap);
+                        return;
                     }
                     // La tela è della patrona: chi ha un patto ci passa.
                     // Girando un angolo si sfiora l'ostacolo: ci si impiglia un passo più in là, non dentro.

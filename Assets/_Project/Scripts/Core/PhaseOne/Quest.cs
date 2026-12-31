@@ -111,6 +111,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             foreach (var q in s.quests) q.missed = false;
             Devourer.Tick(s, map);
             Residents.Evening(s, map, Town(s));
+            Keepsakes.Evening(s, Town(s));
             foreach (var q in Here(s).ToList())
             {
                 if (q.whispered && q.born == 0) q.born = s.day;

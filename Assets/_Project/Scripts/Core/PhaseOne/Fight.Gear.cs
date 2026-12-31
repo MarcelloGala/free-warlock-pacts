@@ -30,7 +30,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>I danni in più dell'arma, contro questo bersaglio.</summary>
         private int Edge(Fighter a, Fighter b) =>
-            (a.Has(Items.LiveTrap) && b.stuck ? Dice.Die(6) : 0) + (a.Has(Items.Despair) && a.hp * 2 < a.maxHp ? 2 : 0);
+            (a.Has(Items.LiveTrap) && b.stuck ? Dice.Die(6) : 0) + (a.Has(Items.Despair) && a.hp * 2 < a.maxHp ? 2 : 0) + (a.Has(Items.Undead) && b.bones ? Dice.Die(6) : 0);
 
         /// <summary>I danni in più della Deflagrazione, secondo quello che ha addosso.</summary>
         private static int BoltEdge(Fighter a)
@@ -101,7 +101,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Il Fendente prosegue su un secondo nemico accanto al primo.</summary>
         private void Cleave(Fighter a, Fighter b)
         {
-            var c = FoesOf(a).Where(f => f != b && a.At.To(f.At) <= Reach + 0.05f && b.At.To(f.At) <= Reach && !(a.mine && Spared(f))).OrderBy(f => f.hp).FirstOrDefault();
+            var c = FoesOf(a).Where(f => f != b && a.At.To(f.At) <= a.Arm + 0.05f && b.At.To(f.At) <= Reach && !(a.mine && Spared(f))).OrderBy(f => f.hp).FirstOrDefault();
             if (c == null) return;
             var hit = Lands(a, c, Act.Lama, out _);
             var damage = Roll(a);
@@ -149,12 +149,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Il mantello della tela: una volta a scontro la fossa lo restituisce.</summary>
         private bool Floats(Fighter b, Spot edge)
         {
-            if (!b.Has(Items.SoftFall) || b.floated) return false;
+            if (!b.Has(Items.Feather) && (!b.Has(Items.SoftFall) || b.floated)) return false;
             b.floated = true;
             b.MoveTo(Free(edge) ? edge : NextTo(edge));
             var e = Tell(FightEventKind.Balza, b);
             e.Path = new System.Collections.Generic.List<Spot> { b.At };
-            e.Text = $"Il mantello si apre, e {b.name} risale dalla fossa.";
+            e.Text = $"{(b.Has(Items.Feather) ? "L’anello lo tiene su" : "Il mantello si apre")}, e {b.name} risale dalla fossa.";
             return true;
         }
     }

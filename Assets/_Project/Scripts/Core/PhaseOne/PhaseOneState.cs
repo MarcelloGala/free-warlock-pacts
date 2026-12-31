@@ -342,6 +342,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public Fighter Fosco()
         {
             var f = Wardrobe.Dress(Bestiary.Fosco(MaxHp, MaxHp, PotionsForFight), KitOf(Cast.Fosco), Wardrobe.BodyOf(this, Cast.Fosco));
+            Supplies.Pack(f, bag.Where(x => !x.Empty).SelectMany(x => Enumerable.Repeat(x.item, x.count)));
             f.spells.AddRange(spells);
             f.charges = spells.Count > 0 ? Spells.Charges(level) : 0;
             f.branch = branch;
@@ -439,6 +440,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 KitOf(f.id).potions = f.potions;
                 Classes.Keep(KitOf(f.id), f);
             }
+            foreach (var f in fight.fighters.Where(f => f == fosco || f.mine && Friend(f.id))) Supplies.Used(this, f.id, f);
             Clock.Pass(this, Clock.Fight);
             var afterAmbush = ambush ? Ambush.Close(this, won) : null;
             if (woods)

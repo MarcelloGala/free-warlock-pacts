@@ -39,7 +39,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (Is(a, Classes.Barbarian, 2) && a.Did(Act.Ira) && (a.temper != Classes.Timid || a.hp > a.maxHp * 0.6f)) Now(a, Act.AttaccoIrruento);
             Deed(a, false);
             if (S.over || !a.Alive) return;
-            if (Is(a, Classes.Fighter, 2) && !a.Did(Act.AzioneImpetuosa) && !S.action && Handy(a) is { } more && (Strong(a, more) || FoesOf(a).Count() > 1 || S.round > 1))
+            if (Is(a, Classes.Fighter, 2) && !a.Did(Act.AzioneImpetuosa) && !S.action && InReach(a) is { } more && (Strong(a, more) || FoesOf(a).Count() > 1 || S.round > 1))
             {
                 Once(a, Act.AzioneImpetuosa);
                 Mark(a, "Azione impetuosa");
@@ -51,7 +51,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>Il nemico che può colpire da dove si trova.</summary>
-        private Fighter Handy(Fighter a) => FoesOf(a).Where(b => !b.Overlooked && !Spared(b) && a.At.To(b.At) <= (a.archer ? BoltRange : Reach + 0.05f)).OrderByDescending(b => b.hp).FirstOrDefault();
+        private Fighter InReach(Fighter a) => FoesOf(a).Where(b => !b.Overlooked && !Spared(b) && a.At.To(b.At) <= (a.archer ? BoltRange : Reach + 0.05f)).OrderByDescending(b => b.hp).FirstOrDefault();
 
         /// <summary>Chi sta volentieri lontano dalla mischia.</summary>
         private static bool Soft(Fighter a) => a.cls == Classes.Wizard || a.cls == Classes.Bard || a.cls == Classes.Cleric && a.temper == Classes.Timid;
@@ -352,7 +352,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             double best = 0;
             Action go = null;
-            var hard = Hard(a);
+            var hard = SaveDc(a);
             var foes = FoesOf(a).Where(f => f.At.To(a.At) <= BoltRange && (!InShadow(f.At) || InShadow(a.At))).ToList();
             var awake = FoesOf(a).Count(f => !Spared(f));
             var allies = Living.Where(f => f.mine == a.mine && f != a).ToList();

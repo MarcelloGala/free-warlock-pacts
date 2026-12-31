@@ -158,7 +158,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             foreach (var q in s.quests.Where(q => q.id == s.errand && q.Open || q.done).Reverse().Take(Remembered))
             {
                 var story = Story.Of(q);
-                if (q.done) Add(story.Title, done, new[] { story.Outcome(s) }.Concat(q.checks.Select(Checks.Short)).ToArray());
+                if (q.done) Add(story.Title, done, new[] { story.Outcome(s), q.failed ? "" : Keepsakes.Fate(q, story.End(s)) }.Concat(q.checks.Select(Checks.Short)).Where(x => x.Length > 0).ToArray());
                 else Add(story.Title, open, story.Sheet);
             }
             if (s.threads.Contains(Beast.PoacherThread)) Add("La bestia dei pascoli", done, Beast.Outcome(s));

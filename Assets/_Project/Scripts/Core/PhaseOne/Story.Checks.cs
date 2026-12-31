@@ -58,18 +58,21 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             if (Trail is not { } c) return Clues[way].Then;
             var l = new List<Line> { Checks.Told(c) };
-            if (c.Passed) l.AddRange(Clues[way].Then);
+            if (c.Passed) l.AddRange(way == Second ? Understood : Clues[way].Then);
             else l.AddRange(way == 0 ? Creaked : way == Second ? Puzzled : Ridiculed);
             if (Hunch is { } h)
             {
                 l.Add(new Line(Tale, $"Intanto {Cast.True(h.who)} guarda dove gli altri non hanno guardato.").Exactly());
                 l.Add(Checks.Told(h));
-                if (h.Passed) l.AddRange(Clues[Second].Then);
+                if (h.Passed) l.AddRange(Understood);
                 else l.Add(new Line(Tale, "Era solo un sasso. Un bel sasso, però."));
             }
             if (Q.shortcut) l.Add(new Line(Tale, One("Guardando così bene per terra trovano anche un sentiero più corto. Per tornare ci metteranno meno.", "Tra due siepi c’è un passaggio che non è su nessuna mappa. Al ritorno è mezz’ora di fango in meno.", "Le tracce tagliano per una strada che nessuno aveva nominato. Al ritorno faranno quella.")));
             return l;
         }
+
+        /// <summary>La verità, e la cosa che la dice.</summary>
+        private IEnumerable<Line> Understood => Clues[Second].Then.Append(Keepsakes.Clue(Q));
 
         private Line[] Creaked => One(
             new[] { new Line(Tale, "Nel raggio di un miglio c’è un solo ramo secco. Fosco lo trova con il piede."), new Line(O, "Ormai lo sanno."), new Line(F, "Magari pensano che sia un cervo."), new Line(O, "Un cervo non chiede scusa al ramo.") },

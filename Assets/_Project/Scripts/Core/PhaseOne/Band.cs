@@ -330,7 +330,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 else p.band.mates.Find(m => m.id == o.id).hp = Math.Max(1, Math.Min(Fighter(p, o.id).maxHp, o.hp));
                 KitOf(p, o.id).potions = o.potions;
                 Classes.Keep(KitOf(p, o.id), o);
+                Use(p, o);
             }
+        }
+
+        /// <summary>Quello che ha usato in uno scontro non c'è più.</summary>
+        private static void Use(PactedState p, Fighter o)
+        {
+            foreach (var item in o.spent) KitOf(p, o.id).own.Remove(item);
+            o.spent.Clear();
         }
 
         /// <summary>Girano la città fino a sera, ognuno per conto suo.</summary>
@@ -575,6 +583,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 {
                     KitOf(p, o.id).potions = o.potions;
                     Classes.Keep(KitOf(p, o.id), o);
+                    Use(p, o);
                 }
                 if (!f.won)
                 {

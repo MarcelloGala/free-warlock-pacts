@@ -24,6 +24,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public bool price, ready;
         /// <summary>Per stanotte è finita: si è svegliato, o ha detto di sì.</summary>
         public bool over;
+        /// <summary>Una frase che non capisce, stanotte, non lo spaventa.</summary>
+        public bool calm;
         public string said = "", answer = "";
     }
 
@@ -138,10 +140,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var t = Residents.Find(s, town)?.town;
             if (t == null || !Suits(t, t.Get(who)) || Busy(s, town, who) != null) return null;
             var k = Find(s, town, who);
+            var first = s.sleepers.All(x => x.town != town);
             if (k == null) s.sleepers.Add(k = new SleepTalk { town = town, who = who });
             if (k.night == NightOf(s)) return k.over ? null : k;
             (k.night, k.fear, k.ready, k.over, k.said) = (NightOf(s), 0, false, false, "");
             k.nights++;
+            k.calm = first && Keepsakes.Carries(s, Items.Ribbon);
             var m = new Mind(s, k);
             // Chi c'era può non esserci più.
             if (k.toward.Length > 0 && m.Get(k.toward) == null) k.toward = "";
