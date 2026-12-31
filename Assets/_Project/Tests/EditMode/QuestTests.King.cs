@@ -205,6 +205,19 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
+        public void WhoIsHunted_FindsRoomOnTheBoard_TheSameDay()
+        {
+            for (var seed = 1; seed <= 12; seed++)
+            {
+                var (s, t) = Onstage(seed, 14);
+                Dream(s, Actor(s, t), Good);
+                Wait(s, 1);
+                Assert.That(Masks(s)?.asks.id, Is.EqualTo(t.play.hunted), "seme " + seed);
+                Assert.That(Quests.Here(s).Count(), Is.EqualTo(Quests.Sheets), "nessuno resta senza bacheca, e nessuno ne appende un quarto");
+            }
+        }
+
+        [Test]
         public void TheMasks_CanBeStopped([Range(0, 2)] int end, [Values] bool nello, [Values(1, 2, 3)] int trace)
         {
             var (s, t) = Onstage(trace, 16, nello);

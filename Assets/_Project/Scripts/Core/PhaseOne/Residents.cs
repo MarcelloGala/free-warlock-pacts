@@ -195,6 +195,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
             t.news.AddRange(fresh.OrderByDescending(d => Rules.OfBlight(d) || Rules.OfTale(d)).ThenByDescending(d => d.weight).ThenByDescending(d => d.id).Take(2).OrderBy(d => d.id).Select(d => d.text));
         }
 
+        /// <summary>Chi ha le maschere sotto casa e non ha ancora appeso il suo foglio; null se non c'è nessuno.</summary>
+        internal static string Urgent(PhaseOneState s, string town)
+        {
+            var t = Find(s, town);
+            if (t == null || t.suspicion >= Shut) return null;
+            var x = Rules.Troubles(t.town).Find(y => y.Kind == Trouble.Lines);
+            return x == null || s.quests.Any(q => q.lived && q.town == town && q.deed == x.Deed.id) ? null : Voice(town, x.Giver);
+        }
+
         /// <summary>Un foglio nato da un guaio vero, o null se adesso nessuno ne ha uno da appendere.</summary>
         internal static Quest Sheet(PhaseOneState s, WorldMap map, string town, Func<string, Region> toward)
         {
@@ -203,7 +212,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var open = s.quests.Where(q => q.Open && q.town == town).ToList();
             // In un paesino da conquistare i fili li tengono i mestieri: lì la gente chiede una cosa alla volta.
             var most = t.suspicion >= Wary || Villages.Unsettled(Villages.Find(s, town)) ? 1 : Sheets;
-            if (open.Count(q => q.lived) >= most) return null;
+            if (open.Count(q => q.lived) >= most && Urgent(s, town) == null) return null;
             var used = s.quests.Where(q => q.lived && q.town == town).ToList();
             // Il foglio del pozzo, se nessuno l'ha preso, qualcuno lo riappende.
             var all = Rules.Troubles(t.town).Where(x => used.All(q => q.deed != x.Deed.id || Trouble.OfHim(x.Kind) && q.gone) && Fits(s, town, x)).ToList();
