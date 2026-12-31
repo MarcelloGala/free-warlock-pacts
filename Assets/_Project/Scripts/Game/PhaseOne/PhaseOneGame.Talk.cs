@@ -95,9 +95,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
                             {
                                 SitDown();
                                 bool Other(Line l) => l.Who.Length > 0 && l.Who != main;
+                                var dream = _rig.Place?.Id == "sogno";
                                 var other = lines.Take(State.line + 1).LastOrDefault(Other) ?? lines.Skip(State.line).FirstOrDefault(Other);
+                                // Nel sogno resta in alto sulla tela finché non parla: solo allora si cala.
+                                if (dream && other?.Who == Cast.Tessitrice && !lines.Take(State.line + 1).Contains(other)) other = null;
                                 _rig.ShowWeaver(other?.Who != Cast.Tessitrice);
-                                _view.Say(Cast.Voiced(line), lines.Any(l => l.Who == main) ? main : null, other?.Who, _rig.Place?.Id == "sogno", State.power, offered, () => next = true, Skip, i => choice = i);
+                                _view.Say(Cast.Voiced(line), lines.Any(l => l.Who == main) ? main : null, other?.Who, dream, State.power, offered, () => next = true, Skip, i => choice = i);
                                 _view.CanLeave(still || !town && !CanFly ? null : () =>
                                 {
                                     if (town) _left = true;

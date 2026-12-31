@@ -26,6 +26,8 @@ namespace FreeWarlockPacts.Game.Scene3D
         /// <summary>Ingrandimento e tinta di chi usa il disegno di un altro.</summary>
         public float Size = 1f;
         public Color Tint = Color.white;
+        /// <summary>Quanta luce fa da sé: chi sta lontano nella foschia ne vuole di più per vedersi.</summary>
+        public float Shine = 0.28f;
 
         private readonly StandingSprite _sprite;
         private readonly string _key;
@@ -119,7 +121,7 @@ namespace FreeWarlockPacts.Game.Scene3D
                 frame = _loop ? frame % _strip.Frames : Mathf.Min(frame, _strip.Frames - 1);
                 if (_reverse) frame = _strip.Frames - 1 - frame;
                 _sprite.Set(_strip, frame, Left, Tint, Size);
-                _sprite.Mat.SetFloat("_Glow", 0.28f + Flash * 1.6f);
+                _sprite.Mat.SetFloat("_Glow", Shine + Flash * 1.6f);
                 var push = Mathf.Sin(_lunge * Mathf.PI) * (Left ? -1 : 1);
                 _sprite.Go.transform.localPosition = Feet + new Vector3(push * 0.42f, 0, 0);
                 _sprite.Go.transform.localRotation = Quaternion.Euler(lean * Mathf.Rad2Deg, 0, -push * 12f);
