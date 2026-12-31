@@ -229,7 +229,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var l = new List<string>();
             if (c.taken)
             {
-                l.Add($"È tua, la {(c.fresh ? "governa chi hai scelto tu" : "governa ancora chi c’era")}. Il nido sotto al trono rende {PerDay(c)} di Potere al giorno.");
+                l.Add($"È tua, e la {(c.fresh ? "governa chi hai scelto tu" : "governa ancora chi c’era")}. Il nido sotto al trono rende {PerDay(c)} di Potere al giorno.");
                 l.Add(CrownTales.Since(c));
                 return l;
             }
