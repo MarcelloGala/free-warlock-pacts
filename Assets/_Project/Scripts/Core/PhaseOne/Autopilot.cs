@@ -28,7 +28,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Una supplica resta aperta più a lungo di un momento da vedere.</summary>
         private float Patience => Plea.Open(S) ? Plea.Patience : Bands.Patience;
 
-        private static readonly string[] Fights = { Steps.Agguato, Steps.ScontroPaesino, Steps.ScontroLavoro, Steps.ScontroMura, Steps.ScontroTrono, Steps.ScontroPalazzo };
+        private static readonly string[] Fights = { Steps.Agguato, Steps.ScontroPaesino, Steps.ScontroLavoro, Steps.ScontroMura, Steps.ScontroTrono, Steps.ScontroCacciatori, Steps.ScontroPalazzo };
 
         /// <summary>Sa andare avanti da solo da questa tappa: tutto quello che succede nel mondo aperto, non il racconto.</summary>
         public static bool Knows(string step) => Alone.Contains(step);
@@ -37,7 +37,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             Steps.Mondo, Steps.Cammino, Steps.VersoLavoro, Steps.DalLavoro, Steps.VotoMondo, Steps.SognoMondo, Steps.Agguato, Steps.Gufo, Steps.Riposo, Steps.RiposoLungo, Steps.SognoRiposo, Steps.SognoFogli, Steps.Bacheca,
             Steps.Lavoro, Steps.Bivio, Steps.AttesaLavoro, Steps.ScontroLavoro, Steps.DopoLavoro, Steps.RitornoLavoro, Steps.Incontro, Steps.Paesino, Steps.Vigilia, Steps.Assalto, Steps.ScontroPaesino, Steps.CullaPaesino, Steps.RitirataPaesino,
-            Steps.VigiliaAltamura, Steps.Mura, Steps.ScontroMura, Steps.PiazzaAltamura, Steps.Trono, Steps.ScontroTrono, Steps.ReDeposto, Steps.RitirataAltamura, Steps.VigiliaCitta, Steps.Palazzo, Steps.ScontroPalazzo, Steps.Corona, Steps.RitirataCitta, Steps.Addio, Steps.Gilda, Steps.Alleati, Steps.CentoAnni
+            Steps.VigiliaAltamura, Steps.Mura, Steps.ScontroMura, Steps.PiazzaAltamura, Steps.Trono, Steps.ScontroTrono, Steps.ReDeposto, Steps.RitirataAltamura, Steps.Addio, Steps.Gilda, Steps.Alleati, Steps.CentoAnni,
+            Steps.Cacciatori, Steps.ScontroCacciatori, Steps.DopoCacciatori, Steps.Rivolta, Steps.VigiliaCitta, Steps.Palazzo, Steps.ScontroPalazzo, Steps.Corona, Steps.RitirataCitta
         };
 
         /// <summary>È in una scena che senza la patrona non va avanti: aspetta che lo si guardi.</summary>
@@ -47,12 +48,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static string Short(PhaseOneState s) => s.step switch
         {
             Steps.Mondo => "in città", Steps.Cammino => "in viaggio", Steps.VersoLavoro => "va a un lavoro", Steps.DalLavoro => "torna da un lavoro", Steps.Riposo => "riposa", Steps.RiposoLungo => "sta per dormire", Steps.Giro => "a spasso",
-            Steps.Bacheca => "legge i fogli", Steps.VotoMondo => "vota la strada", Steps.Gufo => "guarda in alto", Steps.Addio => "saluta qualcuno", Steps.Gilda => "è alla gilda", Steps.Alleati => "ti chiede una cosa",
+            Steps.Bacheca => "legge i fogli", Steps.VotoMondo => "vota la strada", Steps.Gufo => "guarda in alto", Steps.Addio => "saluta qualcuno", Steps.Gilda => "è alla gilda", Steps.Alleati => "ti chiede una cosa", Steps.Rivolta => "ti chiede una cosa", Steps.DopoCacciatori => "ti chiede una cosa", Steps.Cacciatori => "ha trovato gli eroi",
             _ => Plea.Open(s) ? "ti sta chiamando" : Timing.Waits(s.step) ? "sogna" : Fights.Contains(s.step) ? "combatte" : Knows(s.step) ? "è occupato" : "ti aspetta"
         };
 
         /// <summary>Un momento da vedere: un sogno, uno scontro, o una scelta in cui la patrona può dire la sua.</summary>
-        public bool Calls => !S.spared && (Timing.Waits(S.step) || Fights.Contains(S.step) || S.step == Steps.Addio || S.step == Steps.Gilda || S.step == Steps.Alleati || S.step == Steps.Bivio && Errands.Of(S) is { } job && Offers(() => job.Decide(S)));
+        public bool Calls => !S.spared && (Timing.Waits(S.step) || Fights.Contains(S.step) || S.step == Steps.Addio || S.step == Steps.Gilda || S.step == Steps.Alleati || S.step == Steps.Rivolta || S.step == Steps.DopoCacciatori && S.hunt.won || S.step == Steps.Bivio && Errands.Of(S) is { } job && Offers(() => job.Decide(S)));
 
         private bool Offers(Func<IReadOnlyList<Line>> script) => script().Skip(S.line).Any(l => l.Choices.Length > 0 && Timing.Offered(S, l).Length > 0);
 
@@ -304,6 +305,21 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     Say(() => CrownTales.Retreat(s));
                     Clock.Sleep(s);
                     s.GoTo(Steps.Mondo);
+                    break;
+                case Steps.Cacciatori:
+                    Say(() => HuntTales.Meet(s));
+                    Fought(s);
+                    break;
+                case Steps.ScontroCacciatori:
+                    Fought(s);
+                    break;
+                case Steps.DopoCacciatori:
+                    Say(() => HuntTales.After(s));
+                    s.GoTo(_t.Hunted());
+                    break;
+                case Steps.Rivolta:
+                    Say(() => Upkeep.Scene(s));
+                    s.GoTo(_t.Parleyed());
                     break;
                 default: throw new InvalidOperationException("Da solo non so fare la tappa " + s.step);
             }

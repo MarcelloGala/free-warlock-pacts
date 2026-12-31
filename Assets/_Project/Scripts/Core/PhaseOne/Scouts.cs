@@ -153,6 +153,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                         if (s.dice.NextDouble() < Crushed)
                         {
                             s.brood.scouts.Remove(x);
+                            Hunt.Spotted(s, x.Goal);
                             told.Add($"A {map.Get(x.Goal).Name} qualcuno ha schiacciato {x.name}. Ha detto «che schifo», e ha pulito la scarpa. Non sa di chi era");
                             break;
                         }

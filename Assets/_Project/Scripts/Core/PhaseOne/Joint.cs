@@ -77,10 +77,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static PactedState Candidate(PhaseOneState s, WorldMap map, bool big)
         {
             if (map == null || s.joint.phase.Length > 0 || !s.InWorld || s.world.order.Length > 0 || s.siege.phase.Length > 0 || !WorldTrip.IsCity(map.Get(s.world.at))) return null;
-            return Bands.Living(s).Where(p => Free(p) && Hours(s, p, map, s.world.at) <= (big ? Far : Near)).OrderBy(p => Hours(s, p, map, s.world.at)).FirstOrDefault();
+            return Bands.Living(s).Where(p => Free(p) && !Hunt.Summoned(s, p) && Hours(s, p, map, s.world.at) <= (big ? Far : Near)).OrderBy(p => Hours(s, p, map, s.world.at)).FirstOrDefault();
         }
 
-        private static bool Free(PactedState p) => p.band.phase == Bands.Rest || p.band.phase == Bands.Dream || p.band.phase == Bands.Sleep || p.band.phase == Bands.Travel || p.band.phase == Bands.Home;
+        internal static bool Free(PactedState p) => p.band.phase == Bands.Rest || p.band.phase == Bands.Dream || p.band.phase == Bands.Sleep || p.band.phase == Bands.Travel || p.band.phase == Bands.Home;
 
         /// <summary>Chi verrebbe a questo lavoro grosso, per dire quanto è pericoloso: chi è già stato chiamato, o chi si può chiamare.</summary>
         private static PactedState Help(PhaseOneState s) => Partner(s) ?? Bands.Living(s).FirstOrDefault(Free);

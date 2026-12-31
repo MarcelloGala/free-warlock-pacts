@@ -393,9 +393,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Villages.Collect(s);
             Siege.Collect(s);
             Crowns.Collect(s);
-            if (!s.Has(Conquest.Planted) || s.day <= s.nestDay) return;
-            s.power += (s.day - s.nestDay) * PerDay(s);
-            s.nestDay = s.day;
+            if (s.Has(Conquest.Planted) && s.day > s.nestDay)
+            {
+                s.power += (s.day - s.nestDay) * PerDay(s);
+                s.nestDay = s.day;
+            }
+            Upkeep.Pay(s);
         }
     }
 

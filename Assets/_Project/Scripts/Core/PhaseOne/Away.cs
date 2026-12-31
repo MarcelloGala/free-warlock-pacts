@@ -94,6 +94,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case Steps.Addio: return "Sono a tavola, e nessuno tocca la zuppa. Qualcuno ha una cosa da dire.";
                 case Steps.Gilda: return "Sono alla gilda. C’è una sedia vuota, e chi vorrebbe sedersi.";
                 case Steps.Alleati: return "Parlano di un altro gruppo, e guardano tutti Fosco.";
+                case Steps.Cacciatori: return "Sulla strada c’è qualcuno con un’armatura troppo lucida.";
+                case Steps.DopoCacciatori: return "Gli eroi hanno finito. O sono finiti.";
+                case Steps.Rivolta: return "Sono davanti a un pozzo chiuso con delle assi, e la gente ha i forconi.";
                 case Steps.Incontro: return "Al tavolo accanto c’è qualcuno di strano.";
                 default: return "Stanno parlando.";
             }

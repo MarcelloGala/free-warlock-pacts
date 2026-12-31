@@ -330,6 +330,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Steps.ScontroPalazzo: return CrownBattle();
                 case Steps.Corona: return CrownThrone();
                 case Steps.RitirataCitta: return CrownRetreat();
+                case Steps.Cacciatori: return HuntersMeet();
+                case Steps.ScontroCacciatori: return HuntersBattle();
+                case Steps.DopoCacciatori: return HuntersAfter();
+                case Steps.Rivolta: return Uprising();
                 case Steps.Incontro: return Encounter();
                 case Steps.Lettera: return LetterNight();
                 case Steps.SognoPatto: return PactDream();

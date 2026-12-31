@@ -171,6 +171,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             s.brood = new BroodState();
             s.rite = new RiteState();
             s.joint = new JointState();
+            // Gli eroi hanno smesso di cercarlo quando sono morti di vecchiaia, e chi doveva una paga anche.
+            s.hunt = new HuntState();
+            s.upkeep = new UpkeepState { day = s.day };
             s.facts.RemoveAll(Siege.All.Select(x => x.Fact).Concat(Siege.Passed).Contains);
             s.follow = "";
             // Dove ha regnato la patrona qualcuno se lo ricorda, senza sapere cosa: è un filo in meno da trovare.

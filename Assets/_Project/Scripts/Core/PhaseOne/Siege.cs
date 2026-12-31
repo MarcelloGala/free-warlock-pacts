@@ -417,12 +417,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     id = Ram, kind = Ram, name = "Ariete", mine = true, hp = RamHp, maxHp = RamHp, armor = 14, speed = 5, toHit = 7, damageDie = 12, damageBonus = 6, weapon = "la fronte", initiative = -2, weight = 6, will = 2, beast = true
                 }, RamAt));
             for (var i = 0; i < count; i++)
-                all.Add(PhaseOneState.Put(new Fighter
-                {
-                    id = Soldier + (i + 1), kind = Soldier, name = "Soldato", mine = true, hp = SoldierHp, maxHp = SoldierHp, armor = 13, speed = 6, toHit = 5, damageDie = 6, damageBonus = 2, weapon = "la lancia", initiative = 1, weight = 1, beast = true
-                }, SoldiersAt[i]));
+                all.Add(PhaseOneState.Put(Trooper(i + 1), SoldiersAt[i]));
             return all;
         }
+
+        /// <summary>Un soldato della covata, dal numero che porta.</summary>
+        internal static Fighter Trooper(int number) => new Fighter
+        {
+            id = Soldier + number, kind = Soldier, name = "Soldato", mine = true, hp = SoldierHp, maxHp = SoldierHp, armor = 13, speed = 6, toHit = 5, damageDie = 6, damageBonus = 2, weapon = "la lancia", initiative = 1, weight = 1, beast = true
+        };
 
         private static Fighter Human(string id, string name, int hp, string kind)
         {

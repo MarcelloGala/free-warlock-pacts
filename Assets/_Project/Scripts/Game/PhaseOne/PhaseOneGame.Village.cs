@@ -51,10 +51,14 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var why = Villages.WhyNot(State, v);
             var price = Villages.Price(State, v);
             var text = (here ? "Sono qui." : Trip.About(v.id) + (Trip.W.ideas.Contains(v.id) ? $". {Capital(Trip.WhoWants(v.id))}." : ".")) + "\n" + string.Join("\n", Villages.Report(State, v));
+            var rising = Upkeep.Rising(State, v.id);
+            if (rising) why = Upkeep.WhyNot(State);
+            // Quando si può riprovare sta scritto nella scheda, non solo nel bottone spento.
+            if (rising && why != null) text += "\n" + why;
+            var order = rising ? (label: "Manda Fosco a calmarli", on: why == null, strong: true, go: (System.Action)CalmVillage) : v.taken || State.world.order == v.id ? default : (label: price == 0 ? "Ordina di riprovarci" : $"Ordina di prenderlo · {price} Potere", on: why == null, strong: true, go: (System.Action)(() => GiveOrder(v.id)));
             var now = text + why + price + here;
             if (now == _villageShown) return;
             _villageShown = now;
-            var order = v.taken || State.world.order == v.id ? default : (label: price == 0 ? "Ordina di riprovarci" : $"Ordina di prenderlo · {price} Potere", on: why == null, strong: true, go: (System.Action)(() => GiveOrder(v.id)));
             _view.PlaceCard(v.name, text, order, here || v.taken ? ("Guarda il paese", true, false, () => EnterPlace(WorldMap.Get(v.id))) : default);
         }
 

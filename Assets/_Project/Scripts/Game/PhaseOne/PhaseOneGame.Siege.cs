@@ -31,7 +31,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             {
                 if (!Playing) return;
                 // Va il primo che c'è, da qualunque nido.
-                if (Scouts.Nests(State).Any(nest => Army.Guard(State, nest))) Paid();
+                if (Scouts.Nests(State).Any(nest => Army.Assign(State, nest))) Paid();
             };
             _view.SiegeAsked += () => OpenVillage(Scouts.Altamura);
             _view.KingdomNamed += name =>

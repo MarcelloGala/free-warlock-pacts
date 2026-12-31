@@ -110,7 +110,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
                     }
                     OpenCity(false);
                     OpenVillage(null);
-                    _view.PlaceCard(name, about);
+                    if (name == WorldBoard.Hunters && Watched == null) ShowHunt();
+                    else _view.PlaceCard(name, about);
                 };
                 if (!_landTried)
                 {
@@ -230,6 +231,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (Warden.News(State, Trip.Map) is { } warden) briefing.Add(warden);
             if (Truces.News(State) is { } truce) briefing.Add(truce);
             if (Ages.News(State) is { } century) briefing.Add(century);
+            if (Hunt.News(State, Trip.Map) is { } heroes) briefing.Add(heroes);
             briefing.AddRange(Journal.Quests(State).Where(e => e.State == JournalEntry.Mark.Open));
             _view.WorldNews(briefing, Journal.Chronicle(State), Journal.Lord(State), State.power);
         }
