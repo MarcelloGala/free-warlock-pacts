@@ -107,6 +107,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 };
                 Devourer.Afflict(s, t);
                 AshKing.Afflict(s, t);
+                Warden.Afflict(s, t);
+                Truces.Hush(s, t);
                 s.towns.Add(t);
             }
             CatchUp(s, t);
@@ -120,6 +122,26 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return id.Aggregate(s.folkSeed, (n, c) => unchecked(n * 31 + c)) & 0x3fffffff;
         }
 
+        /// <summary>
+        /// Sono passati cento anni. Ogni paese già visto ha i suoi sopravvissuti e i suoi nipoti, e di quello che si mormorava ne resta metà; quelli mai visti
+        /// si popolano quando ci si arriva, come sempre.
+        /// </summary>
+        internal static void Later(PhaseOneState s, WorldMap map)
+        {
+            s.folkSeed = Math.Max(1, unchecked(s.folkSeed * 31 + 7919) & 0x3fffffff);
+            foreach (var t in s.towns)
+            {
+                var home = t.id == WorldTrip.Home;
+                t.town = Settlers.Later(t.town, Ages.Years, home ? Village : WorldTrip.IsCity(map?.Get(t.id)) ? City : Village, Seed(s, t.id), home ? Settlers.Gormash : null);
+                (t.start, t.told, t.suspicion) = (s.day - Before, -1, t.suspicion / 2);
+                t.news.Clear();
+                Devourer.Afflict(s, t);
+                AshKing.Afflict(s, t);
+                Warden.Afflict(s, t);
+                CatchUp(s, t);
+            }
+        }
+
         private static void CatchUp(PhaseOneState s, LivingTown t) => Reach(s, t, s.day);
 
         /// <summary>Il paese vive fino a quel giorno della partita, anche se il gruppo è altrove.</summary>
@@ -128,6 +150,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Bind(s, t);
             var cooling = Keepsakes.Carries(s, Items.Button) ? Quicker : Cooling;
             t.town.play.guarded = s.quests.Any(q => q.id == s.errand && q.Open && q.story == Trouble.Lines && q.town == t.id);
+            t.town.still.guarded = s.quests.Any(q => q.id == s.errand && q.Open && q.story == Trouble.Stone && q.town == t.id);
             while (t.town.day < day - t.start)
             {
                 t.town.Pass();
@@ -180,7 +203,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 q.after = after != null ? "Ci hanno pensato loro. " + after.text : "Chi l’aveva appeso è venuto a riprenderselo, e non ha voluto dire perché.";
             }
             News(t);
-            if ((Devourer.Rumour(s, map, town) ?? AshKing.Rumour(s, map, town)) is { } far) t.news.Add(far);
+            if ((Truces.Rumour(s) ?? Devourer.Rumour(s, map, town) ?? AshKing.Rumour(s, map, town) ?? Warden.Rumour(s, map, town) ?? Ages.Rumour(s)) is { } far) t.news.Add(far);
         }
 
         // Di pozzi ce n'è uno solo: resta quello anche se intanto è arrivata la fame.
@@ -192,7 +215,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             t.news.Clear();
             var fresh = t.town.deeds.Skip(Math.Max(0, t.told + 1)).Where(d => !d.hidden && d.weight >= 5 && d.kind != "spedizione" && d.day > t.town.day - 15).ToList();
             t.told = t.town.deeds.Count - 1;
-            t.news.AddRange(fresh.OrderByDescending(d => Rules.OfBlight(d) || Rules.OfTale(d)).ThenByDescending(d => d.weight).ThenByDescending(d => d.id).Take(2).OrderBy(d => d.id).Select(d => d.text));
+            t.news.AddRange(fresh.OrderByDescending(d => Rules.OfBlight(d) || Rules.OfTale(d) || Rules.OfStill(d)).ThenByDescending(d => d.weight).ThenByDescending(d => d.id).Take(2).OrderBy(d => d.id).Select(d => d.text));
         }
 
         /// <summary>Chi ha le maschere sotto casa e non ha ancora appeso il suo foglio; null se non c'è nessuno.</summary>
@@ -237,8 +260,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (y.Kind == Trouble.Well && Devourer.Returned(s, town)) q1.what = LifeWell.Again;
             Quests.Weigh(s, q1);
             if (q1.what == LifeWell.Again) q1.force *= Devourer.Ready;
+            if (Lord(q1.story) != null && Truces.On(s, town)) q1.force *= Truces.Unready;
             return q1;
         }
+
+        /// <summary>Contro quale Lord è questo foglio; null se è un guaio come gli altri.</summary>
+        internal static string Lord(string story) => Trouble.OfHim(story) ? Rivals.Hunger : story == Trouble.Lines ? Rivals.Ash : story == Trouble.Stone ? Rivals.Stone : null;
 
         /// <summary>Durante il racconto il capo e Dagna hanno già la loro parte; dopo la conquista il capo di prima non chiede più niente a nessuno.</summary>
         private static bool Fits(PhaseOneState s, string town, Trouble x)
@@ -256,8 +283,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var x = t == null ? null : Rules.Troubles(t.town).FirstOrDefault(y => Same(y, q));
             if (Trouble.OfHim(q.story)) Devourer.Settle(s, q, end);
             if (q.story == Trouble.Lines) AshKing.Settle(s, q, end);
+            if (q.story == Trouble.Stone) s.Remember(Warden.Known);
+            if (Lord(q.story) is { } lord && end != LifeStory.Dark) Truces.Break(s, lord, q.town);
             if (x == null) return;
             var d = Rules.Settle(t.town, x, end, s.WithNello ? "Fosco e gli altri" : "Fosco e Ottavia");
+            // Il rumore del gruppo si sente: la prossima notte la statua guarda la loro finestra.
+            if (q.story != Trouble.Stone && !t.town.still.stopped) Rules.Plant(t.town, d, end == LifeStory.Dark);
+            if (end == (q.story == Trouble.Stone ? 0 : LifeStory.Dark)) Warden.Watch(s, t);
             t.told = Math.Max(t.told, d.id);
             s.notes.Add(d.text);
             if (!aimed) return;

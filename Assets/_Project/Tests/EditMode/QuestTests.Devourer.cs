@@ -51,6 +51,8 @@ namespace FreeWarlockPacts.Tests
             Assert.That(s.devourer.city, Is.Empty);
             Wait(s, 1);
             Assert.That(s.devourer.city, Is.EqualTo(First));
+            // Finché Altamura è in piedi si ferma a quattro (vedi QuestTests.Ages).
+            (s.siege.taken, s.siege.day) = (true, 0);
             Wait(s, 400);
             Assert.That(s.devourer.taken, Is.Unique.And.Not.Contain("altamura").And.Not.Contain(WorldTrip.Home));
             Assert.That(s.devourer.taken.Count, Is.EqualTo(5), "cinque città in circa un anno: riposa sempre di più");

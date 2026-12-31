@@ -122,8 +122,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public void Open()
         {
             Villages.Appear(S, Map);
+            Truces.Tick(S, Map);
             Devourer.Tick(S, Map);
             AshKing.Tick(S, Map);
+            Warden.Tick(S, Map);
             if (Leg != null || !S.InWorld && S.step != Steps.Mondo) return;
             if (W.at.Length == 0 || Map.Get(W.at) == null) Begin();
             // Partite salvate quando si andava ovunque: chi è fermo sceglie una città, chi cammina finisce il viaggio.
@@ -149,6 +151,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>Da dove si misurano le distanze.</summary>
         private string From => Leg != null ? Leg.A : W.at;
+
+        /// <summary>Da capo: di nuovo a Gormash, con delle strade tra cui scegliere (vedi <see cref="Ages"/>).</summary>
+        internal static void Restart(PhaseOneState s, WorldMap map) => new WorldTrip(s, map).Begin();
 
         /// <summary>La prima volta sono a Gormash, e conoscono solo la strada fatta dalla rovina.</summary>
         private void Begin()
@@ -525,7 +530,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Si comincia a votare. In città, prima, si guarda se a qualcuno manca qualcosa: se è almeno la metà si vota se restare.</summary>
         private string Vote()
         {
-            W.stay = !Deciding && InTown && !S.life.stayed && Party.Count(Misses) * 2 >= Party.Count;
+            W.stay = !Deciding && InTown && Warden.Stiff(S) || !Deciding && InTown && !S.life.stayed && Party.Count(Misses) * 2 >= Party.Count;
             return Steps.VotoMondo;
         }
 
@@ -589,6 +594,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         public List<Line> Morning()
         {
+            if (W.stay && Warden.Stiff(S)) return Warden.Morning(S);
             string his = NameOf(FoscoVote), hers = NameOf(OttaviaVote);
             if (W.stay) return StayTalk();
             var moment = Clock.Moment(S.Hour);
@@ -681,6 +687,18 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Il voto è chiuso: partono, o restano un altro giorno. Da chiamare prima di cambiare tappa: rende quella che comincia.</summary>
         public string Depart()
         {
+            if (Warden.Stiff(S))
+            {
+                // Se la patrona l'ha scosso la giornata va avanti come le altre; se no ci pensa Ottavia, e intanto si è fatta sera.
+                var lost = W.stay && !Warden.Moved(S);
+                Warden.Loosen(S);
+                if (W.stay)
+                {
+                    W.stay = false;
+                    if (lost) (W.stayedOn, W.slept, S.life.extra) = (S.day, false, true);
+                    return Steps.Mondo;
+                }
+            }
             var tied = W.stay && Party.Count(Stays) * 2 == Party.Count;
             var wins = FoscoWins;
             if (W.stay && Staying)
@@ -1092,6 +1110,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     S.life.extra = true;
                     return null;
                 }
+                if (Warden.Stiff(S)) return S.Hour < VotesTo ? Vote() : null;
                 return !Offers ? S.Hour < VotesTo ? Vote() : null : S.Hour < PeopleTo ? Steps.Bacheca : null;
             }
             if (Here != null && Here.Inhabited && Clock.Now(S) > W.since + 1) News.AddRange(Market.Visit(S));

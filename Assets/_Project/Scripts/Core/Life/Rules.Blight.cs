@@ -55,6 +55,11 @@ namespace FreeWarlockPacts.Core.Life
             if (m.lost) Fed(t, f);
             else if (m.lean > 0) Recover(t, f);
             if (m.since == 0 || m.lost || t.day < m.since) return;
+            if (t.Quiet(Rivals.Hunger))
+            {
+                m.since++;
+                return;
+            }
             var stage = m.Stage(t.day);
             if (stage > m.told)
             {

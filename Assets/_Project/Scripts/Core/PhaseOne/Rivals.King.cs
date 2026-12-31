@@ -70,7 +70,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 }
             if (d.city.Length == 0)
             {
-                if (s.day < d.next || Choose(s, map) is not { } r) return;
+                if (s.day < d.next || Ages.Waits(s, Ages.Ash) || Choose(s, map) is not { } r) return;
                 (d.city, d.since, d.rumour) = (r.Id, s.day, 0);
                 if (Residents.Find(s, r.Id) is { } t) Afflict(s, t);
                 return;
@@ -104,7 +104,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static Region Choose(PhaseOneState s, WorldMap map)
         {
             var home = map.Get(WorldTrip.Home);
-            return map.Regions.Where(r => WorldTrip.IsCity(r) && r.Id != Hers && !Has(s, r.Id) && !Of(s).lost.Contains(r.Id) && !Devourer.Has(s, r.Id)).OrderByDescending(r => WorldMap.Distance(home, r)).ThenBy(r => r.Id, StringComparer.Ordinal).FirstOrDefault();
+            return map.Regions.Where(r => WorldTrip.IsCity(r) && r.Id != Hers && !Has(s, r.Id) && !Of(s).lost.Contains(r.Id) && !Devourer.Has(s, r.Id) && !Warden.Has(s, r.Id)).OrderByDescending(r => WorldMap.Distance(home, r)).ThenBy(r => r.Id, StringComparer.Ordinal).FirstOrDefault();
         }
 
         /// <summary>La gente di questa città comincia a recitare, dal giorno giusto anche se il gruppo ci arriva tardi.</summary>

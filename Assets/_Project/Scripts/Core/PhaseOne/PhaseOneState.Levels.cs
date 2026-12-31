@@ -24,6 +24,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>L'esperienza di un giorno passato ad allenarsi.</summary>
         public const int Practice = 200;
 
+        /// <summary>Torna a un livello di prima, con l'esperienza giusta per ricominciare da lì.</summary>
+        internal void Unlearn(int to)
+        {
+            level = to;
+            xp = Threshold(to);
+        }
+
         private static int Threshold(int level) => Thresholds[Math.Max(1, Math.Min(MaxLevel, level)) - 1];
 
         /// <summary>L'esperienza che si vede: un livello già preso vale almeno la sua soglia.</summary>

@@ -37,7 +37,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             Steps.Mondo, Steps.Cammino, Steps.VersoLavoro, Steps.DalLavoro, Steps.VotoMondo, Steps.SognoMondo, Steps.Agguato, Steps.Gufo, Steps.Riposo, Steps.RiposoLungo, Steps.SognoRiposo, Steps.SognoFogli, Steps.Bacheca,
             Steps.Lavoro, Steps.Bivio, Steps.AttesaLavoro, Steps.ScontroLavoro, Steps.DopoLavoro, Steps.RitornoLavoro, Steps.Incontro, Steps.Paesino, Steps.Vigilia, Steps.Assalto, Steps.ScontroPaesino, Steps.CullaPaesino, Steps.RitirataPaesino,
-            Steps.VigiliaAltamura, Steps.Mura, Steps.ScontroMura, Steps.PiazzaAltamura, Steps.Trono, Steps.ScontroTrono, Steps.ReDeposto, Steps.RitirataAltamura, Steps.Addio, Steps.Gilda, Steps.Alleati
+            Steps.VigiliaAltamura, Steps.Mura, Steps.ScontroMura, Steps.PiazzaAltamura, Steps.Trono, Steps.ScontroTrono, Steps.ReDeposto, Steps.RitirataAltamura, Steps.Addio, Steps.Gilda, Steps.Alleati, Steps.CentoAnni
         };
 
         /// <summary>È in una scena che senza la patrona non va avanti: aspetta che lo si guardi.</summary>
@@ -165,6 +165,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     Say(() => Rest.Dream(s));
                     Rest.WakeUp(s);
                     s.GoTo(s.afterRest);
+                    break;
+                case Steps.CentoAnni:
+                    Say(() => Ages.Dream(s));
+                    Ages.Pass(s, _map);
+                    s.GoTo(Steps.Mondo);
                     break;
                 case Steps.SognoFogli:
                     if (s.line == 0 && s.picks.Count == 0)

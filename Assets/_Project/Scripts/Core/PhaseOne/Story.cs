@@ -17,7 +17,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>E un pozzo da cui beve qualcun altro.</summary>
         Thirst,
         /// <summary>E una battuta sbagliata.</summary>
-        Stage
+        Stage,
+        /// <summary>E una statua di troppo.</summary>
+        Stone
     }
 
     /// <summary>

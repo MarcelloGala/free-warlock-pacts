@@ -12,7 +12,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
     {
         public const int Dark = 2;
 
-        public static readonly LifeStory[] Lives = { new LifeTheft(), new LifeMissing(), new LifeThreat(), new LifeBlood(), new LifeMurder(), new LifeDebt(), new LifeWell(), new LifeBread(), new LifeLines() };
+        public static readonly LifeStory[] Lives = { new LifeTheft(), new LifeMissing(), new LifeThreat(), new LifeBlood(), new LifeMurder(), new LifeDebt(), new LifeWell(), new LifeBread(), new LifeLines(), new LifeStone() };
         public static LifeStory Find(string kind) => Array.Find(Lives, l => l.Truth == kind);
         public static Fact FactOf(string kind) => Find(kind).Fact;
 

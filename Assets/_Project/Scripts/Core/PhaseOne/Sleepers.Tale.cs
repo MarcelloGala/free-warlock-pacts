@@ -46,6 +46,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>I pezzi della storia da trascinare nella frase.</summary>
         private static IEnumerable<string> Pieces(Mind m)
         {
+            if (Rules.Wakeable(m.T, m.P)) return new[] { Upright };
             if (!Tells(m)) return new string[0];
             return m.T.play.revolt < 0 ? Ends.Append(Crowning) : Ends;
         }
@@ -75,6 +76,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 return king == m.P ? "Io? Il re sono io? Allora ecco perché avevo la corona in tasca. Pensavo fosse cenere." : $"{king.name}. «E {king.name} si alza, e la città arde.» Sì. Adesso suona giusto. Domani lo dico agli altri.";
             }
             Rules.Rewrite(m.T, m.P, NightOf(s));
+            Truces.Break(s, Rivals.Ash, k.town);
             var left = Rules.Endings - tale.changed.Count;
             s.notes.Add($"{m.P.name}, a {m.T.name}, ha sognato un altro finale. " + (left > 0 ? $"Perché giri da solo ne {(left == 1 ? "serve ancora uno" : "servono ancora " + left)}" : "Adesso gira da solo"));
             return "Finisce così? Così piccolo? Mi piace. Non devo bruciare niente. Domani lo racconto, piano, a qualcuno che non recita bene.";
