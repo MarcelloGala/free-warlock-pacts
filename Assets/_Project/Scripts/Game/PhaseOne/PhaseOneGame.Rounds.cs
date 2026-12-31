@@ -133,6 +133,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _followed = null;
             _rig.Marks?.Clear();
             _view.Trail(null, null);
+            HideShop();
             _view.ShowTown(false, false);
             _view.TownVoice(null);
         }
@@ -257,7 +258,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <summary>La lista delle tappe di oggi di chi si segue.</summary>
         private void ShowTrail(TownLife life, float now)
         {
-            var path = life == null || _followed == null ? null : Routine.Path(life, _followed);
+            // Chi compra apre il banco, e il suo giro intanto si toglie di mezzo.
+            var path = ShowShop(life, now) || life == null || _followed == null ? null : Routine.Path(life, _followed);
             if (path == null || path.Count == 0)
             {
                 _view.Trail(null, null);

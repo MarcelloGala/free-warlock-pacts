@@ -109,7 +109,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var outside = _free && _rig.Place.Id == "gormash";
             foreach (var p in TownMap.Places)
                 _rig.Thread(p.Id, outside && _day.ActiveAt(p.Id) != null ? new Vector3(p.Door.X, p.Top, 1.4f - p.Door.D) : (Vector3?)null);
-            if (!_free) return;
+            if (!_free)
+            {
+                HideShop();
+                return;
+            }
             var round = State.step == Steps.Mondo && _day.Rounds != null && State.life.town == WorldTrip.Home;
             _view.Day(_day, _followed, _followed == null && _rig.Pan == Vector2.zero, Near() is { } chat ? "Partecipa: " + Talkers(chat) : null, round ? who => Routine.Brief(State.life, who, Clock.Now(State)) : (Func<string, string>)null);
             ShowTrail(round ? State.life : null, Clock.Now(State));
@@ -433,6 +437,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             _view.ShowTown(false, false);
             _view.Trail(null, null);
+            HideShop();
             _rig.ClearThreads();
             _open = false;
             _eachFrame = null;

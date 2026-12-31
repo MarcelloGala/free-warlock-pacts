@@ -167,10 +167,16 @@ namespace FreeWarlockPacts.Game
         // ---------------------------------------------------------------- Fase 1
 
         /// <summary>Comincia la Fase 1 dal bozzolo. Non tocca gli slot: ci salva solo il giocatore.</summary>
-        public bool NewPhaseOne() => OpenPhaseOne(PhaseOneState.New(NewSeed));
+        public bool NewPhaseOne() => NewOne(PhaseOneState.New(NewSeed));
 
         /// <summary>Una partita nuova che comincia dopo il primo voto (<see cref="Tutorial"/>).</summary>
-        public bool NewPhaseOneAfterTutorial() => OpenPhaseOne(Tutorial.After(NewSeed));
+        public bool NewPhaseOneAfterTutorial() => NewOne(Tutorial.After(NewSeed));
+
+        private bool NewOne(PhaseOneState state)
+        {
+            state.world.speed = OptSpeed;
+            return OpenPhaseOne(state);
+        }
 
         private int NewSeed => seed != 0 ? seed : Random.Range(1, int.MaxValue);
 
@@ -426,6 +432,8 @@ namespace FreeWarlockPacts.Game
             // Caratteri del gioco (Cinzel per i titoli, Crimson Pro per i testi): generati da tools/ui/costruisci_font.py.
             var fonts = Resources.Load<StyleSheet>("UI/FwpFonts");
             if (fonts != null) root.styleSheets.Add(fonts);
+            var menus = Resources.Load<StyleSheet>("UI/FwpMenu");
+            if (menus != null) root.styleSheets.Add(menus);
 
             // Testo normale in Crimson Pro; se manca, il font di sistema così il testo si vede comunque.
             var font = Resources.Load<Font>("Fonts/CrimsonPro-Regular");

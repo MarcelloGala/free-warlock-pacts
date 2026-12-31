@@ -117,6 +117,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 at = x.place;
             }
             life.plan.AddRange(chosen);
+            if (chosen.Any(x => x.habit == Habits.Buy)) Market.Lay(s, who);
         }
 
         /// <summary>Quanto dura un giro, strada compresa. Finché non c'è l'orario, in <see cref="Stop.until"/> c'è la durata.</summary>
@@ -161,13 +162,24 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return over;
         }
 
+        /// <summary>Quanta sosta è passata, da 0 a 1.</summary>
+        public static float Part(Stop x, float now) => x.until <= x.from ? 1 : Math.Max(0, Math.Min(1, (now - x.from) / (x.until - x.from)));
+
+        /// <summary>Chi è davanti a un banco compra un po' alla volta, mentre ci sta. Rende cosa si è saputo.</summary>
+        public static List<string> Shopping(PhaseOneState s, TownLife life, float now)
+        {
+            var told = new List<string>();
+            foreach (var x in life.plan.Where(x => !x.done && x.habit == Habits.Buy && x.from <= now)) Market.Shop(s, x.who, Part(x, now), told);
+            return told;
+        }
+
         /// <summary>Quello che cambia per il gruppo di Fosco quando uno ha finito una cosa: monete, pozioni, oggetti. Rende cosa si è saputo.</summary>
         public static List<string> Settle(PhaseOneState s, Stop x)
         {
             var told = new List<string>();
             var h = Habits.Find(x.habit);
             if (h.Id == Habits.Sell) Market.Sell(s, x.who, told);
-            else if (h.Id == Habits.Buy) Market.Buy(s, x.who, told);
+            else if (h.Id == Habits.Buy) Market.Shop(s, x.who, 1, told);
             var kit = s.KitOf(x.who);
             if (h.Cost > 0 && kit.coins >= h.Cost) kit.coins -= h.Cost;
             if (h.Gamble && kit.coins > 0)
