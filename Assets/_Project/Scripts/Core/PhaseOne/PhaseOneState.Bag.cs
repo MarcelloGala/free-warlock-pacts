@@ -8,7 +8,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
     public sealed partial class PhaseOneState
     {
         public const int BagSize = 24, MaxStack = 20;
-        private const int RowSize = 6;
+        private const int RowSize = 8;
 
         /// <summary>Le caselle dell'inventario di Fosco, vuote comprese.</summary>
         public List<Stack> bag = new List<Stack>();

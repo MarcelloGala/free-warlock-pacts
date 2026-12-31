@@ -31,6 +31,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public string gift = "";
         /// <summary>Quello che ha già usato oggi delle azioni della sua classe (vedi <see cref="Classes"/>).</summary>
         public List<Usage> spent = new List<Usage>();
+        /// <summary>L'ultima volta che è andato a comprare.</summary>
+        public Counter counter = new Counter();
 
         public string this[Slot s]
         {

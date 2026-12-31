@@ -565,6 +565,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 News.AddRange(told);
                 S.notes.AddRange(told.Where(_ => !Habits.Find(x.habit).Gamble));
             }
+            var bought = Routine.Shopping(S, life, Clock.Now(S));
+            News.AddRange(bought);
+            S.notes.AddRange(bought);
             if (Ready || life.plannedOn == S.day || S.Hour < BedTo) return;
             // Un altro giorno in giro, e un'altra notte: poi si decide.
             W.slept = false;

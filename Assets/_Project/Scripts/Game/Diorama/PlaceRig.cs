@@ -59,6 +59,8 @@ namespace FreeWarlockPacts.Game.Scene3D
         public float Pace = 0.06f;
         /// <summary>Negli scontri la telecamera si sposta un poco verso di lui.</summary>
         public RoomFigure Focus;
+        /// <summary>Quanta parte dello schermo, a destra, è coperta da un pannello: in una stanza si guarda nel pezzo che resta.</summary>
+        public float Covered;
         public float Shake;
 
         /// <summary>L'ora, per Gormash e i suoi interni.</summary>
@@ -631,7 +633,8 @@ namespace FreeWarlockPacts.Game.Scene3D
                     // Le stanze più piccole della locanda si guardano un po' più da vicino.
                     var width = TownRooms.Find(Place.Id)?.Width ?? 13;
                     var stage = Mathf.Min(1.7f, roomy) * Mathf.Lerp(1, width / 13, 0.6f);
-                    var x = Mathf.Clamp(c.x, 3.1f - width / 2, width / 2 - 3.1f) * (roomy > 1.15f ? 0.9f : 0.3f);
+                    var x = Mathf.Clamp(c.x, 3.1f - width / 2, width / 2 - 3.1f) * (roomy > 1.15f ? 0.9f : Covered > 0 ? 0.7f : 0.3f);
+                    x += Covered * Mathf.Tan(16 * Mathf.Deg2Rad) * aspect * 14 * stage;
                     look = new Vector3(x, 1.2f, 0.7f);
                     eye = look + new Vector3(0, 6, -12.6f) * stage;
                     (fov, lean, sharp, soft) = (32, 0.15f, 3.6f, 0.8f);
