@@ -176,9 +176,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         private static readonly Dictionary<string, string[]> Clothes = new Dictionary<string, string[]>
         {
-            [Items.Padded] = new[] { "tunica", "cintura" }, ["cuoio-borchiato"] = new[] { "cuoio" }, ["corazza"] = new[] { "corazza" }, [Items.ChainShirt] = new[] { "maglia" },
+            [Items.Padded] = new[] { "tunica", "cintura" }, ["cuoio-borchiato"] = new[] { "cuoio" }, ["corazza"] = new[] { "corazza" }, ["cuoio"] = new[] { "cuoio" }, ["pelle"] = new[] { "cuoio" }, [Items.Apron] = new[] { "tunica", "cintura" }, ["scaglie"] = new[] { "corazza" }, ["mezza-armatura"] = new[] { "corazza" },
+            ["anelli"] = new[] { "gambali", "maglia" }, ["strisce"] = new[] { "gambali", "corazza" }, ["armatura-completa"] = new[] { "gambali", "corazza" }, [Items.ChainShirt] = new[] { "maglia" },
             [Items.ChainMail] = new[] { "gambali", "maglia" }, ["tunica-seta"] = new[] { "seta" }, [Items.Boots] = new[] { "stivali" }, ["bracciali"] = new[] { "bracciali" }, ["guanti"] = new[] { "bracciali" },
-            ["zaino"] = new[] { "zaino" }, ["mantello"] = new[] { "mantello" }, ["mantello-tela"] = new[] { "mantello" }, ["elmo"] = new[] { "elmo" }, ["cappuccio-velato"] = new[] { "cappuccio" }
+            ["zaino"] = new[] { "zaino" }, ["mantello"] = new[] { "mantello" }, ["mantello-elfico"] = new[] { "mantello" }, ["mantello-protezione"] = new[] { "mantello" }, [Items.BearCloak] = new[] { "mantello" },
+            ["elmo-comprensione"] = new[] { "elmo" }, ["stivali-molleggiati"] = new[] { "stivali" }, ["guanti-orco"] = new[] { "bracciali" }, ["mantello-tela"] = new[] { "mantello" }, ["elmo"] = new[] { "elmo" }, ["cappuccio-velato"] = new[] { "cappuccio" }
         };
 
         /// <summary>Dallo strato più vicino alla pelle a quello più esterno.</summary>

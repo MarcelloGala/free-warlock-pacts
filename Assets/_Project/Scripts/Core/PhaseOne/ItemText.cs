@@ -16,7 +16,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>La riga sotto il nome: che cos'è, quanto è raro, cosa serve per usarlo.</summary>
         public static string Kind(Item i)
         {
-            var what = !i.Wearable ? "Oggetto"
+            var what = !i.Wearable ? i.Spent ? "Si consuma" : "Oggetto"
                 : i.Slot == Slot.Arma ? "Arma " + (i.Needs == Training.Guerra ? "da guerra" : "semplice") + (i.TwoHanded ? ", a due mani" : "")
                 : i.Slot == Slot.Corpo ? "Armatura " + (i.Needs == Training.Leggere ? "leggera" : i.Needs == Training.Medie ? "media" : "pesante")
                 : i.Slot == Slot.Sinistra && i.Needs == Training.Scudi ? "Scudo" : Items.SlotNames[(int)i.Slot];
@@ -29,17 +29,20 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var l = new List<string>();
             if (i.Slot == Slot.Arma)
             {
-                l.Add($"{i.DamageText(false)} danni" + (i.DieTwoHands > 0 ? $", {i.DamageText(true)} con due mani" : "") + (i.Far ? ", da lontano" : "") + (i.Agile ? ", conta la destrezza" : ""));
+                l.Add($"{i.DamageText(false)} danni" + (i.DieTwoHands > 0 ? $", {i.DamageText(true)} con due mani" : "") + (i.Far ? ", da lontano" : "") + (i.Agile ? ", conta la destrezza" : "") + (i.Long ? ", arriva a 3 metri" : ""));
                 if (i.ToHit != 0 || i.Damage != 0) l.Add(string.Join(", ", new[] { i.ToHit != 0 ? Plus(i.ToHit) + " a colpire" : null, i.Damage != 0 ? Plus(i.Damage) + " ai danni" : null }.Where(x => x != null)));
                 if (i.Mastery != Mastery.Nessuna) l.Add($"{Items.Name(i.Mastery)}: {Items.Text(i.Mastery)}");
             }
             if (i.Slot == Slot.Corpo) l.Add($"Difesa {i.Base}" + (i.DexMax >= 9 ? " più la destrezza" : i.DexMax > 0 ? $" più la destrezza, al massimo {i.DexMax}" : ", la destrezza non conta"));
             if (i.Defense != 0) l.Add(Plus(i.Defense) + " alla Difesa");
+            if (i.Will != 0) l.Add(Plus(i.Will) + " per resistere alle magie");
+            if (i.Blow != 0) l.Add(Plus(i.Blow) + " ai danni da vicino");
+            if (i.Initiative != 0) l.Add(Plus(i.Initiative) + " all’iniziativa: difficile coglierlo di sorpresa");
             if (i.Life != 0) l.Add(Plus(i.Life) + " punti vita");
             if (i.Potions != 0) l.Add(Plus(i.Potions) + " pozione di scorta");
             if (i.Stride > 0) l.Add($"+{(i.Stride * 1.5f).ToString("0.#", CultureInfo.InvariantCulture).Replace('.', ',')} metri di movimento");
             if (i.BoltHit != 0) l.Add(Plus(i.BoltHit) + " a colpire con la Deflagrazione");
-            if (i.Perk.Length > 0) l.Add($"{i.PerkName}: {i.PerkText}");
+            if (i.PerkText.Length > 0) l.Add($"{i.PerkName}: {i.PerkText}");
             if (i.Use.Length > 0) l.Add(i.Use);
             if (l.Count == 0) l.Add("Per ora cambia solo l’aspetto.");
             return l;
@@ -107,6 +110,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Add("Punti vita", now.Worn.Sum(i => i.Life), then.Worn.Sum(i => i.Life), false);
             Add("Passo", now.Worn.Sum(i => i.Stride) * 1.5f, then.Worn.Sum(i => i.Stride) * 1.5f, false, x => $"+{Number(x)} m");
             Add("Deflagrazione", a.boltHit, b.boltHit, false);
+            Add("Contro le magie", a.will, b.will, false);
+            Add("Iniziativa", a.initiative, b.initiative, false);
             Add("Pozioni", now.Worn.Sum(i => i.Potions), then.Worn.Sum(i => i.Potions), false);
             return all;
         }
@@ -116,7 +121,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var l = new List<string>();
             if (i.Slot == Slot.Arma && i.Mastery != Mastery.Nessuna) l.Add($"{Items.Name(i.Mastery)}: {Lower(Items.Text(i.Mastery))}");
-            if (i.Perk.Length > 0) l.Add($"{i.PerkName}: {Lower(i.PerkText)}");
+            if (i.PerkText.Length > 0) l.Add($"{i.PerkName}: {Lower(i.PerkText)}");
             if (l.Count == 0) l.Add(i.Slot == Slot.Arma ? "Nessuna maestria, nessun potere." : "Nessun potere.");
             return l;
         }

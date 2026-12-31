@@ -319,10 +319,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (a.archer) Offer(Act.Tiro, name, a.DamageText + ", da lontano", icon, lines: About($"{a.DamageText} danni da lontano, +{a.toHit} a colpire."));
             else Offer(Act.Lama, name, a.DamageText + ", da vicino", icon, lines: About($"{a.DamageText} danni da vicino, +{a.toHit} a colpire."));
             if (a.nimble) Offer(Act.Rapida, "Secondo colpo", $"1d{a.damageDie}, da vicino", icon, "x2", lines: $"Un altro colpo con la stessa arma: 1d{a.damageDie} danni da vicino, senza altri bonus.");
-            foreach (var id in State.InOrder(a.spells.Prepend(nameof(Act.Deflagrazione))))
+            foreach (var id in State.InOrder(a.spells.Prepend(nameof(Act.Deflagrazione)).Concat(a.Scrolls.Select(x => x.ToString())).Distinct()))
             {
                 var s = Spells.Find(id);
-                if (s != null) Offer(s.Act, s.Name, s.Info + (s.Cantrip ? "" : $" · cariche rimaste {a.charges}"), null, s.Cantrip ? null : a.charges.ToString(), s.Cost + (s.Cantrip ? "" : $" (ne restano {a.charges})"), s.Text);
+                if (s != null && !a.spells.Contains(id)) Offer(s.Act, s.Name, s.Info + " · da un oggetto", null, "1", s.Cost + " (da un oggetto, senza cariche)", s.Text);
+                else if (s != null) Offer(s.Act, s.Name, s.Info + (s.Cantrip ? "" : $" · cariche rimaste {a.charges}"), null, s.Cantrip ? null : a.charges.ToString(), s.Cost + (s.Cantrip ? "" : $" (ne restano {a.charges})"), s.Text);
                 else if (id == nameof(Act.Deflagrazione)) Offer(Act.Deflagrazione, "Deflagrazione", (a.art > 0 ? $"1d10+{a.art}" : "1d10") + (a.blasts > 1 && _fight.S.bolts == 0 ? $", {a.blasts} colpi" : ", da lontano"), null, a.blasts > 1 ? "x" + (_fight.S.bolts > 0 ? _fight.S.bolts : a.blasts) : null, "Azione, gratis",
                     $"Il colpo del patto: {(a.art > 0 ? $"1d10+{a.art}" : "1d10")} danni da lontano.", a.blasts > 1 ? $"Con una sola azione ne partono {a.blasts}, anche su bersagli diversi." : "Può far cadere anche quello che sta appeso.");
             }
@@ -330,6 +331,14 @@ namespace FreeWarlockPacts.Game.PhaseOne
             Offer(Act.Spinta, "Spinta", "sposta di 3 metri", lines: "Spinge un nemico vicino di 3 metri. Verso una fossa è un’ottima idea.");
             if (_fight.Downed(a).Any()) Offer(Act.Rialza, "Rialza", "rimette in piedi un compagno", lines: "Rimette in piedi un compagno a terra, da vicino, con un quarto della vita.");
             Offer(Act.Pozione, "Pozione", "cura 2d4+2", null, a.potions > 0 ? a.potions.ToString() : null, lines: $"Fosco recupera 2d4+2 punti vita. Ne restano {a.potions}.");
+            // Gli oggetti: quelli che ha, uno per tipo.
+            foreach (var group in a.gadgets.Concat(a.supplies).GroupBy(x => x))
+            {
+                var thing = Items.Find(group.Key);
+                if (thing?.Does is not { } does || Spells.Find(does) != null) continue;
+                var once = thing.Wearable;
+                Offer(does, thing.Name, once ? "una volta a scontro" : $"ne hai {group.Count()}", thing.Icon, once ? "1" : group.Count().ToString(), lines: once ? $"{thing.PerkName}: {thing.PerkText}" : thing.Use);
+            }
             items.Add(new PhaseOneView.Command { Label = "Fine turno", Info = $"{Meters(_fight.S.moveLeft)} m rimasti", Lines = new[] { $"Tocca agli altri. {Cast.Name(Lead)} può ancora camminare per {Meters(_fight.S.moveLeft)} metri." }, Icon = Icons.EndTurn, Kind = false, Go = () => _endTurn = _waiting });
             _view.Bar(items.ToArray());
         }
@@ -502,6 +511,26 @@ namespace FreeWarlockPacts.Game.PhaseOne
             foreach (var w in _fight.S.webs) DrawWeb(new Spot(w.x, w.d), new Color32(226, 214, 255, 190));
             foreach (var z in _fight.S.zones)
                 if (Enum.TryParse(z.act, out Act act)) DrawArea(act, z.At, act == Act.TelaOmbra ? new Color32(120, 80, 190, 230) : new Color32(255, 235, 245, 220));
+            foreach (var t in _fight.S.traps) DrawTrap(t.At, t.Radius, t.item == Items.Snare, new Color32(235, 225, 205, 230));
+        }
+
+        /// <summary>Triboli e tagliole: punte sparse, o un cerchio con i denti.</summary>
+        private void DrawTrap(Spot at, float r, bool jaw, Color32 color)
+        {
+            var m = _rig.Marks;
+            if (jaw) m.Ring(at.X, at.D, r * 0.7f, color);
+            for (var i = 0; i < 10; i++)
+            {
+                var turn = i * (jaw ? 0.628f : 2.4f);
+                var far = r * (jaw ? 0.7f : 0.25f + 0.075f * i);
+                float x = at.X + Mathf.Cos(turn) * far, d = at.D + Mathf.Sin(turn) * far;
+                if (jaw) m.Line(x, d, at.X + Mathf.Cos(turn) * r * 0.4f, at.D + Mathf.Sin(turn) * r * 0.4f, color, 0.04f);
+                else
+                {
+                    m.Line(x - 0.07f, d - 0.05f, x + 0.07f, d + 0.05f, color, 0.03f);
+                    m.Line(x + 0.05f, d - 0.07f, x - 0.05f, d + 0.07f, color, 0.03f);
+                }
+            }
         }
 
         /// <summary>Collega il cerchio arancione alla cosa appesa che ci cadrà dentro, con i tratteggi e una scritta.</summary>
@@ -522,6 +551,10 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 case Act.PassoSogno:
                 case Act.Teatrino:
                     m.Ring(at.X, at.D, 0.35f, color);
+                    break;
+                case Act.Triboli:
+                    m.Ring(at.X, at.D, Fight.CaltropsRadius, color);
+                    DrawTrap(at, Fight.CaltropsRadius, false, color);
                     break;
                 case Act.TelaOmbra:
                     m.Disc(at.X, at.D, Fight.ShadowRadius, new Color32(8, 2, 20, 205));
@@ -583,7 +616,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 if (!f.Alive) continue;
                 s.Figure.Sunk = f.climbing > 0 ? -1.1f : 0;
                 var (tint, _) = Portraits.Look(f.kind);
-                s.Figure.Tint = f.hidden ? new Color(0.35f, 0.3f, 0.5f) : f.poison > 0 ? tint * new Color(0.7f, 1f, 0.6f) : f.asleep > 0 ? tint * new Color(0.55f, 0.6f, 0.95f) : tint;
+                s.Figure.Tint = f.hidden ? new Color(0.35f, 0.3f, 0.5f) : f.burning ? tint * new Color(1f, 0.65f, 0.4f) : f.poison > 0 ? tint * new Color(0.7f, 1f, 0.6f) : f.asleep > 0 ? tint * new Color(0.55f, 0.6f, 0.95f) : tint;
             }
         }
 

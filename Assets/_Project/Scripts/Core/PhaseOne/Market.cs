@@ -26,7 +26,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static bool Open(PhaseOneState s) => s.Hour >= Opens && s.Hour < Closes;
 
         /// <summary>Quanto costa una cosa da indossare; chi la rivende ne prende la metà.</summary>
-        public static int Price(Item i) => i.Rarity != Rarity.Comune ? 60 : Loot.IsBetter(i.Id) ? 30 : 12;
+        public static int Price(Item i) => i.Rarity != Rarity.Comune ? 60 : Supplies.Find(i.Id)?.Price ?? (Loot.IsFine(i.Id) ? 120 : Loot.IsBetter(i.Id) ? 30 : 12);
+
+        /// <summary>Quanto paga davvero lui: con il sigillo della carovana, un quinto in meno.</summary>
+        public static int Cost(PhaseOneState s, string who, int price) => Friendly(s, who) ? price - price / 5 : price;
+        private static bool Friendly(PhaseOneState s, string who) => s.KitOf(who).Worn.Any(i => i.Perk == Items.Discount);
 
         /// <summary>Fanno tutti insieme il giro delle botteghe, se oggi non l'hanno ancora fatto: così nei paesini e durante il racconto, mentre in città ci va ognuno per conto suo (vedi <see cref="Routine"/>). Rende com'è andata, una riga per fatto; vuoto se non hanno concluso niente.</summary>
         public static List<string> Visit(PhaseOneState s)
@@ -55,7 +59,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             return spare;
         }
 
-        private static void Lose(PhaseOneState s, string who, string item)
+        internal static void Lose(PhaseOneState s, string who, string item)
         {
             if (Bagged(who)) s.Take(item);
             else s.KitOf(who).own.Remove(item);
@@ -98,6 +102,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
             {
                 var i = Items.Find(id);
                 if (i == null) continue;
+                if (Bagged(who) && s.keepsakes.Exists(k => k.item == id))
+                {
+                    var worth = Keepsakes.Sell(s, id, told);
+                    if (worth == 0) continue;
+                    Lose(s, who, id);
+                    coins += worth;
+                    sold.Add(id);
+                    continue;
+                }
                 if (!Junk.TryGetValue(id, out var price))
                 {
                     // Le cose rare non si vendono, e quelle che gli starebbero meglio di ciò che ha se le tiene.
@@ -116,6 +129,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 if (!sold.Contains(id)) sold.Add(id);
             }
             if (coins == 0) return;
+            if (Friendly(s, who)) coins += coins / 5;
             kit.coins += coins;
             var names = sold.Take(3).Select(id => Items.Find(id).Name.ToLowerInvariant());
             told.Add($"{Cast.Name(who)} ha venduto {string.Join(", ", names)}{(sold.Count > 3 ? " e altro" : "")}: {Coins(coins)}");
@@ -133,9 +147,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var kit = s.KitOf(who);
             var potions = 0;
-            while (kit.coins >= PotionPrice && Potions(s, who) < PotionsWanted(s, who) && Pocket(s, who))
+            var price = Cost(s, who, PotionPrice);
+            while (kit.coins >= price && Potions(s, who) < PotionsWanted(s, who) && Pocket(s, who))
             {
-                kit.coins -= PotionPrice;
+                kit.coins -= price;
                 potions++;
             }
             if (potions > 0) told.Add($"{Cast.Name(who)} ha comprato {(potions == 1 ? "una pozione" : potions + " pozioni")} di cura");

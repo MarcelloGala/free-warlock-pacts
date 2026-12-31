@@ -30,7 +30,7 @@ namespace FreeWarlockPacts.Tests
                 Market.Shop(b, who, 1, told);
                 Assert.That(slow.worn, Is.EqualTo(whole.worn));
                 Assert.That((slow.coins, Market.Potions(b, who)), Is.EqualTo((whole.coins, Market.Potions(a, who))));
-                Assert.That(told.Count, Is.LessThanOrEqualTo(3), "le notizie non si ripetono");
+                Assert.That(told.Count, Is.LessThanOrEqualTo(4), "le notizie non si ripetono");
             }
         }
 

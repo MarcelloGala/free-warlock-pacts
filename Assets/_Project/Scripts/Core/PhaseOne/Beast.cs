@@ -366,6 +366,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 new Line(C, "Quanto?"), new Line(F, "Quanto cosa?"), new Line(O, "Per stare zitti."),
                 new Line(M, "Niente, piccolo mio. Digli che non hai fretta. Un debito che non si paga è un guinzaglio."),
                 new Line(F, "Niente. Non... ho fretta."), new Line(Tale, "Il capo ha paura di molte cose. Da oggi ha paura anche di uno che non vuole niente."),
+                Keepsakes.PrizeLine(s, PoacherThread),
                 new Line(Tale, "Hai il secondo filo di Gormash. Te ne manca uno perché il capo cominci a cercare Fosco."));
             Add(new Line(N, s.nello >= 1 ? "Posso restare con voi? Con voi almeno succede qualcosa." : "Se per voi va bene, resto. Qualcuno deve pur tenerlo d’occhio."),
                 new Line(O, "Chi cura resta."), new Line(M, "Siete in tre, tesoro. Quattro, se conti me. Conta sempre me."));
@@ -377,6 +378,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             if (s.threads.Contains(PoacherThread)) return;
             s.threads.Add(PoacherThread);
+            Keepsakes.Award(s, PoacherThread);
             s.sinceSilk = 0;
             s.power += Reward;
             s.Learn(Xp);

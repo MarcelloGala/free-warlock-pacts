@@ -9,6 +9,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
     {
         /// <summary>Con quanta della sua vita si rialza.</summary>
         private const float RaisedWith = 0.25f;
+        /// <summary>E se chi lo rialza ha una borsa del guaritore, che poi è finita.</summary>
+        private const float Bandaged = 0.5f;
 
         /// <summary>È a terra ma si può ancora rialzare. Fosco no: lui si disfa, e lo scontro finisce lì.</summary>
         public static bool CanRise(Fighter f) => !f.Alive && f.mine && !f.pacted && !f.lost && !f.hollow && f.id != Brood;
@@ -22,7 +24,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Clean(b);
             // Se nel frattempo qualcuno si è messo proprio lì, si rialza nel posto libero più vicino.
             if (Living.Any(f => f.At.To(b.At) < 0.6f)) b.MoveTo(NextTo(b.At));
-            b.hp = Math.Max(1, (int)Math.Ceiling(b.maxHp * RaisedWith));
+            var satchel = a.supplies.Remove(Items.Satchel);
+            if (satchel) a.spent.Add(Items.Satchel);
+            b.hp = Math.Max(1, (int)Math.Ceiling(b.maxHp * (satchel ? Bandaged : RaisedWith)));
             b.reaction = true;
             var e = Tell(FightEventKind.Rialza, a, b);
             e.Amount = e.Hp = b.hp;

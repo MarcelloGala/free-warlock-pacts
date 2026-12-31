@@ -80,6 +80,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         protected override int Own(PhaseOneState s) => s.devotion >= 2 ? Cover : s.bond >= 2 ? Denounce : Silence;
 
+        internal override string Prize(PhaseOneState s) => End(s) == Denounce ? Items.CaravanSeal : End(s) == Cover ? Items.BrokenWheel : Items.CarterWhip;
+
         protected override void Settled(PhaseOneState s, int end)
         {
             if (s.Has(Forced(Cover))) s.Remember(Owned);

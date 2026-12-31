@@ -81,10 +81,12 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 Who = who, Coins = Sum(kit.coins), Aside = $"{Market.PotionPrice} le tiene per una pozione",
                 Mood = !done ? "Sceglie e paga da sé" : c.bought.Length > 0 ? "Ha finito di comprare" : "Oggi non ha trovato niente che valga la spesa"
             };
+            var potion = Market.Cost(s, who, Market.PotionPrice);
             var missing = Market.PotionsWanted(s, who) - Market.Potions(s, who);
-            page.Supplies.Add((Items.Potion, $"Pozione di cura, {Market.PotionPrice} monete",
-                c.potions == 1 ? "Ne ha comprata una" : c.potions > 1 ? $"Ne ha comprate {c.potions}" : missing <= 0 ? "Ne ha già di scorta" : kit.coins < Market.PotionPrice ? $"Mancano {Sum(Market.PotionPrice - kit.coins)}" : "Ne vuole una",
-                c.potions > 0 ? 1 : missing > 0 && kit.coins < Market.PotionPrice ? -1 : 0));
+            page.Also = c.taken.Count > 0 ? "Ha preso anche " + string.Join(" e ", c.taken.Select(g => Items.Find(g).Name.ToLowerInvariant())) : !done && c.goods.Count > 0 ? "Alla fine guarda le cose da consumare" : null;
+            page.Supplies.Add((Items.Potion, $"Pozione di cura, {potion} monete",
+                c.potions == 1 ? "Ne ha comprata una" : c.potions > 1 ? $"Ne ha comprate {c.potions}" : missing <= 0 ? "Ne ha già di scorta" : kit.coins < potion ? $"Mancano {Sum(potion - kit.coins)}" : "Ne vuole una",
+                c.potions > 0 ? 1 : missing > 0 && kit.coins < potion ? -1 : 0));
             for (var i = 0; i < offers.Count; i++)
             {
                 var o = offers[i];
@@ -122,9 +124,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
         {
             var half = HalfOf(head, i, false);
             if (i == null) return half;
-            var names = new[] { i.Slot == Slot.Arma && i.Mastery != Mastery.Nessuna ? "Maestria: " + Items.Name(i.Mastery) : null, i.Perk.Length > 0 ? "Potere: " + i.PerkName : null }.Where(x => x != null).ToList();
-            if (names.Count > 0) half.Words.Add(string.Join(", ", names));
-            else if (i.Slot == Slot.Arma) half.Words.Add("Nessuna maestria");
+            if (i.Slot == Slot.Arma && i.Mastery != Mastery.Nessuna) half.Kind += ", " + Items.Name(i.Mastery).ToLowerInvariant();
+            if (i.PerkText.Length > 0) half.Kind += " · " + i.PerkName;
             return half;
         }
 

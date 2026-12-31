@@ -189,6 +189,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 return;
             }
             Describe(page, held);
+            page.Lines.AddRange(Keepsakes.About(s, held.Id));
             page.Warning = ItemText.Warning(s, held);
             if (zone == "worn")
             {
@@ -216,7 +217,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
                         if (s.Count(Items.Potion) == 0) _held = null;
                     })));
             }
-            if (held.Story)
+            if (held.Story || Keepsakes.Tells(s, held.Id))
             {
                 page.Note = "Questa Fosco non la butta: ha una storia.";
                 return;

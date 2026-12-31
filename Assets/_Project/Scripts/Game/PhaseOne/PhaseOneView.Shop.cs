@@ -22,8 +22,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         public sealed class ShopPage
         {
-            public string Who, Mood, Coins, Aside;
-            /// <summary>Quello che si consuma: una riga l'uno.</summary>
+            public string Who, Mood, Coins, Aside, Also;
+            /// <summary>Quello che si consuma: una riga l'uno, e sotto <see cref="Also"/>.</summary>
             public List<(string Icon, string Text, string Status, int Sign)> Supplies = new List<(string, string, string, int)>();
             public List<Ware> Wares = new List<Ware>();
             public Pair Pair;
@@ -71,9 +71,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
             {
                 var row = Ui.El("f1-row f1-shop-supply", _shop);
                 new PixelIcon(IconPixels, IconPixels, "f1-shop-supply-icon", row).With("icone/" + icon);
-                Ui.Text(text, "f1-item", row);
+                var texts = Ui.El("f1-shop-texts", row);
+                Ui.Text(text, "f1-item f1-shop-line", texts);
+                if (p.Also != null) Ui.Text(p.Also, "f1-small f1-shop-line", texts);
                 Ui.El("spacer", row);
-                Ui.Text(status, "f1-item " + Tone(sign), row);
+                Ui.Text(status, "f1-item f1-shop-status " + Tone(sign), row);
             }
 
             var side = PixelIcon.Snap(Root, CellPixels, ShopCell);

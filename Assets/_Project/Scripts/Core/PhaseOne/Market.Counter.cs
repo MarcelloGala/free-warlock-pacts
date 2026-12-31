@@ -9,6 +9,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
     public sealed class Counter
     {
         public List<string> wares = new List<string>();
+        /// <summary>Le cose da consumare in vendita, e quelle che ha preso (vedi <see cref="Supplies"/>).</summary>
+        public List<string> goods = new List<string>(), taken = new List<string>();
         /// <summary>A che punto è: appena arrivato, ha già preso le pozioni, ha finito.</summary>
         public int step;
         public int potions;
@@ -44,7 +46,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var name = who.Aggregate(17L, (n, c) => n * 31 + c);
             var dice = new SavedDice { state = s.dice.state ^ 0x3C6EF372L ^ s.day ^ name * 7919 };
-            s.KitOf(who).counter = new Counter { wares = Enumerable.Range(0, Wares).Select(_ => Loot.Ware(dice)).ToList() };
+            s.KitOf(who).counter = new Counter { wares = Enumerable.Range(0, Wares).Select(_ => Loot.Ware(dice)).ToList(), goods = Supplies.OnCounter(dice) };
         }
 
         /// <summary>
@@ -65,14 +67,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (c.step != Counter.Stocked || part < Decides) return;
             c.step = Counter.Done;
             var best = Choice(s, who);
-            if (best == null) return;
             var before = kit.worn.ToList();
-            if (!PutOn(s, kit, best.Item, Wardrobe.BodyOf(s, who))) return;
-            kit.coins -= best.Price;
-            (c.bought, c.before) = (best.Item.Id, before);
-            told.Add($"{Cast.Name(who)} ha comprato {best.Item.Name.ToLowerInvariant()}, e l’ha già addosso");
-            // In uno zaino nuovo ci sta una pozione in più.
-            c.potions += Stock(s, who, told);
+            if (best != null && PutOn(s, kit, best.Item, Wardrobe.BodyOf(s, who)))
+            {
+                kit.coins -= best.Price;
+                (c.bought, c.before) = (best.Item.Id, before);
+                told.Add($"{Cast.Name(who)} ha comprato {best.Item.Name.ToLowerInvariant()}, e l’ha già addosso");
+                // In uno zaino nuovo ci sta una pozione in più.
+                c.potions += Stock(s, who, told);
+            }
+            c.taken = Supplies.Buy(s, who, c.goods, told);
         }
 
         /// <summary>Quello che si prenderebbe adesso; null se niente fa per lui.</summary>
@@ -86,7 +90,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var sold = false;
             return kit.counter.wares.Select(Items.Find).Where(i => i != null).Select(i =>
             {
-                var o = new Offer { Item = i, Price = Price(i), Gain = Wardrobe.Gain(kit, i, body) };
+                var o = new Offer { Item = i, Price = Cost(s, who, Price(i)), Gain = Wardrobe.Gain(kit, i, body) };
                 o.Missing = Math.Max(0, o.Price + PotionPrice - kit.coins);
                 var mine = !sold && i.Id == kit.counter.bought;
                 sold |= mine;

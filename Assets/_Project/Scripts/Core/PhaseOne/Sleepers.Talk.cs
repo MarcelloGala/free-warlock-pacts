@@ -213,7 +213,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 return line;
             }
             if (!understood && (r.Hello || r.Yes || r.No)) (understood, _) = (true, Told(null, m.Say(r.Hello ? "ciao" : r.Yes ? "si" : "negato")));
-            if (!understood) return Scared[Math.Min(Awake, ++k.fear) - 1];
+            if (!understood)
+            {
+                // Il fiocco di Dagna: nel primo sogno in un paese nuovo la voce sembra una che conoscono.
+                if (k.calm && k.fear == 1) k.calm = false;
+                else k.fear++;
+                return Scared[Math.Min(Awake, k.fear) - 1];
+            }
 
             // Quello che manca lo chiede lui.
             var act = ActOf(k.act);
