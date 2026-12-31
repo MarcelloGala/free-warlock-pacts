@@ -89,7 +89,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 var back = d.grudges.Where(g => !g.used && s.day >= g.due).OrderBy(g => g.due).FirstOrDefault();
                 if (Ages.Waits(s, Ages.Hunger)) return;
                 var city = back?.city ?? (s.day < d.next ? null : Choose(s, map)?.Id);
-                if (city == null) return;
+                if (city == null || Clashes.Covets(s, map, Rivals.Hunger)) return;
                 if (back != null) back.used = true;
                 (d.city, d.since, d.rumour) = (city, s.day, 0);
                 if (Residents.Find(s, city) is { } t) Afflict(s, t);

@@ -230,6 +230,7 @@ namespace FreeWarlockPacts.Game.PhaseOne
             if (AshKing.News(State, Trip.Map) is { } king) briefing.Add(king);
             if (Warden.News(State, Trip.Map) is { } warden) briefing.Add(warden);
             if (Truces.News(State) is { } truce) briefing.Add(truce);
+            if (Clashes.News(State) is { } clash) briefing.Add(clash);
             if (Ages.News(State) is { } century) briefing.Add(century);
             if (Hunt.News(State, Trip.Map) is { } heroes) briefing.Add(heroes);
             briefing.AddRange(Journal.Quests(State).Where(e => e.State == JournalEntry.Mark.Open));

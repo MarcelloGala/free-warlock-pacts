@@ -123,6 +123,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             Villages.Appear(S, Map);
             Truces.Tick(S, Map);
+            Clashes.Tick(S, Map);
             Devourer.Tick(S, Map);
             AshKing.Tick(S, Map);
             Warden.Tick(S, Map);

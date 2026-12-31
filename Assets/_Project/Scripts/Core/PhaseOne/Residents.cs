@@ -109,6 +109,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 AshKing.Afflict(s, t);
                 Warden.Afflict(s, t);
                 Truces.Hush(s, t);
+                Clashes.Hush(s, t);
                 s.towns.Add(t);
             }
             CatchUp(s, t);
@@ -205,7 +206,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 q.after = after != null ? "Ci hanno pensato loro. " + after.text : "Chi l’aveva appeso è venuto a riprenderselo, e non ha voluto dire perché.";
             }
             News(t);
-            if ((Truces.Rumour(s) ?? Devourer.Rumour(s, map, town) ?? AshKing.Rumour(s, map, town) ?? Warden.Rumour(s, map, town) ?? Ages.Rumour(s)) is { } far) t.news.Add(far);
+            if ((Truces.Rumour(s) ?? Clashes.Rumour(s, town) ?? Devourer.Rumour(s, map, town) ?? AshKing.Rumour(s, map, town) ?? Warden.Rumour(s, map, town) ?? Ages.Rumour(s)) is { } far) t.news.Add(far);
             if (Hunt.Rumour(s, town) is { } letter) t.news.Add(letter);
         }
 
@@ -263,7 +264,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (y.Kind == Trouble.Well && Devourer.Returned(s, town)) q1.what = LifeWell.Again;
             Quests.Weigh(s, q1);
             if (q1.what == LifeWell.Again) q1.force *= Devourer.Ready;
-            if (Lord(q1.story) != null && Truces.On(s, town)) q1.force *= Truces.Unready;
+            if (Lord(q1.story) != null && (Truces.On(s, town) || Clashes.On(s, town))) q1.force *= Truces.Unready;
             return q1;
         }
 

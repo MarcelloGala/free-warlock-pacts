@@ -146,6 +146,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public AgeState age = new AgeState();
         /// <summary>Le tregue con loro (vedi <see cref="Truces"/>).</summary>
         public List<Truce> truces = new List<Truce>();
+        /// <summary>La città che due di loro si litigano (vedi <see cref="Clashes"/>).</summary>
+        public ClashState clash = new ClashState();
         /// <summary>Il rito del nuovo patto (vedi <see cref="Rite"/>), i warlock dopo Fosco, e i ragni ricognitori (vedi <see cref="Scouts"/>).</summary>
         public RiteState rite = new RiteState();
         public List<PactedState> pacted = new List<PactedState>();
