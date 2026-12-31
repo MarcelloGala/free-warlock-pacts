@@ -116,11 +116,8 @@ namespace FreeWarlockPacts.Game.PhaseOne
             _ => (Color.white, 1f)
         };
 
-        /// <summary>La Tessitrice nei sogni: un ragno enorme, che della donna ha solo i colori.</summary>
-        public const string SpiderWeaver = "lord-tessitrice-ragno";
-
-        /// <summary>Tutto il ragno, zampe comprese.</summary>
-        private static readonly Rect SpiderBody = new Rect(6, 8, 232, 191);
+        /// <summary>La Tessitrice nei sogni: un ragno enorme, che della donna ha solo i colori. Parla appesa al suo filo.</summary>
+        private const string HangingWeaver = "lord-tessitrice-appesa";
 
         /// <summary>La Tessitrice come si mostra nel mondo: una donna con le zampe di ragno.</summary>
         private const string WomanWeaver = "lord-tessitrice";
@@ -135,7 +132,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
             var tint = lit ? Color.white : new Color(0.36f, 0.36f, 0.38f);
             if (who == Cast.Tessitrice)
             {
-                e.Set(SpriteLibrary.Get(dream ? SpiderWeaver : WomanWeaver, "idle")?.Texture, dream ? SpiderBody : WomanBust, flip, tint);
+                // Il disegno appeso guarda già a sinistra, gli altri a destra.
+                if (dream) e.Hang(SpriteLibrary.Get(HangingWeaver, "idle"), !flip, tint);
+                else e.Set(SpriteLibrary.Get(WomanWeaver, "idle")?.Texture, WomanBust, flip, tint);
                 return;
             }
             var b = Of(who);
@@ -235,6 +234,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
         private Rect _crop;
         private bool _flip;
         private Color _tint = Color.white;
+        private SpriteLibrary.Strip _hanging;
+        private float _since, _drop;
+
+        /// <summary>Dove passa il filo nel disegno di chi è appeso, da sinistra, su quanto è largo.</summary>
+        private const float ThreadAt = 122.5f / 240;
 
         public PixelCrop(string classes = null, VisualElement parent = null)
         {
@@ -247,8 +251,33 @@ namespace FreeWarlockPacts.Game.PhaseOne
         /// <param name="crop">In pixel della texture, dall'alto a sinistra.</param>
         public void Set(Texture2D texture, Rect crop, bool flip, Color tint)
         {
-            if (_texture == texture && _crop == crop && _flip == flip && _tint == tint) return;
+            if (_hanging == null && _texture == texture && _crop == crop && _flip == flip && _tint == tint) return;
+            _hanging = null;
             (_texture, _crop, _flip, _tint) = (texture, crop, flip, tint);
+            MarkDirtyRepaint();
+        }
+
+        /// <summary>Una figura appesa a un filo che viene da fuori schermo: la prima volta si cala, poi resta lì a dondolare.</summary>
+        public void Hang(SpriteLibrary.Strip strip, bool flip, Color tint)
+        {
+            if (strip == null) return;
+            if (_hanging == null) _since = Time.unscaledTime;
+            _hanging = strip;
+            (_texture, _flip, _tint) = (strip.Texture, flip, tint);
+            Tick();
+        }
+
+        /// <summary>Se ne va: la prossima volta si calerà di nuovo.</summary>
+        public void Unhang() => _hanging = null;
+
+        /// <summary>Muove chi è appeso; gli altri stanno fermi.</summary>
+        public void Tick()
+        {
+            if (_hanging == null) return;
+            var t = Time.unscaledTime - _since;
+            _crop = new Rect((int)(t * _hanging.Fps) % _hanging.Frames * _hanging.Width, 0, _hanging.Width, _hanging.Height);
+            // Scende in fretta, passa appena il punto e ci torna.
+            _drop = -Mathf.Exp(-3.4f * t) * Mathf.Cos(3.4f * t) + Mathf.Sin(t * 1.1f) * 0.008f;
             MarkDirtyRepaint();
         }
 
@@ -260,7 +289,14 @@ namespace FreeWarlockPacts.Game.PhaseOne
             float w = _crop.width * scale, h = _crop.height * scale;
             var uv = new Rect(_crop.x / _texture.width, 1 - _crop.yMax / _texture.height, _crop.width / _texture.width, _crop.height / _texture.height);
             if (_flip) uv = new Rect(uv.xMax, uv.y, -uv.width, uv.height);
-            SpriteElement.Quad(mgc, new Rect((r.width - w) / 2, r.height - h, w, h), _tint, _texture, uv);
+            var at = new Rect((r.width - w) / 2, r.height - h, w, h);
+            if (_hanging != null)
+            {
+                at.y += _drop * h * 1.3f;
+                var x = at.x + w * (_flip ? 1 - ThreadAt : ThreadAt);
+                SpriteElement.Quad(mgc, new Rect(x - scale / 2, at.y - h * 2, scale, h * 2 + 1), new Color(0.78f, 0.74f, 0.7f) * _tint, Texture2D.whiteTexture, new Rect(0, 0, 1, 1));
+            }
+            SpriteElement.Quad(mgc, at, _tint, _texture, uv);
         }
 
         /// <summary>Un PNG salvato come .bytes in Resources/Luoghi, a pixel netti.</summary>
