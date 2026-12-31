@@ -26,9 +26,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
         protected override Clue[] Clues => new[]
         {
-            new Clue { Text = "«Sedetevi al suo posto, e aspettate che torni.»", Note = "Li hai fatti sedere al posto di chi aspettava", Then = new[] { L(F, "È anche comodo."), L(Tale, "Quando l’ombra arriva, trova il posto occupato.") } },
-            new Clue { Text = "«Cerca cosa c’è inciso sul manico, caro.»", Note = "Gli hai fatto leggere il manico del coltello", Then = new[] { L(F, $"C’è un altro coltello, qui. Sul manico c’è scritto «a {X.name}». E una data."), L(O, "Un regalo."), L(N, "Allora è di quando le cose andavano bene. Gli si può ancora parlare.") } },
-            new Clue { Text = $"«Fingi di essere {Z.name}, e passa cantando.»", Note = "Hai mandato Fosco a fare da esca", Then = new[] { L(Tale, "Fosco canta. Canta male, e molto forte."), L(O, "Così non ammazzano te. Ammazzano la canzone.") } }
+            new Clue { Skill = Skill.Furtivita, Text = "«Sedetevi al suo posto, e aspettate che torni.»", Note = "Li hai fatti sedere al posto di chi aspettava", Then = new[] { L(F, "È anche comodo."), L(Tale, "Quando l’ombra arriva, trova il posto occupato.") } },
+            new Clue { Skill = Skill.Percezione, Text = "«Cerca cosa c’è inciso sul manico, caro.»", Note = "Gli hai fatto leggere il manico del coltello", Then = new[] { L(F, $"C’è un altro coltello, qui. Sul manico c’è scritto «a {X.name}». E una data."), L(O, "Un regalo."), L(N, "Allora è di quando le cose andavano bene. Gli si può ancora parlare.") } },
+            new Clue { Skill = Skill.Intrattenere, Text = $"«Fingi di essere {Z.name}, e passa cantando.»", Note = "Hai mandato Fosco a fare da esca", Then = new[] { L(Tale, "Fosco canta. Canta male, e molto forte."), L(O, "Così non ammazzano te. Ammazzano la canzone.") } }
         };
 
         public override string Found => A;
@@ -41,14 +41,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             new Close
             {
-                Text = "«Dal capo, con il coltello bene in vista. Che lo pesino loro.»", Note = $"Hai fatto consegnare {X.name} al capo", Regard = 1, Pay = 1.2f, Returns = true,
+                Skill = Skill.Intimidire, Text = "«Dal capo, con il coltello bene in vista. Che lo pesino loro.»", Note = $"Hai fatto consegnare {X.name} al capo", Regard = 1, Pay = 1.2f, Returns = true,
                 Vote = new[] { L(O, "Cammina davanti a me. Il coltello lo tengo io."), L(A, $"Quando toccava a me, il capo non ha chiamato nessuno."), L(Tale, "Nessuno trova una risposta buona. Camminano.") },
                 Home = new[] { L(G, $"Era {X.name}?"), L(A, $"Sì. Ero io."), L(Tale, "Lo dice guardando per terra, ma a voce alta."), L(G, "Io pensavo a uno di fuori. Era meglio uno di fuori.") },
                 Outcome = $"{X.name} è finit{X.O} davanti al capo, prima di finire quello che aveva cominciato."
             },
             new Close
             {
-                Text = "«Fateli sedere. Due che si odiano così hanno ancora molto da dirsi.»", Note = $"Hai fatto parlare {X.name} e {Z.name}", Regard = 2, Bond = 1, Nello = 2, Pay = 0.9f, Returns = true, PeaceIfKnown = true,
+                Skill = Skill.Persuasione, Text = "«Fateli sedere. Due che si odiano così hanno ancora molto da dirsi.»", Note = $"Hai fatto parlare {X.name} e {Z.name}", Regard = 2, Bond = 1, Nello = 2, Pay = 0.9f, Returns = true, PeaceIfKnown = true,
                 Vote = new[] { L(N, $"Quando {Z.name} passa, ci sediamo tutti. Per terra. Per terra è più difficile litigare."), L(A, "E se non viene?"), L(F, "Allora stasera hai solo mangiato ciliegie. Non è un reato.") },
                 Home = new[] { L(Tale, Himself ? $"{X.name} e {Z.name} sono seduti allo stesso tavolo. In mezzo c’è il pane, e nessuno taglia." : $"{X.name} e {Z.name} entrano dalla stessa porta. Non insieme, ma dalla stessa porta."), L(A, "Il coltello lo tengo in casa. Per il pane."), L(G, "Per il pane va bene."), L(N, "Ecco. È già qualcosa.") },
                 Outcome = $"{X.name} e {Z.name} si sono parlati. Il coltello adesso taglia il pane."
@@ -97,9 +97,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
         protected override Clue[] Clues => new[]
         {
-            new Clue { Text = "«Chi pulisce torna a controllare. Nascondetevi.»", Note = "Gli hai fatto aspettare il colpevole", Then = new[] { L(Tale, "Aspettano finché la luna gira l’angolo. Poi qualcuno arriva, in punta di piedi, a guardare un punto preciso.") } },
-            new Clue { Text = "«Sotto il ramo, caro. Le cose piccole si dimenticano sempre.»", Note = "Gli hai fatto trovare il bottone", Then = new[] { L(F, "Un bottone. Con il filo ancora attaccato."), L(O, $"Manca un bottone uguale alla giacca di {X.name}. L’ho visto al funerale. Stava in prima fila."), L(N, "Piangeva più di tutti.") } },
-            new Clue { Text = $"«Dite in giro che {Z.name}, prima di morire, ha parlato.»", Note = "Hai fatto spargere una voce sul morto", Then = new[] { L(F, "E cosa ha detto?"), L(O, "Non serve. Chi deve saperlo lo inventa da solo."), L(Tale, "Quella sera arriva qualcuno. E non è venuto da solo.") } }
+            new Clue { Skill = Skill.Furtivita, Text = "«Chi pulisce torna a controllare. Nascondetevi.»", Note = "Gli hai fatto aspettare il colpevole", Then = new[] { L(Tale, "Aspettano finché la luna gira l’angolo. Poi qualcuno arriva, in punta di piedi, a guardare un punto preciso.") } },
+            new Clue { Skill = Skill.Percezione, Text = "«Sotto il ramo, caro. Le cose piccole si dimenticano sempre.»", Note = "Gli hai fatto trovare il bottone", Then = new[] { L(F, "Un bottone. Con il filo ancora attaccato."), L(O, $"Manca un bottone uguale alla giacca di {X.name}. L’ho visto al funerale. Stava in prima fila."), L(N, "Piangeva più di tutti.") } },
+            new Clue { Skill = Skill.Inganno, Text = $"«Dite in giro che {Z.name}, prima di morire, ha parlato.»", Note = "Hai fatto spargere una voce sul morto", Then = new[] { L(F, "E cosa ha detto?"), L(O, "Non serve. Chi deve saperlo lo inventa da solo."), L(Tale, "Quella sera arriva qualcuno. E non è venuto da solo.") } }
         };
 
         public override string Found => A;
@@ -112,14 +112,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             new Close
             {
-                Text = $"«Il nome {R.Ad}, e basta. Quello che ne fa è affar suo.»", Note = $"Hai fatto dire {R.Ad} chi è stato", Regard = 2, Pay = 1.4f, Leaves = true,
+                Skill = Skill.Indagare, Text = $"«Il nome {R.Ad}, e basta. Quello che ne fa è affar suo.»", Note = $"Hai fatto dire {R.Ad} chi è stato", Regard = 2, Pay = 1.4f, Leaves = true,
                 Vote = new[] { L(F, "Ci hanno chiesto un nome. Lo portiamo."), L(A, "Datemi una notte."), L(O, $"{Z.name} non l’ha avuta.") },
                 Home = new[] { L(O, $"{X.name}."), L(Tale, $"{R.name} non dice niente per molto tempo."), L(G, $"Mi ha portato la zuppa. Tutte le sere, da quando {Z.name}..."), L(Tale, "Si alza, prende il piatto pulito, e lo rompe con calma.") },
                 Outcome = $"{R.name} sa chi ha ucciso {Z.name}. In paese adesso lo sanno tutti, e tutti dicono di averlo sempre saputo."
             },
             new Close
             {
-                Text = "«Che lo dica con la sua bocca. Certe parole pesano meno, se le porti da sol" + X.O + ".»", Note = $"Hai fatto confessare {X.name}", Regard = 1, Bond = 1, Nello = 2, Pay = 0.9f, Returns = true, PeaceIfKnown = true,
+                Skill = Skill.Intuizione, Text = "«Che lo dica con la sua bocca. Certe parole pesano meno, se le porti da sol" + X.O + ".»", Note = $"Hai fatto confessare {X.name}", Regard = 1, Bond = 1, Nello = 2, Pay = 0.9f, Returns = true, PeaceIfKnown = true,
                 Vote = new[] { L(N, "Ti accompagniamo. Fino alla porta. Poi bussi tu."), L(A, "Non ci riesco."), L(N, "No. Ma si bussa lo stesso."), L(O, "E se scappi, corro più di te.") },
                 Home = new[] { L(A, $"Devo dirti una cosa. Di {Z.name}."), L(G, "Lo so."), L(A, "Lo sai?"), L(G, "Da adesso."), L(Tale, "I tre aspettano fuori. Da dentro non si sente gridare, ed è quasi peggio.") },
                 Outcome = $"{X.name} ha detto tutto {R.Ad}, da sol{X.O}. La porta è rimasta aperta tutta la notte."
@@ -167,9 +167,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
         protected override Clue[] Clues => new[]
         {
-            new Clue { Text = "«Portagli del pane. Chi mangia non corre.»".Replace("Portagli", X.E("Portagli", "Portale")), Note = "Li hai fatti arrivare con del pane", Then = new[] { L(O, "Il mio pane?"), L(F, "È per il lavoro."), L(O, "È sempre per il lavoro. È sempre il mio.") } },
-            new Clue { Text = "«Leggi bene quei conti, caro. L’ultima riga.»", Note = "Gli hai fatto leggere i conti", Then = new[] { L(F, $"Gli interessi. {R.name} li conta ogni notte di luna, e anche quando è nuvolo."), L(O, "Allora il debito vero è la metà."), L(N, "Allora se ne può parlare.") } },
-            new Clue { Text = "«Fai suonare delle monete. Vedrai chi esce.»", Note = "Gli hai fatto suonare le monete", Then = new[] { L(Tale, "Fosco scuote la borsa. Esce chi cercavano. Escono anche degli altri, che non cercava nessuno.") } }
+            new Clue { Skill = Skill.Persuasione, Text = "«Portagli del pane. Chi mangia non corre.»".Replace("Portagli", X.E("Portagli", "Portale")), Note = "Li hai fatti arrivare con del pane", Then = new[] { L(O, "Il mio pane?"), L(F, "È per il lavoro."), L(O, "È sempre per il lavoro. È sempre il mio.") } },
+            new Clue { Skill = Skill.Indagare, Text = "«Leggi bene quei conti, caro. L’ultima riga.»", Note = "Gli hai fatto leggere i conti", Then = new[] { L(F, $"Gli interessi. {R.name} li conta ogni notte di luna, e anche quando è nuvolo."), L(O, "Allora il debito vero è la metà."), L(N, "Allora se ne può parlare.") } },
+            new Clue { Skill = Skill.Inganno, Text = "«Fai suonare delle monete. Vedrai chi esce.»", Note = "Gli hai fatto suonare le monete", Then = new[] { L(Tale, "Fosco scuote la borsa. Esce chi cercavano. Escono anche degli altri, che non cercava nessuno.") } }
         };
 
         public override string Found => A;
@@ -182,14 +182,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             new Close
             {
-                Text = "«Prendete tutto quello che ha. Un debito non diventa più piccolo guardandolo.»", Note = $"Hai fatto pagare {X.name}", Regard = 2, Nello = -2, Pay = 1.4f, Devotion = -1, Leaves = true,
+                Skill = Skill.Intimidire, Text = "«Prendete tutto quello che ha. Un debito non diventa più piccolo guardandolo.»", Note = $"Hai fatto pagare {X.name}", Regard = 2, Nello = -2, Pay = 1.4f, Devotion = -1, Leaves = true,
                 Vote = new[] { L(F, "L’ascia. La coperta. Quello che hai in tasca."), L(A, "In tasca ho un bottone."), L(O, "Quello tienilo."), L(Tale, "Fosco evita di guardare il foglio dei conti. Somiglia a uno che conosce.") },
                 Home = new[] { L(Tale, $"{R.name} conta due volte."), L(G, $"E {X.name}?"), L(O, "Ha le scarpe."), L(G, "Che scarpe sono?") },
                 Outcome = $"{R.name} ha avuto le sue monete. {X.name} ha tenuto le scarpe, e la memoria."
             },
             new Close
             {
-                Text = "«Metà, un po’ alla volta. Scrivetelo voi, che non l’avete mai fatto da quella parte.»", Note = $"Hai fatto trovare un accordo {X.Ad}", Regard = 0, Bond = 1, Nello = 1, Pay = 0.8f, Returns = true, PeaceIfKnown = true,
+                Skill = Skill.Persuasione, Text = "«Metà, un po’ alla volta. Scrivetelo voi, che non l’avete mai fatto da quella parte.»", Note = $"Hai fatto trovare un accordo {X.Ad}", Regard = 0, Bond = 1, Nello = 1, Pay = 0.8f, Returns = true, PeaceIfKnown = true,
                 Vote = new[] { L(F, "Lo scrivo io. Ho visto come si fa. Dal basso."), L(A, "E gli interessi?"), L(F, "Non ci sono. È un contratto brutto, senza niente nascosto."), L(O, "Allora è bello.") },
                 Home = new[] { L(G, "Due monete a settimana?"), L(A, "E la legna."), L(G, "Quanta legna?"), L(O, "Tanta. L’ho portata io. Dica di sì.") },
                 Outcome = $"{X.name} paga due monete a settimana, e la legna. Il contratto l’ha scritto Fosco, e non c’è nessun trucco. L’hanno riletto in quattro."

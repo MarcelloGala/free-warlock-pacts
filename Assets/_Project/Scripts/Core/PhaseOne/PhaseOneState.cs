@@ -273,6 +273,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Remember(c.Fact);
             if (step == Steps.Capanna) Dagna.Settle(this);
             if (step == Steps.Tana) Beast.Settle(this);
+            if (step == Steps.Lavoro) (Errands.Of(this) as Story)?.Track(this, index);
             if (step == Steps.Bivio) Errands.Of(this).Settle(this);
             if (step == Steps.Reliquia) Relic.Settle(this);
             if (step == Steps.QuintaNotte) Relic.Obey(this);

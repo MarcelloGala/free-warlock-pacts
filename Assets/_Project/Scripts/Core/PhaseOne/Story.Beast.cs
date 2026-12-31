@@ -22,9 +22,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
         protected override Clue[] Clues => new[]
         {
-            new Clue { Text = "«Aspettate che esca. Le madri escono sempre alla stessa ora.»", Note = "Gli hai fatto aspettare l’ora giusta", Then = new[] { new Line(F, "Come fai a sapere che è una... Niente. Aspettiamo."), new Line(Tale, "Al tramonto un’ombra passa, e i tre le vanno dietro senza farsi sentire.") } },
-            new Clue { Text = "«Metti l’orecchio nel buco, caro.»", Note = "Gli hai fatto sentire i cuccioli sotto il recinto", Then = new[] { new Line(F, "Piange. Sono in tre. No, quattro."), new Line(N, "Ci hanno costruito il recinto sopra la tana! Vuole solo tornare in casa sua."), new Line(O, "E morde l’unica porta che trova.") } },
-            new Clue { Text = "«Battete sulle assi. Se è lì sotto, si presenta.»", Note = "Gli hai fatto battere sulle assi del recinto", Then = new[] { new Line(Tale, "Ottavia batte tre volte. Dal folto rispondono in tanti, e uno scappa."), new Line(F, "Ha risposto una famiglia intera.") } }
+            new Clue { Skill = Skill.Furtivita, Text = "«Aspettate che esca. Le madri escono sempre alla stessa ora.»", Note = "Gli hai fatto aspettare l’ora giusta", Then = new[] { new Line(F, "Come fai a sapere che è una... Niente. Aspettiamo."), new Line(Tale, "Al tramonto un’ombra passa, e i tre le vanno dietro senza farsi sentire.") } },
+            new Clue { Skill = Skill.Percezione, Text = "«Metti l’orecchio nel buco, caro.»", Note = "Gli hai fatto sentire i cuccioli sotto il recinto", Then = new[] { new Line(F, "Piange. Sono in tre. No, quattro."), new Line(N, "Ci hanno costruito il recinto sopra la tana! Vuole solo tornare in casa sua."), new Line(O, "E morde l’unica porta che trova.") } },
+            new Clue { Skill = Skill.Intimidire, Text = "«Battete sulle assi. Se è lì sotto, si presenta.»", Note = "Gli hai fatto battere sulle assi del recinto", Then = new[] { new Line(Tale, "Ottavia batte tre volte. Dal folto rispondono in tanti, e uno scappa."), new Line(F, "Ha risposto una famiglia intera.") } }
         };
 
         public override string Found => "lupo";
@@ -39,21 +39,21 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             new Close
             {
-                Text = "«Il foglio dice pelliccia, tesoro. Leggi bene i contratti.»", Note = "Hai voluto la pelliccia della lupa", Regard = 1, Bond = 1, Nello = -2, Pay = 1.4f, Leaves = true, Devotion = -1,
+                Skill = Skill.Sopravvivenza, Text = "«Il foglio dice pelliccia, tesoro. Leggi bene i contratti.»", Note = "Hai voluto la pelliccia della lupa", Regard = 1, Bond = 1, Nello = -2, Pay = 1.4f, Leaves = true, Devotion = -1,
                 Vote = new[] { new Line(F, "Ho firmato. Di solito quando firmo va a finire male a me. Stavolta no."), new Line(N, "Fosco, no."), new Line(O, "Voltati, Nello.") },
                 Home = new[] { new Line(G, "Bella pelliccia."), new Line(F, "Era più bella prima."), new Line(Tale, "Nello ha qualcosa che si muove sotto il mantello. Quattro cose. Nessuno gli chiede niente.") },
                 Outcome = "La lupa è diventata una pelliccia. Quattro lupacchiotti hanno trovato casa in un santuario."
             },
             new Close
             {
-                Text = "«Spostate quel recinto di tre passi. È tutto qui.»", Note = "Gli hai fatto spostare il recinto", Nello = 2, Regard = 0, Pay = 0.7f, PeaceIfKnown = true,
+                Skill = Skill.AddestrareAnimali, Text = "«Spostate quel recinto di tre passi. È tutto qui.»", Note = "Gli hai fatto spostare il recinto", Nello = 2, Regard = 0, Pay = 0.7f, PeaceIfKnown = true,
                 Vote = new[] { new Line(F, "Tre passi. Tutto questo per tre passi."), new Line(O, "Le guerre che ho fatto io erano per due."), new Line(N, "Prendo le assi!") },
                 Home = new[] { new Line(G, "Avete spostato il mio recinto."), new Line(O, "Di tre passi. Era costruito su una porta."), new Line(G, "E la pelliccia?"), new Line(F, "La sta ancora usando.") },
                 Outcome = "Il recinto è tre passi più in là. La lupa passa ogni sera, guarda, e non morde."
             },
             new Close
             {
-                Text = "«Falle vedere che i fili sono miei. Una madre capisce un’altra madre.»", Kind = "Mostrati", Cost = 1, Power = 3, Devotion = 1, Note = "Ti sei mostrata alla lupa", Regard = 1, Peace = true,
+                Skill = Skill.AddestrareAnimali, Text = "«Falle vedere che i fili sono miei. Una madre capisce un’altra madre.»", Kind = "Mostrati", Cost = 1, Power = 3, Devotion = 1, Note = "Ti sei mostrata alla lupa", Regard = 1, Peace = true,
                 Vote = new[] { new Line(Tale, "Fosco si inginocchia. Tra le sue dita passa un filo, e la lupa lo annusa a lungo."), new Line(M, "Anch’io ho i piccoli sotto terra, cara. Anch’io aspetto."), new Line(Tale, "La lupa abbassa la testa. Il branco, nel folto, si siede."), new Line(O, "Cosa le hai detto?"), new Line(F, "Io niente.") },
                 Home = new[] { new Line(G, "Stanotte una lupa ha dormito davanti alla mia porta."), new Line(F, "Le ha dato fastidio?"), new Line(G, "Ha tenuto lontane le volpi."), new Line(Tale, $"{Up(Who.The)} paga, e non sa bene per cosa.") },
                 Outcome = "Una lupa fa la guardia a una casa. Nessuno le ha chiesto per conto di chi."
@@ -94,9 +94,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
         protected override Clue[] Clues => new[]
         {
-            new Clue { Text = "«Avvicinati piano. La fame ha l’orecchio fino.»", Note = "Gli hai fatto prendere il branco nel sonno", Then = new[] { new Line(F, "Se mi brontola la pancia ci scoprono."), new Line(O, "Allora falla stare zitta.") } },
-            new Clue { Text = "«Conta le trappole, caro. Di chi è quel nome sul ferro?»", Note = "Gli hai fatto leggere il nome sulle trappole", Then = new[] { new Line(F, $"C’è un marchio. È quello {Who.Of_}."), new Line(O, "Hanno preso tutte le lepri, e poi si sono stupiti dei lupi."), new Line(N, "La gente fa i conti con una mano sola.") } },
-            new Clue { Text = "«Lancia un po’ di pane lontano. Qualcuno ci casca.»", Note = "Gli hai fatto lanciare il pane", Then = new[] { new Line(F, "Era il mio pranzo."), new Line(Tale, "Un’ombra si stacca dal gruppo e corre dietro al pane. Le altre restano, e adesso sanno che ce n’era.") } }
+            new Clue { Skill = Skill.Furtivita, Text = "«Avvicinati piano. La fame ha l’orecchio fino.»", Note = "Gli hai fatto prendere il branco nel sonno", Then = new[] { new Line(F, "Se mi brontola la pancia ci scoprono."), new Line(O, "Allora falla stare zitta.") } },
+            new Clue { Skill = Skill.Sopravvivenza, Text = "«Conta le trappole, caro. Di chi è quel nome sul ferro?»", Note = "Gli hai fatto leggere il nome sulle trappole", Then = new[] { new Line(F, $"C’è un marchio. È quello {Who.Of_}."), new Line(O, "Hanno preso tutte le lepri, e poi si sono stupiti dei lupi."), new Line(N, "La gente fa i conti con una mano sola.") } },
+            new Clue { Skill = Skill.AddestrareAnimali, Text = "«Lancia un po’ di pane lontano. Qualcuno ci casca.»", Note = "Gli hai fatto lanciare il pane", Then = new[] { new Line(F, "Era il mio pranzo."), new Line(Tale, "Un’ombra si stacca dal gruppo e corre dietro al pane. Le altre restano, e adesso sanno che ce n’era.") } }
         };
 
         public override string Found => "lupo";
@@ -110,21 +110,21 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             new Close
             {
-                Text = "«Hanno perso la partita. Finiscila in fretta, almeno questo.»", Note = "Hai voluto che finissero il branco", Regard = 2, Bond = 1, Nello = -1, Pay = 1.2f, Leaves = true,
+                Skill = Skill.Atletica, Text = "«Hanno perso la partita. Finiscila in fretta, almeno questo.»", Note = "Hai voluto che finissero il branco", Regard = 2, Bond = 1, Nello = -1, Pay = 1.2f, Leaves = true,
                 Vote = new[] { new Line(F, "Fame noi, fame loro. Ha ragione chi ha la spada."), new Line(O, "Non ha ragione. Ha la spada."), new Line(N, "È diverso, sì. Grazie di averlo detto.") },
                 Home = new[] { new Line(G, "Adesso si dorme."), new Line(O, "Le vostre trappole sono vuote."), new Line(G, "Lo so. Non c’è più niente da prendere."), new Line(F, "L’avevamo notato. Anche i lupi.") },
                 Outcome = "Il branco non c’è più, e nemmeno le lepri. Il bosco è silenziosissimo."
             },
             new Close
             {
-                Text = "«Dagli la spesa e portali lontano. Un favore a una bestia vale doppio.»", Note = "Hai fatto dare la spesa ai lupi", Bond = -1, Nello = 2, Pay = 0.8f, PeaceIfKnown = true,
+                Skill = Skill.AddestrareAnimali, Text = "«Dagli la spesa e portali lontano. Un favore a una bestia vale doppio.»", Note = "Hai fatto dare la spesa ai lupi", Bond = -1, Nello = 2, Pay = 0.8f, PeaceIfKnown = true,
                 Vote = new[] { new Line(F, "Addio, formaggio."), new Line(O, "Non il formaggio."), new Line(Tale, "Il vecchio lupo prende il formaggio dalle mani di Fosco con una delicatezza offensiva."), new Line(N, "Di là dal passo c’è ancora selvaggina. Li porto io, con le salsicce.") },
                 Home = new[] { new Line(G, "E non torneranno?"), new Line(N, "Non se lasciate stare le lepri per un anno."), new Line(G, "Un anno!"), new Line(O, "Oppure tornano. E noi per allora saremo altrove, con il formaggio.") },
                 Outcome = "I lupi sono di là dal passo. Ottavia non ha ancora perdonato il formaggio."
             },
             new Close
             {
-                Text = "«Lascia che abbiano fame. Ma solo di quello che dico io.»", Kind = "Spaventa", Cost = 1, Power = 3, Devotion = -1, Note = "Hai legato il branco a un filo", Regard = 0, Bond = -1,
+                Skill = Skill.AddestrareAnimali, Text = "«Lascia che abbiano fame. Ma solo di quello che dico io.»", Kind = "Spaventa", Cost = 1, Power = 3, Devotion = -1, Note = "Hai legato il branco a un filo", Regard = 0, Bond = -1,
                 Vote = new[] { new Line(Tale, "Un filo si tende dalla mano di Fosco al collo del vecchio lupo. Il lupo si siede."), new Line(F, "È come me. Uguale."), new Line(O, "Cosa hai fatto?"), new Line(F, "Gli ho trovato un padrone. Non so se è una bella cosa.") },
                 Home = new[] { new Line(G, "Li sento ancora, la notte. Ma non entrano."), new Line(F, "Fanno la guardia."), new Line(G, "A chi?"), new Line(Tale, "Fosco beve, così non deve rispondere.") },
                 Outcome = "Il branco gira ancora attorno al paese. Non entra e non se ne va: aspetta."
@@ -164,9 +164,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
         protected override Clue[] Clues => new[]
         {
-            new Clue { Text = "«Aspettate che le dia da mangiare. Avrà le mani occupate.»", Note = "Gli hai fatto aspettare l’ora della pappa", Then = new[] { new Line(O, "Ha le mani occupate, e noi no. Mi piace."), new Line(F, "Io ho sempre le mani occupate. Tremano.") } },
-            new Clue { Text = "«Annusa la ciotola. Che cosa le mette?»", Note = "Gli hai fatto annusare la ciotola", Then = new[] { new Line(F, "Peperoncino. Tantissimo."), new Line(N, "Povera bestia! La fa impazzire e poi vende la cura."), new Line(O, "Il signore gentile. Ha anche un cappello, scommetto.") } },
-            new Clue { Text = "«Chiamala, tesoro. Per nome.»", Note = "Gli hai fatto chiamare la bestia per nome", Then = new[] { new Line(F, "Tesoro! Vieni, Tesoro!"), new Line(Tale, "Qualcosa di grosso arriva, gli lecca una mano e se ne va contento. Il padrone invece adesso lo sa.") } }
+            new Clue { Skill = Skill.Furtivita, Text = "«Aspettate che le dia da mangiare. Avrà le mani occupate.»", Note = "Gli hai fatto aspettare l’ora della pappa", Then = new[] { new Line(O, "Ha le mani occupate, e noi no. Mi piace."), new Line(F, "Io ho sempre le mani occupate. Tremano.") } },
+            new Clue { Skill = Skill.Indagare, Text = "«Annusa la ciotola. Che cosa le mette?»", Note = "Gli hai fatto annusare la ciotola", Then = new[] { new Line(F, "Peperoncino. Tantissimo."), new Line(N, "Povera bestia! La fa impazzire e poi vende la cura."), new Line(O, "Il signore gentile. Ha anche un cappello, scommetto.") } },
+            new Clue { Skill = Skill.AddestrareAnimali, Text = "«Chiamala, tesoro. Per nome.»", Note = "Gli hai fatto chiamare la bestia per nome", Then = new[] { new Line(F, "Tesoro! Vieni, Tesoro!"), new Line(Tale, "Qualcosa di grosso arriva, gli lecca una mano e se ne va contento. Il padrone invece adesso lo sa.") } }
         };
 
         public override string Found => T;
@@ -180,21 +180,21 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             new Close
             {
-                Text = "«Portatelo in paese. Con il cappello.»", Note = "Hai voluto che portassero il domatore in paese", Regard = 2, Nello = 1, Returns = true,
+                Skill = Skill.Intimidire, Text = "«Portatelo in paese. Con il cappello.»", Note = "Hai voluto che portassero il domatore in paese", Regard = 2, Nello = 1, Returns = true,
                 Vote = new[] { new Line(F, "Venti per cento, e lei viene con noi a spiegarlo in piazza."), new Line(T, "In piazza?"), new Line(O, "C’è più pubblico."), new Line(Tale, "Il signore gentile smette di essere gentile, e fischia.") },
                 Home = new[] { new Line(T, "Signori, c’è un equivoco."), new Line(Tale, "Nessuno in paese ha voglia di equivoci. Gli fanno assaggiare la ciotola."), new Line(G, "Le restituiremo il cappello. Un giorno."), new Line(N, "Tesoro sta bene. Dorme con le pecore. Le pecore non dormono.") },
                 Outcome = "Il signore gentile ha assaggiato la sua medicina. I lupi adesso mangiano senza peperoncino."
             },
             new Close
             {
-                Text = "«Il venti, caro. E una volta al mese, per sempre.»", Note = "Gli hai fatto prendere una parte degli affari del domatore", Regard = 0, Bond = -1, Nello = -2, Pay = 1.8f, Peace = true, Leaves = true,
+                Skill = Skill.Persuasione, Text = "«Il venti, caro. E una volta al mese, per sempre.»", Note = "Gli hai fatto prendere una parte degli affari del domatore", Regard = 0, Bond = -1, Nello = -2, Pay = 1.8f, Peace = true, Leaves = true,
                 Vote = new[] { new Line(F, "Il venti. E lei cambia paese."), new Line(T, "Lei è portato per gli affari."), new Line(F, "È la prima cosa bella che mi dice qualcuno oggi. Mi vergogno un po’."), new Line(N, "Solo un po’?") },
                 Home = new[] { new Line(F, "La bestia non torna più."), new Line(G, "L’avete uccisa?"), new Line(F, "Trasferita."), new Line(Tale, "Pagano loro, e ha già pagato il signore gentile. Nello conta le monete e poi si lava le mani.") },
                 Outcome = "La bestia puntuale assalta un altro paese. Una volta al mese a Fosco arriva una busta."
             },
             new Close
             {
-                Text = "«Sussurra alla bestia chi le mette il peperoncino.»", Kind = "Spaventa", Cost = 1, Power = 3, Devotion = -1, Note = "Hai detto ai lupi chi li faceva soffrire", Regard = 1, Peace = true, Leaves = true,
+                Skill = Skill.AddestrareAnimali, Text = "«Sussurra alla bestia chi le mette il peperoncino.»", Kind = "Spaventa", Cost = 1, Power = 3, Devotion = -1, Note = "Hai detto ai lupi chi li faceva soffrire", Regard = 1, Peace = true, Leaves = true,
                 Vote = new[] { new Line(Tale, "Un filo tocca il lupo più grosso, dietro l’orecchio. Il lupo gira la testa verso il cappello."), new Line(T, "Tesoro? Tesoro, seduto."), new Line(Tale, "Tesoro non si siede."), new Line(O, "Andiamo. Questa non serve guardarla.") },
                 Home = new[] { new Line(G, "E il signore che vendeva il rimedio?"), new Line(F, "Ha cambiato lavoro. Di colpo."), new Line(Tale, "Un lupo attraversa la strada con un cappello in bocca. Nessuno commenta.") },
                 Outcome = "Del signore gentile è rimasto il cappello. Lo porta in giro un lupo che si chiama Tesoro."
@@ -236,9 +236,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         };
         protected override Clue[] Clues => new[]
         {
-            new Clue { Text = "«Cammina quando ulula. Quando tace, ascolta.»", Note = "Gli hai insegnato a camminare sotto l’ululato", Then = new[] { new Line(F, "Uno, due, tre, adesso."), new Line(O, "Lo stai contando come una canzone.") } },
-            new Clue { Text = "«Tocca il filo, caro. Guarda cosa vede lui.»", Note = "Gli hai fatto vedere l’incubo del lupo", Then = new[] { new Line(Tale, "Fosco lo sfiora. Per un attimo ha quattro zampe, e davanti c’è un uomo con la faccia vuota che carica la balestra."), new Line(F, "Sogna di essere cacciato. Da sveglio. Da sette giorni."), new Line(O, "E tu come lo sai?"), new Line(F, "Si vede. Dagli occhi. Da lontano.") } },
-            new Clue { Text = "«Svegliatelo voi. Con le pentole.»", Note = "Gli hai fatto battere le pentole", Then = new[] { new Line(Tale, "Battono le pentole. L’ululato si ferma, poi riprende più forte, e più vicino."), new Line(F, "Non era una buona idea."), new Line(O, "Però adesso sappiamo dov’è.") } }
+            new Clue { Skill = Skill.Furtivita, Text = "«Cammina quando ulula. Quando tace, ascolta.»", Note = "Gli hai insegnato a camminare sotto l’ululato", Then = new[] { new Line(F, "Uno, due, tre, adesso."), new Line(O, "Lo stai contando come una canzone.") } },
+            new Clue { Skill = Skill.Arcano, Text = "«Tocca il filo, caro. Guarda cosa vede lui.»", Note = "Gli hai fatto vedere l’incubo del lupo", Then = new[] { new Line(Tale, "Fosco lo sfiora. Per un attimo ha quattro zampe, e davanti c’è un uomo con la faccia vuota che carica la balestra."), new Line(F, "Sogna di essere cacciato. Da sveglio. Da sette giorni."), new Line(O, "E tu come lo sai?"), new Line(F, "Si vede. Dagli occhi. Da lontano.") } },
+            new Clue { Skill = Skill.Intimidire, Text = "«Svegliatelo voi. Con le pentole.»", Note = "Gli hai fatto battere le pentole", Then = new[] { new Line(Tale, "Battono le pentole. L’ululato si ferma, poi riprende più forte, e più vicino."), new Line(F, "Non era una buona idea."), new Line(O, "Però adesso sappiamo dov’è.") } }
         };
 
         public override string Found => "lupo";
@@ -252,21 +252,21 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             new Close
             {
-                Text = "«Taglia il filo. Quel sogno era venuto male.»", Note = "Hai ripreso l’incubo caduto sul lupo", Devotion = 1, Nello = 1, Regard = 1, PeaceIfKnown = true,
+                Skill = Skill.Arcano, Text = "«Taglia il filo. Quel sogno era venuto male.»", Note = "Hai ripreso l’incubo caduto sul lupo", Devotion = 1, Nello = 1, Regard = 1, PeaceIfKnown = true,
                 Vote = new[] { new Line(Tale, "Fosco taglia l’aria sopra la testa del lupo. Ottavia e Nello non vedono cosa."), new Line(F, "Dormi. Lo so com’è. Dormi."), new Line(N, "Che preghiera era?"), new Line(F, "Una corta.") },
                 Home = new[] { new Line(G, "Silenzio. Lo sentite? Silenzio!"), new Line(Tale, "Tutto il paese dorme in pieno giorno, chi sulla sedia, chi sul banco. Qualcuno ha pagato e si è addormentato con la mano aperta."), new Line(O, "Contate le monete. Piano.") },
                 Outcome = "Il lupo dorme, e il paese pure. Nessuno sa chi ringraziare, e tu non lo dici."
             },
             new Close
             {
-                Text = "«Un incubo così grosso non si butta. Mettilo via.»", Note = "Hai conservato l’incubo del lupo", Devotion = -1, Power = 3, Nello = -1, Regard = 1,
+                Skill = Skill.RapiditaDiMano, Text = "«Un incubo così grosso non si butta. Mettilo via.»", Note = "Hai conservato l’incubo del lupo", Devotion = -1, Power = 3, Nello = -1, Regard = 1,
                 Vote = new[] { new Line(F, "Vuole tenerlo. L’incubo. Vuole che lo arrotoli."), new Line(O, "Chi vuole?"), new Line(F, "Ho detto «voglio». Voglio tenerlo."), new Line(Tale, "Se lo mette in tasca. La tasca trema.") },
                 Home = new[] { new Line(G, "Com’era?"), new Line(F, "Nero. Lungo. Sta in una tasca."), new Line(G, "Parlavo del lupo."), new Line(F, "Ah. Grigio.") },
                 Outcome = "L’incubo è tornato sulla tela, piegato con cura. Prima o poi servirà."
             },
             new Close
             {
-                Text = "«Fagli sognare di essere lui il cacciatore.»", Kind = "Menti", Cost = 2, Power = 5, Note = "Hai rovesciato l’incubo del lupo", Bond = 1, Nello = -1, Regard = -1, Leaves = true, Peace = true,
+                Skill = Skill.Arcano, Text = "«Fagli sognare di essere lui il cacciatore.»", Kind = "Menti", Cost = 2, Power = 5, Note = "Hai rovesciato l’incubo del lupo", Bond = 1, Nello = -1, Regard = -1, Leaves = true, Peace = true,
                 Vote = new[] { new Line(Tale, "Il filo cambia colore. Il lupo smette di tremare, si alza, e sembra più grande."), new Line(O, "Adesso è peggio."), new Line(F, "Adesso è felice."), new Line(Tale, "Il lupo se ne va senza voltarsi. Nella direzione dei cacciatori.") },
                 Home = new[] { new Line(G, "Il lupo non ulula più. Però nessun cacciatore vuole più uscire."), new Line(F, "Saranno stanchi."), new Line(G, "Dicono che li guarda."), new Line(O, "Chi guarda fa meno rumore. Il lavoro era quello.") },
                 Outcome = "Nei boschi c’è un lupo che caccia i cacciatori. Sogna benissimo."

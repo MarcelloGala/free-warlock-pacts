@@ -109,7 +109,8 @@ namespace FreeWarlockPacts.Tests
         }
 
         /// <summary>Un lavoro dalle tracce al ritorno. Rende se hanno vinto (o non hanno combattuto).</summary>
-        private static bool Do(PhaseOneState s, int trace, int end)
+        /// <param name="lucky">La prova del bivio riesce comunque: serve a vedere i finali, non i dadi (quelli sono in QuestTests.Checks).</param>
+        private static bool Do(PhaseOneState s, int trace, int end, bool lucky = true)
         {
             var errand = Errands.Of(s);
             var won = true;
@@ -117,6 +118,7 @@ namespace FreeWarlockPacts.Tests
             Read(s, () => Errands.Of(s).Approach(s), trace);
             s.GoTo(Steps.Bivio);
             Read(s, () => Errands.Of(s).Decide(s), end);
+            if (lucky && Quests.Find(s, s.errand)?.checks.Find(c => c.what == Checks.Turning) is { } turn) turn.roll = Math.Max(turn.roll, turn.target);
             Assert.That(errand.End(s), Is.InRange(0, 2));
             if (!errand.Peaceful(s))
             {
@@ -208,7 +210,7 @@ namespace FreeWarlockPacts.Tests
                 Assert.That(Cast.Name(errand.Found).Length > 0 || errand.Found == "lupo", Is.True, errand.Found);
                 var (xp, coins) = (s.Experience, s.KitOf(Cast.Ottavia).coins);
                 var paid = 0;
-                Do(s, trace, end);
+                Do(s, trace, end, n % 3 > 0);
                 paid = s.KitOf(Cast.Ottavia).coins - coins;
                 ends.Add((story.Truth, errand.End(s)));
                 Assert.That(q.done, Is.True);

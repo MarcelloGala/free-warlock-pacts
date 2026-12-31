@@ -83,7 +83,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const float Speed = UnitsPerHour / Timing.IdleHour;
         /// <summary>Con loro c'è un ranger che sa dove mettere i piedi.</summary>
         private bool Guided => Partings.Trades(S).Any(cls => Classes.Guides(cls, S.level));
-        private float Pace => Speed * (Guided ? Classes.GuidedPace : 1);
+        private float Pace => Speed * (Guided ? Classes.GuidedPace : 1) * (S.step == Steps.DalLavoro && Quests.Find(S, S.errand)?.shortcut == true ? Shortcut : 1);
+        /// <summary>Quanto fanno prima, se sulle tracce hanno trovato una scorciatoia (<see cref="Checks"/>).</summary>
+        private const float Shortcut = 1.6f;
         /// <summary>Quante ore stanno almeno in un paesino, e dopo quante da quando arrivano (o tornano da un lavoro) guardano la bacheca.</summary>
         public const float CityStay = 24, BoardAfter = 2;
         /// <summary>A quest'ora la gente è in giro: si guardano i fogli. E dopo quest'altra non si comincia a votare: aspettano il mattino.</summary>

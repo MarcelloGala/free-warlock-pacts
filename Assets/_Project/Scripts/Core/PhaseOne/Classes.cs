@@ -90,7 +90,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 Id = Rogue, Name = "Ladro",
                 Features = new[]
                 {
-                    F(1, "Attacco furtivo", "Una volta a turno fa 1d6 in più, se ha vantaggio o se un compagno è addosso al nemico. 2d6 dal livello 3, 3d6 dal 5."),
+                    F(1, "Mani esperte", "È due volte più bravo a nascondersi e a indagare, e in missione cerca un indizio in più."), F(1, "Attacco furtivo", "Una volta a turno fa 1d6 in più, se ha vantaggio o se un compagno è addosso al nemico. 2d6 dal livello 3, 3d6 dal 5."),
                     F(2, "Azione scaltra", "Con l’azione bonus scatta, si sgancia o si nasconde."), F(3, "Mira ferma", "Se non si muove, il prossimo colpo ha vantaggio."),
                     F(3, "Mani veloci (Furfante)", "Con l’azione bonus dà una pozione a un compagno."), F(5, "Colpo astuto", "Rinuncia a 1d6 di furtivo per avvelenare, far cadere o allontanarsi."),
                     F(5, "Schivata prodigiosa", "Dimezza i danni di un colpo, come reazione.")
@@ -154,7 +154,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 Id = Wizard, Name = "Mago", Magic = 2,
                 Features = new[]
                 {
-                    F(1, "Recupero arcano", "Una volta al giorno riprende una carica durante lo scontro."), F(3, "Trucchetto potente (Invocatore)", "I trucchetti fanno metà danno anche a chi resiste, o quando mancano."),
+                    F(1, "Recupero arcano", "Una volta al giorno riprende una carica durante lo scontro."), F(2, "Studioso", "In missione, dove ci sono libri e rovine, cerca un indizio in più."), F(3, "Trucchetto potente (Invocatore)", "I trucchetti fanno metà danno anche a chi resiste, o quando mancano."),
                     F(5, "Memorizzare", "Una volta per riposo cambia una magia prima dello scontro.")
                 },
                 Cantrips = new[]
@@ -175,7 +175,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 Id = Bard, Name = "Bardo", Magic = 2,
                 Features = new[]
                 {
-                    F(1, "Ispirazione", "Tre volte al giorno: un compagno aggiunge 1d6 a un colpo fallito."), F(3, "Parole taglienti (Sapienza)", "Come reazione, toglie un dado di Ispirazione al colpo di un nemico."),
+                    F(1, "Ispirazione", "Tre volte al giorno: un compagno aggiunge 1d6 a un colpo fallito."), F(2, "Factotum", "Chi viaggia con lui ha +1 a ogni prova fuori dallo scontro."), F(3, "Parole taglienti (Sapienza)", "Come reazione, toglie un dado di Ispirazione al colpo di un nemico."),
                     F(5, "Fonte d’ispirazione", "L’Ispirazione torna dopo ogni riposo, e diventa 1d8.")
                 },
                 Cantrips = new[]
@@ -246,6 +246,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
 
         /// <summary>La classe di uno dei compagni; vuota se non ne ha una.</summary>
         public static string Of(string who) => People.TryGetValue(who ?? "", out var p) ? p.Class : "";
+
+        internal static bool KnowsCantrip(string who, Act act) => People.TryGetValue(who ?? "", out var p) && p.Cantrips != null && p.Cantrips.Contains(act);
 
         // ---------------------------------------------------------------- i numeri
 
