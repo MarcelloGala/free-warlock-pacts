@@ -182,7 +182,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         // Di pozzi ce n'è uno solo: resta quello anche se intanto è arrivata la fame.
-        private static bool Same(Trouble x, Quest q) => x.Kind == q.story && (x.Kind == Trouble.Well || x.Deed.id == q.deed && x.Giver != null && (x.Other?.id ?? -1) == q.other.id);
+        private static bool Same(Trouble x, Quest q) => x.Kind == q.story && (Trouble.OfHim(x.Kind) || x.Deed.id == q.deed && x.Giver != null && (x.Other?.id ?? -1) == q.other.id);
 
         /// <summary>Le voci di stamattina: al massimo due, le più grosse da quando se n'è parlato l'ultima volta.</summary>
         private static void News(LivingTown t)
@@ -204,16 +204,16 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (open.Count(q => q.lived) >= most) return null;
             var used = s.quests.Where(q => q.lived && q.town == town).ToList();
             // Il foglio del pozzo, se nessuno l'ha preso, qualcuno lo riappende.
-            var all = Rules.Troubles(t.town).Where(x => used.All(q => q.deed != x.Deed.id || x.Kind == Trouble.Well && (q.gone || q.failed)) && Fits(s, town, x)).ToList();
+            var all = Rules.Troubles(t.town).Where(x => used.All(q => q.deed != x.Deed.id || Trouble.OfHim(x.Kind) && (q.gone || q.failed)) && Fits(s, town, x)).ToList();
             all.RemoveAll(x => open.Any(q => q.giver == Voice(town, x.Giver) || Story.Of(q).Fact == LifeStory.FactOf(x.Kind)));
             if (all.Count == 0) return null;
             // Prima i generi che non si sentono da un po'.
             var last = used.Skip(Math.Max(0, used.Count - 2)).Select(q => q.story).ToList();
-            if (all.Any(x => !last.Contains(x.Kind))) all.RemoveAll(x => last.Contains(x.Kind) && x.Kind != Trouble.Well);
+            if (all.Any(x => !last.Contains(x.Kind))) all.RemoveAll(x => last.Contains(x.Kind) && !Trouble.OfHim(x.Kind));
             // Un guaio per genere, il più grosso: se no le vendette, che non mancano mai, coprirebbero tutto il resto.
             var heavy = all.OrderByDescending(x => x.Deed.weight).ThenByDescending(x => x.Deed.id).GroupBy(x => x.Kind).Select(g => g.First()).ToList();
             // Se nessuno può più bere, il resto aspetta.
-            var y = heavy.Find(x => x.Kind == Trouble.Well) ?? heavy[s.dice.Range(0, heavy.Count)];
+            var y = heavy.Find(x => Trouble.OfHim(x.Kind)) ?? heavy[s.dice.Range(0, heavy.Count)];
             var story = LifeStory.Find(y.Kind);
             var place = story.Places[s.dice.Range(0, story.Places.Length)];
             var q1 = new Quest
@@ -223,7 +223,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
             };
             var way = toward(place);
             if (way != null) (q1.toward, q1.towardName) = (way.Id, way.Name);
+            if (y.Kind == Trouble.Well && Devourer.Returned(s, town)) q1.what = LifeWell.Again;
             Quests.Weigh(s, q1);
+            if (q1.what == LifeWell.Again) q1.force *= Devourer.Ready;
             return q1;
         }
 
@@ -241,7 +243,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var t = Find(s, q.town);
             var x = t == null ? null : Rules.Troubles(t.town).FirstOrDefault(y => Same(y, q));
-            if (q.story == Trouble.Well) Devourer.Settle(s, q, end);
+            if (Trouble.OfHim(q.story)) Devourer.Settle(s, q, end);
             if (x == null) return;
             var d = Rules.Settle(t.town, x, end, s.WithNello ? "Fosco e gli altri" : "Fosco e Ottavia");
             t.told = Math.Max(t.told, d.id);

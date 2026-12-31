@@ -21,6 +21,21 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public string fallen = "";
         /// <summary>Le città che si sono arrese, e quelle in cui gli hanno chiuso il pozzo: lì non torna.</summary>
         public List<string> taken = new List<string>(), shut = new List<string>();
+        /// <summary>Le città in cui l'hanno fermato una volta: ci riprova.</summary>
+        public List<Setback> grudges = new List<Setback>();
+        /// <summary>Le città arrese a lui, e poi passate alla patrona: il pane lo porta un suo warlock.</summary>
+        public List<string> hers = new List<string>();
+        /// <summary>Quante volte ha già finito di bere, bene o male.</summary>
+        public int meals;
+    }
+
+    /// <summary>Una città in cui il Divoratore ha perso: quando ci riprova, e se l'ha già fatto.</summary>
+    [Serializable]
+    public sealed class Setback
+    {
+        public string city = "";
+        public int due;
+        public bool used;
     }
 
     /// <summary>
@@ -30,8 +45,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
     public static class Devourer
     {
         public const string Known = "divoratore-scoperto";
-        /// <summary>Quanti giorni di pace dopo Gormash, e tra una città e l'altra.</summary>
-        public const int Before = 6, Between = 15;
+        /// <summary>Quanti giorni di pace dopo Gormash, e dopo quanti ci riprova dove l'hanno fermato.</summary>
+        public const int Before = 6, Again = 30;
+        /// <summary>Quanti giorni riposa dopo ogni città: più ne ha mangiate, più è lento. Cinque città sono circa un anno.</summary>
+        public static int Pause(int meals) => 15 * Math.Max(1, Math.Min(4, meals));
+        /// <summary>Quanto sono più forti i suoi quando la Portatrice sa già chi arriva.</summary>
+        internal const float Ready = 1.15f;
         /// <summary>Altamura è la prima città della patrona: finché non è decisa la sorte della partita non la tocca.</summary>
         private const string Hers = "altamura";
 
@@ -52,7 +71,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public static int StageAt(PhaseOneState s, string town)
         {
             var d = Of(s);
-            return town.Length == 0 ? Blight.None : d.taken.Contains(town) ? Blight.Lost : d.city == town ? Math.Min(Blight.Hunger, Blight.StageAfter(s.day - d.since)) : Blight.None;
+            return town.Length == 0 ? Blight.None : d.taken.Contains(town) || d.hers.Contains(town) ? Blight.Lost : d.city == town ? Math.Min(Blight.Hunger, Blight.StageAfter(s.day - d.since)) : Blight.None;
         }
 
         /// <summary>La città affamata di cui il gruppo ha già sentito parlare; vuota se non c'è.</summary>
@@ -66,9 +85,13 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (d.next == 0) d.next = s.day + Before;
             if (d.city.Length == 0)
             {
-                if (s.day < d.next || Choose(d, map) is not { } r) return;
-                (d.city, d.since, d.rumour) = (r.Id, s.day, 0);
-                if (Residents.Find(s, r.Id) is { } t) Afflict(s, t);
+                // Dove ha perso torna appena può, senza riposarsi prima.
+                var back = d.grudges.Where(g => !g.used && s.day >= g.due).OrderBy(g => g.due).FirstOrDefault();
+                var city = back?.city ?? (s.day < d.next ? null : Choose(d, map)?.Id);
+                if (city == null) return;
+                if (back != null) back.used = true;
+                (d.city, d.since, d.rumour) = (city, s.day, 0);
+                if (Residents.Find(s, city) is { } t) Afflict(s, t);
                 return;
             }
             // Se stanno lavorando proprio al suo pozzo, la città aspetta di sapere com'è andata.
@@ -79,14 +102,35 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 Residents.Reach(s, town, s.day);
             }
             d.taken.Add(d.city);
-            (d.fallen, d.city, d.next) = (d.city, "", s.day + Between);
+            d.fallen = d.city;
+            Rests(s);
         }
+
+        private static void Rests(PhaseOneState s)
+        {
+            var d = Of(s);
+            (d.city, d.next) = ("", s.day + Pause(++d.meals));
+        }
+
+        /// <summary>L'hanno fermato in questa città. La prima volta se la lega al dito; la seconda non torna più.</summary>
+        private static void Beaten(PhaseOneState s, string city)
+        {
+            var d = Of(s);
+            if (d.grudges.RemoveAll(g => g.city == city) > 0) d.shut.Add(city);
+            else d.grudges.Add(new Setback { city = city, due = s.day + Again });
+        }
+
+        /// <summary>Ci sta riprovando: la Portatrice si ricorda chi l'ha fermata.</summary>
+        internal static bool Returned(PhaseOneState s, string city) => Of(s).grudges.Any(g => g.used && g.city == city);
+
+        /// <summary>Quanti fili ha già la patrona in questa città: uno, se il pane lo porta lei. Per prenderla ne servono <see cref="Villages.Needed"/>.</summary>
+        public static int Threads(PhaseOneState s, string city) => Of(s).hers.Contains(city) ? 1 : 0;
 
         /// <summary>La grande città più vicina a Gormash che non ha ancora toccato.</summary>
         private static Region Choose(DevourerState d, WorldMap map)
         {
             var home = map.Get(WorldTrip.Home);
-            return map.Regions.Where(r => WorldTrip.IsCity(r) && r.Id != Hers && !d.taken.Contains(r.Id) && !d.shut.Contains(r.Id)).OrderBy(r => WorldMap.Distance(home, r)).ThenBy(r => r.Id, StringComparer.Ordinal).FirstOrDefault();
+            return map.Regions.Where(r => WorldTrip.IsCity(r) && r.Id != Hers && !d.taken.Contains(r.Id) && !d.shut.Contains(r.Id) && !d.hers.Contains(r.Id) && !d.grudges.Any(g => !g.used && g.city == r.Id)).OrderBy(r => WorldMap.Distance(home, r)).ThenBy(r => r.Id, StringComparer.Ordinal).FirstOrDefault();
         }
 
         /// <summary>La gente di questa città comincia ad accorgersene, dal giorno giusto anche se il gruppo ci arriva tardi.</summary>
@@ -94,8 +138,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             var d = Of(s);
             // Una città che si è arresa prima che qualcuno la vedesse: la trovano già così.
-            if (d.taken.Contains(t.id)) t.town.blight = new Blight { lost = true, told = Blight.Lost };
-            else if (d.city == t.id) t.town.blight = new Blight { since = Math.Max(1, d.since - t.start) };
+            if (d.taken.Contains(t.id) || d.hers.Contains(t.id)) t.town.blight = new Blight { lost = true, told = Blight.Lost, hers = d.hers.Contains(t.id) };
+            else if (d.city == t.id) t.town.blight = new Blight { since = Math.Max(1, d.since - t.start), again = Returned(s, t.id) };
         }
 
         // ---------------------------------------------------------------- le voci
@@ -119,6 +163,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var city = map.Get(d.city).Name;
             return (stage switch
             {
+                Blight.Fruit when Returned(s, d.city) => $"a {city} la frutta è di nuovo enorme. Chi c’era l’altra volta ha già fatto i bagagli.",
                 Blight.Fruit => $"a {city} quest’anno la frutta è enorme. Ne è arrivato un carro. È ancora lì, e nessuno ne ha mangiata una seconda.",
                 Blight.Beasts => $"a {city} le bestie nascono sbagliate. Un mercante ha riportato indietro un mulo, e non vuole dire perché cammina così.",
                 Blight.Wells => $"a {city} hanno chiuso i pozzi, e nessuno sa dire di che colore è l’acqua.",
@@ -129,8 +174,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static string After(PhaseOneState s) => s.Has(Known) ? " Fosco non chiede chi è stato. Ormai lo sa." : "";
 
         /// <summary>Quello che i warlock hanno scoperto, per il diario; null finché non lo sanno.</summary>
-        public static JournalEntry News(PhaseOneState s) =>
-            s.Has(Known) ? new JournalEntry("Il Divoratore", "Un Lord come te. Beve da sotto le città, finché la terra non dà più niente. Poi manda qualcuno con il pane.", "Per fermarlo bisogna trovare il pozzo da cui beve, e chiuderlo.") : null;
+        public static JournalEntry News(PhaseOneState s, WorldMap map = null)
+        {
+            if (!s.Has(Known)) return null;
+            var d = Of(s);
+            var l = new List<string> { "Un Lord come te. Beve da sotto le città, finché la terra non dà più niente. Poi manda qualcuno con il pane.", "Per fermarlo bisogna trovare il pozzo da cui beve, e chiuderlo." };
+            // Lo si impara quando succede: prima nessuno sa se torna.
+            if (d.shut.Count > 0) l.Add("Dove perde ci riprova una volta sola. Alla seconda non torna più.");
+            else if (d.grudges.Any(g => g.used)) l.Add("Dove perde, poi ci riprova.");
+            if (map != null) l.AddRange(d.hers.Select(c => $"A {map.Get(c).Name} il pane lo porti tu. È un filo in mano tua, su {Villages.Needed}."));
+            return new JournalEntry("Il Divoratore", l.ToArray());
+        }
 
         // ---------------------------------------------------------------- al pozzo
 
@@ -139,11 +193,20 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             s.Remember(Known);
             var d = Of(s);
+            if (q.story == Trouble.Bread)
+            {
+                if (!d.taken.Remove(q.town)) return;
+                if (d.fallen == q.town) d.fallen = "";
+                // Il pane cambiato non lo ferma: il pozzo è aperto, e quella città può sceglierla ancora.
+                if (end == 0) Beaten(s, q.town);
+                else if (end == LifeStory.Dark) d.hers.Add(q.town);
+                return;
+            }
             if (d.city != q.town) return;
             if (end == 0)
             {
-                d.shut.Add(d.city);
-                (d.city, d.next) = ("", s.day + Between);
+                Beaten(s, d.city);
+                Rests(s);
             }
             else if (end == 1) d.since = Math.Min(s.day, d.since + Rules.Relief);
         }

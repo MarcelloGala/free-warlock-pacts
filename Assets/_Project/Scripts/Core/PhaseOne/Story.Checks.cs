@@ -100,7 +100,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         }
 
         /// <summary>Cosa vedono quando è andata male: chi cercavano non c'è più.</summary>
-        private Line[] Gone() => Fact switch
+        protected virtual Line[] Gone() => Fact switch
         {
             Fact.Missing => new[] { new Line(Tale, "Quando si voltano non c’è più nessuno. Restano due orme, e vanno dalla parte sbagliata."), new Line(F, "Era qui. Ci stavamo parlando."), new Line(O, "Tu, ci stavi parlando.") },
             Fact.Beast => new[] { new Line(Tale, "Un fruscio, un ramo che si muove, e poi solo il ramo. La bestia è già lontana, e adesso sa che faccia hanno."), new Line(O, "Tornerà."), new Line(F, "Anche noi, no? Magari a orari diversi.") },

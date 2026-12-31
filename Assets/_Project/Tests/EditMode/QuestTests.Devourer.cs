@@ -53,7 +53,7 @@ namespace FreeWarlockPacts.Tests
             Assert.That(s.devourer.city, Is.EqualTo(First));
             Wait(s, 400);
             Assert.That(s.devourer.taken, Is.Unique.And.Not.Contain("altamura").And.Not.Contain(WorldTrip.Home));
-            Assert.That(s.devourer.taken.Count, Is.InRange(5, 8), "circa due mesi per città");
+            Assert.That(s.devourer.taken.Count, Is.EqualTo(5), "cinque città in circa un anno: riposa sempre di più");
             Assert.That(s.devourer.taken.Select(Map.Get).All(WorldTrip.IsCity), Is.True);
         }
 
@@ -162,9 +162,8 @@ namespace FreeWarlockPacts.Tests
             if (end == 0)
             {
                 Assert.That((d.city, Devourer.StageAt(s, First), town.blight.Stage(town.day)), Is.EqualTo(("", Blight.None, Blight.None)));
-                Wait(s, Devourer.Between + 60);
-                Assert.That(d.taken.Concat(new[] { d.city }), Does.Not.Contain(First), "dove il pozzo è chiuso non torna");
-                Assert.That(d.taken.Count + d.city.Length, Is.GreaterThan(0), "va da un’altra parte");
+                Wait(s, Devourer.Pause(1));
+                Assert.That(d.city, Is.Not.Empty.And.Not.EqualTo(First), "intanto va da un’altra parte");
                 return;
             }
             Assert.That(town.blight.Stage(s.day - Residents.Find(s, First).start), Is.EqualTo(Devourer.StageAt(s, First)));
@@ -211,6 +210,94 @@ namespace FreeWarlockPacts.Tests
             s.errand = "";
             Wait(s, 1);
             Assert.That(s.devourer.taken, Does.Contain(First));
+        }
+
+        [Test]
+        public void HeRests_LongerAfterEachCity() => Assert.That(new[] { 1, 2, 3, 4, 9 }.Select(Devourer.Pause), Is.EqualTo(new[] { 15, 30, 45, 60, 60 }));
+
+        [Test]
+        public void WhereHeLost_HeTriesOnceMore_ThenNeverAgain()
+        {
+            var (s, _) = AtTheWell(1, 0, true);
+            var d = s.devourer;
+            // Senza un'altra città per le mani, così si vede il giorno esatto.
+            d.next = s.day + 500;
+            Wait(s, Devourer.Again - 1);
+            Assert.That(d.city, Is.Empty);
+            Wait(s, 1);
+            Assert.That(d.city, Is.EqualTo(First));
+            Assert.That(Residents.Find(s, First).town.blight.again, Is.True);
+            Wait(s, 19);
+            for (var i = 0; i < 8 && Well(s) == null; i++) Wait(s, 1);
+            var q = Well(s);
+            Assert.That(q.what, Is.EqualTo("ancora"));
+            Assert.That(Story.Of(q).Sheet, Does.Contain("tornata la sete"));
+            s.errand = q.id;
+            Do(s, 0, 1);
+            Assert.That((d.city, string.Join(",", d.shut), d.grudges.Count), Is.EqualTo(("", First, 0)));
+            Assert.That(Story.Of(q).Outcome(s), Does.Contain("seconda volta"));
+            s.errand = "";
+            Wait(s, 700);
+            Assert.That(d.taken.Append(d.city), Does.Not.Contain(First));
+            Assert.That(d.taken, Is.Not.Empty);
+        }
+
+        private static Quest Bread(PhaseOneState s) => Quests.Here(s).FirstOrDefault(q => q.story == Trouble.Bread);
+
+        /// <summary>In una città già arresa, con il foglio di chi non ha mangiato.</summary>
+        private static (PhaseOneState s, Quest q) AtTheCaravan(int seed, bool nello, bool late)
+        {
+            var s = Abroad(seed, late ? WorldTrip.Home : First, nello).S;
+            if (!late) Residents.Open(s, Map, First);
+            Wait(s, Devourer.Before + 42);
+            if (!late) Assert.That((s.devourer.taken.Single(), Bread(s)), Is.EqualTo((First, (Quest)null)), "i primi giorni mangiano tutti");
+            s.world.at = First;
+            for (var i = 0; i < 20 && Bread(s) == null; i++) Wait(s, 1);
+            var q = Bread(s);
+            Assert.That(q, Is.Not.Null);
+            s.errand = q.id;
+            return (s, q);
+        }
+
+        [Test]
+        public void ASurrenderedCity_CanBeFreed([Range(0, 2)] int end, [Values] bool nello, [Values] bool late, [Values(1, 2, 3)] int trace)
+        {
+            var (s, q) = AtTheCaravan(trace, nello, late);
+            var story = Story.Of(q);
+            foreach (var text in new[] { story.Title, story.Sheet, story.TooLate, story.OnTheWay(s) }) Assert.That(text, Is.Not.Empty.And.Not.Contain("{").And.Not.Contain("  ").And.Not.Contain("—").And.Not.Contain("Divoratore"));
+            Do(s, trace % 3, end + 1);
+            Assert.That((q.done, story.End(s)), Is.EqualTo((true, end)));
+            s.errand = "";
+            var (town, d) = (Residents.Find(s, First).town, s.devourer);
+            Assert.That(d.taken, Does.Not.Contain(First), "non è più sua");
+            Assert.That(Devourer.Threads(s, First), Is.EqualTo(end == LifeStory.Dark ? 1 : 0));
+            Assert.That(d.grudges.Any(g => g.city == First), Is.EqualTo(end == 0));
+            Assert.That(town.blight.Stage(s.day - Residents.Find(s, First).start), Is.EqualTo(Devourer.StageAt(s, First)).And.EqualTo(end == LifeStory.Dark ? Blight.Lost : Blight.None));
+            Assert.That(town.blight.lean > 0, Is.EqualTo(end == 0), "fame solo se il pane l’hanno rovesciato");
+            d.next = s.day + 500;
+            var deeds = town.deeds.Count;
+            Wait(s, Rules.Lean + 3);
+            Assert.That(town.deeds.Skip(deeds).Any(x => x.kind == "grano"), Is.EqualTo(end == 0));
+            Assert.That(Bread(s), Is.Null);
+            foreach (var x in town.deeds.Where(Rules.OfBlight)) Assert.That(x.text, Does.Not.Contain("{").And.Not.Contain("  ").And.Not.Contain("—"));
+            var about = string.Join(" ", Devourer.News(s, Map).Lines);
+            Assert.That(about.Contains("filo in mano tua"), Is.EqualTo(end == LifeStory.Dark));
+            d.next = s.day;
+            Wait(s, 1);
+            if (end == 1) Assert.That(d.city, Is.EqualTo(First), "il pozzo è aperto");
+            else Assert.That(d.city, Is.Not.EqualTo(First));
+        }
+
+        [Test]
+        public void HerBread_StaysHers()
+        {
+            var (s, _) = AtTheCaravan(2, true, false);
+            Do(s, 0, 3);
+            s.errand = "";
+            Wait(s, 500);
+            Assert.That(s.devourer.taken.Append(s.devourer.city), Does.Not.Contain(First));
+            Assert.That(s.devourer.hers, Is.EqualTo(new[] { First }));
+            Assert.That(Bread(s), Is.Null);
         }
 
         [Test]
