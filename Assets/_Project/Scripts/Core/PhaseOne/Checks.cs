@@ -143,18 +143,23 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Journal.Party(s).Select(seat => (Partings.Holder(s, seat), s.level)).Concat(Joint.Allies(s).SelectMany(p => Bands.Company(p).Select(who => (who, p.level)))).ToList();
 
         /// <summary>Il più bravo di tutti in questa cosa, e il suo bonus con quello che ci mette il bardo.</summary>
-        public static (string who, int bonus) Best(PhaseOneState s, Skill skill)
+        public static (string who, int bonus) Best(PhaseOneState s, Skill skill) => Best(Company(s), skill);
+
+        private static (string who, int bonus) Best(List<(string who, int level)> all, Skill skill)
         {
-            var all = Company(s);
             var (who, level) = all.OrderByDescending(p => Bonus(p.who, p.level, skill)).First();
             return (who, Bonus(who, level, skill) + (all.Any(p => Classes.Of(p.who) == Classes.Bard && p.level >= 2) ? Factotum : 0));
         }
 
         /// <summary>Un chierico che conosce Guida ci mette un d4, ma non per se stesso.</summary>
-        private static bool Guided(PhaseOneState s, string who) => Company(s).Any(p => p.who != who && Classes.KnowsCantrip(p.who, Act.Guida));
+        private static bool Guided(PhaseOneState s, string who) => Guided(Company(s), who);
+        private static bool Guided(List<(string who, int level)> all, string who) => all.Any(p => p.who != who && Classes.KnowsCantrip(p.who, Act.Guida));
+
+        /// <summary>La difficoltà normale a questo livello.</summary>
+        public static int Level(int level) => Base[Math.Max(1, Math.Min(Base.Length, level)) - 1];
 
         public static int Target(PhaseOneState s, Quest q) =>
-            Base[Math.Max(1, Math.Min(Base.Length, s.level)) - 1] + (q.worse > 0 ? Worse : 0) + (q.big ? Big : 0) - (q.whispered ? Whispered : 0);
+            Level(s.level) + (q.worse > 0 ? Worse : 0) + (q.big ? Big : 0) - (q.whispered ? Whispered : 0);
 
         /// <summary>Chi nota una cosa in più senza che nessuno gliela chieda: il ladro sempre, il mago dove ci sono libri e rovine. Null se non c'è.</summary>
         internal static string Sharp(PhaseOneState s, Quest q) => Company(s).Where(p => Classes.Of(p.who) == Classes.Rogue || Classes.Of(p.who) == Classes.Wizard && p.level >= 2 && q.place == "santuario")
@@ -163,35 +168,63 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Si tira, e resta scritto nella missione.</summary>
         /// <param name="edge">Con vantaggio: due dadi, vale il più alto.</param>
         /// <param name="who">Chi la fa; null = il più bravo.</param>
-        internal static Check Roll(PhaseOneState s, Quest q, string what, Skill skill, bool edge, string who = null)
+        internal static Check Roll(PhaseOneState s, Quest q, string what, Skill skill, bool edge, string who = null) => Roll(s, q.checks, what, skill, Target(s, q), edge, who);
+
+        internal static Check Roll(PhaseOneState s, List<Check> kept, string what, Skill skill, int target, bool edge, string who = null)
         {
             var (best, bonus) = Best(s, skill);
             if (who != null && who != best) bonus += Bonus(who, LevelOf(s, who), skill) - Bonus(best, LevelOf(s, best), skill);
             who ??= best;
-            var c = new Check { what = what, who = who, skill = skill, roll = s.dice.Die(20), bonus = bonus, target = Target(s, q) };
+            var c = new Check { what = what, who = who, skill = skill, roll = s.dice.Die(20), bonus = bonus, target = target };
             if (edge)
             {
                 var other = s.dice.Die(20);
                 (c.roll, c.dropped) = (Math.Max(c.roll, other), Math.Min(c.roll, other));
             }
             if (Guided(s, who)) c.guide = s.dice.Die(4);
-            q.checks.Add(c);
+            kept.Add(c);
             return c;
         }
 
         private static int LevelOf(PhaseOneState s, string who) => Company(s).First(p => p.who == who).level;
 
         /// <summary>Quante volte su cento riesce.</summary>
-        public static int Chance(PhaseOneState s, Quest q, Skill skill, bool edge)
+        public static int Chance(PhaseOneState s, Quest q, Skill skill, bool edge) => Chance(s, Target(s, q), skill, edge);
+
+        internal static int Chance(PhaseOneState s, int target, Skill skill, bool edge)
         {
             var (who, bonus) = Best(s, skill);
-            var guides = Guided(s, who) ? new[] { 1, 2, 3, 4 } : new[] { 0 };
-            var target = Target(s, q);
+            return Chance(bonus, Guided(s, who), target, edge);
+        }
+
+        private static int Chance(int bonus, bool guided, int target, bool edge)
+        {
+            var guides = guided ? new[] { 1, 2, 3, 4 } : new[] { 0 };
             return (int)Math.Round(100 * guides.Average(g =>
             {
                 var fail = Math.Max(0, Math.Min(20, target - bonus - g - 1)) / 20.0;
                 return 1 - (edge ? fail * fail : fail);
             }));
+        }
+
+        // ---------------------------------------------------------------- gli altri gruppi
+
+        /// <summary>La prova di un altro gruppo, tirata prima che la patrona parli: senza aiuto, e con il suo (stesso dado, più uno).</summary>
+        internal static (Check plain, Check helped) Roll(PactedState p, SavedDice dice, Skill skill)
+        {
+            var all = Bands.Company(p).Select(who => (who, p.level)).ToList();
+            var (best, bonus) = Best(all, skill);
+            int roll = dice.Die(20), other = dice.Die(20), guide = Guided(all, best) ? dice.Die(4) : 0;
+            return (new Check { what = Traces, who = best, skill = skill, roll = roll, guide = guide, bonus = bonus, target = Level(p.level) },
+                new Check { what = Traces, who = best, skill = skill, roll = Math.Max(roll, other), dropped = Math.Min(roll, other), guide = guide, bonus = bonus, target = Level(p.level) });
+        }
+
+        /// <summary>«Abilità, quante volte su cento», per il gruppo di un altro warlock.</summary>
+        internal static string Odds(PactedState p, Skill skill, bool edge)
+        {
+            var all = Bands.Company(p).Select(who => (who, p.level)).ToList();
+            var (best, bonus) = Best(all, skill);
+            return $"{Name(skill)}, {Chance(bonus, Guided(all, best), Level(p.level), edge)}%";
         }
 
         // ---------------------------------------------------------------- a parole

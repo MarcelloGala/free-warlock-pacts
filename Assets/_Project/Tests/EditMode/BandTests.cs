@@ -192,6 +192,8 @@ namespace FreeWarlockPacts.Tests
                 Until(s, p, Bands.Ask);
                 var power = s.power;
                 var g = Bands.Stage(s, p);
+                // Riuscita di misura: si combatte lo stesso.
+                foreach (var c in g.checks) c.target = c.Total;
                 Play(p, g, order);
                 Bands.Finish(s, p, Map(), g);
                 Assert.That(p.band.phase, Is.EqualTo(Bands.Fight));
@@ -390,6 +392,40 @@ namespace FreeWarlockPacts.Tests
             var knows = g.fight.fighters.Find(f => f.id == "silvano").Knows(Act.Bacche);
             Bands.Finish(s, p, Map(), g);
             Assert.That(p.band.mates.Sum(m => m.hp), knows ? Is.GreaterThan(16) : Is.EqualTo(16));
+        }
+
+        // ---------------------------------------------------------------- la prova prima dello scontro
+
+        /// <param name="margin">Di quanto riesce la prova.</param>
+        [TestCase(8, 2, Bands.Home, false, 0)]
+        [TestCase(7, 2, Bands.Fight, false, 1)]
+        [TestCase(-4, 2, Bands.Fight, false, -1)]
+        [TestCase(-5, 2, Bands.Home, true, 0)]
+        [TestCase(-5, 0, Bands.Fight, false, 0)]
+        public void TheCheck_DecidesHowTheJobGoes(int margin, int order, string phase, bool failed, int luck)
+        {
+            for (var job = 0; job < BandTales.Jobs.Length; job++)
+            {
+                var (s, p) = Signed(4);
+                Until(s, p, Bands.Ask);
+                p.band.job = job;
+                var g = Bands.Stage(s, p);
+                Assert.That((g.checks.Count, g.checks[1].roll >= g.checks[0].roll), Is.EqualTo((2, true)), "con l’aiuto della patrona non va mai peggio");
+                foreach (var c in g.checks) c.target = c.Total - margin;
+                var asked = Bands.Script(p, g).First(l => l.Choices.Length > 0);
+                Assert.That(asked.Choices[2].Kind, Does.Contain("%"));
+                foreach (var l in asked.Choices[2].Then) Assert.That(l.Text, Is.Not.Empty.And.Not.Contain("{").And.Not.Contain("  ").And.Not.Contain("—"));
+                Play(p, g, order);
+                var (power, jobs) = (s.power, p.band.jobs);
+                Bands.Finish(s, p, Map(), g);
+                Assert.That((p.band.phase, p.band.failed), Is.EqualTo((phase, failed)));
+                if (phase == Bands.Fight) Assert.That(p.band.luck, Is.EqualTo(luck));
+                else
+                {
+                    while (p.band.phase == Bands.Home) Bands.Advance(s, p, Map(), p.band.clock + 1, 1, true);
+                    Assert.That((s.power, p.band.jobs), Is.EqualTo((power + (failed ? 0 : Bands.Pay), jobs + 1)));
+                }
+            }
         }
 
         // ---------------------------------------------------------------- i numeri
