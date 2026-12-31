@@ -150,8 +150,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var name = who.Aggregate(17L, (n, c) => n * 31 + c);
             var dice = new SavedDice { state = s.dice.state ^ 0x3C6EF372L ^ s.day ^ name * 7919 };
             var body = Wardrobe.BodyOf(s, who);
-            var best = Enumerable.Range(0, Wares).Select(_ => Items.Find(Loot.Ware(dice)))
-                .Where(i => Cost(s, who, Price(i)) + PotionPrice <= kit.coins && Wardrobe.Gain(kit, i, body) > 0)
+            var best = Loot.Stall(s, who, dice, Wares).Select(Items.Find)
+                .Where(i => Cost(s, who, Price(i)) + PotionPrice <= kit.coins && Wardrobe.Gain(kit, i, body) > 0 && !Chosen(who, kit.At(i.Slot)))
                 .OrderByDescending(i => Wardrobe.Gain(kit, i, body)).FirstOrDefault();
             if (best != null && PutOn(s, kit, best, body)) Paid();
             Supplies.Buy(s, who, dice, told);
@@ -159,11 +159,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
             void Paid()
             {
                 kit.coins -= Cost(s, who, Price(best));
+                Loot.Sold(s, best);
                 told.Add($"{Cast.Name(who)} ha comprato {best.Name.ToLowerInvariant()}, e l’ha già addosso");
                 // In uno zaino nuovo ci sta una pozione in più.
                 Stock(s, who, told);
             }
         }
+
+        /// <summary>Una cosa magica addosso a Fosco ce l'ha messa il giocatore: da solo non la cambia.</summary>
+        private static bool Chosen(string who, Item worn) => Bagged(who) && worn != null && worn.Rarity != Rarity.Comune;
 
         /// <summary>Compra le pozioni che gli mancano.</summary>
         private static void Stock(PhaseOneState s, string who, List<string> told)

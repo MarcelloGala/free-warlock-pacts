@@ -97,6 +97,33 @@ namespace FreeWarlockPacts.Tests
         }
 
         [Test]
+        public void Shops_SellMagic_OfTheRightLevel_AndOnlyOnce()
+        {
+            var bought = 0;
+            for (var level = 1; level <= PhaseOneState.MaxLevel; level++)
+                for (var seed = 1; seed <= 8; seed++)
+                {
+                    var s = PhaseOneState.New(seed);
+                    s.level = level;
+                    for (var day = 0; day < 40; day++)
+                    {
+                        s.day++;
+                        s.Hour = 12;
+                        s.KitOf(Cast.Fosco).coins = s.KitOf(Cast.Ottavia).coins = 700;
+                        Market.Visit(s);
+                    }
+                    var got = s.found.Select(Items.Find).ToList();
+                    Assert.That(got.All(i => i.Level <= level), Is.True);
+                    Assert.That(s.found.Distinct().Count(), Is.EqualTo(s.found.Count));
+                    var worn = new[] { Cast.Fosco, Cast.Ottavia }.SelectMany(w => s.KitOf(w).Worn).Where(i => i.Level > level).Select(i => i.Name);
+                    Assert.That(worn, Is.Empty);
+                    bought += got.Count;
+                }
+            TestContext.WriteLine($"{bought / 40f:0.0} cose magiche comprate in 40 giorni con le tasche piene");
+            Assert.That(bought, Is.GreaterThan(20));
+        }
+
+        [Test]
         public void DamagePowers_DoWhatTheySay()
         {
             var blade = Damage(Act.Lama, null);

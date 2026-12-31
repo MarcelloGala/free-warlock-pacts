@@ -108,7 +108,28 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static string Fittest(PhaseOneState s, List<string> party, Item i) => party.OrderByDescending(who => Wardrobe.Gain(s.KitOf(who), i, Wardrobe.BodyOf(s, who))).First();
 
         /// <summary>Una cosa da indossare, come se ne trovano al mercato.</summary>
-        internal static string Ware(SavedDice dice) => dice.NextDouble() is var r && r < 0.6 ? Pick(dice, Common) : r < 0.95 ? Pick(dice, Better) : Pick(dice, Fine);
+        private static string Ware(SavedDice dice, int level) => dice.NextDouble() is var r && r < 0.6 ? Pick(dice, Common) : r < 0.95 || level < 3 ? Pick(dice, Better) : Pick(dice, Fine);
+
+        /// <summary>Quanto spesso in bottega, in un giorno, c'è anche una cosa magica.</summary>
+        private const double MagicOnSale = 0.25;
+
+        /// <summary>
+        /// La merce sul banco per uno: cose adatte al suo livello, e ogni tanto l'ultima è magica. Finché nessuno la compra non è di nessuno, e può
+        /// tornare un altro giorno.
+        /// </summary>
+        internal static List<string> Stall(PhaseOneState s, string who, SavedDice dice, int wares)
+        {
+            var level = Bands.With(s, who)?.level ?? s.level;
+            var all = Enumerable.Range(0, wares).Select(_ => Ware(dice, level)).ToList();
+            if (dice.NextDouble() < MagicOnSale && all.Count > 0 && Enchanted(s, dice, new List<string>(), level) is { } one) all[all.Count - 1] = one;
+            return all;
+        }
+
+        /// <summary>L'hanno comprata: di quelle cose magiche ce n'era una sola.</summary>
+        internal static void Sold(PhaseOneState s, Item i)
+        {
+            if (i.Rarity != Rarity.Comune && !s.found.Contains(i.Id)) s.found.Add(i.Id);
+        }
         internal static bool IsBetter(string item) => Better.Contains(item);
         internal static bool IsFine(string item) => Fine.Contains(item);
 
@@ -122,7 +143,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// Una cosa magica che non ha ancora nessuno, adatta a chi la trova: di solito proprio del suo livello, a volte di quello prima, mai di uno
         /// dopo. Se non ce n'è, una buona cosa comune.
         /// </summary>
-        internal static string Special(PhaseOneState s, SavedDice dice, List<string> found, int level)
+        private static string Special(PhaseOneState s, SavedDice dice, List<string> found, int level)
+        {
+            var one = Enchanted(s, dice, found, level);
+            if (one == null) return Pick(dice, Better);
+            s.found.Add(one);
+            return one;
+        }
+
+        private static string Enchanted(PhaseOneState s, SavedDice dice, List<string> found, int level)
         {
             var roll = dice.NextDouble();
             for (var l = Math.Max(Math.Min(2, level), level - (roll < 0.65 ? 0 : roll < 0.9 ? 1 : 2)); l > 1; l--)
@@ -132,11 +161,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 var forged = free.Where(Forged.Contains).ToArray();
                 var share = forged.Length == 0 ? 0 : ForgedShare;
                 if (named.Length + share == 0) continue;
-                var one = Pick(dice, dice.Range(0, named.Length + share) < named.Length ? named : forged);
-                s.found.Add(one);
-                return one;
+                return Pick(dice, dice.Range(0, named.Length + share) < named.Length ? named : forged);
             }
-            return Pick(dice, Better);
+            return null;
         }
 
         private static bool Free(PhaseOneState s, string i, List<string> found) =>
