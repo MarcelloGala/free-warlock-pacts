@@ -55,6 +55,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public int nights;
         /// <summary>Il lavoro è andato male: tornano a mani vuote.</summary>
         public bool failed;
+        /// <summary>Lo scontro di adesso non è un lavoro: li hanno trovati gli eroi (vedi <see cref="Hunt"/>).</summary>
+        public bool hunted;
         /// <summary>La loro giornata nella città in cui sono (vedi <see cref="Routine"/>).</summary>
         public TownLife life = new TownLife();
     }
@@ -193,6 +195,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     break;
                 case Sleep:
                     Mend(p);
+                    if (Hunt.Summoned(s, p))
+                    {
+                        Hunt.Rush(s, p, map, told);
+                        break;
+                    }
                     if (Joint.Called(s, p))
                     {
                         Joint.March(s, p, map, told);
@@ -235,6 +242,17 @@ namespace FreeWarlockPacts.Core.PhaseOne
                         Go(b, Siege, Wait);
                         break;
                     }
+                    if (Hunt.Summoned(s, p))
+                    {
+                        Hunt.Rush(s, p, map, told);
+                        break;
+                    }
+                    // Era corso da Fosco in un posto senza una gilda: torna dove ci sono dei lavori.
+                    if (!WorldTrip.IsCity(map.Get(p.city)))
+                    {
+                        Leave(s, p, map);
+                        break;
+                    }
                     if (Joint.Called(s, p) && p.city == s.joint.town)
                     {
                         Joint.March(s, p, map, told);
@@ -245,7 +263,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     break;
                 case Together:
                     // Finché l'altro gruppo c'è si sta con lui; se non se ne fa niente, domattina si ricomincia.
-                    if (Joint.Called(s, p)) Go(b, Together, 1);
+                    if (Hunt.Summoned(s, p)) Hunt.Rush(s, p, map, told);
+                    else if (Joint.Called(s, p)) Go(b, Together, 1);
+                    else if (!WorldTrip.IsCity(map.Get(p.city))) Leave(s, p, map);
                     else Go(b, Sleep, HoursTo(b, LeaveAt));
                     break;
                 case Siege:
@@ -507,7 +527,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var g = new PhaseOneState
             {
                 guest = p.who, step = b.phase == Dream ? Steps.SognoBanda : b.phase == Ask ? Steps.SceltaBanda : b.phase == Bye ? Steps.AddioBanda : b.phase == Pick ? Steps.GildaBanda : Steps.ScontroBanda, power = s.power, lent = s.power, devotion = p.devotion, level = p.level,
-                branch = BandTales.Voice(p.who).Branch, dice = new SavedDice(s.dice.Range(1, int.MaxValue)), errand = b.job.ToString(), day = (int)(b.clock / 24), Hour = b.clock % 24, potionsPacked = true
+                branch = BandTales.Voice(p.who).Branch, dice = new SavedDice(s.dice.Range(1, int.MaxValue)), errand = b.hunted ? Road : b.job.ToString(), day = (int)(b.clock / 24), Hour = b.clock % 24, potionsPacked = true
             };
             g.spells.AddRange(SpellsOf(p));
             // Nella partita finta porta le cose vere: si leggono e basta, quello che consuma lo riporta Finish.
@@ -520,8 +540,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 g.checks.Add(helped);
             }
             if (b.phase != Fight) return g;
-            var fighters = Party(p).Concat(Foes(p)).ToList();
-            var arena = BandTales.Jobs[b.job].Arena;
+            var fighters = b.hunted ? Party(p).Concat(Hunt.Beside(s)).Concat(Hunt.Foes(s)).ToList() : Party(p).Concat(Foes(p)).ToList();
+            var arena = ArenaOf(g.errand);
             // Nessuno comincia dentro una roccia, o nella fossa.
             for (var i = 0; i < fighters.Count; i++)
             {
@@ -542,8 +562,26 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>La prova del lavoro nella partita finta, con l'aiuto della patrona o senza. «Comincia tu» non ne fa: si va dritti allo scontro.</summary>
         internal static Check Check(PhaseOneState guest, bool helped) => guest.checks.Count > 1 ? guest.checks[helped ? 1 : 0] : null;
 
+        /// <summary>Al posto del numero del lavoro, quando li trovano gli eroi.</summary>
+        private const string Road = "eroi";
+        /// <summary>Dove si vede quello che fanno: il luogo del lavoro, o la strada se li hanno trovati gli eroi.</summary>
+        public static string PlaceOf(PactedState p) => p.band.hunted ? Arena.Road.Place : BandTales.Jobs[p.band.job].Place;
+
+        /// <summary>Gli eroi li hanno trovati: se sono in città cominciano adesso. Falso se sono presi da altro, e allora aspettano fuori.</summary>
+        internal static bool Challenge(PactedState p)
+        {
+            var b = p.band;
+            if (b.phase != Rest && b.phase != Sleep) return false;
+            b.hunted = true;
+            // Quello che gli hai detto valeva per un altro scontro.
+            b.order = -1;
+            b.route.Clear();
+            Go(b, Fight, 0);
+            return true;
+        }
+
         /// <summary>Il campo di battaglia di un lavoro, dal suo numero.</summary>
-        internal static Arena ArenaOf(string job) => BandTales.Jobs[int.Parse(job)].Arena;
+        internal static Arena ArenaOf(string job) => job == Road ? Arena.Road : BandTales.Jobs[int.Parse(job)].Arena;
 
         /// <summary>Le parole di questo momento, con le scelte già fatte.</summary>
         public static List<Line> Script(PactedState p, PhaseOneState guest) => p.band.phase switch
@@ -610,6 +648,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     Classes.Keep(KitOf(p, o.id), o);
                     Use(p, o);
                 }
+                var hunted = b.hunted;
+                b.hunted = false;
+                if (hunted) Hunt.Close(s, f, f.won);
                 if (!f.won)
                 {
                     Go(b, Plea, PleaHours);
@@ -635,6 +676,12 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     told.Add($"{Cast.Name(m.id)} non si rialza più. {name} ha scritto alla gilda, e la gilda ha risposto con un modulo");
                 }
                 Forage(p);
+                if (hunted)
+                {
+                    told.Add($"Gli eroi hanno trovato {name} a {p.cityName}, e se ne sono pentiti");
+                    Go(b, Sleep, HoursTo(b, LeaveAt));
+                    return told;
+                }
                 Go(b, Home, b.route.Count > 1 ? s.dice.Range(NearHours, FarHours + 1) : 1);
             }
             return told;
@@ -847,7 +894,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case Travel: return $"{name} va a {map.Get(b.route[b.route.Count - 1]).Name}. Arriva tra {City.Span(b.until - b.clock)}.";
                 case Out: return $"{name} ha un lavoro: {BandTales.Jobs[b.job].Title}. Ci arriva tra {City.Span(b.until - b.clock)}.";
                 case Ask: return $"{name} aspetta una tua parola prima di cominciare.";
-                case Fight: return $"{name} combatte.";
+                case Fight: return b.hunted ? $"{name} combatte contro degli eroi veri." : $"{name} combatte.";
                 case Bye: return $"{name} è a tavola a {p.cityName}, e qualcuno sta per andarsene.";
                 case Pick: return $"{name} è alla gilda di {p.cityName}, davanti a una sedia vuota.";
                 case Together: return $"{name} e i suoi sono con il gruppo di Fosco, o lo aspettano.";

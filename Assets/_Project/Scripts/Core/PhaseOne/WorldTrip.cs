@@ -809,6 +809,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (!Walking) return Steps.Mondo;
             SeekRefuge();
             if (Leg != null) return WalkStory(seconds);
+            if (Hunt.Strike(S, Map)) return Steps.Cacciatori;
             if (W.limping) return Limp(seconds);
             var before = W.walked;
             var length = Map.PathLength(W.route);
@@ -1015,6 +1016,20 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private bool Besieging => Ordered && !Walking && W.at == W.order && W.order == Scouts.Altamura;
         private bool Marching => Ordered && W.goal == W.order;
 
+        /// <summary>La storia con gli eroi è finita, in un modo o nell'altro. Rende la tappa che comincia; da chiamare prima di cambiarla.</summary>
+        public string Hunted()
+        {
+            Hunt.Settle(S);
+            return W.target.Length > 0 ? Steps.Cammino : Steps.Mondo;
+        }
+
+        /// <summary>Il paesino in rivolta ha sentito Fosco. Rende la tappa che comincia; da chiamare prima di cambiarla.</summary>
+        public string Parleyed()
+        {
+            Upkeep.Settle(S);
+            return Steps.Mondo;
+        }
+
         /// <summary>Partono per il paesino da prendere, senza votare e per la strada più conveniente.</summary>
         private string March()
         {
@@ -1080,6 +1095,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             if (Deciding) return Steps.VotoMondo;
             if (Villages.Here(S) is { seen: false }) return Steps.Paesino;
+            if (Hunt.Strike(S, Map)) return Steps.Cacciatori;
+            if (Upkeep.Arrived(S)) return Steps.Rivolta;
             // Nessun lavoro in corso: chi era qui in prestito è già tornato alla gilda.
             Partings.Back(S);
             if (S.hiring.Length > 0) return Steps.Gilda;
@@ -1096,6 +1113,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 Clock.Pass(S, hours);
                 return null;
             }
+            // Un paesino già preso non si assale due volte: l'ordine era calmarlo, e ci hanno pensato da soli.
+            if (Ordered && Villages.Ordered(S) is { taken: true } calm && !Upkeep.Rising(S, calm.id)) W.order = "";
             if (Ordered) return W.at == W.order ? Steps.Vigilia : March();
             Clock.Pass(S, hours);
             if (InTown)

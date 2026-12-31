@@ -158,6 +158,11 @@ namespace FreeWarlockPacts.Game.PhaseOne
                 {
                     Route = () => Siege.Route(s, Trip.Map), At = () => Siege.Position(s, Trip.Map), Still = () => Siege.Still(s), About = () => Siege.Doing(s, Trip.Map)
                 });
+            if (Hunt.Hunting(s))
+                Show("eroi", Hunters, Hunt.Find(s.hunt.party[0]).Voice, () => new Extra
+                {
+                    Route = () => Hunt.Route(s), At = () => Hunt.Position(s, Trip.Map), Still = () => Hunt.Still(s), About = () => Hunt.Doing(s, Trip.Map)
+                });
             foreach (var p in Bands.Living(s))
                 Show(BandId(p.who), Cast.Name(p.who), p.who, () => new Extra
                 {
@@ -175,7 +180,9 @@ namespace FreeWarlockPacts.Game.PhaseOne
 
         /// <summary>Quanto più indietro cammina il gruppo che lavora con quello di Fosco.</summary>
         private const float Behind = 3;
-        private bool With(PactedState p) => Joint.Allies(Trip.S).Contains(p);
+        private bool With(PactedState p) => Joint.Allies(Trip.S).Contains(p) || Hunt.Ally(Trip.S) == p;
+        /// <summary>Come si chiama sulla mappa il gruppo degli eroi (vedi <see cref="Hunt"/>).</summary>
+        public const string Hunters = "Eroi";
 
         /// <summary>Dov'è sulla mappa il gruppo di un altro warlock: per la sua strada, o dietro a Fosco.</summary>
         public (float x, float y) Where(PactedState p)

@@ -225,6 +225,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
             Scouts.Tick(s, map, told);
             Army.Tick(s, map, told);
             Siege.Tick(s, map, told);
+            Hunt.Tick(s, map, told);
+            Upkeep.Tick(s, map, told);
             Partings.Tick(s, told);
             Joint.Tick(s);
             if (s.city.building.Length > 0 && now >= DoneAt(s))
@@ -306,6 +308,6 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Cosa si legge nelle notizie.</summary>
         public static JournalEntry News(PhaseOneState s, WorldMap map) =>
             new JournalEntry("Gormash", s.city.building.Length > 0 ? $"{Find(s.city.building).Name}: ancora {TimeLeft(s)}." : s.city.built.Count < Works.Count ? "Nessuno sta costruendo niente. Clicca Gormash sulla mappa per scegliere un’opera." : null,
-                Has(s, Stable) ? Caravan(s, map) : null, s.rite.phase.Length > 0 ? Rite.Status(s, map) : null);
+                Has(s, Stable) ? Caravan(s, map) : null, s.rite.phase.Length > 0 ? Rite.Status(s, map) : null, Upkeep.Report(s));
     }
 }

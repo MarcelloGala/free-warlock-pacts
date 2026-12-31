@@ -211,7 +211,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             foreach (var v in s.villages.Where(v => v.taken && v.nestDay < s.day))
             {
-                s.power += (s.day - v.nestDay) * PerDay;
+                // Chi è in rivolta non dà niente.
+                if (!Upkeep.Rising(s, v.id)) s.power += (s.day - v.nestDay) * PerDay;
                 v.nestDay = s.day;
             }
         }
@@ -224,7 +225,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var l = new List<string>();
             if (v.taken)
             {
-                l.Add($"È tuo. Il nido nel pozzo rende {PerDay} di Potere al giorno.");
+                l.Add(Upkeep.Rising(s, v.id) ? Upkeep.Status(s) : $"È tuo. Il nido nel pozzo rende {PerDay} di Potere al giorno.");
                 l.Add(VillageTales.Since(v));
                 return l;
             }
