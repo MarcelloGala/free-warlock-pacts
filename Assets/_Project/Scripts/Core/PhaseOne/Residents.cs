@@ -81,6 +81,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         public const int Wary = 4, Shut = 8, Full = 10;
         /// <summary>Ogni quanti giorni il sospetto cala di uno.</summary>
         private const int Cooling = 8;
+        /// <summary>E se Fosco ha il bottone di uno che si è dimenticato di lui.</summary>
+        private const int Quicker = 5;
         internal const string Prefix = "gente:";
 
         /// <summary>Chi a Gormash si vede già in giro, nell'ordine di <see cref="Settlers.Gormash"/>: parla con la faccia che ha lì.</summary>
@@ -123,10 +125,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
         internal static void Reach(PhaseOneState s, LivingTown t, int day)
         {
             Bind(s, t);
+            var cooling = Keepsakes.Carries(s, Items.Button) ? Quicker : Cooling;
             while (t.town.day < day - t.start)
             {
                 t.town.Pass();
-                if (t.town.day % Cooling == 0 && t.suspicion > 0) t.suspicion--;
+                if (t.town.day % cooling == 0 && t.suspicion > 0) t.suspicion--;
             }
             t.town.Forget();
         }
