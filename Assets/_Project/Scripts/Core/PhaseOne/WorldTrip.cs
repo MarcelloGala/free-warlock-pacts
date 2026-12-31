@@ -118,6 +118,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             Villages.Appear(S, Map);
             Devourer.Tick(S, Map);
+            AshKing.Tick(S, Map);
             if (Leg != null || !S.InWorld && S.step != Steps.Mondo) return;
             if (W.at.Length == 0 || Map.Get(W.at) == null) Begin();
             // Partite salvate quando si andava ovunque: chi è fermo sceglie una città, chi cammina finisce il viaggio.

@@ -59,6 +59,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
         private static readonly Func<PhaseOneState, bool> Died = s => s.deaths > 0;
         /// <summary>Sono in una città affamata, a questo passo o tra questi due (vedi <see cref="Devourer"/>).</summary>
         private static Func<PhaseOneState, bool> Starved(int from, int to) => s => s.InWorld && Devourer.StageAt(s, s.world.at) is var x && x >= from && x <= to;
+        /// <summary>Sono in una città che recita (vedi <see cref="AshKing"/>).</summary>
+        private static Func<PhaseOneState, bool> Staged(int from, int to) => s => s.InWorld && AshKing.StageAt(s, s.world.at) is var x && x >= from && x <= to;
 
         public static readonly IReadOnlyList<Chat> All = new[]
         {
@@ -293,6 +295,15 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 "fosco: Potrei darne metà a quel bambino.", "ottavia: L’ho già data io, la mia metà.", "fosco: Allora il pane è finito.", "ottavia: Sì. Fai finta di masticare."),
             Talk("tavola", Starved(Blight.Lost, Blight.Lost), "Il pane caldo", "fosco: Ottavia, qui il pane è sempre caldo.", "ottavia: E il forno è spento, Fosco. Ho guardato.", "fosco: Allora chi lo porta, il pane?", "ottavia: Nessuno lo sa. Sorridono e ne prendono ancora.",
                 "fosco: Sono tutti così contenti.", "ottavia: Sono contenti tutti allo stesso modo.", "fosco: Io stasera non ho fame, Ottavia.", "ottavia: Bravo. Nemmeno io."),
+            // E quelli del Re di Cenere: anche qui, nessuno dice chi è stato.
+            Talk("tavola", Staged(Play.Sign, Play.Lines), "Il segno sul tavolo", "fosco: Ottavia, sul nostro tavolo c’è il segno dei muri.", "ottavia: Il segno prima non c’era, Fosco. Prima di te.", "fosco: Io ho solo appoggiato la zuppa.", "ottavia: Hai cenere sul dito.",
+                "fosco: Il dito è mio. La cenere no.", "ottavia: Pulisci tutto, prima che lo veda l’oste.", "fosco: L’oste ne sta facendo uno uguale sul bancone.", "ottavia: Allora mangia, e guarda la zuppa."),
+            Talk("tavola", Staged(Play.Lines, Play.Fires), "La parte dell’oste", "ottavia: Fosco, perché l’oste ti ha chiamato messaggero?", "fosco: Ho detto buonasera, Ottavia. Era la battuta del messaggero.", "ottavia: E lui cosa ha risposto?", "fosco: Che il re non ha volto. Poi ha chiesto se volevo il pane.",
+                "ottavia: E il pane, l’hai preso?", "fosco: Non so se nella storia lo prendo.", "ottavia: Lo prendi. Lo dico io.", "fosco: Sei brava. Dovresti scriverle tu, le storie."),
+            Talk("tavola", Staged(Play.Fires, Play.Revolt), "Odore di fumo", "fosco: Ottavia, senti odore di fumo?", "ottavia: Sento fumo da tre giorni, Fosco. Il secchio è sotto il tavolo.", "fosco: Il secchio è vuoto.", "ottavia: Era pieno. L’hanno portato via.",
+                "fosco: Per spegnere il fuoco?", "ottavia: No. Dicevano che nel terzo atto i secchi non ci sono.", "fosco: E noi in che atto siamo?", "ottavia: In quello dove si dorme vestiti."),
+            Talk("tavola", Staged(Play.Crowned, Play.Crowned), "L’applauso", "ottavia: Fosco, smetti di applaudire.", "fosco: Applaudono tutti, Ottavia. È passato il re.", "ottavia: Il re è passato un’ora fa.", "fosco: E nessuno ha ancora smesso.",
+                "ottavia: Appunto. Chi smette per primo lo guardano.", "fosco: Mi fanno male le mani.", "ottavia: Tieni il boccale. Con il boccale in mano non si applaude.", "fosco: Sei un genio, Ottavia. Tienine uno anche tu."),
             Talk("tavola", Friends, "Il pane di Ottavia", "ottavia: Fosco, prendi il mio pane.", "fosco: Non hai fame, Ottavia?", "ottavia: No. Il pane mangialo tu.", "fosco: Hai lo stomaco che parla.", "ottavia: Il mio stomaco parla da solo.",
                 "fosco: Ha detto pane.", "ottavia: Il mio stomaco dice sempre pane, Fosco.", "fosco: Allora facciamo metà. Così sta zitto."),
             Talk("tavola", null, "La mancia di Nello", "chierico: Ottavia, all’oste ho lasciato la mancia.", "ottavia: Con quali soldi, Nello?", "chierico: Una benedizione. Bella grande.", "fosco: E l’oste cosa ha detto?",

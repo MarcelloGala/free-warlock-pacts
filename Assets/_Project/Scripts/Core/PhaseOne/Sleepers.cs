@@ -27,12 +27,14 @@ namespace FreeWarlockPacts.Core.PhaseOne
         /// <summary>Una frase che non capisce, stanotte, non lo spaventa.</summary>
         public bool calm;
         public string said = "", answer = "";
+        /// <summary>Il finale che ha sentito, se recita e non si fida ancora: "fine", o "p" e il numero di chi sarà re.</summary>
+        public string finale = "";
     }
 
     /// <summary>Un nome, un'azione o un momento che galleggia intorno a chi dorme, da trascinare nella frase.</summary>
     public sealed class Bubble
     {
-        public const char Person = 'p', Place = 'l', Thing = 'c', Act = 'a', How = 'h', When = 'q', Promise = 'o', Ask = 'd';
+        public const char Person = 'p', Place = 'l', Thing = 'c', Act = 'a', How = 'h', When = 'q', Promise = 'o', Ask = 'd', Tale = 'f';
 
         /// <summary>Per le persone "p" e il numero; per il resto il nome.</summary>
         public string Id, Text;
@@ -122,6 +124,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 var x = new Sleeper { Id = p.id, Name = p.name, Voice = Residents.Voice(town, p), Bed = $"popolano-{p.race}-{(p.female ? "f" : "m")}", About = $"{p.job}, {p.age} anni" };
                 if (talk != null && talk.night == night && talk.over) (x.Can, x.Note) = (false, talk.fear >= Awake ? "È sveglio, e tiene la candela accesa.".Replace("sveglio", p.E("sveglio", "sveglia")) : "Stanotte ha già deciso.");
                 else if (busy) (x.Can, x.Note) = (false, "Sta facendo quello che gli hai chiesto.".Replace("gli hai", p.E("gli hai", "le hai")));
+                else if (Rules.Recites(t, p)) (x.Wishes, x.Note) = (true, "Recita nel sonno.");
                 else if (Wishing(t, p, night)) (x.Wishes, x.Note) = (true, "Stanotte desidera qualcosa.");
                 else if (talk != null) x.Note = talk.act.Length > 0 ? "Si ricorda di te, e di quello che gli hai chiesto.".Replace("gli hai", p.E("gli hai", "le hai")) : "Si ricorda di te.";
                 return x;
@@ -150,7 +153,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             // Chi c'era può non esserci più.
             if (k.toward.Length > 0 && m.Get(k.toward) == null) k.toward = "";
             if (k.where.Length > 0 && m.Get(k.where) == null) k.where = "";
-            k.answer = k.nights == 1 ? m.Say("apre") : k.act.Length > 0 ? $"Ancora tu. L’altra volta mi hai chiesto di {Phrase(m, k)}. Non l’ho scordato." : "Ancora tu. Pensavo di averti sognata.";
+            k.answer = Tells(m) ? Opening(m, k) : k.nights == 1 ? m.Say("apre") : k.act.Length > 0 ? $"Ancora tu. L’altra volta mi hai chiesto di {Phrase(m, k)}. Non l’ho scordato." : "Ancora tu. Pensavo di averti sognata.";
             return k;
         }
 
@@ -303,6 +306,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var l = new List<Bubble>();
             void Add(char kind, string t) => l.Add(new Bubble { Id = t, Text = t, Kind = kind });
             var act = r.Act ?? (r.Empty ? ActOf(k.act) : null);
+            if (r.Empty) foreach (var x in Pieces(m)) Add(Bubble.Tale, x);
             if (!k.price && !r.Offers) Add(Bubble.Promise, Promise(m));
             if (act == null)
             {
@@ -372,7 +376,8 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case Bubble.Promise:
                     all = t.Length == 0 ? b.Text + ". In cambio," : t.TrimEnd('.', ',', ' ') + ". " + Cap("in cambio " + char.ToLower(b.Text[0]) + b.Text.Substring(1));
                     break;
-                case Bubble.Ask: return b.Text;
+                case Bubble.Ask:
+                case Bubble.Tale: return b.Text;
                 case Bubble.How:
                 case Bubble.When: all = Tail(b.Text); break;
                 default:

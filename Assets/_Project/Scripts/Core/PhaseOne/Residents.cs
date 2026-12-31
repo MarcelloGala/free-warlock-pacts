@@ -106,6 +106,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                     town = home ? Settlers.Found("Gormash", "orchi", Village, seed, Settlers.Gormash) : Settlers.Found(r.Name, Races.All.Contains(r.Race) ? r.Race : "umani", WorldTrip.IsCity(r) ? City : Village, seed)
                 };
                 Devourer.Afflict(s, t);
+                AshKing.Afflict(s, t);
                 s.towns.Add(t);
             }
             CatchUp(s, t);
@@ -126,6 +127,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
         {
             Bind(s, t);
             var cooling = Keepsakes.Carries(s, Items.Button) ? Quicker : Cooling;
+            t.town.play.guarded = s.quests.Any(q => q.id == s.errand && q.Open && q.story == Trouble.Lines && q.town == t.id);
             while (t.town.day < day - t.start)
             {
                 t.town.Pass();
@@ -178,7 +180,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 q.after = after != null ? "Ci hanno pensato loro. " + after.text : "Chi l’aveva appeso è venuto a riprenderselo, e non ha voluto dire perché.";
             }
             News(t);
-            if (Devourer.Rumour(s, map, town) is { } far) t.news.Add(far);
+            if ((Devourer.Rumour(s, map, town) ?? AshKing.Rumour(s, map, town)) is { } far) t.news.Add(far);
         }
 
         // Di pozzi ce n'è uno solo: resta quello anche se intanto è arrivata la fame.
@@ -190,7 +192,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             t.news.Clear();
             var fresh = t.town.deeds.Skip(Math.Max(0, t.told + 1)).Where(d => !d.hidden && d.weight >= 5 && d.kind != "spedizione" && d.day > t.town.day - 15).ToList();
             t.told = t.town.deeds.Count - 1;
-            t.news.AddRange(fresh.OrderByDescending(Rules.OfBlight).ThenByDescending(d => d.weight).ThenByDescending(d => d.id).Take(2).OrderBy(d => d.id).Select(d => d.text));
+            t.news.AddRange(fresh.OrderByDescending(d => Rules.OfBlight(d) || Rules.OfTale(d)).ThenByDescending(d => d.weight).ThenByDescending(d => d.id).Take(2).OrderBy(d => d.id).Select(d => d.text));
         }
 
         /// <summary>Un foglio nato da un guaio vero, o null se adesso nessuno ne ha uno da appendere.</summary>
@@ -209,11 +211,11 @@ namespace FreeWarlockPacts.Core.PhaseOne
             if (all.Count == 0) return null;
             // Prima i generi che non si sentono da un po'.
             var last = used.Skip(Math.Max(0, used.Count - 2)).Select(q => q.story).ToList();
-            if (all.Any(x => !last.Contains(x.Kind))) all.RemoveAll(x => last.Contains(x.Kind) && !Trouble.OfHim(x.Kind));
+            if (all.Any(x => !last.Contains(x.Kind))) all.RemoveAll(x => last.Contains(x.Kind) && !Trouble.OfHim(x.Kind) && x.Kind != Trouble.Lines);
             // Un guaio per genere, il più grosso: se no le vendette, che non mancano mai, coprirebbero tutto il resto.
             var heavy = all.OrderByDescending(x => x.Deed.weight).ThenByDescending(x => x.Deed.id).GroupBy(x => x.Kind).Select(g => g.First()).ToList();
             // Se nessuno può più bere, il resto aspetta.
-            var y = heavy.Find(x => Trouble.OfHim(x.Kind)) ?? heavy[s.dice.Range(0, heavy.Count)];
+            var y = heavy.Find(x => x.Kind == Trouble.Lines) ?? heavy.Find(x => Trouble.OfHim(x.Kind)) ?? heavy[s.dice.Range(0, heavy.Count)];
             var story = LifeStory.Find(y.Kind);
             var place = story.Places[s.dice.Range(0, story.Places.Length)];
             var q1 = new Quest
@@ -244,6 +246,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             var t = Find(s, q.town);
             var x = t == null ? null : Rules.Troubles(t.town).FirstOrDefault(y => Same(y, q));
             if (Trouble.OfHim(q.story)) Devourer.Settle(s, q, end);
+            if (q.story == Trouble.Lines) AshKing.Settle(s, q, end);
             if (x == null) return;
             var d = Rules.Settle(t.town, x, end, s.WithNello ? "Fosco e gli altri" : "Fosco e Ottavia");
             t.told = Math.Max(t.told, d.id);

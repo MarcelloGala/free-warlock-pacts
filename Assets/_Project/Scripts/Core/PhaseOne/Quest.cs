@@ -105,6 +105,7 @@ namespace FreeWarlockPacts.Core.PhaseOne
             (s.boardDay, s.boardTown) = (s.day, Town(s));
             foreach (var q in s.quests) q.missed = false;
             Devourer.Tick(s, map);
+            AshKing.Tick(s, map);
             Residents.Evening(s, map, Town(s));
             Keepsakes.Evening(s, Town(s));
             foreach (var q in Here(s).ToList())

@@ -92,11 +92,14 @@ namespace FreeWarlockPacts.Core.Life
             Hurt(t, l, e, 15);
         }
 
+        /// <summary>Quanto vale chi si ribella recitando: sa già dove mettersi. Così la corona arriva circa due volte su tre.</summary>
+        private const double Cue = 1.1;
+
         private static void Storm(Town t, Fate f, List<Person> ours, List<Person> theirs, Person chief)
         {
             var g = t.great;
             var lead = ours[0];
-            if (ours.Sum(p => p.Fight) * 0.8 + f.D(20) > theirs.Sum(p => p.Fight) + f.D(20))
+            if (ours.Sum(p => p.Fight) * (t.play.revolt == g.deed ? Cue : 0.8) + f.D(20) > theirs.Sum(p => p.Fight) + f.D(20))
             {
                 var dies = f.Chance(0.35);
                 var d = t.Tell("capo-caduto", 10, g.deed, dies ? $"Sono entrati in casa del capo all’alba. {chief.name} si è difes{chief.O} sul trono, ed è mort{chief.O} lì. Adesso comanda {lead.name}, e nessuno ha ancora pulito." : $"Sono entrati in casa del capo all’alba. {chief.name} è uscit{chief.O} dal retro, in camicia, e nessuno l’ha più vist{chief.O}. Adesso comanda {lead.name}.", new[] { lead, chief }.Concat(ours).ToArray());

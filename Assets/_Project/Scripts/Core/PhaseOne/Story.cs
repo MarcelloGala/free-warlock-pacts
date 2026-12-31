@@ -15,7 +15,9 @@ namespace FreeWarlockPacts.Core.PhaseOne
         Blood,
         Owed,
         /// <summary>E un pozzo da cui beve qualcun altro.</summary>
-        Thirst
+        Thirst,
+        /// <summary>E una battuta sbagliata.</summary>
+        Stage
     }
 
     /// <summary>
