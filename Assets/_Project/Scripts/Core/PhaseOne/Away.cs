@@ -86,6 +86,10 @@ namespace FreeWarlockPacts.Core.PhaseOne
                 case Steps.Trono: return "Sono nella sala del trono, davanti al re.";
                 case Steps.ReDeposto: return "Il re di Altamura è in ginocchio, e dice la verità.";
                 case Steps.RitirataAltamura: return "È andata male. Altamura inchioda la porta nuova.";
+                case Steps.VigiliaCitta: return "Guardano un palazzo, e contano le finestre.";
+                case Steps.Palazzo: return "Sono nel palazzo. Qualcuno ha chiamato le guardie.";
+                case Steps.Corona: return "Il palazzo è vostro. C’è da decidere chi si siede.";
+                case Steps.RitirataCitta: return "È andata male. Nel vicolo dietro al palazzo fa freddo.";
                 case Steps.CullaPaesino: return "Il paesino è preso. Scendono nella cisterna.";
                 case Steps.Addio: return "Sono a tavola, e nessuno tocca la zuppa. Qualcuno ha una cosa da dire.";
                 case Steps.Gilda: return "Sono alla gilda. C’è una sedia vuota, e chi vorrebbe sedersi.";
